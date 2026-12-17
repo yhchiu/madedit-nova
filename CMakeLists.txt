@@ -1,0 +1,124 @@
+cmake_minimum_required(VERSION 3.22)
+
+# The OSXCross launcher supplies both the toolchain file and the SDK path.
+if(DEFINED ENV{OSXCROSS_SDK})
+    set(CMAKE_OSX_SYSROOT "$ENV{OSXCROSS_SDK}" CACHE PATH "macOS SDK")
+endif()
+project(MadEdit VERSION 0.2.9 LANGUAGES C CXX)
+
+if(DEFINED MADEDIT_TARGET AND NOT MADEDIT_TARGET STREQUAL CMAKE_SYSTEM_NAME)
+    message(FATAL_ERROR "Expected a ${MADEDIT_TARGET} toolchain, got ${CMAKE_SYSTEM_NAME}")
+endif()
+if(APPLE AND CMAKE_CROSSCOMPILING AND CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
+    if(NOT EXISTS "${CMAKE_OSX_SYSROOT}/System/Library/Frameworks/AppKit.framework/Headers/AppKit.h")
+        message(FATAL_ERROR "wxCocoa requires a macOS SDK with AppKit headers")
+    endif()
+endif()
+
+set(WX_SOURCE_DIR "" CACHE PATH "Unpacked wxWidgets 3.4 source release")
+if(NOT EXISTS "${WX_SOURCE_DIR}/include/wx/version.h")
+    message(FATAL_ERROR "Set WX_SOURCE_DIR to an unpacked wxWidgets source release")
+endif()
+
+find_path(BOOST_INCLUDE_DIR boost/xpressive/xpressive_dynamic.hpp
+          HINTS ENV BOOST_INCLUDE_DIR /usr/local/include /usr/include /opt/homebrew/include
+          NO_CMAKE_FIND_ROOT_PATH REQUIRED)
+if(NOT EXISTS "${BOOST_INCLUDE_DIR}/boost/xpressive/xpressive_dynamic.hpp")
+    message(FATAL_ERROR "Set BOOST_INCLUDE_DIR to the directory containing the Boost headers")
+endif()
+# Expose just Boost to target compilers, even when installed under /usr/include.
+file(MAKE_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/headers")
+file(CREATE_LINK "${BOOST_INCLUDE_DIR}/boost" "${CMAKE_CURRENT_BINARY_DIR}/headers/boost"
+     SYMBOLIC)
+
+set(wxBUILD_SHARED OFF)
+set(wxBUILD_INSTALL OFF)
+set(wxUSE_WEBVIEW OFF)
+set(wxUSE_STC OFF)
+if(WIN32 OR APPLE)
+    set(wxUSE_REGEX builtin)
+    set(wxUSE_ZLIB builtin)
+    set(wxUSE_EXPAT builtin)
+    set(wxUSE_LIBJPEG builtin)
+    set(wxUSE_LIBPNG builtin)
+    set(wxUSE_LIBTIFF builtin)
+    set(wxUSE_LIBWEBP OFF)
+endif()
+add_subdirectory("${WX_SOURCE_DIR}" wx EXCLUDE_FROM_ALL)
+if(wxVERSION VERSION_LESS 3.4.0)
+    message(FATAL_ERROR "MadEdit requires wxWidgets 3.4.0 or newer")
+endif()
+
+file(GLOB detector_sources CONFIGURE_DEPENDS charset-detector/src/*.cpp)
+add_executable(madedit WIN32 MACOSX_BUNDLE
+    src/MadAboutDialog.cpp
+    src/MadConvEncDialog.cpp
+    src/MadEditApp.cpp
+    src/MadEditFrame.cpp
+    src/MadFindInFilesDialog.cpp
+    src/MadHighlightingDialog.cpp
+    src/MadOptionsDialog.cpp
+    src/MadPlugin.cpp
+    src/MadPrintout.cpp
+    src/MadReplaceDialog.cpp
+    src/MadSearchDialog.cpp
+    src/MadSortDialog.cpp
+    src/MadUtils.cpp
+    src/MadWordCountDialog.cpp
+    src/MadEdit/MadEdit.cpp
+    src/MadEdit/MadEditAdvanced.cpp
+    src/MadEdit/MadEditBasic.cpp
+    src/MadEdit/MadEditCommand.cpp
+    src/MadEdit/MadEditSearch.cpp
+    src/MadEdit/MadEncoding.cpp
+    src/MadEdit/MadLines.cpp
+    src/MadEdit/MadSyntax.cpp
+    src/MadEdit/MadUndo.cpp
+    src/MadEdit/TradSimp.cpp
+    charset-detector/src/entry/impl.cpp
+    ${detector_sources}
+)
+target_compile_features(madedit PRIVATE cxx_std_17)
+target_include_directories(madedit PRIVATE
+    charset-detector/include charset-detector/src charset-detector/src/tables
+    "${CMAKE_CURRENT_BINARY_DIR}/headers")
+target_link_libraries(madedit PRIVATE wx::aui wx::core wx::net wx::base)
+
+if(WIN32)
+    target_sources(madedit PRIVATE src/MadFileAssociationDialog.cpp src/MadEditApp.rc)
+    target_include_directories(madedit PRIVATE src)
+    if(MINGW)
+        target_link_options(madedit PRIVATE -static)
+    endif()
+endif()
+if(WIN32 OR APPLE)
+    set_target_properties(madedit PROPERTIES OUTPUT_NAME MadEdit)
+endif()
+
+set(resources ".")
+if(APPLE)
+    set_target_properties(madedit PROPERTIES
+        MACOSX_BUNDLE_BUNDLE_NAME MadEdit
+        MACOSX_BUNDLE_GUI_IDENTIFIER example.madedit.MadEdit
+        MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
+        MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}")
+    set(resources "MadEdit.app/Contents/Resources")
+endif()
+install(TARGETS madedit RUNTIME DESTINATION . BUNDLE DESTINATION .)
+install(DIRECTORY syntax/ DESTINATION "${resources}/syntax"
+        FILES_MATCHING PATTERN "*.syn" PATTERN "*.sch" PATTERN "*.list")
+foreach(locale it_IT ja_JP zh_CN zh_TW)
+    install(FILES "po/${locale}.gmo" DESTINATION "${resources}/locale/${locale}/LC_MESSAGES"
+            RENAME madedit.mo)
+endforeach()
+
+if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
+    enable_testing()
+    if(MINGW)
+        add_test(NAME wine-smoke COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/wine-smoke.sh")
+        set_tests_properties(wine-smoke PROPERTIES SKIP_RETURN_CODE 77)
+    elseif(NOT CMAKE_CROSSCOMPILING)
+        add_test(NAME wxgtk-smoke COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/wxgtk-smoke.sh")
+        set_tests_properties(wxgtk-smoke PROPERTIES SKIP_RETURN_CODE 77)
+    endif()
+endif()

@@ -1707,34 +1707,34 @@ void MadEditFrame::CreateGUIControls(void)
 
 
     // add menuitems
-    g_Menu_File = new wxMenu(0);
-    g_Menu_Edit = new wxMenu(0);
-    g_Menu_Search = new wxMenu(0);
-    g_Menu_View = new wxMenu(0);
-    g_Menu_Tools = new wxMenu(0);
-    g_Menu_Window = new wxMenu(0);
-    g_Menu_Help = new wxMenu(0);
-    g_Menu_File_RecentFiles = new wxMenu(0);
-    g_Menu_Edit_Sort = new wxMenu(0);
-    g_Menu_Edit_Advanced = new wxMenu(0);
-    g_Menu_View_Encoding = new wxMenu(0);
-    g_Menu_View_AllEncodings = new wxMenu(0);
-    g_Menu_View_Syntax = new wxMenu(0);
-    g_Menu_View_FontName = new wxMenu(0);
-    g_Menu_View_FontSize = new wxMenu(0);
-    g_Menu_View_LineSpacing = new wxMenu(0);
-    g_Menu_View_TabColumn = new wxMenu(0);
-    g_Menu_Tools_BOM = new wxMenu(0);
-    g_Menu_Tools_NewLineChar = new wxMenu(0);
-    g_Menu_Tools_InsertNewLineChar = new wxMenu(0);
-    g_Menu_Tools_ConvertChineseChar = new wxMenu(0);
-    g_Menu_View_Font0 = new wxMenu(0);
-    g_Menu_View_Font1 = new wxMenu(0);
-    g_Menu_View_Font2 = new wxMenu(0);
-    g_Menu_View_Font3 = new wxMenu(0);
-    g_Menu_View_Font4 = new wxMenu(0);
-    g_Menu_View_Font5 = new wxMenu(0);
-    g_Menu_View_Font6 = new wxMenu(0);
+    g_Menu_File = new wxMenu();
+    g_Menu_Edit = new wxMenu();
+    g_Menu_Search = new wxMenu();
+    g_Menu_View = new wxMenu();
+    g_Menu_Tools = new wxMenu();
+    g_Menu_Window = new wxMenu();
+    g_Menu_Help = new wxMenu();
+    g_Menu_File_RecentFiles = new wxMenu();
+    g_Menu_Edit_Sort = new wxMenu();
+    g_Menu_Edit_Advanced = new wxMenu();
+    g_Menu_View_Encoding = new wxMenu();
+    g_Menu_View_AllEncodings = new wxMenu();
+    g_Menu_View_Syntax = new wxMenu();
+    g_Menu_View_FontName = new wxMenu();
+    g_Menu_View_FontSize = new wxMenu();
+    g_Menu_View_LineSpacing = new wxMenu();
+    g_Menu_View_TabColumn = new wxMenu();
+    g_Menu_Tools_BOM = new wxMenu();
+    g_Menu_Tools_NewLineChar = new wxMenu();
+    g_Menu_Tools_InsertNewLineChar = new wxMenu();
+    g_Menu_Tools_ConvertChineseChar = new wxMenu();
+    g_Menu_View_Font0 = new wxMenu();
+    g_Menu_View_Font1 = new wxMenu();
+    g_Menu_View_Font2 = new wxMenu();
+    g_Menu_View_Font3 = new wxMenu();
+    g_Menu_View_Font4 = new wxMenu();
+    g_Menu_View_Font5 = new wxMenu();
+    g_Menu_View_Font6 = new wxMenu();
 
 
     list<wxMenu*> menu_stack;

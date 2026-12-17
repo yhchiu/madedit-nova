@@ -106,9 +106,13 @@ void DeleteConfig()
 
 bool MadEditApp::OnInit()
 {
+#ifdef __WXOSX__
+    g_MadEditAppDir = wxStandardPaths::Get().GetResourcesDir() + wxFILE_SEP_PATH;
+#else
     wxFileName filename(GetExecutablePath());
     filename.MakeAbsolute();
     g_MadEditAppDir=filename.GetPath(wxPATH_GET_VOLUME|wxPATH_GET_SEPARATOR);
+#endif
 
 #ifdef __WXMSW__
     g_MadEditHomeDir=g_MadEditAppDir;

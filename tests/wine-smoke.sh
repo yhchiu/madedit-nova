@@ -1,0 +1,52 @@
+#!/bin/sh
+# Run in the Windows build or package directory on an x86-64 Linux host.
+set -eu
+
+if [ "${1-}" != --in-xvfb ]; then
+    [ "$(uname -sm)" = "Linux x86_64" ] || exit 77
+    for command in xvfb-run Xvfb xauth xdotool timeout; do
+        command -v "$command" >/dev/null || exit 77
+    done
+    for wine in wine64 wine /usr/lib/wine/wine64; do
+        if command -v "$wine" >/dev/null; then
+            exec xvfb-run -a timeout 120 "$0" --in-xvfb "$wine"
+        fi
+    done
+    exit 77
+fi
+
+# Use the build filesystem because a fresh Wine prefix can be large.
+work=$(mktemp -d "$PWD/wine-test.XXXXXXXX")
+export HOME="$work" WINEPREFIX="$work/prefix" LC_ALL=C.UTF-8
+export WINEDLLOVERRIDES='mscoree,mshtml=' WINEDEBUG=-all
+cleanup() {
+    result=$?
+    if [ -n "${pid-}" ]; then
+        kill "$pid" 2>/dev/null || true
+        wait "$pid" 2>/dev/null || true
+    fi
+    if [ "$result" -ne 0 ] && [ -s "$work/wine.log" ]; then
+        cat "$work/wine.log" >&2
+    fi
+    rm -rf "$work"
+}
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
+
+cp MadEdit.exe "$work/"
+cd "$work"
+printf 'abc\r\n' > first.txt
+# Initialize the prefix before searching for windows. Wine's setup dialog
+# can disappear while xdotool is enumerating the X11 window tree.
+"$2" wineboot.exe -i >wine.log 2>&1
+"$2" ./MadEdit.exe first.txt >>wine.log 2>&1 &
+pid=$!
+main=$(timeout 45 xdotool search --sync --onlyvisible --limit 1 --name 'MadEdit - .*first[.]txt')
+xdotool windowfocus --sync "$main" key --delay 100 ctrl+Home
+xdotool type --delay 80 'hello'
+xdotool key --delay 100 ctrl+s alt+F4
+timeout 15 tail --pid="$pid" -f /dev/null
+wait "$pid"
+pid=
+printf 'helloabc\r\n' | cmp - first.txt
+test -s MadEdit.cfg

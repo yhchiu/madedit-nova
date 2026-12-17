@@ -10039,7 +10039,7 @@ int MadEdit::GetUCharWidth(ucs4_t uc)
 {
     if(uc>0x10FFFF || uc<0) uc='?';
 
-    register int idx=uc>>16;
+    int idx=uc>>16;
     wxUint16 *widths=m_TextFontWidths[idx];
     if(widths==NULL)
     {
@@ -10097,7 +10097,7 @@ int MadEdit::GetHexUCharWidth(ucs4_t uc)
 {
     if(uc>0x10FFFF || uc<0) uc='?';
 
-    register int idx=uc>>16;
+    int idx=uc>>16;
     wxUint16 *widths=m_HexFontWidths[idx];
     if(widths==NULL)
     {

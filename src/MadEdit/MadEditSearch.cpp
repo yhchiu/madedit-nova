@@ -9,6 +9,7 @@
 #include "MadEncoding.h"
 #include <iostream>
 #include <string>
+#include <vector>
 
 //#include <boost/xpressive/xpressive.hpp>
 #include <boost/xpressive/xpressive_dynamic.hpp>
@@ -56,12 +57,12 @@ class JumpTable_Hex
 {
 private:
     int m_Table[256];
-    std::basic_string<wxByte> m_Pattern;
+    std::vector<wxByte> m_Pattern;
 public:
     void Build(const wxByte* pat, size_t len)
     {
-        if(m_Pattern.length()==len && IsTheSame(m_Pattern.c_str(), pat, (int)len)) return;
-        m_Pattern.assign(pat, len);
+        if(m_Pattern.size()==len && IsTheSame(m_Pattern.data(), pat, (int)len)) return;
+        m_Pattern.assign(pat, pat + len);
         for(size_t i=0; i<256; ++i) m_Table[i] = (int)len+1;
         for(size_t i=0; i<len; ++i) m_Table[pat[i]] = (int)(len-i);
     }
@@ -127,10 +128,10 @@ bool Search(CharIter &begin, CharIter &end,
 
     if(begin == end) return false;
 
-    register size_t idx=0;
-    register const char_type *p = pattern;
+    size_t idx=0;
+    const char_type *p = pattern;
     CharIter beginpos;
-    register char_type c1;
+    char_type c1;
 
     for(;;)
     {
@@ -179,7 +180,7 @@ bool Search(CharIter &begin, CharIter &end,
                 c1=xtolower(c1);
             }
 
-            register int jv = jump_table.GetValue(c1);
+            int jv = jump_table.GetValue(c1);
             if(jv >= (int)pat_len)
             {
                 begin = it;
