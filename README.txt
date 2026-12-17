@@ -9,33 +9,48 @@ Encodings, Column/Hex Modes, and a Plugin system(not work yet).
 In HexMode, MadEdit can open large files which size is up to 32GB (INT_MAX*16).
 
 
-Supported Platforms:
--------------------
-A. Linux, FreeBSD, and Unix-like OS (__WXGTK__):
-   a. GNU C++ 3.x/4.x:
-      Required Libraries to compile:
-      1. wxWidgets-2.6.1 or higher with Unicode enabled
-      2. Boost-1.33.0 or higher
-      3. Boost.Xpressive latest version
+Building MadEdit
+----------------
+Use wxWidgets 3.4.0 or newer with AUI, core, net, base and IPC enabled.
+MadEdit uses the AUI and clipboard implementations from wxWidgets. The
+old wxAUI and GTK 2 sources are no longer part of the build.
 
-B. MS Windows (__WXMSW__):
-   a. MinGW32/GNU C++ 3.x (wxDevCpp):
-      Required Libraries to compile:
-      1. wxWidgets-2.6.1 or higher with Unicode enabled
-      2. Boost-1.33.0 or higher
-      3. Boost.Xpressive latest version
-      4. libunicows: it's optional under WinNT/XP, but required under Win98
-   b. Visual C++ 7.1 (VS.Net 2003):
-      Required Libraries to compile:
-      1. wxWidgets-2.6.1 or higher with Unicode enabled
-      2. Boost-1.33.0 or higher
-      3. Boost.Xpressive latest version
-      4. libunicows: it's optional under WinNT/XP, but required under Win98
+On Linux, install wxGTK 3.4 development files, a C++17 compiler, GNU Make,
+gettext and Boost headers including Xpressive. From the source directory
+run the following commands.
 
-P.S.: If you use CVS version of Boost, Boost.Xpressive has been included in the CVS HEAD, 
-      or you must get 'xpressive.zip' at:
-      http://www.boost-consulting.com/vault/index.php?directory=Strings%20-%20Text%20Processing
-P.S.2: Since MadEdit v0.2.2, Xpressive is attached in MadEdit sources package.
+    wx-config --version
+    mkdir build
+    cd build
+    ../configure
+    make
+    make check
+    ./madedit
+
+The Linux GUI test uses Xvfb, xauth, xdotool and GNU coreutils. It runs
+with a temporary home directory and skips if these tools are missing.
+
+If your system provides an older wxWidgets, install the GTK 3 development
+files, CMake and Ninja. Unpack the official wxWidgets-3.4.0.tar.bz2 source
+release alongside the MadEdit source directory. From the MadEdit source
+directory you can build just the required libraries locally.
+
+    cmake -S ../wxWidgets-3.4.0 -B ../wx-build -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release -DwxUSE_WEBVIEW=OFF -DwxUSE_STC=OFF
+    cmake --build ../wx-build --target wxaui wxnet
+    mkdir build
+    cd build
+    ../configure --with-wx-config="$PWD/../../wx-build/wx-config"
+    make
+    make check
+
+Keep the wxWidgets build directory available while using these shared
+libraries. For a separate Boost installation, pass --with-boost=PATH
+where PATH contains the boost directory.
+
+The macOS and MSYS2 MinGW makefiles under makefiles/ use wx-config.
+Set WXCONFIG to select a specific installation. The Dev-C++ and Visual
+Studio 2003/2005 projects are historical and target older toolchains.
 
 Syntax files, Locale files and Settings:
 ---------------------------------------
@@ -49,9 +64,6 @@ Syntax files, Locale files and Settings:
   
   If MadEdit does not find any files in those paths, 
   MadEdit can also execute standalone by using default settings.
-  
-  If you are under Win98, you must get unicows.dll from MS's website:
-  http://www.microsoft.com/downloads/details.aspx?FamilyId=73BA7BD7-ED06-4F0D-80A4-2A7EEAEE17E2&displaylang=en
   
   When quit MadEdit, MadEdit will save the settings to:
     1. $(HOME)/.madedit/madedit.cfg: Linux
@@ -252,9 +264,6 @@ Links:
 -----
 MadEdit: http://sourceforge.net/projects/madedit/
 wxWidgets: http://www.wxwidgets.org
-wxDevCpp: http://wxdsgn.sourceforge.net
 Boost: http://www.boost.org
-Boost.Xpressive: http://boost-sandbox.sourceforge.net/libs/xpressive/
-libunicows: http://libunicows.sourceforge.net
 Open Clip Art Library: http://www.openclipart.org
 

@@ -291,6 +291,7 @@ sharedstatedir = @sharedstatedir@
 sysconfdir = @sysconfdir@
 target_alias = @target_alias@
 SUBDIRS = syntax po
+TESTS = tests/wxgtk-smoke.sh
 INCLUDES = -I$(top_srcdir)/charset-detector/include -I$(top_srcdir)/charset-detector/src -I$(top_srcdir)/charset-detector/src/tables
 madedit_CXXFLAGS = -DDATA_DIR=\"${datadir}\"
 madedit_SOURCES = src/MadAboutDialog.cpp \
@@ -394,7 +395,7 @@ pixmapsdir = $(datadir)/pixmaps
 pixmaps_DATA = madedit.xpm
 appdir = $(datadir)/applications
 app_DATA = madedit.desktop
-EXTRA_DIST = m4/ChangeLog  $(pixmaps_DATA) $(app_DATA)
+EXTRA_DIST = m4/ChangeLog  $(pixmaps_DATA) $(app_DATA) $(TESTS)
 noinst_HEADERS = description-pak \
 	README.txt \
 	autogen.sh \
@@ -2015,10 +2016,83 @@ GTAGS:
 distclean-tags:
 	-rm -f TAGS ID GTAGS GRTAGS GSYMS GPATH tags
 
+check-TESTS: $(TESTS)
+	@failed=0; all=0; xfail=0; xpass=0; skip=0; \
+	srcdir=$(srcdir); export srcdir; \
+	list='$(TESTS)'; \
+	if test -n "$$list"; then \
+	  for tst in $$list; do \
+	    if test -f ./$$tst; then dir=./; \
+	    elif test -f $$tst; then dir=; \
+	    else dir="$(srcdir)/"; fi; \
+	    if $(TESTS_ENVIRONMENT) $${dir}$$tst; then \
+	      all=`expr $$all + 1`; \
+	      case " $(XFAIL_TESTS) " in \
+	      *" $$tst "*) \
+		xpass=`expr $$xpass + 1`; \
+		failed=`expr $$failed + 1`; \
+		echo "XPASS: $$tst"; \
+	      ;; \
+	      *) \
+		echo "PASS: $$tst"; \
+	      ;; \
+	      esac; \
+	    elif test $$? -ne 77; then \
+	      all=`expr $$all + 1`; \
+	      case " $(XFAIL_TESTS) " in \
+	      *" $$tst "*) \
+		xfail=`expr $$xfail + 1`; \
+		echo "XFAIL: $$tst"; \
+	      ;; \
+	      *) \
+		failed=`expr $$failed + 1`; \
+		echo "FAIL: $$tst"; \
+	      ;; \
+	      esac; \
+	    else \
+	      skip=`expr $$skip + 1`; \
+	      echo "SKIP: $$tst"; \
+	    fi; \
+	  done; \
+	  if test "$$failed" -eq 0; then \
+	    if test "$$xfail" -eq 0; then \
+	      banner="All $$all tests passed"; \
+	    else \
+	      banner="All $$all tests behaved as expected ($$xfail expected failures)"; \
+	    fi; \
+	  else \
+	    if test "$$xpass" -eq 0; then \
+	      banner="$$failed of $$all tests failed"; \
+	    else \
+	      banner="$$failed of $$all tests did not behave as expected ($$xpass unexpected passes)"; \
+	    fi; \
+	  fi; \
+	  dashes="$$banner"; \
+	  skipped=""; \
+	  if test "$$skip" -ne 0; then \
+	    skipped="($$skip tests were not run)"; \
+	    test `echo "$$skipped" | wc -c` -le `echo "$$banner" | wc -c` || \
+	      dashes="$$skipped"; \
+	  fi; \
+	  report=""; \
+	  if test "$$failed" -ne 0 && test -n "$(PACKAGE_BUGREPORT)"; then \
+	    report="Please report to $(PACKAGE_BUGREPORT)"; \
+	    test `echo "$$report" | wc -c` -le `echo "$$banner" | wc -c` || \
+	      dashes="$$report"; \
+	  fi; \
+	  dashes=`echo "$$dashes" | sed s/./=/g`; \
+	  echo "$$dashes"; \
+	  echo "$$banner"; \
+	  test -z "$$skipped" || echo "$$skipped"; \
+	  test -z "$$report" || echo "$$report"; \
+	  echo "$$dashes"; \
+	  test "$$failed" -eq 0; \
+	else :; fi
+
 distdir: $(DISTFILES)
 	$(am__remove_distdir)
 	mkdir $(distdir)
-	$(mkdir_p) $(distdir)/charset-detector $(distdir)/charset-detector/src $(distdir)/charset-detector/src/entry $(distdir)/charset-detector/src/tables $(distdir)/charset-detector/test $(distdir)/debian $(distdir)/devcpp $(distdir)/freebsd $(distdir)/image2xpm $(distdir)/images $(distdir)/libunicows $(distdir)/m4 $(distdir)/makefiles $(distdir)/po $(distdir)/src $(distdir)/src/plugin_example $(distdir)/vc71 $(distdir)/vc80 $(distdir)/xpressive/boost/preprocessor $(distdir)/xpressive/boost/preprocessor/arithmetic $(distdir)/xpressive/boost/preprocessor/arithmetic/detail $(distdir)/xpressive/boost/preprocessor/array $(distdir)/xpressive/boost/preprocessor/comparison $(distdir)/xpressive/boost/preprocessor/config $(distdir)/xpressive/boost/preprocessor/control $(distdir)/xpressive/boost/preprocessor/control/detail $(distdir)/xpressive/boost/preprocessor/control/detail/dmc $(distdir)/xpressive/boost/preprocessor/control/detail/edg $(distdir)/xpressive/boost/preprocessor/control/detail/msvc $(distdir)/xpressive/boost/preprocessor/debug $(distdir)/xpressive/boost/preprocessor/detail $(distdir)/xpressive/boost/preprocessor/detail/dmc $(distdir)/xpressive/boost/preprocessor/facilities $(distdir)/xpressive/boost/preprocessor/iteration $(distdir)/xpressive/boost/preprocessor/iteration/detail $(distdir)/xpressive/boost/preprocessor/iteration/detail/bounds $(distdir)/xpressive/boost/preprocessor/iteration/detail/iter $(distdir)/xpressive/boost/preprocessor/list $(distdir)/xpressive/boost/preprocessor/list/detail $(distdir)/xpressive/boost/preprocessor/list/detail/dmc $(distdir)/xpressive/boost/preprocessor/list/detail/edg $(distdir)/xpressive/boost/preprocessor/logical $(distdir)/xpressive/boost/preprocessor/punctuation $(distdir)/xpressive/boost/preprocessor/repetition $(distdir)/xpressive/boost/preprocessor/repetition/detail $(distdir)/xpressive/boost/preprocessor/repetition/detail/dmc $(distdir)/xpressive/boost/preprocessor/repetition/detail/edg $(distdir)/xpressive/boost/preprocessor/repetition/detail/msvc $(distdir)/xpressive/boost/preprocessor/selection $(distdir)/xpressive/boost/preprocessor/seq $(distdir)/xpressive/boost/preprocessor/seq/detail $(distdir)/xpressive/boost/preprocessor/slot $(distdir)/xpressive/boost/preprocessor/slot/detail $(distdir)/xpressive/boost/preprocessor/tuple $(distdir)/xpressive/boost/range $(distdir)/xpressive/boost/range/detail $(distdir)/xpressive/boost/range/detail/vc6 $(distdir)/xpressive/boost/xpressive $(distdir)/xpressive/boost/xpressive/detail $(distdir)/xpressive/boost/xpressive/detail/core $(distdir)/xpressive/boost/xpressive/detail/core/matcher $(distdir)/xpressive/boost/xpressive/detail/dynamic $(distdir)/xpressive/boost/xpressive/detail/static $(distdir)/xpressive/boost/xpressive/detail/static/transforms $(distdir)/xpressive/boost/xpressive/detail/utility $(distdir)/xpressive/boost/xpressive/detail/utility/chset $(distdir)/xpressive/boost/xpressive/proto $(distdir)/xpressive/boost/xpressive/proto/context $(distdir)/xpressive/boost/xpressive/proto/detail $(distdir)/xpressive/boost/xpressive/proto/transform $(distdir)/xpressive/boost/xpressive/proto/v1_ $(distdir)/xpressive/boost/xpressive/proto/v1_/compiler $(distdir)/xpressive/boost/xpressive/traits $(distdir)/xpressive/boost/xpressive/traits/detail
+	$(mkdir_p) $(distdir)/charset-detector $(distdir)/charset-detector/src $(distdir)/charset-detector/src/entry $(distdir)/charset-detector/src/tables $(distdir)/charset-detector/test $(distdir)/debian $(distdir)/devcpp $(distdir)/freebsd $(distdir)/image2xpm $(distdir)/images $(distdir)/libunicows $(distdir)/m4 $(distdir)/makefiles $(distdir)/po $(distdir)/src $(distdir)/src/plugin_example $(distdir)/tests $(distdir)/vc71 $(distdir)/vc80 $(distdir)/xpressive/boost/preprocessor $(distdir)/xpressive/boost/preprocessor/arithmetic $(distdir)/xpressive/boost/preprocessor/arithmetic/detail $(distdir)/xpressive/boost/preprocessor/array $(distdir)/xpressive/boost/preprocessor/comparison $(distdir)/xpressive/boost/preprocessor/config $(distdir)/xpressive/boost/preprocessor/control $(distdir)/xpressive/boost/preprocessor/control/detail $(distdir)/xpressive/boost/preprocessor/control/detail/dmc $(distdir)/xpressive/boost/preprocessor/control/detail/edg $(distdir)/xpressive/boost/preprocessor/control/detail/msvc $(distdir)/xpressive/boost/preprocessor/debug $(distdir)/xpressive/boost/preprocessor/detail $(distdir)/xpressive/boost/preprocessor/detail/dmc $(distdir)/xpressive/boost/preprocessor/facilities $(distdir)/xpressive/boost/preprocessor/iteration $(distdir)/xpressive/boost/preprocessor/iteration/detail $(distdir)/xpressive/boost/preprocessor/iteration/detail/bounds $(distdir)/xpressive/boost/preprocessor/iteration/detail/iter $(distdir)/xpressive/boost/preprocessor/list $(distdir)/xpressive/boost/preprocessor/list/detail $(distdir)/xpressive/boost/preprocessor/list/detail/dmc $(distdir)/xpressive/boost/preprocessor/list/detail/edg $(distdir)/xpressive/boost/preprocessor/logical $(distdir)/xpressive/boost/preprocessor/punctuation $(distdir)/xpressive/boost/preprocessor/repetition $(distdir)/xpressive/boost/preprocessor/repetition/detail $(distdir)/xpressive/boost/preprocessor/repetition/detail/dmc $(distdir)/xpressive/boost/preprocessor/repetition/detail/edg $(distdir)/xpressive/boost/preprocessor/repetition/detail/msvc $(distdir)/xpressive/boost/preprocessor/selection $(distdir)/xpressive/boost/preprocessor/seq $(distdir)/xpressive/boost/preprocessor/seq/detail $(distdir)/xpressive/boost/preprocessor/slot $(distdir)/xpressive/boost/preprocessor/slot/detail $(distdir)/xpressive/boost/preprocessor/tuple $(distdir)/xpressive/boost/range $(distdir)/xpressive/boost/range/detail $(distdir)/xpressive/boost/range/detail/vc6 $(distdir)/xpressive/boost/xpressive $(distdir)/xpressive/boost/xpressive/detail $(distdir)/xpressive/boost/xpressive/detail/core $(distdir)/xpressive/boost/xpressive/detail/core/matcher $(distdir)/xpressive/boost/xpressive/detail/dynamic $(distdir)/xpressive/boost/xpressive/detail/static $(distdir)/xpressive/boost/xpressive/detail/static/transforms $(distdir)/xpressive/boost/xpressive/detail/utility $(distdir)/xpressive/boost/xpressive/detail/utility/chset $(distdir)/xpressive/boost/xpressive/proto $(distdir)/xpressive/boost/xpressive/proto/context $(distdir)/xpressive/boost/xpressive/proto/detail $(distdir)/xpressive/boost/xpressive/proto/transform $(distdir)/xpressive/boost/xpressive/proto/v1_ $(distdir)/xpressive/boost/xpressive/proto/v1_/compiler $(distdir)/xpressive/boost/xpressive/traits $(distdir)/xpressive/boost/xpressive/traits/detail
 	@srcdirstrip=`echo "$(srcdir)" | sed 's|.|.|g'`; \
 	topsrcdirstrip=`echo "$(top_srcdir)" | sed 's|.|.|g'`; \
 	list='$(DISTFILES)'; for file in $$list; do \
@@ -2159,6 +2233,7 @@ distcleancheck: distclean
 	       $(distcleancheck_listfiles) ; \
 	       exit 1; } >&2
 check-am: all-am
+	$(MAKE) $(AM_MAKEFLAGS) check-TESTS
 check: check-recursive
 all-am: Makefile $(PROGRAMS) $(DATA) $(HEADERS) config.h
 installdirs: installdirs-recursive
@@ -2246,9 +2321,9 @@ uninstall-am: uninstall-appDATA uninstall-binPROGRAMS \
 uninstall-info: uninstall-info-recursive
 
 .PHONY: $(RECURSIVE_TARGETS) CTAGS GTAGS all all-am am--refresh check \
-	check-am clean clean-binPROGRAMS clean-generic clean-recursive \
-	ctags ctags-recursive dist dist-all dist-bzip2 dist-gzip \
-	dist-shar dist-tarZ dist-zip distcheck distclean \
+	check-TESTS check-am clean clean-binPROGRAMS clean-generic \
+	clean-recursive ctags ctags-recursive dist dist-all dist-bzip2 \
+	dist-gzip dist-shar dist-tarZ dist-zip distcheck distclean \
 	distclean-compile distclean-generic distclean-hdr \
 	distclean-recursive distclean-tags distcleancheck distdir \
 	distuninstallcheck dvi dvi-am html html-am info info-am \

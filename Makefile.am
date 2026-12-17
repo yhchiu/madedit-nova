@@ -1,6 +1,7 @@
 SUBDIRS = syntax po
 
 bin_PROGRAMS = madedit
+TESTS = tests/wxgtk-smoke.sh
 INCLUDES = -I$(top_srcdir)/charset-detector/include -I$(top_srcdir)/charset-detector/src -I$(top_srcdir)/charset-detector/src/tables
 madedit_CXXFLAGS = -DDATA_DIR=\"${datadir}\"
 madedit_SOURCES =	src/MadAboutDialog.cpp \
@@ -106,7 +107,7 @@ pixmaps_DATA = madedit.xpm
 appdir = $(datadir)/applications
 app_DATA = madedit.desktop
 
-EXTRA_DIST = m4/ChangeLog  $(pixmaps_DATA) $(app_DATA)
+EXTRA_DIST = m4/ChangeLog  $(pixmaps_DATA) $(app_DATA) $(TESTS)
 
 noinst_HEADERS =	description-pak \
 	README.txt \

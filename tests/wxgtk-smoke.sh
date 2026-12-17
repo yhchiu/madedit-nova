@@ -1,0 +1,94 @@
+#!/bin/sh
+# Run from the build directory. Never send keystrokes to a user's display.
+set -eu
+
+if [ "${1-}" != --in-xvfb ]; then
+    [ "$(uname -s)" = Linux ] || exit 77
+    for command in xvfb-run Xvfb xauth xdotool timeout; do
+        if ! command -v "$command" >/dev/null 2>&1; then
+            echo "Skipping wxGTK smoke test because $command is unavailable"
+            exit 77
+        fi
+    done
+    exec xvfb-run -a timeout 90 "$0" --in-xvfb
+fi
+
+work=$(mktemp -d)
+export HOME="$work" LC_ALL=C.UTF-8 GDK_BACKEND=x11
+export XDG_CONFIG_HOME="$work/config" XDG_DATA_HOME="$work/data"
+log="$work/madedit.log"
+cleanup() {
+    result=$?
+    if [ -n "${pid-}" ]; then
+        kill "$pid" 2>/dev/null || true
+        wait "$pid" 2>/dev/null || true
+    fi
+    if [ "$result" -ne 0 ] && [ -s "$log" ]; then
+        cat "$log" >&2
+    fi
+    rm -rf "$work"
+}
+trap cleanup EXIT
+trap 'exit 1' HUP INT TERM
+
+wait_window() {
+    timeout 15 xdotool search --sync --onlyvisible --limit 1 --name "$1" || {
+        echo "Timed out waiting for window matching $1" >&2
+        return 1
+    }
+}
+
+check_dialog() {
+    title=$1
+    shift
+    xdotool windowfocus --sync "$main" key --delay 100 "$@"
+    dialog=$(wait_window "^$title$")
+    xdotool windowfocus --sync "$dialog" key Escape
+    timeout 5 sh -c 'while xdotool search --onlyvisible --name "$1" >/dev/null; do sleep .1; done' sh "^$title$"
+}
+
+printf 'abc繁體中文\n' > "$work/first.txt"
+printf 'second\n' > "$work/分頁.txt"
+./madedit "$work/first.txt" > "$log" 2>&1 &
+pid=$!
+main=$(wait_window 'MadEdit - .*first[.]txt')
+xdotool windowfocus --sync "$main"
+xdotool key ctrl+Home
+xdotool type --delay 60 'hello'
+xdotool key --delay 100 ctrl+a ctrl+c ctrl+End ctrl+v ctrl+s
+wait_window 'first[.]txt\]' >/dev/null
+printf 'helloabc繁體中文\nhelloabc繁體中文\n' | cmp - "$work/first.txt"
+
+# Overwrite the first byte in hex mode, then switch back to text mode.
+xdotool key --delay 100 ctrl+Home alt+3
+xdotool type --delay 60 '48'
+xdotool key --delay 100 alt+1 ctrl+s
+wait_window 'first[.]txt\]' >/dev/null
+printf 'Helloabc繁體中文\nhelloabc繁體中文\n' | cmp - "$work/first.txt"
+
+# A second process should hand the Unicode path to the existing notebook.
+timeout 15 ./madedit "$work/分頁.txt" >> "$log" 2>&1
+test "$(wait_window '分頁[.]txt')" = "$main"
+xdotool key F5
+test "$(wait_window 'first[.]txt')" = "$main"
+xdotool key F6
+test "$(wait_window '分頁[.]txt')" = "$main"
+xdotool key ctrl+F4
+test "$(wait_window 'first[.]txt')" = "$main"
+
+check_dialog Search ctrl+f
+check_dialog Replace ctrl+h
+check_dialog 'Find/Replace In Files' ctrl+shift+f
+check_dialog 'Word Count' alt+t w
+check_dialog Options alt+t o
+check_dialog 'Syntax Highlighting Settings' alt+t s
+
+xdotool windowfocus --sync "$main" key --delay 100 alt+f x
+timeout 10 tail --pid="$pid" -f /dev/null
+wait "$pid"
+pid=
+test -s "$work/.madedit/madedit.cfg"
+test ! -e "$work/.madedit/madedit.sock"
+if grep -E 'assert .* failed|Gtk-CRITICAL|drawing failure|Invalid rectangle' "$log"; then
+    exit 1
+fi
