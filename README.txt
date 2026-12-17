@@ -9,8 +9,70 @@ Encodings, Column/Hex Modes, and a Plugin system(not work yet).
 In HexMode, MadEdit can open large files which size is up to 32GB (INT_MAX*16).
 
 
-Building MadEdit
-----------------
+Building desktop packages on Linux
+----------------------------------
+Run scripts/build.sh from a checkout with Bash, CMake 3.22 or later,
+Ninja, curl, file, flock and Boost headers including Xpressive. Linux
+also needs a C++17 compiler, pkg-config and GTK 3 development files.
+Windows x64 needs the x86_64-w64-mingw32 GCC, G++, windres and strip
+tools. On Debian the packages for these two targets are
+
+    build-essential cmake ninja-build curl file util-linux libboost-dev
+    pkg-config libgtk-3-dev g++-mingw-w64-x86-64 binutils-mingw-w64-x86-64
+
+Build only the targets you have toolchains for, or run all three in
+Linux, Windows, macOS order.
+
+    ./scripts/build.sh linux windows
+    ./scripts/build.sh macos
+    ./scripts/build.sh all
+
+With no argument the script builds all three on Linux. It stops at the
+first failure and leaves completed packages in dist/. Copy each whole
+directory to keep the syntax files and translations with the program.
+
+    dist/linux-x86_64/madedit
+    dist/windows-x86_64/MadEdit.exe
+    dist/macos-arm64/MadEdit.app
+
+Linux uses the host architecture and still needs GTK 3 and the system
+libraries used at build time. The Windows build links wxWidgets and the
+MinGW runtime statically. macOS packages are not signed for distribution
+or notarized.
+
+For macOS on Linux, supply OSXCross with a macOS SDK you are authorized
+to use, including AppKit headers. Put its target/bin directory on PATH.
+The script looks for arm64-apple-darwin*-cmake. Set OSXCROSS_CMAKE to
+the full path of an architecture-specific launcher if needed. For an
+Intel Mac, run
+
+    MACOS_ARCH=x86_64 ./scripts/build.sh macos
+
+On a Mac with the Xcode command line tools, CMake, Ninja and Boost,
+run ./scripts/build.sh macos to build for the host architecture.
+
+The script checks the SHA-256 of the wxWidgets 3.4.0 release archive
+and extracts it under build/deps/. For offline builds, put the official
+wxWidgets-3.4.0.tar.bz2 there or set WX_SOURCE_DIR to an unpacked
+release. Set BOOST_INCLUDE_DIR to the parent of boost/ when needed.
+
+Builds reuse build/<platform>-<architecture>/ and use build/tmp/ for
+temporary files. The script enforces JOBS=1 and nice -n 15. On Linux
+it locks the checkout and requires 2 GiB of available RAM before each
+configure and build. A systemd user manager limits compilation to 75%
+of one CPU and 1536 MiB of RAM. Without it the script limits virtual
+memory to 1536 MiB per process.
+
+Check the script without compiling, then test built packages with
+Xvfb, xauth, xdotool and GNU coreutils. The Windows test also needs
+Wine on an x86-64 Linux host. CTest skips missing GUI test tools.
+
+    ./tests/build-script.sh
+    ctest --test-dir build/linux-x86_64 --output-on-failure
+    ctest --test-dir build/windows-x86_64 --output-on-failure
+
+Building MadEdit with Autotools
+-------------------------------
 Use wxWidgets 3.4.0 or newer with AUI, core, net, base and IPC enabled.
 MadEdit uses the AUI and clipboard implementations from wxWidgets. The
 old wxAUI and GTK 2 sources are no longer part of the build.
@@ -37,7 +99,7 @@ directory you can build just the required libraries locally.
 
     cmake -S ../wxWidgets-3.4.0 -B ../wx-build -G Ninja \
         -DCMAKE_BUILD_TYPE=Release -DwxUSE_WEBVIEW=OFF -DwxUSE_STC=OFF
-    cmake --build ../wx-build --target wxaui wxnet
+    nice -n 15 cmake --build ../wx-build --target wxaui wxnet -j1
     mkdir build
     cd build
     ../configure --with-wx-config="$PWD/../../wx-build/wx-config"

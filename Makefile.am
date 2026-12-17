@@ -107,7 +107,9 @@ pixmaps_DATA = madedit.xpm
 appdir = $(datadir)/applications
 app_DATA = madedit.desktop
 
-EXTRA_DIST = m4/ChangeLog  $(pixmaps_DATA) $(app_DATA) $(TESTS)
+EXTRA_DIST = m4/ChangeLog  $(pixmaps_DATA) $(app_DATA) $(TESTS) \
+	CMakeLists.txt cmake/mingw64.cmake scripts/build.sh \
+	tests/build-script.sh tests/wine-smoke.sh
 
 noinst_HEADERS =	description-pak \
 	README.txt \
