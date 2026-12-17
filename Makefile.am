@@ -1,7 +1,7 @@
 SUBDIRS = syntax po
 
 bin_PROGRAMS = madedit
-INCLUDES = -I$(top_srcdir)/wxAUI/include -I$(top_srcdir)/charset-detector/include -I$(top_srcdir)/charset-detector/src -I$(top_srcdir)/charset-detector/src/tables
+INCLUDES = -I$(top_srcdir)/charset-detector/include -I$(top_srcdir)/charset-detector/src -I$(top_srcdir)/charset-detector/src/tables
 madedit_CXXFLAGS = -DDATA_DIR=\"${datadir}\"
 madedit_SOURCES =	src/MadAboutDialog.cpp \
 	src/MadAboutDialog.h \
@@ -32,10 +32,6 @@ madedit_SOURCES =	src/MadAboutDialog.cpp \
 	src/MadWordCountDialog.cpp \
 	src/MadWordCountDialog.h \
 	src/plugin.h \
-	src/MadEdit/caret_new.cpp \
-	src/MadEdit/caret_new.h \
-	src/MadEdit/clipbrd_gtk.cpp \
-	src/MadEdit/clipbrd_gtk.h \
 	src/MadEdit/MadDeque.hpp \
 	src/MadEdit/MadEdit.cpp \
 	src/MadEdit/MadEdit.h \
@@ -44,7 +40,6 @@ madedit_SOURCES =	src/MadAboutDialog.cpp \
 	src/MadEdit/MadEditCommand.cpp \
 	src/MadEdit/MadEditCommand.h \
 	src/MadEdit/MadEditSearch.cpp \
-	src/MadEdit/MadEdit_gtk.cpp \
 	src/MadEdit/MadEncoding.cpp \
 	src/MadEdit/MadEncoding.h \
 	src/MadEdit/MadLines.cpp \
@@ -56,19 +51,6 @@ madedit_SOURCES =	src/MadAboutDialog.cpp \
 	src/MadEdit/TradSimp.cpp \
 	src/MadEdit/TradSimp.h \
 	src/MadEdit/ucs4_t.h \
-	wxAUI/include/wx/aui/aui.h \
-	wxAUI/include/wx/aui/auibar.h \
-	wxAUI/include/wx/aui/auibook.h \
-	wxAUI/include/wx/aui/dockart.h \
-	wxAUI/include/wx/aui/floatpane.h \
-	wxAUI/include/wx/aui/framemanager.h \
-	wxAUI/include/wx/aui/tabmdi.h \
-	wxAUI/src/auibar.cpp \
-	wxAUI/src/auibook.cpp \
-	wxAUI/src/dockart.cpp \
-	wxAUI/src/floatpane.cpp \
-	wxAUI/src/framemanager.cpp \
-	wxAUI/src/tabmdi.cpp \
 	charset-detector/src/CharDistribution.cpp \
 	charset-detector/src/CharDistribution.h \
 	charset-detector/src/JpCntx.cpp \
@@ -170,9 +152,6 @@ noinst_HEADERS =	description-pak \
 	src/plugin_example/plugin.cpp \
 	src/plugin_example/vc_cl.bat \
 	src/plugin_example/wxwin16x16.xpm \
-	wxAUI/COPYING.LIB \
-	wxAUI/LICENCE.txt \
-	wxAUI/README.txt \
 	devcpp/MadEdit.dev \
 	devcpp/MadEdit.layout \
 	devcpp/MadEdit_private.h \

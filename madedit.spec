@@ -4,7 +4,7 @@
 %define version 0.2.9
 
 
-Summary: madedit : GTK+2 based text/hex editor
+Summary: madedit : wxWidgets based text/hex editor
 Name: %{name}
 Version: %{version}
 Release: %{release}
@@ -16,8 +16,8 @@ Source0: %{name}-%{version}.tar.gz
 Packager: Alston Chen <madedit@gmail.com>
 BuildRoot: %{_builddir}/%{name}-%{version}-root
 
-BuildRequires: gtk2-devel >= 2.4.0, boost, wxGTK-devel
-Requires: gtk2 >= 2.4.0, wxGTK
+BuildRequires: boost-devel, wxGTK-devel >= 3.4.0
+Requires: wxGTK >= 3.4.0
 
 Docdir: %{prefix}/share/doc
 

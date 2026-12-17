@@ -37,6 +37,10 @@
 /* Define to 1 if you have the <boost/config.hpp> header file. */
 #undef HAVE_BOOST_CONFIG_HPP
 
+/* Define to 1 if you have the <boost/xpressive/xpressive_dynamic.hpp> header
+   file. */
+#undef HAVE_BOOST_XPRESSIVE_XPRESSIVE_DYNAMIC_HPP
+
 /* Define to 1 if the compiler understands __builtin_expect. */
 #undef HAVE_BUILTIN_EXPECT
 

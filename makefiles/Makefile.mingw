@@ -30,12 +30,6 @@ OBJ  = ./Release/MadEditFrame.obj \
        ./Release/MadFindInFilesDialog.obj \
        ./Release/MadSortDialog.obj \
        ./Release/MadFileAssociationDialog.obj \
-       ./Release/auibar.obj \
-       ./Release/tabmdi.obj \
-       ./Release/auibook.obj \
-       ./Release/dockart.obj \
-       ./Release/floatpane.obj \
-       ./Release/framemanager.obj \
        ./Release/impl.obj \
        ./Release/CharDistribution.obj \
        ./Release/JpCntx.obj \
@@ -66,18 +60,14 @@ OBJ  = ./Release/MadEditFrame.obj \
 
 LINKOBJ = $(OBJ)
 
-WXWIN = D:\wxWidgets28_SVN
-#XPRESSIVE_DIR = N:/boost
-XPRESSIVE_DIR = ../xpressive
-BOOST_DIR = D:/boost
-
-LIBS =  -L$(WXWIN)/lib/gcc_lib -L"../libunicows" -mwindows -lwxmsw28u_core -lwxbase28u -lunicows -lkernel32 -luser32 -lgdi32 -lcomdlg32 -lwinspool -lwinmm -lshell32 -lcomctl32 -lole32 -loleaut32 -luuid -lrpcrt4 -ladvapi32 -lwsock32 -lodbc32 -lopengl32 -lgmon -s
-#-g -pg
-CXXINCS =  -I$(XPRESSIVE_DIR) -I$(BOOST_DIR) -I"../wxAUI/include" -I"../charset-detector/include" -I"../charset-detector/src" -I"../charset-detector/src/tables" -I$(WXWIN)/include  -I$(WXWIN)/lib/gcc_lib/mswu
+# Use the wx-config from the MSYS2 wxWidgets 3.4 installation.
+WXCONFIG ?= wx-config
+BOOST_INC ?=
+LIBS = -mwindows $(shell $(WXCONFIG) --libs aui,core,net,base)
+CXXINCS = $(BOOST_INC) -I../charset-detector/include -I../charset-detector/src -I../charset-detector/src/tables $(shell $(WXCONFIG) --cxxflags)
 
 BIN  = Release/MadEdit.exe
-CXXFLAGS = $(CXXINCS) -D_UNICODE -D__WXMSW__ -D__GNUWIN32__ -D__WIN95__ -DWIN32 -O2
-#-g -pg
+CXXFLAGS = $(CXXINCS) -std=c++17 -O2
 RM = rm -f
 
 .PHONY: all all-before all-after clean clean-custom
@@ -85,7 +75,7 @@ RM = rm -f
 all: all-before Release/MadEdit.exe all-after
 
 all-before:
-	-if not exist Release mkdir Release
+	mkdir -p Release
 
 clean: clean-custom
 clean: 
@@ -169,24 +159,6 @@ $(BIN): $(OBJ)
 ./Release/MadFileAssociationDialog.obj: ../src/MadFileAssociationDialog.cpp
 	$(CPP) -c ../src/MadFileAssociationDialog.cpp -o ./Release/MadFileAssociationDialog.obj $(CXXFLAGS)
 
-./Release/auibar.obj: ../wxAUI/src/auibar.cpp
-	$(CPP) -c ../wxAUI/src/auibar.cpp -o ./Release/auibar.obj $(CXXFLAGS)
-
-./Release/tabmdi.obj: ../wxAUI/src/tabmdi.cpp
-	$(CPP) -c ../wxAUI/src/tabmdi.cpp -o ./Release/tabmdi.obj $(CXXFLAGS)
-
-./Release/auibook.obj: ../wxAUI/src/auibook.cpp
-	$(CPP) -c ../wxAUI/src/auibook.cpp -o ./Release/auibook.obj $(CXXFLAGS)
-
-./Release/dockart.obj: ../wxAUI/src/dockart.cpp
-	$(CPP) -c ../wxAUI/src/dockart.cpp -o ./Release/dockart.obj $(CXXFLAGS)
-
-./Release/floatpane.obj: ../wxAUI/src/floatpane.cpp
-	$(CPP) -c ../wxAUI/src/floatpane.cpp -o ./Release/floatpane.obj $(CXXFLAGS)
-
-./Release/framemanager.obj: ../wxAUI/src/framemanager.cpp
-	$(CPP) -c ../wxAUI/src/framemanager.cpp -o ./Release/framemanager.obj $(CXXFLAGS)
-
 ./Release/impl.obj: ../charset-detector/src/entry/impl.cpp
 	$(CPP) -c ../charset-detector/src/entry/impl.cpp -o ./Release/impl.obj $(CXXFLAGS)
 
@@ -266,4 +238,4 @@ $(BIN): $(OBJ)
 	$(CPP) -c ../charset-detector/src/nsUTF8Prober.cpp -o ./Release/nsUTF8Prober.obj $(CXXFLAGS)
 
 ./Release/MadEdit_private.res: ../devcpp/MadEdit_private.rc 
-	$(WINDRES) -i ../devcpp/MadEdit_private.rc --input-format=rc -o ./Release/MadEdit_private.res -O coff  --include-dir $(WXWIN)/include
+	$(WINDRES) -i ../devcpp/MadEdit_private.rc --input-format=rc -o ./Release/MadEdit_private.res -O coff  $(shell $(WXCONFIG) --cppflags)

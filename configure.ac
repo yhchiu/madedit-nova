@@ -8,6 +8,7 @@ AC_CONFIG_HEADER([config.h])
 AC_PREFIX_DEFAULT([/usr])
 
 AM_INIT_AUTOMAKE
+AM_MAINTAINER_MODE
 
 ALL_LINGUAS="it_IT ja_JP zh_CN zh_TW"
 AM_GNU_GETTEXT
@@ -18,83 +19,40 @@ AC_PROG_CXX
 AC_PROG_INSTALL
 AC_LANG(C++)
 
-#CXXFLAGS="-O2"
-
-# Checks for MacOS
-IS_MACOS=
-case "${host}" in
-    *-*-darwin* | powerpc-apple-macos* )
-        IS_MACOS=1
-    ;;
-esac
-
-# Checks for glib2, gtk2 libraries
-#AM_PATH_GLIB_2_0(2.6.0)
-#AM_PATH_GTK_2_0(2.6.0)
-
-if test "x$IS_MACOS" == "x"; then
-    PKG_CHECK_MODULES(glib_gtk2, [
-            glib-2.0 >= 2.6.0
-            gtk+-2.0 >= 2.6.0
-    ])
-    CXXFLAGS="$CXXFLAGS $glib_gtk2_CFLAGS"
-    LIBS="$LIBS $glib_gtk2_LIBS"
-fi
-
-# option for additional Xpressive lib
-AC_ARG_WITH(xpressive, 
-    [  --with-xpressive=PATH   use additional Boost.Xpressive library path,
-                          otherwise use default path "$(top_srcdir)/xpressive"],
-    [CXXFLAGS="$CXXFLAGS -I$withval"],
-    [CXXFLAGS="$CXXFLAGS -I\$(top_srcdir)/xpressive"])
-
-# option for additional Boost lib
-AC_ARG_WITH(boost, 
-    [  --with-boost=PATH       use additional Boost library path,
-                          otherwise use system include path],
-    [CXXFLAGS="$CXXFLAGS -I$withval"])
-
-
-# Checks for wxWidgets library
-WX_LIBS_set="0"
-if test "x$WX_LIBS" != "x"; then
-    WX_LIBS_set="1"
-fi
-
+# Use wx-config for all toolkit-specific flags and link the matching AUI.
 AM_OPTIONS_WXCONFIG
-AM_PATH_WXCONFIG(2.6.0, wxWin=1, base,core)
-if test "$wxWin" != 1; then
-   AC_MSG_ERROR([
-           wxWidgets must be installed on your system
-           but wx-config script couldn't be found.
-
-           Please check that wx-config is in path, the directory
-           where wxWidgets libraries are installed (returned by
-           'wx-config --libs' command) is in LD_LIBRARY_PATH or
-           equivalent variable and wxWidgets version is 2.6.0 or above.
-   ])
-fi
+AM_PATH_WXCONFIG([3.4.0], [], [
+    AC_MSG_ERROR([wxWidgets 3.4.0 or newer is required. Use --with-wx-config=PATH to select it.])
+])
+WX_LIBS=`$WX_CONFIG_WITH_ARGS --libs aui,core,net,base`
 CPPFLAGS="$CPPFLAGS $WX_CPPFLAGS"
 CXXFLAGS="$CXXFLAGS $WX_CXXFLAGS_ONLY"
-#CFLAGS="$CFLAGS $WX_CFLAGS_ONLY"
-if test "$WX_LIBS_set" != 1; then
-    LIBS="$LIBS $WX_LIBS"
-fi
+LIBS="$WX_LIBS $LIBS"
 
-UNICODE_FLAG=$(test ! $($WX_CONFIG_WITH_ARGS - -unicode >/dev/null 2>&1))
-
-AC_MSG_CHECKING([if wxWidgets was built with UNICODE enabled])
-if test "$UNICODE_FLAG" != "0"; then
-    AC_MSG_RESULT([yes])
-else
+AC_MSG_CHECKING([whether wxWidgets supports AUI and IPC])
+AC_LINK_IFELSE([AC_LANG_PROGRAM([[
+    #include <wx/aui/auibook.h>
+    #include <wx/ipc.h>
+    #if !wxCHECK_VERSION(3, 4, 0) || !wxUSE_AUI || !wxUSE_IPC
+    #error Unsupported wxWidgets configuration
+    #endif
+]], [[
+    wxAuiNotebook notebook;
+    wxClient client;
+]])], [AC_MSG_RESULT([yes])], [
     AC_MSG_RESULT([no])
-    AC_MSG_ERROR([wxWidgets must be built with UNICODE enabled.])
-fi
+    AC_MSG_ERROR([cannot link wxWidgets 3.4.0 or newer with AUI, core, net and base])
+])
 
-
-
-# Checks for header files.
-AC_CHECK_HEADERS([boost/config.hpp])
+# Prefer the Xpressive headers shipped with the selected Boost installation.
+AC_ARG_WITH([xpressive],
+    [  --with-xpressive=PATH   use additional Boost.Xpressive library path],
+    [CPPFLAGS="$CPPFLAGS -I$withval"])
+AC_ARG_WITH([boost],
+    [  --with-boost=PATH       use additional Boost library path],
+    [CPPFLAGS="$CPPFLAGS -I$withval"])
+AC_CHECK_HEADERS([boost/config.hpp boost/xpressive/xpressive_dynamic.hpp], [],
+    [AC_MSG_ERROR([Boost headers including Xpressive are required])])
 
 # Checks for typedefs, structures, and compiler characteristics.
 #AC_HEADER_STDBOOL
