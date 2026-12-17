@@ -348,12 +348,6 @@ private:
     OnMouseRightUpPtr     m_OnMouseRightUp;
     OnActivatePtr         m_OnActivate;
 
-#ifdef __WXMSW__
-    bool m_IsWin98;
-    int  m_Win98LeadByte; // fixed that input DBCS char under win98
-    bool m_ProcessWin98LeadByte;
-#endif
-
 protected:
 
     // GetLineByXXX() will get the wanted line from the nearest position(begin of lines, end of lines, or m_ValidPos)
@@ -536,10 +530,6 @@ protected:
 
 #ifdef __WXMSW__
     WXLRESULT MSWWindowProc(WXUINT message, WXWPARAM wParam, WXLPARAM lParam);
-#endif
-
-#ifdef __WXGTK__
-    void ConnectToFixedKeyPressHandler();
 #endif
 
 public:
@@ -965,12 +955,6 @@ public: // printing functions
     int  GetPageCount() { return m_PrintPageCount; }
     bool PrintPage(wxDC *dc, int pageNum);
     void EndPrint();
-
-public: // fix wxDC.Blit(wxINVERT) not work on some old versions of VMWare
-    typedef void (MadEdit::*InvertRectPtr)(wxDC *dc, int x, int y, int w, int h);
-    InvertRectPtr InvertRect;
-    void InvertRectNormal(wxDC *dc, int x, int y, int w, int h);
-    void InvertRectManual(wxDC *dc, int x, int y, int w, int h);
 
 public: // utility functions
 

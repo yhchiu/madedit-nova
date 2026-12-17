@@ -24,10 +24,6 @@ IMPLEMENT_APP(MadEditApp)
 #define new new(_NORMAL_BLOCK ,__FILE__, __LINE__)
 #endif
 
-#ifdef __WXMSW__
-HANDLE g_Mutex=NULL;
-#endif
-
 wxLocale g_Locale;
 
 wxString g_MadEditAppDir;
@@ -36,7 +32,7 @@ wxString g_MadEditConfigName;
 bool g_DoNotSaveSettings=false;
 bool g_ResetAllKeys=false;
 
-wxChar *g_LanguageString[]=
+const wxChar *g_LanguageString[]=
 {
     wxT("System Default"),
     wxT("\u7B80\u4F53\u4E2D\u6587(Chinese Simplified)"),
@@ -56,94 +52,37 @@ int g_LanguageValue[]=
 };
 extern const size_t g_LanguageCount = sizeof(g_LanguageValue)/sizeof(int);
 
-#ifdef __WXGTK__
-
-// the codes of SingleInstance checking and
-// SendMessage to previous instance under GTK+
-// are from gcin (http://www.csie.nctu.edu.tw/~cp76/gcin/)
-
-#include <X11/Xatom.h>
-#include <gtk/gtk.h>
-#include <gdk/gdkx.h>
-#include <wx/gtk/win_gtk.h>
-
-Atom g_MadEdit_atom;
-Display *g_Display=NULL;
-
-static GdkFilterReturn my_gdk_filter(GdkXEvent *xevent,
-                                     GdkEvent *event,
-                                     gpointer data)
+namespace
 {
-    XEvent *xeve = (XEvent *)xevent;
-
-    if (xeve->type == PropertyNotify)
+class FileConnection : public wxConnection
+{
+public:
+    bool OnExec(const wxString&, const wxString& files) override
     {
-        XPropertyEvent *xprop = &xeve->xproperty;
-
-        if (xprop->atom == g_MadEdit_atom)
-        {
-            Atom actual_type;
-            int actual_format;
-            u_long nitems,bytes_after;
-            char *message;
-
-            if (XGetWindowProperty(g_Display, xprop->window, g_MadEdit_atom, 0, 1024*16,
-                False, AnyPropertyType, &actual_type, &actual_format,
-                &nitems,&bytes_after,(unsigned char**)&message) != Success)
-            {
-                //dbg("err prop");
-                return GDK_FILTER_REMOVE;
-            }
-
-            const wxWCharBuffer wcstr = wxConvUTF8.cMB2WX(message);
-            size_t datalen = wcslen((const wchar_t *)wcstr);
-
-            OnReceiveMessage((const wchar_t *)wcstr, datalen*sizeof(wchar_t));
-
-            XFree(message);
-            return GDK_FILTER_REMOVE;
-        }
+        if (!g_MainFrame || g_MainFrame->IsBeingDeleted())
+            return false;
+        OnReceiveMessage(files);
+        return true;
     }
+};
 
-    //if (XFilterEvent(xeve, None) == True)
-    //    return GDK_FILTER_REMOVE;
-
-    return GDK_FILTER_CONTINUE;
-}
-
-void send_message(Window madedit_win, const wxString &msg)
+class FileServer : public wxServer
 {
-    Window mwin = XCreateSimpleWindow(g_Display, DefaultRootWindow(g_Display),
-                    0,0,90,90,1,0,0);
-
-    const wxCharBuffer data_utf8 = wxConvUTF8.cWX2MB( msg );
-    size_t datalen_utf8 = strlen(data_utf8);
-
-    XChangeProperty(g_Display, mwin , g_MadEdit_atom, XA_STRING, 8,
-        PropModeReplace, (unsigned char*)(const char*)data_utf8, datalen_utf8 + 1);
-
-    XPropertyEvent eve;
-
-    eve.type=PropertyNotify;
-    eve.window=mwin;
-    eve.state=PropertyNewValue;
-    eve.atom=g_MadEdit_atom;
-    XSendEvent(g_Display, madedit_win, False, 0, (XEvent *)&eve);
-    XSync(g_Display,0);
-    sleep(1);
-
-    XDestroyWindow(g_Display, mwin);
+public:
+    wxConnectionBase* OnAcceptConnection(const wxString& topic) override
+    {
+        return topic == "Open" ? new FileConnection : nullptr;
+    }
+};
 }
-
-#endif
-
 
 void DeleteConfig()
 {
-    if(g_DoNotSaveSettings==false)
+    auto* cfg = static_cast<wxFileConfig*>(wxFileConfig::Set(nullptr));
+    if(g_DoNotSaveSettings)
+        cfg->DisableAutoSave();
+    else
     {
-        wxFileConfig *cfg=(wxFileConfig *)wxFileConfig::Get(false);
-
         if(g_ResetAllKeys==false)
         {
             // save MadEdit::KeyBindings
@@ -156,16 +95,13 @@ void DeleteConfig()
         }
         cfg->DeleteGroup(wxT("/EditKeys"));
         cfg->DeleteGroup(wxT("/MenuKeys"));
-
-        delete cfg;
     }
+    delete cfg;
 
     MadEdit::ms_KeyBindings.FreeCommandTextMap();
 
     FontWidthManager::Save();
     FontWidthManager::FreeMem();
-
-    wxFileConfig::Set(NULL);
 }
 
 bool MadEditApp::OnInit()
@@ -210,90 +146,36 @@ bool MadEditApp::OnInit()
     bool bSingleInstance=true;
     cfg->Read(wxT("/MadEdit/SingleInstance"), &bSingleInstance, true);
 
-    if(bSingleInstance)
+    if (bSingleInstance && m_instance.Create("madedit.lock", g_MadEditHomeDir))
     {
-        // check SingleInstance and send filenames to previous MadEdit
 #ifdef __WXMSW__
-        g_Mutex = CreateMutex(NULL, true, wxT("MadEdit_App"));
-        if(GetLastError() == ERROR_ALREADY_EXISTS)
+        const wxString service = "MadEdit";
+#else
+        // A path selects a local Unix socket, including on Wayland.
+        const wxString service = g_MadEditHomeDir + "madedit.sock";
+#endif
+        if (m_instance.IsAnotherRunning())
         {
-            extern const wxChar *wxCanvasClassNameNR;    // class name of MadEditFrame
-            wxChar title[256]={0};
-            HWND prevapp = ::FindWindowEx(NULL, NULL, wxCanvasClassNameNR, NULL);
-            for(;;)                // find wxCanvasClassNameNR
+            wxClient client;
+            std::unique_ptr<wxConnectionBase> connection(
+                client.MakeConnection(wxEmptyString, service, "Open"));
+            if (connection && connection->Execute(filenames))
             {
-                if(prevapp)
-                {
-                    int len = ::GetWindowText(prevapp, title, 256);
-                    if(len>=8 && title[len-1]==wxT(' '))    // last wchar is space?
-                    {
-                        title[7]=0;
-                        if(lstrcmp(title, wxT("MadEdit"))==0) // compare first 7 wchars
-                            break;
-                    }
-                }
-                else
-                {
-                    Sleep(50);
-                }
-                prevapp =::FindWindowEx(NULL, prevapp, wxCanvasClassNameNR, NULL);
-            }
-
-            if(prevapp != NULL)   // send msg to the previous instance
-            {
-                WINDOWPLACEMENT wp;
-                wp.length=sizeof(WINDOWPLACEMENT);
-                GetWindowPlacement(prevapp, &wp);
-                if(wp.showCmd!=SW_SHOWMINIMIZED)
-                {
-                    ::SetForegroundWindow(prevapp);
-                }
-
-                COPYDATASTRUCT cds =
-                {
-                    (ULONG_PTR)prevapp,
-                    DWORD((filenames.length()+1)*sizeof(wxChar)),
-                    (PVOID)(const wxChar*)filenames.c_str()
-                };
-
-                ::SendMessage(prevapp, WM_COPYDATA, 0, (LPARAM) &cds);
-
-                g_DoNotSaveSettings = true;
-                DeleteConfig();
+                wxFileConfig::Set(nullptr);
+                cfg->DisableAutoSave();
+                delete cfg;
+                // Stop before entering the event loop after a successful handoff.
+                SetErrorExitCode(0);
                 return false;
             }
         }
-#elif defined(__WXGTK__)
-        g_Display=GDK_DISPLAY();
-        g_MadEdit_atom = XInternAtom(g_Display, "g_MadEdit_atom", False);
-        Window madedit_win;
-
-        if ((madedit_win=XGetSelectionOwner(g_Display, g_MadEdit_atom))!=None)
+        else
         {
-            send_message(madedit_win, filenames);
-
-            g_DoNotSaveSettings = true;
-            DeleteConfig();
-            return false;
-        }
-#endif
-    }
-
-
-#ifdef __WXGTK__
-    bool bDisableWarningMessage = true;
-    cfg->Read(wxT("/MadEdit/DisableWarningMessage"), &bDisableWarningMessage, true);
-    if(bDisableWarningMessage)
-    {
-        // redirect "IPP request failed" message to /dev/null
-        int fdnull = open ("/dev/null", O_WRONLY, 0);
-        if(fdnull >= 0)
-        {
-            dup2(fdnull, STDERR_FILENO);
+            m_server.reset(new FileServer);
+            if (!m_server->Create(service))
+                m_server.reset();
         }
     }
-#endif
-
 
     // init locale
     wxString strlang;
@@ -379,16 +261,6 @@ bool MadEditApp::OnInit()
     myFrame->Show(TRUE);
 
 
-#if defined(__WXGTK__)
-    if(bSingleInstance)
-    {
-        GtkPizza *pizza = GTK_PIZZA(myFrame->m_mainWidget);
-        Window win=GDK_WINDOW_XWINDOW(pizza->bin_window);
-        XSetSelectionOwner(g_Display, g_MadEdit_atom, win, CurrentTime);
-        gdk_window_add_filter(NULL, my_gdk_filter, NULL);
-    }
-#endif
-
     // reload files previously opened
     wxString files;
     cfg->Read(wxT("/MadEdit/ReloadFilesList"), &files);
@@ -400,7 +272,7 @@ bool MadEditApp::OnInit()
     if(!filenames.IsEmpty())
     {
         // use OnReceiveMessage() to open the files
-        OnReceiveMessage(filenames.c_str(), (filenames.size()+1)*sizeof(wxChar));
+        OnReceiveMessage(filenames);
     }
 
     if(myFrame->OpenedFileCount()==0)
@@ -413,6 +285,8 @@ bool MadEditApp::OnInit()
 
 int MadEditApp::OnExit()
 {
-    // save settings in FrameClose();
-    return 0;
+    m_server.reset();
+    MadEncoding::FreeEncodings();
+    DeleteConfig();
+    return wxApp::OnExit();
 }

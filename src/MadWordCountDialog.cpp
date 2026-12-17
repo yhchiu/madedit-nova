@@ -136,7 +136,7 @@ void MadWordCountDialog::CreateGUIControls(void)
 	WxMemo1->SetFocus();
 	WxMemo1->SetInsertionPointEnd();
 	WxMemo1->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer1->Add(WxMemo1,1,wxALIGN_CENTER | wxEXPAND | wxALL,4);
+	WxBoxSizer1->Add(WxMemo1,1,wxEXPAND | wxALL,4);
 
 	WxButton1 = new wxButton(this, wxID_CANCEL, _("&Close"), wxPoint(191, 373), wxSize(75, 30), 0, wxDefaultValidator, _("WxButton1"));
 	WxButton1->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));

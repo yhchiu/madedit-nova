@@ -22,7 +22,7 @@
 
 MadOptionsDialog *g_OptionsDialog=NULL;
 
-extern wxChar *g_LanguageString[];
+extern const wxChar *g_LanguageString[];
 extern const size_t g_LanguageCount;
 
 TreeItemData *g_SelectedCommandItem=NULL;
@@ -429,23 +429,23 @@ void MadOptionsDialog::CreateGUIControls(void)
 	WxStaticBoxSizer1 = new wxStaticBoxSizer(WxStaticBoxSizer1_StaticBoxObj, wxVERTICAL);
 	WxBoxSizer15->Add(WxStaticBoxSizer1, 0, wxALIGN_LEFT | wxALL, 4);
 
-	WxCheckBoxPrintSyntax = new wxCheckBox(WxNoteBookPage3, ID_WXCHECKBOXPRINTSYNTAX, _("Print Syntax Highlighter"), wxPoint(6, 16), wxSize(150, 17), 0, wxDefaultValidator, _("WxCheckBoxPrintSyntax"));
+	WxCheckBoxPrintSyntax = new wxCheckBox(WxStaticBoxSizer1_StaticBoxObj, ID_WXCHECKBOXPRINTSYNTAX, _("Print Syntax Highlighter"), wxPoint(6, 16), wxSize(150, 17), 0, wxDefaultValidator, _("WxCheckBoxPrintSyntax"));
 	WxCheckBoxPrintSyntax->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
 	WxStaticBoxSizer1->Add(WxCheckBoxPrintSyntax,0,wxALIGN_LEFT | wxALL,1);
 
-	WxCheckBoxPrintLineNumber = new wxCheckBox(WxNoteBookPage3, ID_WXCHECKBOXPRINTLINENUMBER, _("Print Line Number"), wxPoint(6, 35), wxSize(150, 17), 0, wxDefaultValidator, _("WxCheckBoxPrintLineNumber"));
+	WxCheckBoxPrintLineNumber = new wxCheckBox(WxStaticBoxSizer1_StaticBoxObj, ID_WXCHECKBOXPRINTLINENUMBER, _("Print Line Number"), wxPoint(6, 35), wxSize(150, 17), 0, wxDefaultValidator, _("WxCheckBoxPrintLineNumber"));
 	WxCheckBoxPrintLineNumber->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
 	WxStaticBoxSizer1->Add(WxCheckBoxPrintLineNumber,0,wxALIGN_LEFT | wxALL,1);
 
-	WxCheckBoxPrintEndOfLine = new wxCheckBox(WxNoteBookPage3, ID_WXCHECKBOXPRINTENDOFLINE, _("Print End of Line"), wxPoint(6, 54), wxSize(150, 17), 0, wxDefaultValidator, _("WxCheckBoxPrintEndOfLine"));
+	WxCheckBoxPrintEndOfLine = new wxCheckBox(WxStaticBoxSizer1_StaticBoxObj, ID_WXCHECKBOXPRINTENDOFLINE, _("Print End of Line"), wxPoint(6, 54), wxSize(150, 17), 0, wxDefaultValidator, _("WxCheckBoxPrintEndOfLine"));
 	WxCheckBoxPrintEndOfLine->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
 	WxStaticBoxSizer1->Add(WxCheckBoxPrintEndOfLine,0,wxALIGN_LEFT | wxALL,1);
 
-	WxCheckBoxPrintTabChar = new wxCheckBox(WxNoteBookPage3, ID_WXCHECKBOXPRINTTABCHAR, _("Print Tab Char"), wxPoint(6, 73), wxSize(150, 17), 0, wxDefaultValidator, _("WxCheckBoxPrintTabChar"));
+	WxCheckBoxPrintTabChar = new wxCheckBox(WxStaticBoxSizer1_StaticBoxObj, ID_WXCHECKBOXPRINTTABCHAR, _("Print Tab Char"), wxPoint(6, 73), wxSize(150, 17), 0, wxDefaultValidator, _("WxCheckBoxPrintTabChar"));
 	WxCheckBoxPrintTabChar->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
 	WxStaticBoxSizer1->Add(WxCheckBoxPrintTabChar,0,wxALIGN_LEFT | wxALL,1);
 
-	WxCheckBoxPrintSpaceChar = new wxCheckBox(WxNoteBookPage3, ID_WXCHECKBOXPRINTSPACECHAR, _("Print Space Char"), wxPoint(6, 92), wxSize(150, 17), 0, wxDefaultValidator, _("WxCheckBoxPrintSpaceChar"));
+	WxCheckBoxPrintSpaceChar = new wxCheckBox(WxStaticBoxSizer1_StaticBoxObj, ID_WXCHECKBOXPRINTSPACECHAR, _("Print Space Char"), wxPoint(6, 92), wxSize(150, 17), 0, wxDefaultValidator, _("WxCheckBoxPrintSpaceChar"));
 	WxCheckBoxPrintSpaceChar->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
 	WxStaticBoxSizer1->Add(WxCheckBoxPrintSpaceChar,0,wxALIGN_LEFT | wxALL,1);
 
@@ -457,7 +457,7 @@ void MadOptionsDialog::CreateGUIControls(void)
 	arrayStringFor_WxRadioBoxPrintOffset.Add(_("None"));
 	arrayStringFor_WxRadioBoxPrintOffset.Add(_("First Page Only"));
 	arrayStringFor_WxRadioBoxPrintOffset.Add(_("Every Page"));
-	WxRadioBoxPrintOffset = new wxRadioBox(WxNoteBookPage3, ID_WXRADIOBOXPRINTOFFSET, _("Print Offset Header"), wxPoint(6, 16), wxSize(150, 130), arrayStringFor_WxRadioBoxPrintOffset, 1, wxRA_SPECIFY_COLS, wxDefaultValidator, _("WxRadioBoxPrintOffset"));
+	WxRadioBoxPrintOffset = new wxRadioBox(WxStaticBoxSizer2_StaticBoxObj, ID_WXRADIOBOXPRINTOFFSET, _("Print Offset Header"), wxPoint(6, 16), wxSize(150, 130), arrayStringFor_WxRadioBoxPrintOffset, 1, wxRA_SPECIFY_COLS, wxDefaultValidator, _("WxRadioBoxPrintOffset"));
 	WxRadioBoxPrintOffset->SetSelection(0);
 	WxRadioBoxPrintOffset->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
 	WxStaticBoxSizer2->Add(WxRadioBoxPrintOffset,1,wxALIGN_LEFT | wxALL,1);
@@ -469,46 +469,46 @@ void MadOptionsDialog::CreateGUIControls(void)
 	WxStaticBoxSizer3 = new wxStaticBoxSizer(WxStaticBoxSizer3_StaticBoxObj, wxVERTICAL);
 	WxBoxSizer16->Add(WxStaticBoxSizer3, 1, wxEXPAND | wxALL, 4);
 
-	WxCheckBoxPrintPageHeader = new wxCheckBox(WxNoteBookPage3, ID_WXCHECKBOXPRINTPAGEHEADER, _("Print Page Header"), wxPoint(86, 16), wxSize(150, 17), 0, wxDefaultValidator, _("WxCheckBoxPrintPageHeader"));
+	WxCheckBoxPrintPageHeader = new wxCheckBox(WxStaticBoxSizer3_StaticBoxObj, ID_WXCHECKBOXPRINTPAGEHEADER, _("Print Page Header"), wxPoint(86, 16), wxSize(150, 17), 0, wxDefaultValidator, _("WxCheckBoxPrintPageHeader"));
 	WxCheckBoxPrintPageHeader->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
 	WxStaticBoxSizer3->Add(WxCheckBoxPrintPageHeader,0,wxALIGN_LEFT | wxALL,1);
 
 	WxFlexGridSizer1 = new wxFlexGridSizer(0, 3, 0, 0);
 	WxStaticBoxSizer3->Add(WxFlexGridSizer1, 1, wxEXPAND | wxALL, 2);
 
-	WxStaticText7 = new wxStaticText(WxNoteBookPage3, ID_WXSTATICTEXT7, _("Left:"), wxPoint(8, 5), wxDefaultSize, 0, _("WxStaticText7"));
+	WxStaticText7 = new wxStaticText(WxStaticBoxSizer3_StaticBoxObj, ID_WXSTATICTEXT7, _("Left:"), wxPoint(8, 5), wxDefaultSize, 0, _("WxStaticText7"));
 	WxStaticText7->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
 	WxFlexGridSizer1->Add(WxStaticText7,0,wxALIGN_RIGHT | wxALL,2);
 
-	WxEditHeaderLeft = new wxTextCtrl(WxNoteBookPage3, ID_WXEDITHEADERLEFT, _(""), wxPoint(44, 3), wxSize(240, 21), 0, wxDefaultValidator, _("WxEditHeaderLeft"));
+	WxEditHeaderLeft = new wxTextCtrl(WxStaticBoxSizer3_StaticBoxObj, ID_WXEDITHEADERLEFT, _(""), wxPoint(44, 3), wxSize(240, 21), 0, wxDefaultValidator, _("WxEditHeaderLeft"));
 	WxEditHeaderLeft->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
 	WxFlexGridSizer1->Add(WxEditHeaderLeft,0,0 | wxALL,2);
 
-	WxButton1 = new wxButton(WxNoteBookPage3, ID_WXBUTTON1, _(">>"), wxPoint(287, 1), wxSize(25, 25), 0, wxDefaultValidator, _("WxButton1"));
+	WxButton1 = new wxButton(WxStaticBoxSizer3_StaticBoxObj, ID_WXBUTTON1, _(">>"), wxPoint(287, 1), wxDefaultSize, wxBU_EXACTFIT, wxDefaultValidator, _("WxButton1"));
 	WxButton1->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
 	WxFlexGridSizer1->Add(WxButton1,0,wxALIGN_LEFT | wxALL,1);
 
-	WxStaticText8 = new wxStaticText(WxNoteBookPage3, ID_WXSTATICTEXT8, _("Center:"), wxPoint(2, 32), wxDefaultSize, 0, _("WxStaticText8"));
+	WxStaticText8 = new wxStaticText(WxStaticBoxSizer3_StaticBoxObj, ID_WXSTATICTEXT8, _("Center:"), wxPoint(2, 32), wxDefaultSize, 0, _("WxStaticText8"));
 	WxStaticText8->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
 	WxFlexGridSizer1->Add(WxStaticText8,0,wxALIGN_RIGHT | wxALL,2);
 
-	WxEditHeaderCenter = new wxTextCtrl(WxNoteBookPage3, ID_WXEDITHEADERCENTER, _(""), wxPoint(44, 30), wxSize(240, 21), 0, wxDefaultValidator, _("WxEditHeaderCenter"));
+	WxEditHeaderCenter = new wxTextCtrl(WxStaticBoxSizer3_StaticBoxObj, ID_WXEDITHEADERCENTER, _(""), wxPoint(44, 30), wxSize(240, 21), 0, wxDefaultValidator, _("WxEditHeaderCenter"));
 	WxEditHeaderCenter->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
 	WxFlexGridSizer1->Add(WxEditHeaderCenter,0,0 | wxALL,2);
 
-	WxButton2 = new wxButton(WxNoteBookPage3, ID_WXBUTTON2, _(">>"), wxPoint(287, 28), wxSize(25, 25), 0, wxDefaultValidator, _("WxButton2"));
+	WxButton2 = new wxButton(WxStaticBoxSizer3_StaticBoxObj, ID_WXBUTTON2, _(">>"), wxPoint(287, 28), wxDefaultSize, wxBU_EXACTFIT, wxDefaultValidator, _("WxButton2"));
 	WxButton2->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
 	WxFlexGridSizer1->Add(WxButton2,0,wxALIGN_LEFT | wxALL,1);
 
-	WxStaticText9 = new wxStaticText(WxNoteBookPage3, ID_WXSTATICTEXT9, _("Right:"), wxPoint(5, 59), wxDefaultSize, 0, _("WxStaticText9"));
+	WxStaticText9 = new wxStaticText(WxStaticBoxSizer3_StaticBoxObj, ID_WXSTATICTEXT9, _("Right:"), wxPoint(5, 59), wxDefaultSize, 0, _("WxStaticText9"));
 	WxStaticText9->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
 	WxFlexGridSizer1->Add(WxStaticText9,0,wxALIGN_RIGHT | wxALL,2);
 
-	WxEditHeaderRight = new wxTextCtrl(WxNoteBookPage3, ID_WXEDITHEADERRIGHT, _(""), wxPoint(44, 57), wxSize(240, 21), 0, wxDefaultValidator, _("WxEditHeaderRight"));
+	WxEditHeaderRight = new wxTextCtrl(WxStaticBoxSizer3_StaticBoxObj, ID_WXEDITHEADERRIGHT, _(""), wxPoint(44, 57), wxSize(240, 21), 0, wxDefaultValidator, _("WxEditHeaderRight"));
 	WxEditHeaderRight->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
 	WxFlexGridSizer1->Add(WxEditHeaderRight,0,0 | wxALL,2);
 
-	WxButton3 = new wxButton(WxNoteBookPage3, ID_WXBUTTON3, _(">>"), wxPoint(287, 55), wxSize(25, 25), 0, wxDefaultValidator, _("WxButton3"));
+	WxButton3 = new wxButton(WxStaticBoxSizer3_StaticBoxObj, ID_WXBUTTON3, _(">>"), wxPoint(287, 55), wxDefaultSize, wxBU_EXACTFIT, wxDefaultValidator, _("WxButton3"));
 	WxButton3->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
 	WxFlexGridSizer1->Add(WxButton3,0,wxALIGN_LEFT | wxALL,1);
 
@@ -516,46 +516,46 @@ void MadOptionsDialog::CreateGUIControls(void)
 	WxStaticBoxSizer4 = new wxStaticBoxSizer(WxStaticBoxSizer4_StaticBoxObj, wxVERTICAL);
 	WxBoxSizer16->Add(WxStaticBoxSizer4, 1, wxEXPAND | wxALL, 4);
 
-	WxCheckBoxPrintPageFooter = new wxCheckBox(WxNoteBookPage3, ID_WXCHECKBOXPRINTPAGEFOOTER, _("Print Page Footer"), wxPoint(86, 16), wxSize(150, 17), 0, wxDefaultValidator, _("WxCheckBoxPrintPageFooter"));
+	WxCheckBoxPrintPageFooter = new wxCheckBox(WxStaticBoxSizer4_StaticBoxObj, ID_WXCHECKBOXPRINTPAGEFOOTER, _("Print Page Footer"), wxPoint(86, 16), wxSize(150, 17), 0, wxDefaultValidator, _("WxCheckBoxPrintPageFooter"));
 	WxCheckBoxPrintPageFooter->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
 	WxStaticBoxSizer4->Add(WxCheckBoxPrintPageFooter,0,wxALIGN_LEFT | wxALL,1);
 
 	WxFlexGridSizer2 = new wxFlexGridSizer(0, 3, 0, 0);
 	WxStaticBoxSizer4->Add(WxFlexGridSizer2, 1, wxEXPAND | wxALL, 2);
 
-	WxStaticText10 = new wxStaticText(WxNoteBookPage3, ID_WXSTATICTEXT7, _("Left:"), wxPoint(8, 5), wxDefaultSize, 0, _("WxStaticText10"));
+	WxStaticText10 = new wxStaticText(WxStaticBoxSizer4_StaticBoxObj, ID_WXSTATICTEXT7, _("Left:"), wxPoint(8, 5), wxDefaultSize, 0, _("WxStaticText10"));
 	WxStaticText10->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
 	WxFlexGridSizer2->Add(WxStaticText10,0,wxALIGN_RIGHT | wxALL,2);
 
-	WxEditFooterLeft = new wxTextCtrl(WxNoteBookPage3, ID_WXEDITHEADERLEFT, _(""), wxPoint(44, 3), wxSize(240, 21), 0, wxDefaultValidator, _("WxEditFooterLeft"));
+	WxEditFooterLeft = new wxTextCtrl(WxStaticBoxSizer4_StaticBoxObj, ID_WXEDITHEADERLEFT, _(""), wxPoint(44, 3), wxSize(240, 21), 0, wxDefaultValidator, _("WxEditFooterLeft"));
 	WxEditFooterLeft->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
 	WxFlexGridSizer2->Add(WxEditFooterLeft,0,0 | wxALL,2);
 
-	WxButton4 = new wxButton(WxNoteBookPage3, ID_WXBUTTON4, _(">>"), wxPoint(287, 1), wxSize(25, 25), 0, wxDefaultValidator, _("WxButton4"));
+	WxButton4 = new wxButton(WxStaticBoxSizer4_StaticBoxObj, ID_WXBUTTON4, _(">>"), wxPoint(287, 1), wxDefaultSize, wxBU_EXACTFIT, wxDefaultValidator, _("WxButton4"));
 	WxButton4->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
 	WxFlexGridSizer2->Add(WxButton4,0,wxALIGN_LEFT | wxALL,1);
 
-	WxStaticText11 = new wxStaticText(WxNoteBookPage3, ID_WXSTATICTEXT8, _("Center:"), wxPoint(2, 32), wxDefaultSize, 0, _("WxStaticText11"));
+	WxStaticText11 = new wxStaticText(WxStaticBoxSizer4_StaticBoxObj, ID_WXSTATICTEXT8, _("Center:"), wxPoint(2, 32), wxDefaultSize, 0, _("WxStaticText11"));
 	WxStaticText11->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
 	WxFlexGridSizer2->Add(WxStaticText11,0,wxALIGN_RIGHT | wxALL,2);
 
-	WxEditFooterCenter = new wxTextCtrl(WxNoteBookPage3, ID_WXEDITHEADERCENTER, _(""), wxPoint(44, 30), wxSize(240, 21), 0, wxDefaultValidator, _("WxEditFooterCenter"));
+	WxEditFooterCenter = new wxTextCtrl(WxStaticBoxSizer4_StaticBoxObj, ID_WXEDITHEADERCENTER, _(""), wxPoint(44, 30), wxSize(240, 21), 0, wxDefaultValidator, _("WxEditFooterCenter"));
 	WxEditFooterCenter->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
 	WxFlexGridSizer2->Add(WxEditFooterCenter,0,0 | wxALL,2);
 
-	WxButton5 = new wxButton(WxNoteBookPage3, ID_WXBUTTON5, _(">>"), wxPoint(287, 28), wxSize(25, 25), 0, wxDefaultValidator, _("WxButton5"));
+	WxButton5 = new wxButton(WxStaticBoxSizer4_StaticBoxObj, ID_WXBUTTON5, _(">>"), wxPoint(287, 28), wxDefaultSize, wxBU_EXACTFIT, wxDefaultValidator, _("WxButton5"));
 	WxButton5->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
 	WxFlexGridSizer2->Add(WxButton5,0,wxALIGN_LEFT | wxALL,1);
 
-	WxStaticText12 = new wxStaticText(WxNoteBookPage3, ID_WXSTATICTEXT9, _("Right:"), wxPoint(5, 59), wxDefaultSize, 0, _("WxStaticText12"));
+	WxStaticText12 = new wxStaticText(WxStaticBoxSizer4_StaticBoxObj, ID_WXSTATICTEXT9, _("Right:"), wxPoint(5, 59), wxDefaultSize, 0, _("WxStaticText12"));
 	WxStaticText12->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
 	WxFlexGridSizer2->Add(WxStaticText12,0,wxALIGN_RIGHT | wxALL,2);
 
-	WxEditFooterRight = new wxTextCtrl(WxNoteBookPage3, ID_WXEDITHEADERRIGHT, _(""), wxPoint(44, 57), wxSize(240, 21), 0, wxDefaultValidator, _("WxEditFooterRight"));
+	WxEditFooterRight = new wxTextCtrl(WxStaticBoxSizer4_StaticBoxObj, ID_WXEDITHEADERRIGHT, _(""), wxPoint(44, 57), wxSize(240, 21), 0, wxDefaultValidator, _("WxEditFooterRight"));
 	WxEditFooterRight->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
 	WxFlexGridSizer2->Add(WxEditFooterRight,0,0 | wxALL,2);
 
-	WxButton6 = new wxButton(WxNoteBookPage3, ID_WXBUTTON6, _(">>"), wxPoint(287, 55), wxSize(25, 25), 0, wxDefaultValidator, _("WxButton6"));
+	WxButton6 = new wxButton(WxStaticBoxSizer4_StaticBoxObj, ID_WXBUTTON6, _(">>"), wxPoint(287, 55), wxDefaultSize, wxBU_EXACTFIT, wxDefaultValidator, _("WxButton6"));
 	WxButton6->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
 	WxFlexGridSizer2->Add(WxButton6,0,wxALIGN_LEFT | wxALL,1);
 
@@ -1176,7 +1176,7 @@ void MadOptionsDialog::WxTreeCtrl1SelChanged(wxTreeEvent& event)
     {
         WxListBoxKeys->Set(g_SelectedCommandItem->keys);
         wxString hint=wxT('[');
-        if(g_SelectedCommandItem->cmddata->menuid_name > 0)
+        if(g_SelectedCommandItem->cmddata->menuid_name != nullptr)
         {
             hint+= wxString(g_SelectedCommandItem->cmddata->menuid_name);
         }
@@ -1274,7 +1274,7 @@ void MadOptionsDialog::UpdateKeyHint()
             g_CommandItemOfNewKey=tid;
             wxString cmd;
 
-            if(tid->cmddata->menuid_name > 0)
+            if(tid->cmddata->menuid_name != nullptr)
             {
                 cmd+= wxString(tid->cmddata->menuid_name);
             }

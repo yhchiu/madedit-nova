@@ -7,11 +7,7 @@
 
 #include "MadEdit.h"
 
-#ifdef __WXGTK__
-#   include "clipbrd_gtk.h"
-#else
-#   include <wx/clipbrd.h>
-#endif
+#include <wx/clipbrd.h>
 
 #include <wx/filename.h>
 

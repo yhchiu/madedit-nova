@@ -36,13 +36,14 @@
  *
  * ***** END LICENSE BLOCK ***** */
 
+#include <string.h>
+#include <stdlib.h>
+
 #pragma GCC visibility push(hidden)
 
 #include "chardetect.h"
 #include "nscore.h"
 #include "nsUniversalDetector.h"
-#include <string.h>
-#include <stdlib.h>
 
 #ifdef _WIN32
 #   include <windows.h>

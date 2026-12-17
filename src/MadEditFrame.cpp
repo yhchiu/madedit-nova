@@ -27,7 +27,9 @@
 #include "MadUtils.h"
 #include "MadCommand.h"
 #include "plugin.h"
-#include "wx/aui/auibook.h"
+#include <wx/aui/auibook.h>
+#include <wx/tokenzr.h>
+#include <algorithm>
 
 #include <wx/app.h>
 //#include <wx/dynload.h>
@@ -182,14 +184,6 @@ wxMenu *g_Menu_Tools_ConvertChineseChar = NULL;
 
 wxArrayString g_FontNames;
 
-#ifdef __WXMSW__
-int g_StatusWidth_1_6=    (215+ 215+ 135+ 121+ 60+ (40 + 18));
-int g_StatusWidths[7]={ 0, 215, 215, 135, 121, 60, (40 + 18)};
-#else
-int g_StatusWidth_1_6=    (220+ 235+ 135+ 155+ 65+ (40 + 0));
-int g_StatusWidths[7]={ 0, 220, 235, 135, 155, 65, (40 + 0)};
-#endif
-
 wxAcceleratorEntry g_AccelFindNext, g_AccelFindPrev;
 
 //---------------------------------------------------------------------------
@@ -227,7 +221,7 @@ public:
 #else
         const wxString &name0 = name;
 #endif
-        unsigned long hash = wxStringHash::wxCharStringHash(name0);
+        unsigned long hash = wxStringHash()(name0);
         if(files.size()==0)
         {
             files.push_back(FilePosData(name0, pos, hash, encoding, fontname, fontsize));
@@ -362,7 +356,7 @@ public:
                         fpdata.name = text;
                     }
 
-                    fpdata.hash = wxStringHash::wxCharStringHash(fpdata.name);
+                    fpdata.hash = wxStringHash()(fpdata.name);
                     files.push_back(fpdata);
                 }
             }
@@ -376,7 +370,7 @@ public:
 #else
         const wxString &name0 = name;
 #endif
-        unsigned long hash = wxStringHash::wxCharStringHash(name0);
+        unsigned long hash = wxStringHash()(name0);
         wxFileOffset pos = 0;
         fontsize = 0;
         if(files.size() != 0)
@@ -496,197 +490,93 @@ public:
 
     virtual ~wxMadAuiNotebook() {}
 
-    struct PageData
+    // Keep split groups in screen order and follow drag-reordered tabs.
+    std::vector<size_t> GetPagesList()
     {
-        int x, y, idx;
-        MadEdit *madedit;
-        PageData() {}
-        PageData(int xx, int yy, int ii, MadEdit *mm)
-            : x(xx), y(yy), idx(ii), madedit(mm)
-        {}
-    };
+        auto groups = GetAllTabCtrls();
+        std::sort(groups.begin(), groups.end(), [](wxAuiTabCtrl* a, wxAuiTabCtrl* b) {
+            wxPoint p = a->GetScreenPosition(), q = b->GetScreenPosition();
+            return p.y == q.y ? p.x < q.x : p.y < q.y;
+        });
 
-    list<PageData> GetPagesList()
-    {
-        wxAuiNotebookPageArray& pages = m_tabs.GetPages();
-        size_t i, page_count = pages.GetCount();
-
-        list<PageData> pages_list;
-        list<PageData>::iterator it;
-
-        for (i = 0; i < page_count; ++i)
+        std::vector<size_t> pages;
+        for (auto* group : groups)
         {
-            wxAuiNotebookPage& page = pages.Item(i);
-            MadEdit *madedit = (MadEdit*)page.window;
-
-            wxAuiTabCtrl *ctrl;
-            int idx;
-            if(FindTab(page.window, &ctrl, &idx))
-            {
-                wxPoint pt = ctrl->GetPosition();
-                pt = ctrl->ClientToScreen(pt);
-                it = pages_list.begin();
-                size_t j=0;
-                for(; j<pages_list.size(); ++j, ++it)
-                {
-                    PageData &pd = *it;
-                    if(pt.y < pd.y)
-                    {
-                        break;
-                    }
-                    else if(pt.y==pd.y)
-                    {
-                        if(pt.x<pd.x)
-                        {
-                            break;
-                        }
-                        else if(pt.x==pd.x)
-                        {
-                            if(idx<pd.idx)
-                            {
-                                break;
-                            }
-                        }
-                    }
-                }
-
-                pages_list.insert(it, PageData(pt.x, pt.y, idx, madedit));
-            }
+            const auto tabs = GetPagesInDisplayOrder(group);
+            pages.insert(pages.end(), tabs.begin(), tabs.end());
         }
-
-        return pages_list;
+        return pages;
     }
 
-    int GetFilesList(wxString &files)
+    int GetFilesList(wxString& files)
     {
         int count = 0;
-        list<PageData> pages_list = GetPagesList();
-        size_t page_count = pages_list.size();
-        list<PageData>::iterator it = pages_list.begin();
-        for (size_t i = 0; i < page_count; ++i, ++it)
+        for (size_t page : GetPagesList())
         {
-            wxString name(it->madedit->GetFileName());
-            if(!name.IsEmpty())
+            const wxString name = static_cast<MadEdit*>(GetPage(page))->GetFileName();
+            if (!name.empty())
             {
-                files += name;
-                files += wxT('|');
+                files += name + '|';
                 ++count;
             }
         }
         return count;
     }
 
-    struct FunctorA
+    void AdvanceSelection(bool forward)
     {
-        MadEdit *madedit;
-        bool operator()(PageData &pd)
+        const auto pages = GetPagesList();
+        auto it = std::find(pages.begin(), pages.end(), GetSelection());
+        if (pages.size() < 2 || it == pages.end())
+            return;
+
+        if (forward)
         {
-            return madedit == pd.madedit;
-        }
-    };
-
-    void AdvanceSelection(bool bForward)
-    {
-        int count = (int)GetPageCount();
-        if(count <= 1) return;
-
-        list<PageData> pages_list = GetPagesList();
-        wxWindow* win = GetPage(GetSelection());
-
-        FunctorA fa;
-        fa.madedit = (MadEdit*)win;
-        list<PageData>::iterator it = std::find_if(pages_list.begin(), pages_list.end(), fa);
-
-        wxASSERT(it != pages_list.end());
-
-        if(bForward)
-        {
-            if(++it == pages_list.end()) it=pages_list.begin();
+            if (++it == pages.end())
+                it = pages.begin();
         }
         else
         {
-            if(it==pages_list.begin()) it=pages_list.end();
+            if (it == pages.begin())
+                it = pages.end();
             --it;
         }
-        SetSelection(GetPageIndex(it->madedit));
+        SetSelection(*it);
     }
 
     void ConnectMouseClick()
     {
-        if(GetPageCount()!=0)
+        auto* ctrl = GetActiveTabCtrl();
+        if (ctrl)
         {
-            wxAuiTabCtrl *ctrl=GetActiveTabCtrl();
-            ctrl->Connect(wxEVT_LEFT_DCLICK, wxMouseEventHandler(wxMadAuiNotebook::OnMouseClick));
-            ctrl->Connect(wxEVT_MIDDLE_UP, wxMouseEventHandler(wxMadAuiNotebook::OnMouseClick));
+            ctrl->Unbind(wxEVT_LEFT_DCLICK, &wxMadAuiNotebook::OnMouseClick, this);
+            ctrl->Bind(wxEVT_LEFT_DCLICK, &wxMadAuiNotebook::OnMouseClick, this);
         }
     }
 
-protected:
-    void OnMouseClick(wxMouseEvent &evt)
+private:
+    void OnMouseClick(wxMouseEvent& event)
     {
-        //wxString s;
-        //s.Printf(L"%d %d", evt.m_x, evt.m_y);
-        //((wxTopLevelWindow*)g_MainFrame)->SetLabel(s);
-
-        wxAuiTabCtrl *ctrl = (wxAuiTabCtrl*)evt.GetEventObject();
-        wxWindow *win;
-        if(ctrl->TabHitTest(evt.m_x, evt.m_y, &win))
-        {
-            g_MainFrame->CloseFile(g_MainFrame->m_Notebook->GetPageIndex(win));
-        }
+        auto* ctrl = static_cast<wxAuiTabCtrl*>(event.GetEventObject());
+        if (auto hit = ctrl->TabHitTest(event.GetPosition()))
+            g_MainFrame->CloseFile(GetPageIndex(hit.window));
+        else
+            event.Skip();
     }
-
 };
 
-
-void OnReceiveMessage(const wchar_t *msg, size_t size)
+void OnReceiveMessage(const wxString& files)
 {
-#ifdef __WXMSW__
-    WINDOWPLACEMENT wp;
-    wp.length=sizeof(WINDOWPLACEMENT);
-    GetWindowPlacement((HWND)g_MainFrame->GetHWND(), &wp);
-
-    if(wp.showCmd==SW_SHOWMINIMIZED)
-    {
-        if((wp.flags&WPF_RESTORETOMAXIMIZED)==0) // show normal
-        {
-            wp.showCmd=SW_NORMAL;
-        }
-        else                                     // show maximized
-        {
-            wp.showCmd=SW_SHOWMAXIMIZED;
-        }
-        SetWindowPlacement((HWND)g_MainFrame->GetHWND(), &wp);
-    }
-#else
-    //g_MainFrame->Show(true);
+    if (g_MainFrame->IsIconized())
+        g_MainFrame->Iconize(false);
     g_MainFrame->Raise();
-    g_MainFrame->RequestUserAttention();//wxUSER_ATTENTION_ERROR);
-    g_MainFrame->SetFocus();
-#endif
+    if (g_ActiveMadEdit)
+        g_ActiveMadEdit->SetFocus();
 
-    if(g_ActiveMadEdit) g_ActiveMadEdit->SetFocus();
-
-    // open the files
-    wxString file;
-    size_t len=size/sizeof(wchar_t);
-
-    const wchar_t *pwc=msg;
-    for(size_t i=0;i<len && *pwc!=0 ;i++, pwc++)
-    {
-        if(*pwc=='|')
-        {
-            g_MainFrame->OpenFile(file, false);
-            file.clear();
-        }
-        else
-        {
-            file<<*pwc;
-        }
-    }
-
+    wxStringTokenizer paths(files, "|");
+    while (paths.HasMoreTokens())
+        g_MainFrame->OpenFile(paths.GetNextToken(), false);
 }
-
 
 int GetIdByEdit(MadEdit *edit)
 {
@@ -719,8 +609,6 @@ void ApplySyntaxAttributes(MadSyntax *syn)
 
 void OnEditSelectionChanged(MadEdit *madedit)
 {
-    g_MainFrame->m_Notebook->ConnectMouseClick();
-
     if(madedit==NULL)
     {
         g_StatusBar->SetStatusText(wxEmptyString, 1);
@@ -777,8 +665,6 @@ void OnEditSelectionChanged(MadEdit *madedit)
 
 void OnEditStatusChanged(MadEdit *madedit)
 {
-    g_MainFrame->m_Notebook->ConnectMouseClick();
-
     if(madedit==NULL)
     {
         g_StatusBar->SetStatusText(wxEmptyString, 4);
@@ -968,11 +854,10 @@ public:
   ////Event Table Start
 BEGIN_EVENT_TABLE(MadEditFrame,wxFrame)
 	////Manual Code Start
-	//EVT_SIZE(MadEditFrame::OnSize)
 	EVT_AUINOTEBOOK_PAGE_CHANGING(ID_NOTEBOOK, MadEditFrame::OnNotebookPageChanging)
 	EVT_AUINOTEBOOK_PAGE_CHANGED(ID_NOTEBOOK, MadEditFrame::OnNotebookPageChanged)
 	EVT_AUINOTEBOOK_PAGE_CLOSE(ID_NOTEBOOK, MadEditFrame::OnNotebookPageClosing)
-	//EVT_AUINOTEBOOK_PAGE_CLOSE(ID_NOTEBOOK, MadEditFrame::OnNotebookPageClosed)
+	EVT_AUINOTEBOOK_PAGE_CLOSED(ID_NOTEBOOK, MadEditFrame::OnNotebookPageClosed)
 	//EVT_CHAR(MadEditFrame::OnChar)
 	// file
 	EVT_ACTIVATE(MadEditFrame::OnActivate)
@@ -1589,7 +1474,7 @@ void LoadDefaultSettings(wxConfigBase *m_Config)
 
     long orien;
     m_Config->Read(wxT("PageOrientation"), &orien, wxPORTRAIT);
-    g_PageSetupData->GetPrintData().SetOrientation(orien);
+    g_PageSetupData->GetPrintData().SetOrientation(static_cast<wxPrintOrientation>(orien));
 
     wxSize psize=g_PageSetupData->GetPaperSize();
     m_Config->Read(wxT("PagePaperSizeW"), &psize.x);
@@ -1727,7 +1612,7 @@ void MadEditFrame::CreateGUIControls(void)
 
     WxToolBar1 = new wxToolBar(this, ID_WXTOOLBAR1, wxPoint(0,0), wxSize(392,29));
 
-    m_Notebook = new wxMadAuiNotebook(this, ID_NOTEBOOK, wxPoint(0,29),wxSize(392,320), wxWANTS_CHARS |wxAUI_NB_TOP|wxAUI_NB_TAB_SPLIT|wxAUI_NB_TAB_MOVE|wxAUI_NB_SCROLL_BUTTONS|wxAUI_NB_WINDOWLIST_BUTTON|wxAUI_NB_CLOSE_ON_ACTIVE_TAB);
+    m_Notebook = new wxMadAuiNotebook(this, ID_NOTEBOOK, wxPoint(0,29),wxSize(392,320), wxWANTS_CHARS |wxAUI_NB_TOP|wxAUI_NB_TAB_SPLIT|wxAUI_NB_TAB_MOVE|wxAUI_NB_SCROLL_BUTTONS|wxAUI_NB_WINDOWLIST_BUTTON|wxAUI_NB_CLOSE_ON_ACTIVE_TAB|wxAUI_NB_MIDDLE_CLICK_CLOSE);
     m_Notebook->wxControl::SetWindowStyleFlag(m_Notebook->wxControl::GetWindowStyleFlag() & ~wxTAB_TRAVERSAL);
     m_Notebook->SetDropTarget(new DnDFile());
     m_Notebook->SetArtProvider(new wxAuiSimpleTabArt);
@@ -1854,9 +1739,6 @@ void MadEditFrame::CreateGUIControls(void)
 
     list<wxMenu*> menu_stack;
     CommandData *cd = &CommandTable[0];
-#ifdef __WXMSW__
-    bool bHasMenuIcon = (wxGetOsVersion()!=wxOS_WINDOWS_9X); // fixed win98 will crash if menuitem has icon
-#endif
     do
     {
         if(cd->menu_level==0)
@@ -1889,9 +1771,6 @@ void MadEditFrame::CreateGUIControls(void)
         {
             wxMenuItem *mit=new wxMenuItem(menu_stack.back(), cd->menu_id, wxString(wxGetTranslation(cd->text)) + GetMenuKey(cd->menuid_name,cd->key), wxGetTranslation(cd->hint), cd->kind);
 
-#ifdef __WXMSW__
-            if(bHasMenuIcon)
-#endif
             if(cd->image_idx >= 0 && cd->kind==wxITEM_NORMAL)
             {
                 mit->SetBitmap(m_ImageList->GetBitmap(cd->image_idx));
@@ -2004,15 +1883,9 @@ void MadEditFrame::CreateGUIControls(void)
     m_RecentFonts->Load(*m_Config);
 
 
-    // status bar field widths
-    int width0= GetClientSize().GetWidth() - g_StatusWidth_1_6;
-    if(width0<0) width0=0;
-    g_StatusWidths[0]= width0;
-    WxStatusBar1->SetFieldsCount(7, g_StatusWidths);
-    //int styles[6]={wxSB_RAISED, wxSB_RAISED, wxSB_RAISED, wxSB_RAISED, wxSB_RAISED, wxSB_RAISED, wxSB_RAISED};
-    //WxStatusBar1->SetStatusStyles(6, styles);
-
-
+    // Keep all fields visible when the window is narrower than the status text.
+    const int widths[] = { -3, -5, -5, -3, -3, -2, -1 };
+    WxStatusBar1->SetFieldsCount(WXSIZEOF(widths), widths);
 
     /*
     // load plugins
@@ -2094,10 +1967,10 @@ void MadEditFrame::CreateGUIControls(void)
 
     m_FindInFilesResults = new wxTreeCtrl(m_InfoNotebook, ID_FINDINFILESRESULTS, wxDefaultPosition, wxSize(infoW,4), wxTR_DEFAULT_STYLE|wxTR_HIDE_ROOT);
     m_FindInFilesResults->AddRoot(wxT("Root"));
-    m_FindInFilesResults->Connect(wxEVT_LEFT_DCLICK, wxMouseEventHandler(MadEditFrame::OnFindInFilesResultsDClick));
+    m_FindInFilesResults->Bind(wxEVT_LEFT_DCLICK, &MadEditFrame::OnFindInFilesResultsDClick, this);
 
     m_InfoNotebook->AddPage(m_FindInFilesResults, _("Find/Replace in Files Results"));
-    m_InfoNotebook->Connect(wxEVT_SIZE, wxSizeEventHandler(MadEditFrame::OnInfoNotebookSize));
+    m_InfoNotebook->Bind(wxEVT_SIZE, &MadEditFrame::OnInfoNotebookSize, this);
 
     // wxAUI
     m_AuiManager.SetManagedWindow(this);
@@ -2107,9 +1980,6 @@ void MadEditFrame::CreateGUIControls(void)
     m_AuiManager.AddPane(m_InfoNotebook, wxBOTTOM, _("Information Window"));
     m_AuiManager.GetPane(m_InfoNotebook).Show(false).FloatingSize(nbsize);
     m_AuiManager.Update();
-
-    // fixed for using wxAUI
-    WxStatusBar1->Connect(wxEVT_SIZE, wxSizeEventHandler(MadEditFrame::OnSize));
 }
 
 void MadEditFrame::MadEditFrameClose(wxCloseEvent& event)
@@ -2210,30 +2080,14 @@ void MadEditFrame::MadEditFrameClose(wxCloseEvent& event)
 
     delete m_ImageList;
 
-    MadEncoding::FreeEncodings();
-
     FreeConvertChineseTable();
 
     //delete g_PrintData;
     delete g_PageSetupData;
 
-    extern void DeleteConfig();
-    DeleteConfig();
-
     m_AuiManager.UnInit();
-
-#ifndef __WXMSW__
-    // it will crash randomly under linux.
-    // so we must call exit() to quit the app.
-    exit(0);
-#else
-    extern HANDLE g_Mutex;
-    if(g_Mutex)
-    {
-        ReleaseMutex(g_Mutex);
-    }
-    Destroy(); // quit app normally.
-#endif
+    g_MainFrame = nullptr;
+    Destroy();
 }
 
 /*
@@ -2275,7 +2129,7 @@ void MadEditFrame::SetPageFocus(int pageId)
         MadEdit *cme=(MadEdit*)m_Notebook->GetPage(m_Notebook->GetSelection());
         if(cme!=g_ActiveMadEdit)
         {
-            wxAuiNotebookEvent event(wxEVT_COMMAND_AUINOTEBOOK_PAGE_CHANGED, m_Notebook->GetId());
+            wxAuiNotebookEvent event(wxEVT_AUINOTEBOOK_PAGE_CHANGED, m_Notebook->GetId());
             event.SetSelection(pageId);
             event.SetOldSelection(selid);
             event.SetEventObject(this);
@@ -2316,24 +2170,6 @@ void MadEditFrame::ResetAcceleratorTable()
     }
 }
 
-#ifdef __WXMSW__
-WXLRESULT MadEditFrame::MSWWindowProc(WXUINT message, WXWPARAM wParam, WXLPARAM lParam)
-{
-    switch(message)
-    {
-    case WM_COPYDATA:
-        {
-            COPYDATASTRUCT *pcds=*((COPYDATASTRUCT**)&lParam);
-            OnReceiveMessage((wxChar*)pcds->lpData, pcds->cbData);
-        }
-        return TRUE;
-    }
-
-    return wxFrame::MSWWindowProc(message, wParam, lParam);
-}
-#endif
-
-
 void MadEditFrame::OnNotebookPageChanging(wxAuiNotebookEvent& event)
 {
 	g_PrevPageID = event.GetOldSelection();
@@ -2341,7 +2177,8 @@ void MadEditFrame::OnNotebookPageChanging(wxAuiNotebookEvent& event)
 
 void MadEditFrame::OnNotebookPageChanged(wxAuiNotebookEvent& event)
 {
-    g_ActiveMadEdit=(MadEdit*)m_Notebook->GetPage(m_Notebook->GetSelection());
+    m_Notebook->ConnectMouseClick();
+    g_ActiveMadEdit=static_cast<MadEdit*>(m_Notebook->GetCurrentPage());
 
     int now=event.GetSelection();
     int old=event.GetOldSelection();
@@ -2399,19 +2236,17 @@ void MadEditFrame::OnNotebookPageClosing(wxAuiNotebookEvent& event)
     {
         event.Veto();
     }
-    else
-    {
-        if(m_Notebook->GetPageCount()==1) //close last file
-        {
-            OnNotebookPageClosed(true);
-        }
-    }
     m_PageClosing=false;
 }
 
-void MadEditFrame::OnNotebookPageClosed(bool bZeroPage)
+void MadEditFrame::OnNotebookPageClosed(wxAuiNotebookEvent&)
 {
-    if(bZeroPage || m_Notebook->GetPageCount()==0)
+    UpdateAfterPageClose();
+}
+
+void MadEditFrame::UpdateAfterPageClose()
+{
+    if(m_Notebook->GetPageCount()==0)
     {
         g_ActiveMadEdit=NULL;
         SetTitle(wxString(wxT("MadEdit ")));
@@ -2441,25 +2276,6 @@ void MadEditFrame::OnNotebookPageClosed(bool bZeroPage)
         g_ActiveMadEdit->ReloadByModificationTime();
     }
 }
-
-void MadEditFrame::OnSize(wxSizeEvent &evt)
-{
-    evt.Skip();
-
-    int width0= g_MainFrame->GetClientSize().GetWidth() - g_StatusWidth_1_6;
-    if(width0<0) width0=0;
-    g_StatusWidths[0]= width0;
-    g_MainFrame->WxStatusBar1->SetFieldsCount(7, g_StatusWidths);
-
-    //static int n=0;
-    //g_MainFrame->SetTitle(wxString::Format(wxT("%d %d %d"), n++, g_MainFrame->GetClientSize().GetWidth(), width0));
-}
-
-//void MadEditFrame::OnChar(wxKeyEvent& evt)
-//{
-    //wxLogDebug(wxT("frame OnChar"));
-    //evt.Skip();
-//}
 
 void MadEditFrame::OnActivate(wxActivateEvent &evt)
 {
@@ -2709,7 +2525,7 @@ void MadEditFrame::OpenFile(const wxString &filename, bool mustExist)
                 MadEdit *madedit=(MadEdit*)m_Notebook->GetPage(m_Notebook->GetSelection());
                 if(madedit!=g_ActiveMadEdit)
                 {
-                    wxAuiNotebookEvent event(wxEVT_COMMAND_AUINOTEBOOK_PAGE_CHANGED, m_Notebook->GetId());
+                    wxAuiNotebookEvent event(wxEVT_AUINOTEBOOK_PAGE_CHANGED, m_Notebook->GetId());
                     event.SetSelection(m_Notebook->GetSelection());
                     event.SetOldSelection(selid);
                     event.SetEventObject(this);
@@ -2776,7 +2592,7 @@ void MadEditFrame::OpenFile(const wxString &filename, bool mustExist)
         madedit->SetOnToggleWindow(&OnEditToggleWindow);
         madedit->SetOnMouseRightUp(&OnEditMouseRightUp);
 
-        madedit->Connect(wxEVT_KEY_DOWN, wxKeyEventHandler(MadEditFrame::MadEditFrameKeyDown));
+        madedit->Bind(wxEVT_KEY_DOWN, &MadEditFrame::MadEditFrameKeyDown, this);
 
         g_PrevPageID=m_Notebook->GetSelection();
 
@@ -2849,7 +2665,7 @@ void MadEditFrame::CloseFile(int pageId)
         m_PageClosing=true;
         g_CheckModTimeForReload=false;
         m_Notebook->DeletePage(pageId);
-        if(m_Notebook->GetPageCount()==0) OnNotebookPageClosed();
+        UpdateAfterPageClose();
         g_CheckModTimeForReload=true;
         m_PageClosing=false;
     }
@@ -2907,7 +2723,7 @@ bool MadEditFrame::QueryCloseAllFiles()
                 MadEdit *cme=(MadEdit*)m_Notebook->GetPage(m_Notebook->GetSelection());
                 if(cme!=g_ActiveMadEdit)
                 {
-                    wxAuiNotebookEvent event(wxEVT_COMMAND_AUINOTEBOOK_PAGE_CHANGED, m_Notebook->GetId());
+                    wxAuiNotebookEvent event(wxEVT_AUINOTEBOOK_PAGE_CHANGED, m_Notebook->GetId());
                     event.SetSelection(id);
                     event.SetOldSelection(sid);
                     event.SetEventObject(this);
@@ -3380,7 +3196,7 @@ void MadEditFrame::OnFileSaveAll(wxCommandEvent& event)
                     MadEdit *cme=(MadEdit*)m_Notebook->GetPage(m_Notebook->GetSelection());
                     if(cme!=g_ActiveMadEdit)
                     {
-                        wxAuiNotebookEvent event(wxEVT_COMMAND_AUINOTEBOOK_PAGE_CHANGED, m_Notebook->GetId());
+                        wxAuiNotebookEvent event(wxEVT_AUINOTEBOOK_PAGE_CHANGED, m_Notebook->GetId());
                         event.SetSelection(id);
                         event.SetOldSelection(sid);
                         event.SetEventObject(this);
@@ -3450,7 +3266,7 @@ void MadEditFrame::OnFilePageSetup(wxCommandEvent& event)
         wxString oldpath=m_Config->GetPath();
         m_Config->SetPath(wxT("/MadEdit"));
 
-        m_Config->Write(wxT("PageOrientation"), g_PageSetupData->GetPrintData().GetOrientation());
+        m_Config->Write(wxT("PageOrientation"), static_cast<int>(g_PageSetupData->GetPrintData().GetOrientation()));
 
         //((wxFrame*)wxTheApp->GetTopWindow())->SetTitle(wxString::Format(wxT("%d"), g_PageSetupData->GetPaperId()));
         wxSize size=g_PageSetupData->GetPaperSize();
@@ -3836,14 +3652,14 @@ void MadEditFrame::OnEditToHalfWidthByOptions(wxCommandEvent& event)
 
     wxString choices[4] = { _("ASCII characters"), _("Japanese characters"),
                             _("Korean characters"), _("other characters") };
-    size_t sels = wxGetMultipleChoices(selections,
+    int sels = wxGetSelectedChoices(selections,
         _("Choose the characters you want to convert:"), _("To Halfwidth by Options..."),
         4, choices, this );
 
     if(sels > 0)
     {
         bool ascii=false, japanese=false, korean=false, other=false;
-        for(size_t i=0; i<sels; i++)
+        for(int i=0; i<sels; i++)
         {
             switch(selections[i])
             {
@@ -3879,14 +3695,14 @@ void MadEditFrame::OnEditToFullWidthByOptions(wxCommandEvent& event)
 
     wxString choices[4] = { _("ASCII characters"), _("Japanese characters"),
                             _("Korean characters"), _("other characters") };
-    size_t sels = wxGetMultipleChoices(selections,
+    int sels = wxGetSelectedChoices(selections,
         _("Choose the characters you want to convert:"), _("To Fullwidth by Options..."),
         4, choices, this );
 
     if(sels > 0)
     {
         bool ascii=false, japanese=false, korean=false, other=false;
-        for(size_t i=0; i<sels; i++)
+        for(int i=0; i<sels; i++)
         {
             switch(selections[i])
             {
@@ -4685,9 +4501,6 @@ void MadEditFrame::OnToolsOptions(wxCommandEvent& event)
             // change the menukey
             tidit=ChangedMenuList.begin();
             tiditend=ChangedMenuList.end();
-#ifdef __WXMSW__
-            bool bHasMenuIcon = (wxGetOsVersion()!=wxOS_WINDOWS_9X); // fixed win98 will crash if menuitem has icon
-#endif
             while(tidit!=tiditend)
             {
                 TreeItemData *tid = *tidit;
@@ -4702,10 +4515,7 @@ void MadEditFrame::OnToolsOptions(wxCommandEvent& event)
 
                 // change the menu key
                 wxMenuItem *mit=WxMenuBar1->FindItem(cd->menu_id);
-                mit->SetText(mit->GetLabel()+ newkey);
-#ifdef __WXMSW__
-                if(bHasMenuIcon)
-#endif
+                mit->SetItemLabel(mit->GetItemLabel().BeforeFirst('\t') + newkey);
                 if(cd->image_idx >= 0 && cd->kind==wxITEM_NORMAL)
                 {
                     mit->SetBitmap(m_ImageList->GetBitmap(cd->image_idx));
@@ -4908,7 +4718,7 @@ void MadEditFrame::OnWindowToggleWindow(wxCommandEvent& event)
     MadEdit *madedit=(MadEdit*)m_Notebook->GetPage(m_Notebook->GetSelection());
     if(madedit!=g_ActiveMadEdit)
     {
-        wxAuiNotebookEvent event(wxEVT_COMMAND_AUINOTEBOOK_PAGE_CHANGED, m_Notebook->GetId());
+        wxAuiNotebookEvent event(wxEVT_AUINOTEBOOK_PAGE_CHANGED, m_Notebook->GetId());
         event.SetSelection(m_Notebook->GetSelection());
         event.SetOldSelection(g_PrevPageID);
         event.SetEventObject(this);
@@ -4930,7 +4740,7 @@ void MadEditFrame::OnWindowPreviousWindow(wxCommandEvent& event)
     MadEdit *madedit=(MadEdit*)m_Notebook->GetPage(m_Notebook->GetSelection());
     if(madedit!=g_ActiveMadEdit)
     {
-        wxAuiNotebookEvent event(wxEVT_COMMAND_AUINOTEBOOK_PAGE_CHANGED, m_Notebook->GetId());
+        wxAuiNotebookEvent event(wxEVT_AUINOTEBOOK_PAGE_CHANGED, m_Notebook->GetId());
         event.SetSelection(m_Notebook->GetSelection());
         event.SetOldSelection(g_PrevPageID);
         event.SetEventObject(this);
@@ -4951,7 +4761,7 @@ void MadEditFrame::OnWindowNextWindow(wxCommandEvent& event)
     MadEdit *madedit=(MadEdit*)m_Notebook->GetPage(m_Notebook->GetSelection());
     if(madedit!=g_ActiveMadEdit)
     {
-        wxAuiNotebookEvent event(wxEVT_COMMAND_AUINOTEBOOK_PAGE_CHANGED, m_Notebook->GetId());
+        wxAuiNotebookEvent event(wxEVT_AUINOTEBOOK_PAGE_CHANGED, m_Notebook->GetId());
         event.SetSelection(m_Notebook->GetSelection());
         event.SetOldSelection(g_PrevPageID);
         event.SetEventObject(this);

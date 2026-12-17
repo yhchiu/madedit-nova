@@ -282,9 +282,9 @@ protected:
 	void OnNotebookPageChanging(wxAuiNotebookEvent& event);
     void OnNotebookPageChanged(wxAuiNotebookEvent& event);
     void OnNotebookPageClosing(wxAuiNotebookEvent& event);
-    void OnNotebookPageClosed(bool bZeroPage=false);//wxAuiNotebookEvent& event); //wxAUI doesn't support this event
+    void OnNotebookPageClosed(wxAuiNotebookEvent& event);
+    void UpdateAfterPageClose();
 
-    void OnSize(wxSizeEvent &evt);
     //void OnChar(wxKeyEvent& evt);
     void OnActivate(wxActivateEvent &evt);
 
@@ -296,10 +296,6 @@ protected:
 
     void OnInfoNotebookSize(wxSizeEvent &evt);
     void OnFindInFilesResultsDClick(wxMouseEvent& event);
-
-#ifdef __WXMSW__
-    WXLRESULT MSWWindowProc(WXUINT message, WXWPARAM wParam, WXLPARAM lParam);
-#endif
 
 public:
     void ResetFindInFilesResults();
@@ -471,7 +467,7 @@ enum { // menu id
 };
 
 extern MadEditFrame *g_MainFrame;
-extern void OnReceiveMessage(const wchar_t *msg, size_t size);
+extern void OnReceiveMessage(const wxString& files);
 
 #endif
 

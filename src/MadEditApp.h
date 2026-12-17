@@ -16,11 +16,18 @@
         #include <wx/wx.h>
 #endif
 
+#include <wx/ipc.h>
+#include <wx/snglinst.h>
+#include <memory>
+
 class MadEditApp:public wxApp
 {
+    wxSingleInstanceChecker m_instance;
+    std::unique_ptr<wxServer> m_server;
+
 public:
-	bool OnInit();
-	int OnExit();
+    bool OnInit() override;
+    int OnExit() override;
 };
 
  

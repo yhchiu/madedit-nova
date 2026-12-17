@@ -15,37 +15,14 @@
 #include <wx/image.h>
 #include <wx/dataobj.h>
 
-#ifdef __WXGTK__
-#   include "clipbrd_gtk.h"
-#else
-#   include <wx/clipbrd.h>
-#endif
+#include <wx/clipbrd.h>
 
 #include <wx/caret.h>
-#if !defined(__WXMSW__)
-#   include "caret_new.h"
-#endif
-
-#ifdef __WXGTK__
-#include <gdk/gdk.h>
-#include <gdk/gdkx.h>
-#include <gdk/gdkprivate.h>
-#include <gtk/gtk.h>
-#include <wx/gtk/win_gtk.h>
-#endif
 
 #include <locale.h>
 
 using std::vector;
 using std::list;
-
-#ifndef FIXINVERT
-//#   ifdef __WXMSW__
-#       define FIXINVERT 0
-//#   else
-//#       define FIXINVERT 1
-//#   endif
-#endif
 
 #ifdef _DEBUG
 #include <crtdbg.h>
@@ -91,23 +68,27 @@ public:
         b[0]=b[1]=b[2]=b[3]=0xFF;
         b+=4;
 
-        *((size_t*)b)=data.size();
-        b+=sizeof(size_t);
-
-        memcpy(b, &data[0], data.size());
+        const size_t size = data.size();
+        memcpy(b, &size, sizeof(size));
+        if (size)
+            memcpy(b + sizeof(size), data.data(), size);
         return true;
     }
 
     // copy data from buffer to our data
     virtual bool SetData(size_t len, const void *buf)
     {
-        wxByte *b=(wxByte *)buf;
-        b+=4;
-        len = *((size_t*)b);
-        b+=sizeof(size_t);
+        const size_t header = 4 + sizeof(size_t);
+        if (!buf || len < header)
+            return false;
 
-        data.resize(len);
-        memcpy(&data[0], b, len);
+        const char* bytes = static_cast<const char*>(buf);
+        size_t size;
+        memcpy(&size, bytes + 4, sizeof(size));
+        if (size > len - header)
+            return false;
+
+        data.assign(bytes + header, bytes + header + size);
         return true;
     }
 };
@@ -120,11 +101,17 @@ public:
 
     bool GetColumnData(wxString &str, int &linecount)
     {
-        if(data.size()==0) return false;
-        char *buf=&data[0];
-        linecount=*((int*)buf);
-        buf+=sizeof(int);
-        str=(wxChar*)buf;
+        if (data.size() < sizeof(int) + sizeof(wxChar))
+            return false;
+        const size_t bytes = data.size() - sizeof(int);
+        if (bytes % sizeof(wxChar))
+            return false;
+        memcpy(&linecount, data.data(), sizeof(linecount));
+        std::wstring text(bytes / sizeof(wxChar), L'\0');
+        memcpy(&text[0], data.data() + sizeof(int), bytes);
+        if (text.back() != 0)
+            return false;
+        str.assign(text.data(), text.size() - 1);
         return true;
     }
 
@@ -134,7 +121,7 @@ public:
         data.resize(size);
 
         char *buf=&data[0];
-        *((int*)buf)=linecount;
+        memcpy(buf, &linecount, sizeof(linecount));
         buf+=sizeof(int);
         memcpy(buf, ws.c_str(), size-sizeof(int));
 
@@ -217,139 +204,6 @@ BEGIN_EVENT_TABLE(MadEdit, MadEditSuperClass)
 
 END_EVENT_TABLE()
 
-
-
-#if defined(__WXGTK20__)
-void GTK2_DrawText(wxMemoryDC *dc, MadEncoding *encoding, const int *widths,
-              const wxString &text, wxCoord x, wxCoord y )
-{
-    wxCHECK_RET( dc->Ok(), wxT("invalid window dc") );
-
-    if (!dc->m_window) return;
-    if (text.empty()) return;
-
-
-    x = dc->LogicalToDeviceX(x);//XLOG2DEV(x);
-    y = dc->LogicalToDeviceY(y);//YLOG2DEV(y);
-
-    wxCHECK_RET( dc->m_context, wxT("no Pango context") );
-    wxCHECK_RET( dc->m_layout, wxT("no Pango layout") );
-    wxCHECK_RET( dc->m_fontdesc, wxT("no Pango font description") );
-
-    wxFont font=dc->GetFont();
-    bool underlined = font.Ok() && font.GetUnderlined();
-
-    const wxCharBuffer data_utf8 = wxConvUTF8.cWX2MB( text );
-    size_t datalen_utf8 = strlen(data_utf8);
-
-    pango_layout_set_text( dc->m_layout, (const char*) data_utf8, datalen_utf8);
-
-    if (underlined)
-    {
-        PangoAttrList *attrs = pango_attr_list_new();
-        PangoAttribute *a = pango_attr_underline_new(PANGO_UNDERLINE_SINGLE);
-        a->start_index = 0;
-        a->end_index = datalen_utf8;
-        pango_attr_list_insert(attrs, a);
-        pango_layout_set_attributes(dc->m_layout, attrs);
-        pango_attr_list_unref(attrs);
-    }
-
-    GSList *run;
-    PangoGlyphItem *gi;
-    PangoGlyphString *gs;
-
-    PangoLayoutLine* ll = pango_layout_get_line(dc->m_layout, 0);
-    run = ll->runs;
-    for (; run != NULL; run = g_slist_next (run))
-    {
-        gi = (PangoGlyphItem *)run->data;
-        gs = gi->glyphs;
-        gint count = gs->num_glyphs;
-        for(gint i=0; i<count; ++i)
-        {
-            gs->glyphs[i].geometry.width = (*widths) * PANGO_SCALE; // set char width
-            ++widths;
-        }
-    }
-
-    //gdk_draw_layout( dc->m_window, dc->m_textGC, x, y, dc->m_layout );
-    double sx,sy;
-    dc->GetUserScale(&sx, &sy);
-    if (fabs(sy - 1.0) > 0.00001)
-    {
-         // If there is a user or actually any scale applied to
-         // the device context, scale the font.
-
-         // scale font description
-         gint oldSize = pango_font_description_get_size( dc->m_fontdesc );
-         double size = oldSize;
-         size = size * sy;
-         pango_font_description_set_size( dc->m_fontdesc, (gint)size );
-
-         // actually apply scaled font
-         pango_layout_set_font_description( dc->m_layout, dc->m_fontdesc );
-
-         //pango_layout_get_pixel_size( dc->m_layout, &w, &h );
-         //if ( m_backgroundMode == wxSOLID )
-         //{
-            //gdk_gc_set_foreground(m_textGC, m_textBackgroundColour.GetColor());
-            //gdk_draw_rectangle(m_window, m_textGC, TRUE, x, y, w, h);
-            //gdk_gc_set_foreground(m_textGC, m_textForegroundColour.GetColor());
-         //}
-
-         // Draw layout.
-         //if (m_owner && m_owner->GetLayoutDirection() == wxLayout_RightToLeft)
-             //gdk_draw_layout( m_window, m_textGC, x-w, y, m_layout );
-         //else
-             gdk_draw_layout( dc->m_window, dc->m_textGC, x, y, dc->m_layout );
-
-         // reset unscaled size
-         pango_font_description_set_size( dc->m_fontdesc, oldSize );
-
-         // actually apply unscaled font
-         pango_layout_set_font_description( dc->m_layout, dc->m_fontdesc );
-    }
-    else
-    {
-        //pango_layout_get_pixel_size( dc->m_layout, &w, &h );
-        //if ( m_backgroundMode == wxSOLID )
-        //{
-            //gdk_gc_set_foreground(m_textGC, m_textBackgroundColour.GetColor());
-            //gdk_draw_rectangle(m_window, m_textGC, TRUE, x, y, w, h);
-            //gdk_gc_set_foreground(m_textGC, m_textForegroundColour.GetColor());
-        //}
-        
-        // Draw layout.
-        //if (m_owner && m_owner->GetLayoutDirection() == wxLayout_RightToLeft)
-            //gdk_draw_layout( m_window, m_textGC, x-w, y, m_layout );
-        //else
-            gdk_draw_layout( dc->m_window, dc->m_textGC, x, y, dc->m_layout );
-    }
-
-    /*
-    int w,h;
-    w=x1-x;
-    int tmpw;
-    pango_layout_get_pixel_size( dc->m_layout, &tmpw, &h );
-    */
-
-    if (underlined)
-    {
-        // undo underline attributes setting:
-        pango_layout_set_attributes(dc->m_layout, NULL);
-    }
-
-    /*
-    double sx, sy;
-    dc->GetUserScale(&sx, &sy);
-    w = wxCoord(w / sx);
-    h = wxCoord(h / sy);
-    dc->CalcBoundingBox (x + w, y + h);
-    dc->CalcBoundingBox (x, y);
-    */
-}
-#endif
 
 
 wxString FixUTF8ToWCS(const wxString &str)
@@ -726,13 +580,8 @@ MadEdit::MadEdit(wxWindow* parent, wxWindowID id, const wxPoint& pos, const wxSi
     m_ModificationTime=0;
     m_ReadOnly=false;
 
-#ifdef __WXMSW__
-    wxCaret *caret=new wxCaret(this, 2, 2);
-#else
-    wxCaret *caret=new wxCaretNew(this, 2, 2);
-#endif
-    SetCaret(caret);
-    //caret->Show();    // first Show() in OnPaint()
+    SetCaret(new wxCaret(this, 2, 2));
+    EnableInputMethod();
 
     m_Config->Read(wxT("MaxLineLength"), &m_MaxLineLength, 4096);
     if(m_MaxLineLength<80) m_MaxLineLength=80;
@@ -829,7 +678,7 @@ MadEdit::MadEdit(wxWindow* parent, wxWindowID id, const wxPoint& pos, const wxSi
 #endif
     m_Config->Read(wxT("MiddleMouseToPaste"), &m_MiddleMouseToPaste, true);
 
-    m_HexTopRow = size_t(-1);
+    m_HexTopRow = -1;
     m_HexRowCount = 0;
     m_HexDigitBitmap=NULL;
 
@@ -863,7 +712,6 @@ MadEdit::MadEdit(wxWindow* parent, wxWindowID id, const wxPoint& pos, const wxSi
     m_Printing=0;
     m_PrintPageCount=0;
 
-    InvertRect=NULL;
     m_Painted=false;
 
     m_LineNumberAreaWidth=GetLineNumberAreaWidth(0);
@@ -872,16 +720,6 @@ MadEdit::MadEdit(wxWindow* parent, wxWindowID id, const wxPoint& pos, const wxSi
 
     m_UseDefaultSyntax=false;
     m_SearchWholeWord=false;
-
-#ifdef __WXMSW__
-    m_IsWin98 = (wxGetOsVersion()==wxOS_WINDOWS_9X);
-    m_Win98LeadByte=-1;
-    m_ProcessWin98LeadByte=true;
-#endif
-
-#ifdef __WXGTK__
-    ConnectToFixedKeyPressHandler();
-#endif
 }
 
 MadEdit::~MadEdit()
@@ -1489,147 +1327,21 @@ void MadEdit::UpdateSelectionPos()
 
 //===========================================================================
 
-void MadEdit::InvertRectNormal(wxDC *dc, int x, int y, int w, int h)
+static void InvertArea(wxDC* dc, int x, int y, int width, int height)
 {
-    dc->Blit(x, y, w, h, dc, x, y, wxINVERT);
-}
-
-void MadEdit::InvertRectManual(wxDC *dc, int x, int y, int w, int h)
-{
-    //int ox=x, oy=y, ow=w, oh=h;
-
-    // calc actual x,y,w,h
-    if(x<0)
-    {
-        w+=x;
-        if(w<=0) return;
-        x=0;
-    }
-    else if(x>=m_ClientWidth)
-    {
+    // An empty last line can leave a zero-width selection.
+    if (width <= 0 || height <= 0)
         return;
-    }
 
-    if(x+w > m_ClientWidth)
-    {
-        w=m_ClientWidth-x;
-    }
-
-    if(w<=0) return;
-
-    if(y<0)
-    {
-        h+=y;
-        if(h<=0) return;
-        y=0;
-    }
-    else if(y>=m_ClientHeight)
-    {
-        return;
-    }
-
-    if(y+h > m_ClientHeight)
-    {
-        h=m_ClientHeight-y;
-    }
-
-    if(h<=0) return;
-
-    /***
-    if(w<=0 || h<=0)
-    {
-        char str[256];
-        sprintf(str, "[%d %d] %d %d %d %d\n", m_ClientWidth, m_ClientHeight, ox, oy, ow, oh);
-        std::cout<<str;
-    }
-    wxASSERT(w>0 && h>0);
-    ***/
-
-    // get rect data from dc
-    wxBitmap *bmp=new wxBitmap(w, h);
-    wxMemoryDC memdc;
-    memdc.SelectObject(*bmp);
-
-    memdc.Blit(0,0,w,h, dc, x, y);    // copy to m_InvertDC
-    memdc.SelectObject(wxNullBitmap);
-
-    wxImage img=bmp->ConvertToImage();
-
-    // invert data
-    unsigned char* olddata=img.GetData();
-    int size=w*h*3;
-    unsigned char* newdata=(unsigned char*)malloc(size);
-
-    int* pold=(int*)olddata;
-    int* pnew=(int*)newdata;
-
-    if(size >= int(sizeof(int)*8))
-    {
-        do
-        {
-            (*pnew++)= ~(*pold++);
-            (*pnew++)= ~(*pold++);
-            (*pnew++)= ~(*pold++);
-            (*pnew++)= ~(*pold++);
-            (*pnew++)= ~(*pold++);
-            (*pnew++)= ~(*pold++);
-            (*pnew++)= ~(*pold++);
-            (*pnew++)= ~(*pold++);
-        }while((size -= sizeof(int)*8) >= int(sizeof(int)*8));
-    }
-
-    if(size >= int(sizeof(int)))
-    {
-        do
-        {
-            (*pnew++)= ~(*pold++);
-        }while((size -= sizeof(int)) >= int(sizeof(int)));
-    }
-
-    if(size>0)
-    {
-        //wxASSERT(size<sizeof(int));
-
-        unsigned char* po=(unsigned char*)pold;
-        unsigned char* pn=(unsigned char*)pnew;
-#if SIZEOF_INT == 4
-        (*pn++)= ~(*po++);
-        if(--size > 0)
-        {
-            (*pn++)= ~(*po++);
-            if(--size > 0)
-            {
-                (*pn++)= ~(*po++);
-            }
-        }
-#else
-        do
-        {
-            (*pn++)= ~(*po++);
-        }while(--size > 0);
-#endif
-    }
-
-    // draw back to dc
-    img.SetData(newdata);
-    wxBitmap *newbmp=new wxBitmap(img);
-
-    dc->DrawBitmap(*newbmp, x, y);
-
-    delete bmp;
-    delete newbmp;
+    // wxGTK implements wxINVERT as a difference operation. A white source
+    // inverts the destination without copying a bitmap onto itself.
+    wxDCPenChanger pen(*dc, *wxTRANSPARENT_PEN);
+    wxDCBrushChanger brush(*dc, *wxWHITE_BRUSH);
+    const auto previous = dc->GetLogicalFunction();
+    dc->SetLogicalFunction(wxINVERT);
+    dc->DrawRectangle(x, y, width, height);
+    dc->SetLogicalFunction(previous);
 }
-
-
-#if     FIXINVERT == 0
-#   define INVERT_RECT(dc,x,y,w,h) dc->Blit(x, y, w, h, dc, x, y, wxINVERT)
-#elif   FIXINVERT == 1
-#   define INVERT_RECT(dc,x,y,w,h) (this->*InvertRect)(dc, x, y, w, h)
-#elif   FIXINVERT == 2
-#   define INVERT_RECT(dc,x,y,w,h) InvertRectManual(dc, x, y, w, h)
-#else
-#   error FIXINVERT not defined
-#endif
 
 //===========================================================================
 
@@ -1739,46 +1451,7 @@ void MadEdit::PaintText(wxDC *dc, int x, int y, const ucs4_t *text, const int *w
         ::ExtTextOut(hdc, nowleft, y, 0, NULL, m_WCWordBuffer+wcstart, len, m_WCWidthBuffer+wcstart);
     }
 
-#elif defined(__WXGTK20__)
-    if(!InPrinting())
-    {
-        const ucs4_t *pu=text;
-        const int    *pw=width;
-        int wcount=0, wcstart=0;
-        int nowright=x;
-        int nowleft=x;
-        bool nowleftend=false;
-
-        wxString str;
-
-        for(int i=count; i>0 && nowright<maxright; i--, pu++, wcount++)
-        {
-            int ucw=*pw++;
-
-            if(nowleftend==false && nowleft+ucw <minleft)
-            {
-                nowleft+=ucw ;
-                wcstart++;
-            }
-            else
-            {
-                nowleftend=true;
-                str << wxChar(*pu);
-            }
-            nowright+=ucw;
-        }
-
-        if(wcount>wcstart)
-        {
-            //((wxMemoryDCExt*)dc)->m_Widths=width+wcstart;
-            //dc->DrawText(str, nowleft, y);
-            GTK2_DrawText((wxMemoryDC*)dc, m_Encoding, width+wcstart, str, nowleft, y);
-        }
-    }
-    else
-#endif
-
-#ifndef __WXMSW__
+#else
     //other platform or printing
     {
         wxString text1(wxT('1'));
@@ -2115,21 +1788,21 @@ void MadEdit::PaintTextLines(wxDC *dc, const wxRect &rect, int toprow, int rowco
                     {
                         if(toprow == m_SelectionEnd->rowid)  // single row
                         {
-                            INVERT_RECT(dc, SelLeft, text_top, SelRight-SelLeft, m_TextFontHeight);
+                            InvertArea(dc, SelLeft, text_top, SelRight-SelLeft, m_TextFontHeight);
                         }
                         else
                         {
-                            INVERT_RECT(dc, SelLeft, text_top, left-SelLeft, m_TextFontHeight);
+                            InvertArea(dc, SelLeft, text_top, left-SelLeft, m_TextFontHeight);
                         }
                     }
                     else if(toprow == m_SelectionEnd->rowid)
                     {
-                        INVERT_RECT(dc, leftpos, text_top, SelRight-leftpos, m_TextFontHeight);
+                        InvertArea(dc, leftpos, text_top, SelRight-leftpos, m_TextFontHeight);
                     }
                     else if(toprow > m_SelectionBegin->rowid
                             && toprow < m_SelectionEnd->rowid)
                     {
-                        INVERT_RECT(dc, leftpos, text_top, left-leftpos, m_TextFontHeight);
+                        InvertArea(dc, leftpos, text_top, left-leftpos, m_TextFontHeight);
                     }
                 }
                 else                    // ColumnMode
@@ -2164,7 +1837,7 @@ void MadEdit::PaintTextLines(wxDC *dc, const wxRect &rect, int toprow, int rowco
                             SelRight += 2;
                         }
 
-                        INVERT_RECT(dc, SelLeft, text_top, SelRight-SelLeft, m_TextFontHeight);
+                        InvertArea(dc, SelLeft, text_top, SelRight-SelLeft, m_TextFontHeight);
                     }
                 }
             }
@@ -2536,27 +2209,27 @@ void MadEdit::PaintHexLines(wxDC *dc, wxRect &rect, int toprow, int rowcount, bo
 
                     int x2 = (9 + (int (SelPos2) & 0xF)*3) * m_HexFontMaxDigitWidth + rect.x;
 
-                    INVERT_RECT(dc, x1, top, x2-x1, m_RowHeight);
+                    InvertArea(dc, x1, top, x2-x1, m_RowHeight);
                 }
                 else if(SelPos1 < hexrowpos && hexrowpos <= SelPos2)
                 {
                     int x1 = (10 + (int (SelPos1) & 0xF)*3) * m_HexFontMaxDigitWidth + rect.x;
 
-                    INVERT_RECT(dc, x1, top, (57*m_HexFontMaxDigitWidth + rect.x)-x1, m_RowHeight);
+                    InvertArea(dc, x1, top, (57*m_HexFontMaxDigitWidth + rect.x)-x1, m_RowHeight);
                 }
             }
             else                      //oldhexrowpos> SelPos1
             {
                 if(hexrowpos <= SelPos2)
                 {
-                    INVERT_RECT(dc, 10 * m_HexFontMaxDigitWidth + rect.x, top, 47 * m_HexFontMaxDigitWidth, m_RowHeight);
+                    InvertArea(dc, 10 * m_HexFontMaxDigitWidth + rect.x, top, 47 * m_HexFontMaxDigitWidth, m_RowHeight);
                 }
                 else if(SelPos2 > oldhexrowpos)
                 {
                     int x1=10 * m_HexFontMaxDigitWidth + rect.x;
                     int x2 = (9 + (int (SelPos2) & 0xF)*3) * m_HexFontMaxDigitWidth + rect.x;
 
-                    INVERT_RECT(dc, x1, top, x2-x1, m_RowHeight);
+                    InvertArea(dc, x1, top, x2-x1, m_RowHeight);
                 }
             }
 
@@ -2567,7 +2240,7 @@ void MadEdit::PaintHexLines(wxDC *dc, wxRect &rect, int toprow, int rowcount, bo
                 {
                     if(SelLeft < SelRight)
                     {
-                        INVERT_RECT(dc, SelLeft + rect.x, top, SelRight-SelLeft, m_RowHeight);
+                        InvertArea(dc, SelLeft + rect.x, top, SelRight-SelLeft, m_RowHeight);
                         SelLeft = 0;
                         SelRight = 0;
                     }
@@ -2578,7 +2251,7 @@ void MadEdit::PaintHexLines(wxDC *dc, wxRect &rect, int toprow, int rowcount, bo
                     int x2 = (60 + int (oldpos & 0x0F))*m_HexFontMaxDigitWidth +
                         GetHexUCharWidth(m_WordBuffer[idx - 1]) + rect.x;
 
-                    INVERT_RECT(dc, x1, top, x2-x1, m_RowHeight);
+                    InvertArea(dc, x1, top, x2-x1, m_RowHeight);
                     SelLeft = 0;
                 }
             }
@@ -2586,7 +2259,7 @@ void MadEdit::PaintHexLines(wxDC *dc, wxRect &rect, int toprow, int rowcount, bo
             {
                 int x1 = 60 * m_HexFontMaxDigitWidth + rect.x;
 
-                INVERT_RECT(dc, x1, top, SelRight+ rect.x-x1, m_RowHeight);
+                InvertArea(dc, x1, top, SelRight+ rect.x-x1, m_RowHeight);
                 SelRight = 0;
             }
             else if(oldhexrowpos > SelPos1 && hexrowpos - 1 < SelPos2)        // in middle of selection
@@ -2595,7 +2268,7 @@ void MadEdit::PaintHexLines(wxDC *dc, wxRect &rect, int toprow, int rowcount, bo
                 int x2 = (60 + int (oldpos & 0x0F))*m_HexFontMaxDigitWidth +
                 GetHexUCharWidth(m_WordBuffer[idx - 1]) + rect.x;
 
-                INVERT_RECT(dc, x1, top, x2-x1, m_RowHeight);
+                InvertArea(dc, x1, top, x2-x1, m_RowHeight);
             }
         }
 
@@ -6929,15 +6602,6 @@ void MadEdit::FindBracePairUnderCaretPos()
 
 void MadEdit::ProcessCommand(MadEditCommand command)
 {
-#ifdef __WXMSW__
-    if(m_Win98LeadByte>=0 && m_ProcessWin98LeadByte)
-    {
-        MadEditCommand ch=m_Win98LeadByte;
-        m_Win98LeadByte=-1;
-        ProcessCommand(ch);
-    }
-#endif
-
     ucs4_t NewAutoCompleteRightChar=0;
     if(command==m_AutoCompleteRightChar && m_CaretPos.pos==m_AutoCompletePos && m_EditMode==emTextMode)
     {
@@ -8955,64 +8619,10 @@ void MadEdit::OnChar(wxKeyEvent& evt)
         wxLogDebug(wxT("edit toggle window"));
         DoToggleWindow();
     }
-#ifdef __WXMSW__
-    else if(ucs4==key && (ucs4>=0x100 || (!evt.HasModifiers() && ucs4 >= ecCharFirst)))
-    {
-        m_ProcessWin98LeadByte=false;
-
-        bool processed=false;
-        if(m_IsWin98 && ucs4<0x100)
-        {
-            MadEncoding *enc=MadEncoding::GetSystemEncoding();
-            if(enc->GetType()==etDoubleByte)
-            {
-                if(m_Win98LeadByte>=0)
-                {
-                    wxByte db[2]={m_Win98LeadByte, ucs4};
-                    ucs4_t uc=enc->DBtoUCS4(db);
-                    if(uc>0)
-                    {
-                        m_Win98LeadByte=-1;
-                        ProcessCommand(uc);
-                        processed=true;
-                    }
-                    else
-                    {
-                        ProcessCommand(m_Win98LeadByte);
-                        m_Win98LeadByte=-1;
-                    }
-                }
-                if(!processed)
-                {
-                    wxByte db[2]={ucs4, 0};
-                    ucs4_t uc=enc->DBtoUCS4(db);
-                    if(uc != 0) // is a valid single-byte char
-                    {
-                        ProcessCommand(uc);
-                        processed=true;
-                    }
-                    else if(enc->IsLeadByte(wxByte(ucs4)))
-                    {
-                        m_Win98LeadByte=ucs4;
-                        processed=true;
-                    }
-                }
-            }
-        }
-
-        if(!processed)
-        {
-            ProcessCommand(ucs4);
-        }
-
-        m_ProcessWin98LeadByte=true;
-    }
-#else
     else if(ucs4>=0x100 || (!evt.HasModifiers() && ucs4 >= ecCharFirst))
     {
         ProcessCommand(ucs4);
     }
-#endif
     else
     {
         evt.Skip();
@@ -9510,36 +9120,6 @@ void MadEdit::OnSize(wxSizeEvent &evt)
     {
         m_ClientBitmap=new wxBitmap(w,h);
         m_MarkBitmap=new wxBitmap(w,h);
-
-#if FIXINVERT != 0
-        if(InvertRect==NULL)
-        {
-            wxMemoryDC dc1, dc2;
-            dc.SelectObject(*m_ClientBitmap);
-            dc1.SetBrush(*wxTheBrushList->FindOrCreateBrush(*wxWHITE));
-            dc1.SetPen(*wxThePenList->FindOrCreatePen(*wxWHITE, 1, wxSOLID));
-
-            dc1.DrawRectangle(0, 0, 10, 10);
-            dc1.Blit(0,0,10,10,&dc1, 0,0,wxINVERT);
-
-            dc2.SelectObject(*m_MarkBitmap);
-            dc2.Blit(0,0,10,10,&dc1,0,0);
-
-            wxColor c=*wxBLACK;
-            dc2.GetPixel(5,5, &c);
-            if(c==*wxWHITE) // Blit(wxINVERT) not work
-            {
-                InvertRect=&MadEdit::InvertRectManual;
-                //std::cout<<"XXX\n";
-            }
-            else
-            {
-                InvertRect=&MadEdit::InvertRectNormal;
-                //std::cout<<"OOO\n";
-            }
-        }
-#endif
-
     }
 
     m_RepaintAll=true;
@@ -9863,7 +9443,7 @@ void MadEdit::OnPaint(wxPaintEvent &evt)
                         }
 
                         wxDC *dc=&markdc;
-                        INVERT_RECT(dc, x, y, w, h);
+                        InvertArea(dc, x, y, w, h);
                     }
                 }
 
@@ -9892,7 +9472,7 @@ void MadEdit::OnPaint(wxPaintEvent &evt)
                         }
 
                         wxDC *dc=&markdc;
-                        INVERT_RECT(dc, x, y, w, h);
+                        InvertArea(dc, x, y, w, h);
                     }
                 }
             }
@@ -9929,31 +9509,9 @@ void MadEdit::OnPaint(wxPaintEvent &evt)
                 markdc.DrawRectangle(x, y, w, h);
 
             }
-    #ifndef __WXMSW__
-            else if(bPaintMark==false)
-            {
-                markdc.SelectObject(*m_MarkBitmap);
-                markdc.Blit(0,0,m_ClientWidth,m_ClientHeight, &memdc, 0, 0);
-                bPaintMark=true;
-            }
-    #endif
 
             if(bPaintMark)
             {
-    #ifndef __WXMSW__
-                if(focuswin==this)
-                {
-                    DisplayCaret(false);         // paint a caret in the MarkDC
-                    wxCaretNew *caret=(wxCaretNew*)GetCaret();
-                    if(caret->IsVisible())
-                    {
-                        caret->DoDraw(&markdc);
-                    }
-                }
-
-                wxCaretSuspend cs(this);
-    #endif
-
                 dc.Blit(0,0,m_ClientWidth,m_ClientHeight, &markdc, 0, 0);
                 m_LastPaintBitmap=1;
             }
@@ -10022,20 +9580,6 @@ void MadEdit::OnPaint(wxPaintEvent &evt)
                 m_RepaintAll = false;
                 m_RepaintSelection = false;
             }
-
-#ifndef __WXMSW__
-            if(focuswin==this)
-            {
-                DisplayCaret(false);         // paint a caret in the m_ClientBitmap
-                wxCaretNew *caret=(wxCaretNew*)GetCaret();
-                if(caret->IsVisible())
-                {
-                    caret->DoDraw(&memdc);
-                }
-            }
-
-            wxCaretSuspend cs(this);
-#endif
 
             dc.Blit(0,0,m_ClientWidth,m_ClientHeight, &memdc, 0, 0);
             m_LastPaintBitmap=0;
@@ -10388,11 +9932,7 @@ void MadEdit::DisplayCaret(bool moveonly)
             xpos>=m_LineNumberAreaWidth && xpos<m_ClientWidth && ypos>=0 && ypos<m_ClientHeight)
         {
             caret->Move(xpos, ypos);
-#ifdef __WXGTK__
-            extern GtkIMContext *GetWindowIMContext(wxWindow *win);
-            GdkRectangle rect={xpos, ypos+m_TextFontHeight, 0, 0};
-            gtk_im_context_set_cursor_location(GetWindowIMContext(this), &rect);
-#endif
+            UpdateInputMethodCursorRect(wxRect(xpos, ypos, 1, m_TextFontHeight));
             if(!moveonly)
             {
                 if(!caret->IsVisible())
@@ -10425,11 +9965,7 @@ void MadEdit::DisplayCaret(bool moveonly)
             xpos -= m_DrawingXPos;
             int ypos = (int)(row - m_TopRow + 1) * m_RowHeight;
             caret->Move(xpos, ypos);
-#ifdef __WXGTK__
-            extern GtkIMContext *GetWindowIMContext(wxWindow *win);
-            GdkRectangle rect={xpos, ypos+m_RowHeight, 0, 0};
-            gtk_im_context_set_cursor_location(GetWindowIMContext(this), &rect);
-#endif
+            UpdateInputMethodCursorRect(wxRect(xpos, ypos, 1, m_RowHeight));
 
             if(!moveonly)
             {

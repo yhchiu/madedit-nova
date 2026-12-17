@@ -186,12 +186,12 @@ void MadReplaceDialog::CreateGUIControls(void)
     m_FindText->SetWantTab(false);
     m_FindText->LoadDefaultSyntaxScheme();
 
-    WxBoxSizer4->Add(m_FindText,0,wxALIGN_CENTER_HORIZONTAL | wxALL,2);
+    WxBoxSizer4->Add(m_FindText,0,wxALIGN_CENTER_VERTICAL | wxALL,2);
     WxBoxSizer4->SetItemMinSize(m_FindText, 400, bh);
 
     wxBitmap WxBitmapButtonRecentFindText_BITMAP (down_xpm);
     WxBitmapButtonRecentFindText = new wxBitmapButton(this, ID_WXBITMAPBUTTONRECENTFINDTEXT, WxBitmapButtonRecentFindText_BITMAP, wxPoint(0,0), wxSize(bh,bh), wxBU_AUTODRAW, wxDefaultValidator, _("WxBitmapButtonRecentFindText"));
-    WxBoxSizer4->Add(WxBitmapButtonRecentFindText,0,wxALIGN_CENTER_HORIZONTAL | wxALL,2);
+    WxBoxSizer4->Add(WxBitmapButtonRecentFindText,0,wxALIGN_CENTER_VERTICAL | wxALL,2);
 
     // replace
     WxButtonReplace->GetSize(&bw, &bh);
@@ -205,11 +205,11 @@ void MadReplaceDialog::CreateGUIControls(void)
     m_ReplaceText->SetWantTab(false);
     m_ReplaceText->LoadDefaultSyntaxScheme();
 
-    WxBoxSizer5->Add(m_ReplaceText,0,wxALIGN_CENTER_HORIZONTAL | wxALL,2);
+    WxBoxSizer5->Add(m_ReplaceText,0,wxALIGN_CENTER_VERTICAL | wxALL,2);
     WxBoxSizer5->SetItemMinSize(m_ReplaceText, 400, bh);
 
     WxBitmapButtonRecentReplaceText = new wxBitmapButton(this, ID_WXBITMAPBUTTONRECENTREPLACETEXT, WxBitmapButtonRecentFindText_BITMAP, wxPoint(0,0), wxSize(bh,bh), wxBU_AUTODRAW, wxDefaultValidator, _("WxBitmapButtonRecentReplaceText"));
-    WxBoxSizer5->Add(WxBitmapButtonRecentReplaceText,0,wxALIGN_CENTER_HORIZONTAL | wxALL,2);
+    WxBoxSizer5->Add(WxBitmapButtonRecentReplaceText,0,wxALIGN_CENTER_VERTICAL | wxALL,2);
 
     // resize checkbox
     ResizeItem(WxBoxSizer6, WxCheckBoxMoveFocus, 25, 4);

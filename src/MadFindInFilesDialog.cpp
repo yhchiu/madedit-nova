@@ -175,11 +175,11 @@ void MadFindInFilesDialog::CreateGUIControls(void)
 	WxComboBoxDir->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
 	WxFlexGridSizer1->Add(WxComboBoxDir,0,wxALIGN_LEFT | wxALL,2);
 
-	WxButtonDir = new wxButton(this, ID_WXBUTTONDIR, _("..."), wxPoint(453, 2), wxSize(30, 25), 0, wxDefaultValidator, _("WxButtonDir"));
+	WxButtonDir = new wxButton(this, ID_WXBUTTONDIR, _("..."), wxPoint(453, 2), wxDefaultSize, wxBU_EXACTFIT, wxDefaultValidator, _("WxButtonDir"));
 	WxButtonDir->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
 	WxFlexGridSizer1->Add(WxButtonDir,0,wxALIGN_CENTER | wxALL,2);
 
-	WxButtonActiveDir = new wxButton(this, ID_WXBUTTONACTIVEDIR, _("<<"), wxPoint(487, 2), wxSize(30, 25), 0, wxDefaultValidator, _("WxButtonActiveDir"));
+	WxButtonActiveDir = new wxButton(this, ID_WXBUTTONACTIVEDIR, _("<<"), wxPoint(487, 2), wxDefaultSize, wxBU_EXACTFIT, wxDefaultValidator, _("WxButtonActiveDir"));
 	WxButtonActiveDir->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
 	WxFlexGridSizer1->Add(WxButtonActiveDir,0,wxALIGN_CENTER | wxALL,2);
 
@@ -256,12 +256,12 @@ void MadFindInFilesDialog::CreateGUIControls(void)
     m_FindText->SetWantTab(false);
     m_FindText->LoadDefaultSyntaxScheme();
 
-    WxBoxSizer6->Add(m_FindText,0,wxALIGN_CENTER_HORIZONTAL | wxALL,2);
+    WxBoxSizer6->Add(m_FindText,0,wxALIGN_CENTER_VERTICAL | wxALL,2);
     WxBoxSizer6->SetItemMinSize(m_FindText, 400, bh);
 
     wxBitmap WxBitmapButtonRecentFindText_BITMAP (down_xpm);
 	WxBitmapButtonRecentFindText = new wxBitmapButton(this, ID_WXBITMAPBUTTONRECENTFINDTEXT, WxBitmapButtonRecentFindText_BITMAP, wxPoint(0,0), wxSize(bh,bh), wxBU_AUTODRAW, wxDefaultValidator, _("WxBitmapButtonRecentFindText"));
-    WxBoxSizer6->Add(WxBitmapButtonRecentFindText,0,wxALIGN_CENTER_HORIZONTAL | wxALL,2);
+    WxBoxSizer6->Add(WxBitmapButtonRecentFindText,0,wxALIGN_CENTER_VERTICAL | wxALL,2);
 
     // replace
     WxButtonReplace->GetSize(&bw, &bh);
@@ -275,11 +275,11 @@ void MadFindInFilesDialog::CreateGUIControls(void)
     m_ReplaceText->SetWantTab(false);
     m_ReplaceText->LoadDefaultSyntaxScheme();
 
-    WxBoxSizer7->Add(m_ReplaceText,0,wxALIGN_CENTER_HORIZONTAL | wxALL,2);
+    WxBoxSizer7->Add(m_ReplaceText,0,wxALIGN_CENTER_VERTICAL | wxALL,2);
     WxBoxSizer7->SetItemMinSize(m_ReplaceText, 400, bh);
 
     WxBitmapButtonRecentReplaceText = new wxBitmapButton(this, ID_WXBITMAPBUTTONRECENTREPLACETEXT, WxBitmapButtonRecentFindText_BITMAP, wxPoint(0,0), wxSize(bh,bh), wxBU_AUTODRAW, wxDefaultValidator, _("WxBitmapButtonRecentReplaceText"));
-    WxBoxSizer7->Add(WxBitmapButtonRecentReplaceText,0,wxALIGN_CENTER_HORIZONTAL | wxALL,2);
+    WxBoxSizer7->Add(WxBitmapButtonRecentReplaceText,0,wxALIGN_CENTER_VERTICAL | wxALL,2);
 
     // build encoding list
     wxString systemenc(_("Automatic Detection"));
