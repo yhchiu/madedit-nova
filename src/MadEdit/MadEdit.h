@@ -183,6 +183,8 @@ class MadEdit: public MadEditSuperClass
     DECLARE_EVENT_TABLE()
 public:
     static MadKeyBindings ms_KeyBindings;
+    MadDocument &Document() { return m_Document; }
+    MadReadResult ReadSnapshot(size_t budget, MadDocumentSnapshot &out);
 
 private:
     friend class MadSyntax;
@@ -191,6 +193,7 @@ private:
     friend class MadLines;
     friend class MadMouseMotionTimer;
 
+    MadDocument m_Document;
     static int      ms_Count; // the count of MadEdit
 
     wxScrollBar     *m_VScrollBar, *m_HScrollBar;

@@ -33,6 +33,7 @@
 
 #include <wx/aui/aui.h> // wxAUI
 #include "MadCommand.h"
+#include "MadEdit/MadDocument.h"
 
 
 ////Dialog Style Start
@@ -269,6 +270,7 @@ private:
     bool m_PageClosing; // prevent from reentry of CloseFile(), OnNotebookPageClosing()
 public:
     int OpenedFileCount();
+    MadEdit *FindDocument(MadDocumentId id);
     void OpenFile(const wxString &filename, bool mustExist); // if filename is empty, open a new file
     void CloseFile(int pageId);
     void CloseAllFiles(bool force);

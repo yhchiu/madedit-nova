@@ -2680,6 +2680,16 @@ void MadEditFrame::AddItemToFindInFilesResults(const wxString &text, size_t inde
 
 //---------------------------------------------------------------------------
 
+MadEdit *MadEditFrame::FindDocument(MadDocumentId id)
+{
+    for (int i = 0; i < OpenedFileCount(); ++i)
+    {
+        auto *editor = static_cast<MadEdit *>(m_Notebook->GetPage(i));
+        if (editor->Document().Id() == id) return editor;
+    }
+    return nullptr;
+}
+
 int MadEditFrame::OpenedFileCount()
 {
     return (int)m_Notebook->GetPageCount();

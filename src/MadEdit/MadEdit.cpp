@@ -724,6 +724,7 @@ MadEdit::MadEdit(wxWindow* parent, wxWindowID id, const wxPoint& pos, const wxSi
 
 MadEdit::~MadEdit()
 {
+    m_Document.Notify(true);
     --ms_Count;
     if(ms_Count==0)
     {
@@ -3889,6 +3890,9 @@ MadLineIterator MadEdit::DeleteInsertData(wxFileOffset pos,
                                           int *lineid)
 {
     MadLineIterator lit;
+    wxASSERT(m_Document.depth > 0);
+    if (delsize || inssize)
+        m_Document.edits.push_back({pos, delsize, inssize});
     wxFileOffset bpos=pos;
     int tmp_rowid;
 
@@ -4270,6 +4274,7 @@ void MadEdit::UCStoBlock(const ucs4_t *ucs, size_t count, MadBlock & block)
 
 void MadEdit::InsertString(const ucs4_t *ucs, size_t count, bool bColumnEditing, bool moveCaret, bool bSelText)
 {
+    MadDocument::Transaction transaction(m_Document);
     if(IsReadOnly())// || (m_EditMode == emHexMode && m_CaretAtHexArea))
         return;
 
@@ -4666,6 +4671,7 @@ wxFileOffset MadEdit::GetRowposXPos(int &xpos, MadLineIterator & lit,
 
 void MadEdit::InsertColumnString(const ucs4_t *ucs, size_t count, int linecount, bool bColumnEditing, bool bSelText)
 {
+    MadDocument::Transaction transaction(m_Document);
     MadUndo *undo = NULL;
     vector < int >rpos;
 
@@ -5349,6 +5355,7 @@ void MadEdit::DecreaseIndentSpaces(vector <ucs4_t> &spaces)
 
 MadUndo *MadEdit::DeleteSelection(bool bCorrectCaretPos, vector <int> *rpos, bool bColumnEditing)
 {
+    MadDocument::Transaction transaction(m_Document);
     if(!m_Selection || IsReadOnly())
         return NULL;
 
@@ -5682,6 +5689,7 @@ MadUndo *MadEdit::DeleteSelection(bool bCorrectCaretPos, vector <int> *rpos, boo
 
 void MadEdit::InsertHexChar(int hc) // handle input in hexarea
 {
+    MadDocument::Transaction transaction(m_Document);
     wxASSERT(0 <= hc && hc <= 15);
     wxASSERT(m_EditMode == emHexMode && m_CaretAtHexArea);
 
@@ -5796,6 +5804,7 @@ void MadEdit::InsertHexChar(int hc) // handle input in hexarea
 
 void MadEdit::InsertHexData(wxByte *hex, size_t count)
 {
+    MadDocument::Transaction transaction(m_Document);
     MadBlock blk(m_Lines->m_MemData, 0, count);
     blk.m_Pos = m_Lines->m_MemData->Put(hex, count);
 
@@ -5893,6 +5902,7 @@ void MadEdit::OverwriteDataSingle(vector<wxFileOffset> &del_bpos, vector<wxFileO
                          vector<const ucs4_t*> *ins_ucs, vector<wxByte*> *ins_data,
                          vector<wxFileOffset> &ins_len)
 {
+    MadDocument::Transaction transaction(m_Document);
     bool oldModified=m_Modified;
 
     MadMemData *md=m_Lines->m_MemData;
@@ -6021,6 +6031,15 @@ void MadEdit::OverwriteDataSingle(vector<wxFileOffset> &del_bpos, vector<wxFileO
     lit=DeleteInsertData(oudata->m_Pos, oudata->m_DelSize, &oudata->m_DelData,
                                         oudata->m_InsSize, &oudata->m_InsData);
 
+    // Preserve unchanged gaps for observers, even though the storage and
+    // undo buffer replace one contiguous block. Apply from the end first.
+    if (count > 1 && (oudata->m_DelSize || oudata->m_InsSize))
+    {
+        m_Document.edits.pop_back();
+        for (size_t i = count; i-- > 0;)
+            oudata->changes.push_back({del_bpos[i], del_epos[i] - del_bpos[i], ins_len[i]});
+        m_Document.edits.insert(m_Document.edits.end(), oudata->changes.begin(), oudata->changes.end());
+    }
     MadUndo *undo=m_UndoBuffer->Add();
     undo->m_CaretPosBefore=m_CaretPos.pos;
     undo->m_CaretPosAfter=newCaretPos;
@@ -6081,6 +6100,7 @@ void MadEdit::OverwriteDataMultiple(vector<wxFileOffset> &del_bpos, vector<wxFil
                          vector<const ucs4_t*> *ins_ucs, vector<wxByte*> *ins_data,
                          vector<wxFileOffset> &ins_len)
 {
+    MadDocument::Transaction transaction(m_Document);
     bool oldModified=m_Modified;
 
     MadMemData *md=m_Lines->m_MemData;
@@ -6602,6 +6622,7 @@ void MadEdit::FindBracePairUnderCaretPos()
 
 void MadEdit::ProcessCommand(MadEditCommand command)
 {
+    MadDocument::Transaction transaction(m_Document);
     ucs4_t NewAutoCompleteRightChar=0;
     if(command==m_AutoCompleteRightChar && m_CaretPos.pos==m_AutoCompletePos && m_EditMode==emTextMode)
     {

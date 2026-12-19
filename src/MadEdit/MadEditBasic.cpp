@@ -168,8 +168,10 @@ void MadEdit::ApplySyntaxAttributes(MadSyntax *syn, bool matchTitle)
 
 void MadEdit::SetEncoding(const wxString &encname)
 {
+    MadDocument::Transaction transaction(m_Document);
     if(encname.Lower() != m_Encoding->GetName().Lower())
     {
+        m_Document.reset = true;
         delete m_Encoding;
         m_Encoding=new MadEncoding(encname);
         m_Lines->SetEncoding(m_Encoding);
@@ -1177,6 +1179,7 @@ void MadEdit::GetText(wxString &ws, bool ignoreBOM)
 
 void MadEdit::SetText(const wxString &ws)
 {
+    MadDocument::Transaction transaction(m_Document);
     MadLineIterator lit;
     size_t size = ws.Len();
 
@@ -1588,6 +1591,7 @@ void MadEdit::PasteFromClipboard()
 
 void MadEdit::Undo()
 {
+    MadDocument::Transaction transaction(m_Document);
     MadUndo *undo = m_UndoBuffer->Undo(!m_RecordCaretMovements);
     if(undo==NULL)
         return;
@@ -1633,6 +1637,12 @@ void MadEdit::Undo()
                 lit = DeleteInsertData(pos, oudata->m_InsSize, NULL,
                                             oudata->m_DelSize, &oudata->m_DelData,
                                             &lineid);
+                if (!oudata->changes.empty())
+                {
+                    m_Document.edits.pop_back();
+                    for (auto i = oudata->changes.rbegin(); i != oudata->changes.rend(); ++i)
+                        m_Document.edits.push_back({i->position, i->inserted, i->removed});
+                }
             }
             break;
         }
@@ -1719,6 +1729,7 @@ void MadEdit::Undo()
 
 void MadEdit::Redo()
 {
+    MadDocument::Transaction transaction(m_Document);
     MadUndo *redo = m_UndoBuffer->Redo(!m_RecordCaretMovements);
     if(redo==NULL)
         return;
@@ -1764,6 +1775,11 @@ void MadEdit::Redo()
                 lit = DeleteInsertData(pos, oudata->m_DelSize, NULL,
                                             oudata->m_InsSize, &oudata->m_InsData,
                                             &lineid);
+                if (!oudata->changes.empty())
+                {
+                    m_Document.edits.pop_back();
+                    m_Document.edits.insert(m_Document.edits.end(), oudata->changes.begin(), oudata->changes.end());
+                }
             }
             break;
         }
@@ -1951,6 +1967,7 @@ void MadEdit::SetCaretPosition(wxFileOffset pos, wxFileOffset selbeg, wxFileOffs
 
 bool MadEdit::LoadFromFile(const wxString &filename, const wxString &encoding)
 {
+    MadDocument::Transaction transaction(m_Document);
     wxFileName fn(filename);
     if(MadDirExists(fn.GetPath(wxPATH_GET_VOLUME))==0)
     {
@@ -1961,6 +1978,7 @@ bool MadEdit::LoadFromFile(const wxString &filename, const wxString &encoding)
     if(m_Lines->LoadFromFile(filename, encoding)==false)
         return false;
 
+    m_Document.reset = true;
     m_UndoBuffer->Clear();
     m_SavePoint = NULL;
     m_Modified = false;
@@ -2016,6 +2034,23 @@ bool MadEdit::LoadFromFile(const wxString &filename, const wxString &encoding)
     DoStatusChanged();
 
     return true;
+}
+
+MadReadResult MadEdit::ReadSnapshot(size_t budget, MadDocumentSnapshot &out)
+{
+    if (m_Document.depth) return MadReadResult::Editing;
+    if (static_cast<std::uint64_t>(GetFileSize()) > budget) return MadReadResult::TooLarge;
+    MadDocumentSnapshot copy{m_Document.Id(), m_Document.Version(), GetFileName(), GetEncodingName(), {}};
+    copy.bytes.resize(static_cast<size_t>(GetFileSize()));
+    size_t offset = 0;
+    for (auto &line : m_Lines->m_LineList)
+    {
+        if (line.m_Size)
+            line.Get(0, copy.bytes.data() + offset, static_cast<size_t>(line.m_Size));
+        offset += line.m_Size;
+    }
+    out = std::move(copy);
+    return MadReadResult::Success;
 }
 
 bool MadEdit::SaveToFile(const wxString &filename)

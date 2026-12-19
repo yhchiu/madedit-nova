@@ -25,6 +25,7 @@ using std::vector;
 using std::list;
 
 #include "MadLines.h"
+#include "MadDocument.h"
 
 
 enum MadUndoDataType { udtInsert, udtDelete, udtOverwrite};
@@ -59,6 +60,7 @@ struct MadDeleteUndoData:MadUndoData
 
 struct MadOverwriteUndoData:MadUndoData
 {
+    std::vector<MadByteChange> changes; // logical edits in a coalesced overwrite
     wxFileOffset m_DelSize, m_InsSize;
     MadBlockVector m_DelData, m_InsData;
 

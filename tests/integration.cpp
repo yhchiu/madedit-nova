@@ -5,6 +5,7 @@
 #include "MadQuickPanel.h"
 
 #include <wx/file.h>
+#include <memory>
 #include <set>
 #include <stdexcept>
 
@@ -233,6 +234,64 @@ static void testQuickPanel()
     CHECK(source.cancelled == 1 && source.confirmed == std::vector<wxString>{"1"});
 }
 
+static void testDocument()
+{
+    auto *frame = g_MainFrame;
+    const auto draft = g_ActiveMadEdit->Document().Id();
+    frame->OpenFile("", false);
+    auto *editor = g_ActiveMadEdit;
+    auto &doc = editor->Document();
+    const auto id = doc.Id();
+    CHECK(id != draft && frame->FindDocument(id) == editor);
+    frame->CloseFile(0);
+    CHECK(!frame->FindDocument(draft) && frame->FindDocument(id) == editor);
+
+    auto changes = std::make_shared<std::vector<MadDocumentChange>>();
+    doc.Observe([changes](const auto &event) { changes->push_back(event); });
+    editor->SetEncoding("UTF-8");
+    editor->SetRecordCaretMovements(false);
+    editor->SetText(L"a中a");
+    editor->SetCaretPosition(1);
+    editor->SetEditMode(emColumnMode);
+    editor->SetEditMode(emHexMode);
+    editor->SetEditMode(emTextMode);
+    const auto version = doc.Version();
+    CHECK(changes->back().edits.at(0).inserted == 5);
+    MadDocumentSnapshot copy;
+    CHECK(editor->ReadSnapshot(4, copy) == MadReadResult::TooLarge);
+    CHECK(editor->ReadSnapshot(5, copy) == MadReadResult::Success);
+    CHECK(copy.id == id && copy.version == version && copy.bytes.size() == 5);
+    CHECK(editor->ReplaceTextAll("a", "ab", false, true, false) == 2);
+    CHECK(doc.Version() == version + 1);
+    CHECK(changes->back().edits.size() == 2);
+    CHECK(changes->back().edits[0].position == 4 && changes->back().edits[1].position == 0);
+    editor->Undo();
+    CHECK(changes->back().edits.size() == 2 && changes->back().edits[0].removed == 2);
+    CHECK(editor->GetFileSize() == 5);
+    editor->Redo();
+    CHECK(changes->back().edits.size() == 2 && changes->back().edits[0].inserted == 2);
+    CHECK(editor->GetFileSize() == 7 && doc.Version() == version + 3);
+    CHECK(frame->ExecuteCommand("ecReturn"));
+    CHECK(changes->back().before == version + 3 && changes->back().after == version + 4);
+    editor->ConvertEncoding("UTF-16LE", cefNone);
+    CHECK(changes->back().reset && doc.Version() == version + 5);
+    CHECK(copy.bytes[4] == 'a');
+    const auto path = wxGetCwd() + "/sample.txt";
+    CHECK(wxMkdir("other"));
+    const auto other = wxGetCwd() + "/other/sample.txt";
+    CHECK(editor->SaveToFile(other) && doc.Id() == id);
+    CHECK(editor->LoadFromFile(other, "UTF-16LE") && changes->back().reset);
+    CHECK(doc.Version() == version + 6);
+    frame->OpenFile(path, true);
+    CHECK(g_ActiveMadEdit->Document().Id() != id && frame->FindDocument(id) == editor);
+    frame->CloseFile(0);
+    wxTheApp->ProcessPendingEvents();
+    CHECK(!frame->FindDocument(id) && changes->back().closed);
+    frame->OpenFile(other, true);
+    CHECK(g_ActiveMadEdit->Document().Id() != id);
+    CHECK(frame->ExecuteCommand("menuCloseAll"));
+}
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -245,11 +304,13 @@ public:
             testBindings();
             testCommands();
             testQuickPanel();
+            testDocument();
         }
         catch (const std::exception &error)
         {
             fprintf(stderr, "Integration test failed: %s\n", error.what());
             status = 1;
+            return status;
         }
         CallAfter([] { g_MainFrame->Close(); });
         wxApp::OnRun();

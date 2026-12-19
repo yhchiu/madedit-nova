@@ -21,6 +21,7 @@ using std::vector;
 
 void MadEdit::ToggleBOM()
 {
+    MadDocument::Transaction transaction(m_Document);
     MadEncodingType type=GetEncodingType();
     if(IsReadOnly() || !IsTextFile() || type==etSingleByte || type==etDoubleByte)
         return;
@@ -119,6 +120,7 @@ wxString *ConvertTextToNewString(const wxString& text, MadConvertChineseFlag fla
 
 void MadEdit::ConvertEncoding(const wxString &newenc, MadConvertEncodingFlag flag)
 {
+    MadDocument::Transaction transaction(m_Document);
     if(IsReadOnly() || !IsTextFile())
         return;
 
@@ -228,6 +230,7 @@ void MadEdit::ConvertChinese(MadConvertEncodingFlag flag)
 
 void MadEdit::ConvertNewLineType(MadNewLineType type)
 {
+    MadDocument::Transaction transaction(m_Document);
     if(IsReadOnly() || !IsTextFile())
         return;
 
@@ -393,6 +396,7 @@ void MadEdit::CopyAsHexString(bool withSpace)
 
 void MadEdit::IncreaseDecreaseIndent(bool incIndent)
 {
+    MadDocument::Transaction transaction(m_Document);
     if(IsReadOnly() || m_EditMode==emHexMode)
         return;
 
@@ -553,6 +557,7 @@ void MadEdit::IncreaseDecreaseIndent(bool incIndent)
 
 void MadEdit::CommentUncomment(bool comment)
 {
+    MadDocument::Transaction transaction(m_Document);
     if(IsReadOnly() || m_EditMode==emHexMode || m_Syntax->m_LineComment.empty())
         return;
 
@@ -1924,6 +1929,7 @@ bool SortLineComp::s_numeric=false;
 
 void MadEdit::SortLines(MadSortFlags flags, int beginline, int endline)
 {
+    MadDocument::Transaction transaction(m_Document);
     if(IsReadOnly() || m_EditMode==emHexMode)
         return;
 
