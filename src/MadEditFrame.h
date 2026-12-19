@@ -284,6 +284,8 @@ public:
     void ResetAcceleratorTable();
     std::vector<MadCommandInfo> ListCommands();
     bool ExecuteCommand(const wxString &id);
+    friend class MadGotoSource;
+    void OnGotoAnything(wxCommandEvent &event);
     void OnCommandPalette(wxCommandEvent &event);
     void OnSublimeNavigation(wxCommandEvent &event);
     void SetSublimeNavigation(bool enabled);
@@ -481,7 +483,8 @@ enum { // menu id
     menuSublimeNavigation,
     menuCommandPalette,
     menuNavigateBack,
-    menuNavigateForward
+    menuNavigateForward,
+    menuGotoAnything
 };
 
 extern MadEditFrame *g_MainFrame;

@@ -27,6 +27,7 @@
 #include "MadUtils.h"
 #include "MadCommand.h"
 #include "MadQuickPanel.h"
+#include "MadGoto.h"
 #include "plugin.h"
 #include <wx/aui/auibook.h>
 #include <wx/tokenzr.h>
@@ -914,6 +915,7 @@ BEGIN_EVENT_TABLE(MadEditFrame,wxFrame)
 	EVT_UPDATE_UI(menuReplace, MadEditFrame::OnUpdateUI_MenuFile_CheckCount)
     EVT_UPDATE_UI(menuNavigateBack, MadEditFrame::OnUpdateHistory)
     EVT_UPDATE_UI(menuNavigateForward, MadEditFrame::OnUpdateHistory)
+    EVT_MENU(menuGotoAnything, MadEditFrame::OnGotoAnything)
     EVT_MENU(menuNavigateBack, MadEditFrame::OnHistory)
     EVT_MENU(menuNavigateForward, MadEditFrame::OnHistory)
 	EVT_UPDATE_UI(menuGoToLine, MadEditFrame::OnUpdateUI_MenuSearchGoTo)
@@ -1209,6 +1211,7 @@ CommandData CommandTable[]=
     { 0,            1, menuFindInFiles,            wxT("menuFindInFiles"),            _("Fin&d/Replace in Files..."),                       wxT("Ctrl-Shift-F"), wxITEM_NORMAL,    -1,               0, _("Find or replace a string in files")},
     { 0,            1, menuShowFindInFilesResults, wxT("menuShowFindInFilesResults"), _("&Show/Hide the Results of Find/Replace in Files"), wxT("Ctrl-Shift-R"), wxITEM_NORMAL,    -1,               0, _("Show or hide the results of find or replace a string in files")},
     { 0,            1, 0,                          0,                                 0,                                                    0,                   wxITEM_SEPARATOR, -1,               0, 0},
+    { 0, 1, menuGotoAnything, wxT("menuGotoAnything"), _("Goto Anything..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Find an open tab, recent file or line")},
     { 0, 1, menuNavigateBack, wxT("menuNavigateBack"), _("Navigate Back"), wxT(""), wxITEM_NORMAL, -1, 0, _("Return to the previous location")},
     { 0, 1, menuNavigateForward, wxT("menuNavigateForward"), _("Navigate Forward"), wxT(""), wxITEM_NORMAL, -1, 0, _("Return to the next location")},
     { 0,            1, menuGoToLine,               wxT("menuGoToLine"),               _("&Go To Line..."),                                  wxT("Ctrl-G"),       wxITEM_NORMAL,    -1,               0, _("Go to the specified line")},
@@ -2169,6 +2172,7 @@ namespace
 const MadMenuOverrides navigationKeys = {
     {ShortCut(wxACCEL_ALT, '-'), menuNavigateBack},
     {ShortCut(wxACCEL_ALT | wxACCEL_SHIFT, '-'), menuNavigateForward},
+    {ShortCut(wxACCEL_CTRL, 'P'), menuGotoAnything},
     {ShortCut(wxACCEL_CTRL, 'W'), menuClose},
     {ShortCut(wxACCEL_CTRL, WXK_PAGEUP), menuPreviousWindow},
     {ShortCut(wxACCEL_CTRL, WXK_PAGEDOWN), menuNextWindow},
@@ -2266,6 +2270,137 @@ bool MadEditFrame::ExecuteCommand(const wxString &id)
         return true;
     }
     return false;
+}
+
+MadGotoSource::MadGotoSource(MadEditFrame &owner)
+    : frame(owner), origin(g_ActiveMadEdit ? g_ActiveMadEdit->CaptureView() : MadViewState{}),
+      previousPage(g_PrevPageID)
+{
+}
+
+void MadGotoSource::AddFile(MadQuickCandidates &result, const wxString &path, int line)
+{
+    wxString key = "file:" + path;
+#ifdef __WXMSW__
+    key.MakeLower();
+#endif
+    if (targets.count(key) || !wxFileExists(path)) return;
+    int page;
+    auto *editor = frame.GetEditByFileName(path, page);
+    if (editor && editor != temporary) return;
+    auto &state = targets[key];
+    state.path = path;
+    state.line = line;
+    result.items.push_back({key, wxFileName(path).GetFullName(), _("Recent"), path});
+}
+
+MadQuickCandidates MadGotoSource::Query(const wxString &input)
+{
+    targets.clear();
+    const auto query = MadGotoQuery::Parse(input);
+    MadQuickCandidates result{query.file, {}, 16};
+    if (!query.valid) return result;
+    const bool currentOnly = query.file.empty() && query.line;
+    for (int index = 0; index < frame.OpenedFileCount(); ++index)
+    {
+        auto *editor = static_cast<MadEdit *>(frame.m_Notebook->GetPage(index));
+        if (editor == temporary) continue;
+        const auto id = editor->Document().Id();
+        if (currentOnly && id != origin.id) continue;
+        const wxString key = wxString::Format("tab:%llu", static_cast<unsigned long long>(id));
+        auto &state = targets[key];
+        state.id = id;
+        state.line = query.line;
+        auto title = frame.m_Notebook->GetPageText(index);
+        if (title.EndsWith("*")) title.RemoveLast();
+        MadQuickItem item{key, title, editor->IsModified() ? _("Modified") : _("Open"), editor->GetFileName()};
+        if (id == origin.id)
+            result.items.insert(result.items.begin(), item);
+        else
+            result.items.push_back(item);
+    }
+    if (!currentOnly)
+        for (size_t i = 0; i < frame.m_RecentFiles->GetCount(); ++i)
+            AddFile(result, frame.m_RecentFiles->GetHistoryFile(i), query.line);
+    return result;
+}
+
+void MadGotoSource::Restore()
+{
+    if (saved)
+    {
+        if (auto *editor = frame.FindDocument(saved->id)) editor->Visit(*saved);
+        saved.reset();
+    }
+    if (temporary)
+    {
+        const bool check = g_CheckModTimeForReload;
+        g_CheckModTimeForReload = false;
+        frame.m_Notebook->DeletePage(GetIdByEdit(temporary));
+        temporary = nullptr;
+        frame.UpdateAfterPageClose();
+        g_CheckModTimeForReload = check;
+    }
+    if (origin.id && !frame.Navigate(origin, MadVisit::Preview))
+        frame.SetStatusText(_("The original tab is no longer available."));
+    g_PrevPageID = previousPage;
+}
+
+void MadGotoSource::Preview(const wxString &id)
+{
+    Restore();
+    status.clear();
+    auto it = targets.find(id);
+    if (it == targets.end()) return;
+    auto target = it->second;
+    if (auto *editor = frame.FindDocument(target.id))
+        saved = editor->CaptureView();
+    else if (!target.path.empty())
+    {
+        const auto budget = std::min(frame.m_Config->ReadLong("/MadEdit/MaxTextFileSize", 10000000),
+                                     frame.m_Config->ReadLong("/MadEdit/MaxSizeToLoad", 20000000));
+        const auto size = wxFileName::GetSize(target.path);
+        if (budget <= 0 || size == wxInvalidSize || size.GetValue() > static_cast<unsigned long long>(budget))
+        {
+            status = _("Too large to preview. Press Enter to open.");
+            return;
+        }
+        // Keep previews out of OpenFile, which updates recent files,
+        // remembers caret locations and may reuse an empty draft.
+        auto *preview = new MadEdit(frame.m_Notebook, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxWANTS_CHARS);
+        preview->SetStorePropertiesToGlobalConfig(false);
+        if (!preview->LoadFromFile(target.path, "") || !preview->IsTextFile())
+        {
+            preview->Destroy();
+            status = _("Text preview unavailable. Press Enter to open.");
+            return;
+        }
+        temporary = preview;
+        temporary->SetReadOnly(true);
+        target.id = preview->Document().Id();
+        frame.m_Notebook->AddPage(temporary, wxFileName(target.path).GetFullName(), false);
+    }
+    if (!frame.Navigate(target, MadVisit::Preview)) status = _("Preview unavailable.");
+}
+
+void MadGotoSource::Confirm(const wxString &id)
+{
+    Restore();
+    auto it = targets.find(id);
+    if (it == targets.end() || !frame.Navigate(it->second))
+        frame.SetStatusText(_("The navigation target is no longer available."));
+}
+
+void MadGotoSource::Cancel()
+{
+    Restore();
+}
+
+void MadEditFrame::OnGotoAnything(wxCommandEvent &)
+{
+    MadGotoSource source(*this);
+    MadQuickPanel panel(this, _("Goto Anything"), source);
+    panel.Run();
 }
 
 void MadEditFrame::OnCommandPalette(wxCommandEvent &)

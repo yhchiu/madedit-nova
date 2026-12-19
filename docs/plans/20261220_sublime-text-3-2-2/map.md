@@ -51,7 +51,7 @@ flowchart LR
 | 05 | [辨識文件、版本與內容變更](issues/05-document-state.md) | 無 | 完成 |
 | 06 | [共用文字範圍、定位點與畫面標記](issues/06-regions.md) | 05 | 完成 |
 | 07 | [統一跳行與跨檔導覽歷史](issues/07-navigation.md) | 02、06 | 完成 |
-| 08 | [先讓 Goto Anything 搜尋分頁、最近檔案與行號](issues/08-goto-anything.md) | 04、07 | 待辦 |
+| 08 | [先讓 Goto Anything 搜尋分頁、最近檔案與行號](issues/08-goto-anything.md) | 04、07 | 完成 |
 | 09 | [切換書籤並跳到上一個或下一個](issues/09-bookmarks.md) | 07 | 待辦 |
 | 10 | [同時標示所有符合文字](issues/10-highlight.md) | 02、06 | 待辦 |
 

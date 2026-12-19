@@ -1,0 +1,57 @@
+#ifndef MADEDIT_GOTO_H
+#define MADEDIT_GOTO_H
+
+#include "MadNavigation.h"
+#include "MadQuickPanel.h"
+
+class MadEdit;
+class MadEditFrame;
+
+struct MadGotoQuery
+{
+    wxString file;
+    int line = 0;
+    bool valid = true;
+
+    static MadGotoQuery Parse(wxString input)
+    {
+        input.Trim().Trim(false);
+        const int colon = input.Find(':', true);
+        if (colon == wxNOT_FOUND || (colon == 1 && wxIsalpha(input[0])))
+        {
+            // A drive prefix is not a suffix, but B:42 is a file query.
+            if (colon != 1 || input.size() == 2 || input[2] == '/' || input[2] == '\\')
+                return {input};
+        }
+        const auto line = MadParseLine(input.Mid(colon + 1));
+        if (!line || *line <= 0) return {input, 0, false};
+        return {input.Left(colon).Trim(), *line};
+    }
+};
+
+// Further sources can add workspace paths or specialize prefixed queries.
+class MadGotoSource : public MadQuickSource
+{
+public:
+    explicit MadGotoSource(MadEditFrame &frame);
+    MadQuickCandidates Query(const wxString &input) override;
+    void Preview(const wxString &id) override;
+    void Confirm(const wxString &id) override;
+    void Cancel() override;
+    wxString Status() const override { return status; }
+
+protected:
+    MadEditFrame &frame;
+    const MadViewState origin;
+    std::map<wxString, MadViewState> targets;
+    void AddFile(MadQuickCandidates &result, const wxString &path, int line);
+
+private:
+    const int previousPage;
+    std::optional<MadViewState> saved;
+    MadEdit *temporary = nullptr;
+    wxString status;
+    void Restore();
+};
+
+#endif

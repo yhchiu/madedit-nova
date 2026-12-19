@@ -180,6 +180,22 @@ for mode in enable restore; do
     else
         timeout 15 ./madedit "$work/分頁.txt" >> "$log" 2>&1
         test "$(wait_window '分頁[.]txt')" = "$main"
+        # Preview a second tab, cancel and confirm the same query.
+        for action in Escape Return; do
+            xdotool windowfocus --sync "$main" key ctrl+p
+            panel=$(wait_window '^Goto Anything$')
+            xdotool windowfocus --sync "$panel" type --delay 50 'first.txt:2'
+            test "$(wait_window 'MadEdit - .*first[.]txt')" = "$main"
+            xdotool key "$action"
+            timeout 5 sh -c 'while xdotool search --onlyvisible --name "^Goto Anything$" >/dev/null; do sleep .1; done'
+            if [ "$action" = Escape ]; then
+                test "$(wait_window '分頁[.]txt')" = "$main"
+            else
+                test "$(wait_window 'first[.]txt')" = "$main"
+                xdotool windowfocus --sync "$main" key alt+minus
+                test "$(wait_window '分頁[.]txt')" = "$main"
+            fi
+        done
         xdotool windowfocus --sync "$main" key ctrl+Page_Up
         test "$(wait_window 'first[.]txt')" = "$main"
         xdotool key ctrl+Page_Down

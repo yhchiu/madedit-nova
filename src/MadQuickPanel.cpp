@@ -186,7 +186,7 @@ MadQuickPanel::MadQuickPanel(wxWindow *parent, const wxString &title, MadQuickSo
             event.Skip();
     });
     m_list->Bind(wxEVT_LISTBOX, [this](wxCommandEvent &) {
-        m_source.Preview(m_list->SelectedId());
+        ShowPreview();
         m_input->SetFocus();
     });
     m_list->Bind(wxEVT_LISTBOX_DCLICK, [this](wxCommandEvent &) { Accept(); });
@@ -216,10 +216,18 @@ void MadQuickPanel::Rebuild(bool retainSelection)
 {
     const wxString previous = m_list->SelectedId();
     m_list->Filter(m_source.Query(m_input->GetValue()), retainSelection);
-    m_status->SetLabel(m_list->GetItemCount() ? _("Enter to select    Esc to cancel") : _("No matches"));
     const wxString next = m_list->SelectedId();
     if (!retainSelection || previous != next)
-        m_source.Preview(next);
+        ShowPreview();
+}
+
+void MadQuickPanel::ShowPreview()
+{
+    m_source.Preview(m_list->SelectedId());
+    auto message = m_source.Status();
+    if (message.empty())
+        message = m_list->GetItemCount() ? _("Enter to select    Esc to cancel") : _("No matches");
+    m_status->SetLabel(message);
 }
 
 void MadQuickPanel::OnChar(wxKeyEvent &event)
@@ -238,7 +246,7 @@ void MadQuickPanel::OnChar(wxKeyEvent &event)
     if (next != old)
     {
         m_list->SetSelection(next);
-        m_source.Preview(m_list->SelectedId());
+        ShowPreview();
     }
 }
 

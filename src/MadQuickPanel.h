@@ -28,6 +28,7 @@ public:
     virtual void Preview(const wxString &) {} // Empty id clears the preview.
     virtual void Confirm(const wxString &id) = 0;
     virtual void Cancel() {}
+    virtual wxString Status() const { return {}; }
 };
 
 class MadQuickList;
@@ -50,6 +51,7 @@ private:
     wxString m_confirmed;
 
     void Rebuild(bool retainSelection);
+    void ShowPreview();
     void Accept();
     void OnChar(wxKeyEvent &event);
 };

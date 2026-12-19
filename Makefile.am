@@ -53,6 +53,7 @@ madedit_SOURCES =	src/MadAboutDialog.cpp \
 	src/MadEdit/MadUndo.cpp \
 	src/MadEdit/MadRegions.h \
 	src/MadNavigation.h \
+	src/MadGoto.h \
 	src/MadEdit/MadDocument.h \
 	src/MadEdit/MadUndo.h \
 	src/MadEdit/TradSimp.cpp \

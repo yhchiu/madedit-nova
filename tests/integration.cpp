@@ -3,6 +3,7 @@
 #include "MadEditFrame.h"
 #include "MadEdit/MadEdit.h"
 #include "MadQuickPanel.h"
+#include "MadGoto.h"
 
 #include <wx/file.h>
 #include <memory>
@@ -148,7 +149,8 @@ static void testCommands()
     g_MainFrame->SetSublimeNavigation(true);
     CHECK(lookup("menuClose").keys[0] == "Ctrl-W");
     CHECK(lookup("menuWrapByWindow").keys.empty());
-    CHECK(lookup("menuPrint").keys[0] == "Ctrl-P");
+    CHECK(lookup("menuPrint").keys.empty());
+    CHECK(lookup("menuGotoAnything").keys[0] == "Ctrl-P");
     g_MainFrame->SetSublimeNavigation(false);
     CHECK(lookup("menuWrapByWindow").keys[0] == "Ctrl-W");
 
@@ -441,6 +443,89 @@ static void testNavigation()
     }
 }
 
+static void testGoto()
+{
+    auto drive = MadGotoQuery::Parse(L" C:\\專案 檔\\B.txt:42 ");
+    CHECK(drive.valid && drive.file == L"C:\\專案 檔\\B.txt" && drive.line == 42);
+    CHECK(MadGotoQuery::Parse("D:\\path").file == "D:\\path");
+    CHECK(MadGotoQuery::Parse("B:42").line == 42);
+    CHECK(MadGotoQuery::Parse(":0x2A").line == 42);
+    for (auto input : {"name:bad", "name:", ":0", ":-1", ":9999999999999999999"})
+        CHECK(!MadGotoQuery::Parse(input).valid);
+
+    auto *frame = g_MainFrame;
+    const auto dir = wxGetCwd() + "/";
+    const auto path = dir + "target.txt";
+    const auto recent = dir + "recent-only.txt";
+    for (auto name : {path, recent})
+    {
+        wxFile file(name, wxFile::write);
+        CHECK(file.Write("first\nsecond\nthird") && file.Close());
+        frame->OpenFile(name, true);
+    }
+    frame->CloseFile(1);
+    auto *target = g_ActiveMadEdit;
+    target->SetRecordCaretMovements(true);
+    target->SetText("unsaved\n2\n3");
+    const auto version = target->Document().Version();
+    frame->OpenFile("", false);
+    auto *original = g_ActiveMadEdit;
+    original->SetRecordCaretMovements(false);
+    original->SetText(wxString('a', 300) + "\n" + wxString('\n', 100));
+    original->SetCaretPosition(299, 299, 260);
+    original->SetRecordCaretMovements(true);
+    const auto view = original->CaptureView();
+    CHECK(view.selection && view.selection->reversed);
+    const auto mru = frame->m_RecentFiles->GetHistoryFile(0);
+    CHECK(mru == recent);
+    auto checkOriginal = [&] {
+        CHECK(g_ActiveMadEdit == original && frame->OpenedFileCount() == 2);
+        auto now = original->CaptureView();
+        CHECK(now.caret.pos == view.caret.pos && now.horizontal == view.horizontal && now.top == view.top);
+        CHECK(now.selection && now.selection->Start() == 299 && now.selection->Finish() == 260);
+        CHECK(frame->m_RecentFiles->GetHistoryFile(0) == mru);
+        CHECK(target->IsModified() && target->Document().Version() == version);
+    };
+    for (bool accept : {false, true})
+    {
+        MadGotoSource source(*frame);
+        MadQuickPanel panel(frame, "Goto Anything", source);
+        auto *input = wxDynamicCast(panel.FindWindow("QuickPanelInput"), wxTextCtrl);
+        CHECK(input);
+        panel.CallAfter([&] {
+            input->SetValue(":42");
+            CHECK(g_ActiveMadEdit == original && original->GetCaretPosition() == original->LineStart(41));
+            input->SetValue("target.txt:2");
+            CHECK(g_ActiveMadEdit == target && target->GetCaretPosition() == 8);
+            input->SetValue("recent-only.txt:2");
+            CHECK(g_ActiveMadEdit->GetFileName() == recent && g_ActiveMadEdit->GetCaretPosition() == 6);
+            input->SetValue("NoName");
+            checkOriginal();
+            input->SetValue("target.txt:3");
+            CHECK(g_ActiveMadEdit == target && target->GetCaretPosition() == 10);
+            if (accept)
+            {
+                wxCommandEvent event(wxEVT_TEXT_ENTER, input->GetId());
+                input->ProcessWindowEvent(event);
+            }
+            else panel.EndModal(wxID_CANCEL);
+        });
+        panel.Run();
+        if (accept)
+        {
+            CHECK(g_ActiveMadEdit == target && target->GetCaretPosition() == 10);
+            CHECK(frame->ExecuteCommand("menuNavigateBack"));
+        }
+        checkOriginal();
+        CHECK(!lookup("menuNavigateBack").enabled);
+    }
+    CHECK(frame->ExecuteCommand("menuNavigateForward") && g_ActiveMadEdit == target);
+    target->Undo();
+    original->Undo();
+    CHECK(!target->IsModified() && !original->IsModified());
+    CHECK(frame->ExecuteCommand("menuCloseAll"));
+}
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -458,6 +543,7 @@ public:
             MadRegionTest::run();
             testHistory();
             testNavigation();
+            testGoto();
         }
         catch (const std::exception &error)
         {
