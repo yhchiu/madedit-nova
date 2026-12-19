@@ -6,6 +6,7 @@
 ///////////////////////////////////////////////////////////////////////////////
 
 #include "MadEdit.h"
+#include "../MadBookmarks.h"
 #include "MadEncoding.h"
 #include "MadSyntax.h"
 #include "MadUndo.h"
@@ -729,6 +730,7 @@ MadEdit::MadEdit(wxWindow* parent, wxWindowID id, const wxPoint& pos, const wxSi
         {
             for (const auto &change : event.edits)
                 for (auto &anchor : m_GutterMarks) anchor.Apply(change);
+            MadMergeBookmarks(m_GutterMarks, [this](wxFileOffset pos) { return GetLineByPos(pos); });
             m_RepaintAll = true;
             Refresh(false);
         }

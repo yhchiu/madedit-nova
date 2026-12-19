@@ -267,6 +267,8 @@ public:
 
 private:
     std::shared_ptr<MadHistory> m_History = std::make_shared<MadHistory>();
+    void OnBookmark(wxCommandEvent &event);
+    void OnUpdateBookmark(wxUpdateUIEvent &event);
     void OnHistory(wxCommandEvent &event);
     void OnUpdateHistory(wxUpdateUIEvent &event);
     bool m_SublimeNavigation = false;
@@ -484,7 +486,11 @@ enum { // menu id
     menuCommandPalette,
     menuNavigateBack,
     menuNavigateForward,
-    menuGotoAnything
+    menuGotoAnything,
+    menuToggleBookmark,
+    menuNextBookmark,
+    menuPreviousBookmark,
+    menuClearBookmarks
 };
 
 extern MadEditFrame *g_MainFrame;

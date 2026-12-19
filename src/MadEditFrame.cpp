@@ -28,6 +28,7 @@
 #include "MadCommand.h"
 #include "MadQuickPanel.h"
 #include "MadGoto.h"
+#include "MadBookmarks.h"
 #include "plugin.h"
 #include <wx/aui/auibook.h>
 #include <wx/tokenzr.h>
@@ -915,6 +916,8 @@ BEGIN_EVENT_TABLE(MadEditFrame,wxFrame)
 	EVT_UPDATE_UI(menuReplace, MadEditFrame::OnUpdateUI_MenuFile_CheckCount)
     EVT_UPDATE_UI(menuNavigateBack, MadEditFrame::OnUpdateHistory)
     EVT_UPDATE_UI(menuNavigateForward, MadEditFrame::OnUpdateHistory)
+    EVT_MENU_RANGE(menuToggleBookmark, menuClearBookmarks, MadEditFrame::OnBookmark)
+    EVT_UPDATE_UI_RANGE(menuToggleBookmark, menuClearBookmarks, MadEditFrame::OnUpdateBookmark)
     EVT_MENU(menuGotoAnything, MadEditFrame::OnGotoAnything)
     EVT_MENU(menuNavigateBack, MadEditFrame::OnHistory)
     EVT_MENU(menuNavigateForward, MadEditFrame::OnHistory)
@@ -1211,6 +1214,10 @@ CommandData CommandTable[]=
     { 0,            1, menuFindInFiles,            wxT("menuFindInFiles"),            _("Fin&d/Replace in Files..."),                       wxT("Ctrl-Shift-F"), wxITEM_NORMAL,    -1,               0, _("Find or replace a string in files")},
     { 0,            1, menuShowFindInFilesResults, wxT("menuShowFindInFilesResults"), _("&Show/Hide the Results of Find/Replace in Files"), wxT("Ctrl-Shift-R"), wxITEM_NORMAL,    -1,               0, _("Show or hide the results of find or replace a string in files")},
     { 0,            1, 0,                          0,                                 0,                                                    0,                   wxITEM_SEPARATOR, -1,               0, 0},
+    { 0, 1, menuToggleBookmark, wxT("menuToggleBookmark"), _("Toggle Bookmark"), wxT(""), wxITEM_NORMAL, -1, 0, _("Toggle a bookmark on the current line")},
+    { 0, 1, menuNextBookmark, wxT("menuNextBookmark"), _("Next Bookmark"), wxT(""), wxITEM_NORMAL, -1, 0, _("Go to the next bookmark")},
+    { 0, 1, menuPreviousBookmark, wxT("menuPreviousBookmark"), _("Previous Bookmark"), wxT(""), wxITEM_NORMAL, -1, 0, _("Go to the previous bookmark")},
+    { 0, 1, menuClearBookmarks, wxT("menuClearBookmarks"), _("Clear Bookmarks"), wxT(""), wxITEM_NORMAL, -1, 0, _("Clear all bookmarks in this document")},
     { 0, 1, menuGotoAnything, wxT("menuGotoAnything"), _("Goto Anything..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Find an open tab, recent file or line")},
     { 0, 1, menuNavigateBack, wxT("menuNavigateBack"), _("Navigate Back"), wxT(""), wxITEM_NORMAL, -1, 0, _("Return to the previous location")},
     { 0, 1, menuNavigateForward, wxT("menuNavigateForward"), _("Navigate Forward"), wxT(""), wxITEM_NORMAL, -1, 0, _("Return to the next location")},
@@ -2172,6 +2179,9 @@ namespace
 const MadMenuOverrides navigationKeys = {
     {ShortCut(wxACCEL_ALT, '-'), menuNavigateBack},
     {ShortCut(wxACCEL_ALT | wxACCEL_SHIFT, '-'), menuNavigateForward},
+    {ShortCut(wxACCEL_CTRL, WXK_F2), menuToggleBookmark},
+    {ShortCut(wxACCEL_NORMAL, WXK_F2), menuNextBookmark},
+    {ShortCut(wxACCEL_SHIFT, WXK_F2), menuPreviousBookmark},
     {ShortCut(wxACCEL_CTRL, 'P'), menuGotoAnything},
     {ShortCut(wxACCEL_CTRL, 'W'), menuClose},
     {ShortCut(wxACCEL_CTRL, WXK_PAGEUP), menuPreviousWindow},
@@ -2835,6 +2845,44 @@ bool MadEditFrame::Navigate(const MadViewState &target, MadVisit visit)
     if (visit == MadVisit::Confirm) m_History->Record(origin, editor->CaptureView());
     if (visit != MadVisit::Preview) editor->SetFocus();
     return true;
+}
+
+void MadEditFrame::OnUpdateBookmark(wxUpdateUIEvent &event)
+{
+    auto *editor = g_ActiveMadEdit;
+    event.Enable(editor && editor->IsTextFile() && editor->GetEditMode() != emHexMode &&
+                 (event.GetId() == menuToggleBookmark || !editor->GutterMarks().empty()));
+}
+
+void MadEditFrame::OnBookmark(wxCommandEvent &event)
+{
+    auto *editor = g_ActiveMadEdit;
+    if (!editor || !editor->IsTextFile() || editor->GetEditMode() == emHexMode) return;
+    const auto lineAt = [editor](wxFileOffset pos) { return editor->GetLineByPos(pos); };
+    const int line = lineAt(editor->GetCaretPosition());
+    if (event.GetId() == menuClearBookmarks)
+        editor->SetGutterMarks({});
+    else if (event.GetId() == menuToggleBookmark)
+    {
+        auto marks = editor->GutterMarks();
+        auto it = std::lower_bound(marks.begin(), marks.end(), line,
+            [&](MadAnchor mark, int value) { return lineAt(mark.pos) < value; });
+        if (it != marks.end() && lineAt(it->pos) == line)
+            marks.erase(it);
+        else
+            marks.insert(it, MadAnchor{editor->LineStart(line)});
+        editor->SetGutterMarks(std::move(marks));
+    }
+    else
+    {
+        const int destination = MadBookmarkLine(editor->GutterMarks(), line,
+                                                 event.GetId() == menuPreviousBookmark, lineAt);
+        if (destination < 0) return;
+        MadViewState target;
+        target.id = editor->Document().Id();
+        target.line = destination + 1;
+        Navigate(target);
+    }
 }
 
 void MadEditFrame::OnUpdateHistory(wxUpdateUIEvent &event)

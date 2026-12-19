@@ -4,6 +4,7 @@
 #include "MadEdit/MadEdit.h"
 #include "MadQuickPanel.h"
 #include "MadGoto.h"
+#include "MadBookmarks.h"
 
 #include <wx/file.h>
 #include <memory>
@@ -526,6 +527,66 @@ static void testGoto()
     CHECK(frame->ExecuteCommand("menuCloseAll"));
 }
 
+static void testBookmarks()
+{
+    auto line = [](wxFileOffset pos) { return int(pos / 3); };
+    std::vector<MadAnchor> marks;
+    CHECK(MadBookmarkLine(marks, 0, true, line) == -1);
+    marks = {{0}, {3}, {6}};
+    CHECK(MadBookmarkLine(marks, 0, true, line) == 2);
+    CHECK(MadBookmarkLine(marks, 2, false, line) == 0);
+    for (auto &mark : marks) mark.Apply({2, 1, 0});
+    MadMergeBookmarks(marks, line);
+    CHECK(marks.size() == 2 && marks[1].pos == 5);
+
+    auto *frame = g_MainFrame;
+    frame->SetSublimeNavigation(true);
+    CHECK(lookup("menuToggleBookmark").keys[0] == "Ctrl-F2");
+    CHECK(lookup("menuNextBookmark").keys[0] == "F2");
+    CHECK(lookup("menuPreviousBookmark").keys[0] == "Shift-F2");
+    const auto path = wxGetCwd() + "/bookmarks.txt";
+    wxFile file(path, wxFile::write);
+    CHECK(file.Write("012345678901234567890123456789\nnext\nlast") && file.Close());
+    frame->OpenFile(path, true);
+    auto *editor = g_ActiveMadEdit;
+    editor->SetRecordCaretMovements(false);
+    editor->SetMaxColumns(8);
+    editor->SetWordWrapMode(wwmWrapByColumn);
+    editor->SetCaretPosition(25);
+    CHECK(!frame->ExecuteCommand("menuNextBookmark") && editor->GetCaretPosition() == 25);
+    CHECK(frame->ExecuteCommand("menuToggleBookmark") && editor->GutterMarks().front().pos == 0);
+    editor->GoToLine(3);
+    CHECK(frame->ExecuteCommand("menuToggleBookmark") && !editor->IsModified());
+    CHECK(frame->ExecuteCommand("menuNextBookmark") && editor->GetCaretPosition() == 0);
+    CHECK(frame->ExecuteCommand("menuNavigateBack") && editor->GetCaretPosition() == editor->LineStart(2));
+    editor->GoToLine(1);
+    CHECK(frame->ExecuteCommand("menuPreviousBookmark") && editor->GetCaretPosition() == editor->LineStart(2));
+    editor->GoToLine(1);
+    CHECK(frame->ExecuteCommand("ecReturn"));
+    CHECK(editor->GutterMarks()[0].pos == editor->LineStart(1) && editor->GutterMarks()[1].pos == editor->LineStart(3));
+    editor->Undo();
+    CHECK(editor->GutterMarks()[0].pos == 0 && editor->GutterMarks()[1].pos == editor->LineStart(2));
+    editor->Redo();
+    CHECK(editor->GutterMarks()[0].pos == editor->LineStart(1));
+    editor->Undo();
+    frame->OpenFile("", false);
+    CHECK(g_ActiveMadEdit->GutterMarks().empty());
+    frame->CloseFile(1);
+    CHECK(g_ActiveMadEdit == editor && editor->GutterMarks().size() == 2);
+    editor->SetCaretPosition(editor->LineStart(2), editor->LineStart(1) - 1, editor->LineStart(2));
+    editor->Delete();
+    CHECK(editor->GutterMarks().size() == 1);
+    editor->Undo();
+    CHECK(frame->ExecuteCommand("menuClearBookmarks") && editor->GutterMarks().empty());
+    editor->SetEditMode(emHexMode);
+    CHECK(!lookup("menuToggleBookmark").enabled);
+    editor->SetEditMode(emTextMode);
+    editor->SetWordWrapMode(wwmNoWrap);
+    frame->SetSublimeNavigation(false);
+    CHECK(lookup("menuToggleBookmark").keys.empty());
+    CHECK(frame->ExecuteCommand("menuCloseAll"));
+}
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -544,6 +605,7 @@ public:
             testHistory();
             testNavigation();
             testGoto();
+            testBookmarks();
         }
         catch (const std::exception &error)
         {

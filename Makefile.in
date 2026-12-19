@@ -344,6 +344,7 @@ madedit_SOURCES = src/MadAboutDialog.cpp \
 	src/MadEdit/MadRegions.h \
 	src/MadNavigation.h \
 	src/MadGoto.h \
+	src/MadBookmarks.h \
 	src/MadEdit/MadDocument.h \
 	src/MadEdit/MadUndo.h \
 	src/MadEdit/TradSimp.cpp \

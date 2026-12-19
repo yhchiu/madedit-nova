@@ -198,6 +198,13 @@ for mode in enable restore; do
         done
         xdotool windowfocus --sync "$main" key ctrl+Page_Up
         test "$(wait_window 'first[.]txt')" = "$main"
+        xdotool windowfocus --sync "$main" key --delay 100 ctrl+Home ctrl+F2 Down ctrl+F2 F2 shift+F2
+        xdotool type 'x'
+        wait_window 'first[.]txt[*]' >/dev/null
+        xdotool key ctrl+s
+        wait_window 'first[.]txt\]' >/dev/null
+        printf 'Helloabc繁體中文\nxhelloabc繁體中文\n' | cmp - "$work/first.txt"
+        xdotool key --delay 100 ctrl+z ctrl+s
         xdotool key ctrl+Page_Down
         test "$(wait_window '分頁[.]txt')" = "$main"
         xdotool windowfocus --sync "$main" key ctrl+w
