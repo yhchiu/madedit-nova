@@ -59,6 +59,7 @@ add_library(madedit_core OBJECT
     src/MadOptionsDialog.cpp
     src/MadPlugin.cpp
     src/MadPrintout.cpp
+    src/MadQuickPanel.cpp
     src/MadReplaceDialog.cpp
     src/MadSearchDialog.cpp
     src/MadSortDialog.cpp

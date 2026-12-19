@@ -88,6 +88,42 @@ check_dialog 'Word Count' alt+t w
 check_dialog Options alt+t o
 check_dialog 'Syntax Highlighting Settings' alt+t s
 
+open_palette() {
+    xdotool windowfocus --sync "$main" key ctrl+shift+p
+    palette=$(wait_window '^Command Palette$')
+    xdotool windowfocus --sync "$palette"
+}
+
+# Selecting a command is a preview only. After Escape the editor takes input.
+open_palette
+xdotool type --delay 40 'word count'
+xdotool key --delay 80 Down Up Escape
+timeout 5 sh -c 'while xdotool search --onlyvisible --name "^Command Palette$" >/dev/null; do sleep .1; done'
+xdotool windowfocus --sync "$main" key ctrl+Home
+xdotool type --delay 50 'x'
+xdotool key ctrl+s
+wait_window 'first[.]txt\]' >/dev/null
+printf 'xHelloabc繁體中文\nhelloabc繁體中文\n' | cmp - "$work/first.txt"
+xdotool key --delay 100 ctrl+z ctrl+s
+
+# With no filter, New File and Open File are first in the menu's source order.
+open_palette
+xdotool key --delay 100 Down Return
+dialog=$(wait_window '^Open File$')
+xdotool windowfocus --sync "$dialog" key Escape
+timeout 5 sh -c 'while xdotool search --onlyvisible --name "^Open File$" >/dev/null; do sleep .1; done'
+
+# GTK's Unicode input method must receive Enter before the panel does.
+open_palette
+xdotool key --delay 100 ctrl+shift+u 4 e 2 d Return
+test "$(wait_window '^Command Palette$')" = "$palette"
+xdotool key ctrl+a
+xdotool type --delay 40 'word count'
+xdotool key Return
+dialog=$(wait_window '^Word Count$')
+xdotool windowfocus --sync "$dialog" key Escape
+timeout 5 sh -c 'while xdotool search --onlyvisible --name "^Word Count$" >/dev/null; do sleep .1; done'
+
 if [ -f syntax/syntax_markdown.syn ]; then
     for ext in md markdown json yaml yml; do
         case "$ext" in
@@ -150,6 +186,20 @@ for mode in enable restore; do
         grep -q '^SublimeNavigation=0$' "$config"
     fi
 done
+
+# An existing personal binding takes precedence over a new default.
+grep -q '^Ctrl-Shift-P= .*menuCommandPalette$' "$config"
+sed -i 's/^Ctrl-Shift-P=.*/Ctrl-Shift-P= menuFind/' "$config"
+./madedit "$work/first.txt" >> "$log" 2>&1 &
+pid=$!
+main=$(wait_window 'MadEdit - .*first[.]txt')
+check_dialog Search ctrl+shift+p
+check_dialog 'Command Palette' alt+t p
+xdotool windowfocus --sync "$main" key --delay 100 alt+f x
+timeout 10 tail --pid="$pid" -f /dev/null
+wait "$pid"
+pid=
+grep -q '^Ctrl-Shift-P= .*menuFind$' "$config"
 if grep -E 'assert .* failed|Gtk-CRITICAL|drawing failure|Invalid rectangle' "$log"; then
     exit 1
 fi

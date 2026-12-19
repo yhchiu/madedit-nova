@@ -2,6 +2,7 @@
 #include "MadEditApp.h"
 #include "MadEditFrame.h"
 #include "MadEdit/MadEdit.h"
+#include "MadQuickPanel.h"
 
 #include <wx/file.h>
 #include <set>
@@ -180,6 +181,58 @@ static void testCommands()
     CHECK(g_MainFrame->OpenedFileCount() == 1);
 }
 
+static void testQuickPanel()
+{
+    struct Source : MadQuickSource
+    {
+        std::vector<MadQuickItem> items = {{"1", L"計算字數", "Ctrl-W", "Word Count"},
+                                           {"2", L"計算行數", "", "Line Count"}};
+        wxString preview;
+        std::vector<wxString> confirmed;
+        int cancelled = 0;
+        MadQuickCandidates Query(const wxString &input) override { return {input, items}; }
+        void Preview(const wxString &id) override { preview = id; }
+        void Confirm(const wxString &id) override { confirmed.push_back(id); }
+        void Cancel() override { ++cancelled; }
+    } source;
+
+    MadQuickPanel panel(g_MainFrame, "Test", source);
+    auto *input = wxDynamicCast(panel.FindWindow("QuickPanelInput"), wxTextCtrl);
+    CHECK(input);
+    auto enter = [input] {
+        wxCommandEvent event(wxEVT_TEXT_ENTER, input->GetId());
+        input->ProcessWindowEvent(event);
+    };
+    auto arrow = [input](int key) {
+        wxKeyEvent event(wxEVT_CHAR);
+        event.m_keyCode = key;
+        input->ProcessWindowEvent(event);
+    };
+    panel.CallAfter([&] {
+        input->SetValue("no such item");
+        arrow(WXK_DOWN);
+        enter();
+        CHECK(panel.IsModal() && source.preview.empty());
+        input->SetValue(L"計算");
+        CHECK(source.preview == "1");
+        arrow(WXK_DOWN);
+        CHECK(source.preview == "2" && source.confirmed.empty());
+        source.items.pop_back();
+        enter();
+        CHECK(panel.IsModal() && source.confirmed.empty());
+        panel.EndModal(wxID_CANCEL);
+    });
+    panel.Run();
+    CHECK(source.cancelled == 1 && source.confirmed.empty());
+    panel.CallAfter([&] {
+        input->SetValue("word count");
+        CHECK(source.preview == "1");
+        enter();
+    });
+    panel.Run();
+    CHECK(source.cancelled == 1 && source.confirmed == std::vector<wxString>{"1"});
+}
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -191,6 +244,7 @@ public:
             MadSyntaxTest::run();
             testBindings();
             testCommands();
+            testQuickPanel();
         }
         catch (const std::exception &error)
         {

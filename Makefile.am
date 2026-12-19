@@ -29,6 +29,8 @@ madedit_SOURCES =	src/MadAboutDialog.cpp \
 	src/MadSearchDialog.h \
 	src/MadSortDialog.cpp \
 	src/MadSortDialog.h \
+	src/MadQuickPanel.cpp \
+	src/MadQuickPanel.h \
 	src/MadUtils.cpp \
 	src/MadUtils.h \
 	src/MadWordCountDialog.cpp \

@@ -66,7 +66,7 @@ am_madedit_OBJECTS = madedit-MadAboutDialog.$(OBJEXT) \
 	madedit-MadPrintout.$(OBJEXT) \
 	madedit-MadReplaceDialog.$(OBJEXT) \
 	madedit-MadSearchDialog.$(OBJEXT) \
-	madedit-MadSortDialog.$(OBJEXT) madedit-MadUtils.$(OBJEXT) \
+	madedit-MadSortDialog.$(OBJEXT) madedit-MadQuickPanel.$(OBJEXT) madedit-MadUtils.$(OBJEXT) \
 	madedit-MadWordCountDialog.$(OBJEXT) madedit-MadEdit.$(OBJEXT) \
 	madedit-MadEditAdvanced.$(OBJEXT) \
 	madedit-MadEditBasic.$(OBJEXT) \
@@ -319,6 +319,8 @@ madedit_SOURCES = src/MadAboutDialog.cpp \
 	src/MadSearchDialog.h \
 	src/MadSortDialog.cpp \
 	src/MadSortDialog.h \
+	src/MadQuickPanel.cpp \
+	src/MadQuickPanel.h \
 	src/MadUtils.cpp \
 	src/MadUtils.h \
 	src/MadWordCountDialog.cpp \
@@ -1116,6 +1118,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/madedit-MadSortDialog.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/madedit-MadSyntax.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/madedit-MadUndo.Po@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/madedit-MadQuickPanel.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/madedit-MadUtils.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/madedit-MadWordCountDialog.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/madedit-TradSimp.Po@am__quote@
@@ -1319,6 +1322,20 @@ madedit-MadSortDialog.obj: src/MadSortDialog.cpp
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	source='src/MadSortDialog.cpp' object='madedit-MadSortDialog.obj' libtool=no @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_CXXFLAGS) $(CXXFLAGS) -c -o madedit-MadSortDialog.obj `if test -f 'src/MadSortDialog.cpp'; then $(CYGPATH_W) 'src/MadSortDialog.cpp'; else $(CYGPATH_W) '$(srcdir)/src/MadSortDialog.cpp'; fi`
+
+madedit-MadQuickPanel.o: src/MadQuickPanel.cpp
+@am__fastdepCXX_TRUE@	if $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_CXXFLAGS) $(CXXFLAGS) -MT madedit-MadQuickPanel.o -MD -MP -MF "$(DEPDIR)/madedit-MadQuickPanel.Tpo" -c -o madedit-MadQuickPanel.o `test -f 'src/MadQuickPanel.cpp' || echo '$(srcdir)/'`src/MadQuickPanel.cpp; \
+@am__fastdepCXX_TRUE@	then mv -f "$(DEPDIR)/madedit-MadQuickPanel.Tpo" "$(DEPDIR)/madedit-MadQuickPanel.Po"; else rm -f "$(DEPDIR)/madedit-MadQuickPanel.Tpo"; exit 1; fi
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	source='src/MadQuickPanel.cpp' object='madedit-MadQuickPanel.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_CXXFLAGS) $(CXXFLAGS) -c -o madedit-MadQuickPanel.o `test -f 'src/MadQuickPanel.cpp' || echo '$(srcdir)/'`src/MadQuickPanel.cpp
+
+madedit-MadQuickPanel.obj: src/MadQuickPanel.cpp
+@am__fastdepCXX_TRUE@	if $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_CXXFLAGS) $(CXXFLAGS) -MT madedit-MadQuickPanel.obj -MD -MP -MF "$(DEPDIR)/madedit-MadQuickPanel.Tpo" -c -o madedit-MadQuickPanel.obj `if test -f 'src/MadQuickPanel.cpp'; then $(CYGPATH_W) 'src/MadQuickPanel.cpp'; else $(CYGPATH_W) '$(srcdir)/src/MadQuickPanel.cpp'; fi`; \
+@am__fastdepCXX_TRUE@	then mv -f "$(DEPDIR)/madedit-MadQuickPanel.Tpo" "$(DEPDIR)/madedit-MadQuickPanel.Po"; else rm -f "$(DEPDIR)/madedit-MadQuickPanel.Tpo"; exit 1; fi
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	source='src/MadQuickPanel.cpp' object='madedit-MadQuickPanel.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_CXXFLAGS) $(CXXFLAGS) -c -o madedit-MadQuickPanel.obj `if test -f 'src/MadQuickPanel.cpp'; then $(CYGPATH_W) 'src/MadQuickPanel.cpp'; else $(CYGPATH_W) '$(srcdir)/src/MadQuickPanel.cpp'; fi`
 
 madedit-MadUtils.o: src/MadUtils.cpp
 @am__fastdepCXX_TRUE@	if $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_CXXFLAGS) $(CXXFLAGS) -MT madedit-MadUtils.o -MD -MP -MF "$(DEPDIR)/madedit-MadUtils.Tpo" -c -o madedit-MadUtils.o `test -f 'src/MadUtils.cpp' || echo '$(srcdir)/'`src/MadUtils.cpp; \

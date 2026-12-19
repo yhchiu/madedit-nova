@@ -25,6 +25,7 @@ OBJ  = ./Release/MadEditFrame.o \
        ./Release/MadConvEncDialog.o \
        ./Release/MadEditAdvanced.o \
        ./Release/MadEditBasic.o \
+       ./Release/MadQuickPanel.o \
        ./Release/MadWordCountDialog.o \
        ./Release/MadHighlightingDialog.o \
        ./Release/MadFindInFilesDialog.o \
@@ -142,6 +143,9 @@ $(BIN): $(OBJ)
 
 ./Release/MadEditBasic.o: ../src/MadEdit/MadEditBasic.cpp
 	$(CXX) -c ../src/MadEdit/MadEditBasic.cpp -o ./Release/MadEditBasic.o $(CXXFLAGS)
+
+./Release/MadQuickPanel.o: ../src/MadQuickPanel.cpp
+	$(CXX) -c ../src/MadQuickPanel.cpp -o ./Release/MadQuickPanel.o $(CXXFLAGS)
 
 ./Release/MadWordCountDialog.o: ../src/MadWordCountDialog.cpp
 	$(CXX) -c ../src/MadWordCountDialog.cpp -o ./Release/MadWordCountDialog.o $(CXXFLAGS)

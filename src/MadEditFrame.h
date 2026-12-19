@@ -278,6 +278,7 @@ public:
     void ResetAcceleratorTable();
     std::vector<MadCommandInfo> ListCommands();
     bool ExecuteCommand(const wxString &id);
+    void OnCommandPalette(wxCommandEvent &event);
     void OnSublimeNavigation(wxCommandEvent &event);
     void SetSublimeNavigation(bool enabled);
     bool IsSublimeNavigation() const { return m_SublimeNavigation; }
@@ -471,7 +472,8 @@ enum { // menu id
     menuToggleWindow,
     menuPreviousWindow,
     menuNextWindow,
-    menuSublimeNavigation
+    menuSublimeNavigation,
+    menuCommandPalette
 };
 
 extern MadEditFrame *g_MainFrame;

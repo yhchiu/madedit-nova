@@ -47,7 +47,7 @@ flowchart LR
 | 01 | [加入 Markdown、JSON、YAML 語法](issues/01-syntax.md) | 無 | 完成 |
 | 02 | [共用選單、快捷鍵與指令面板的執行入口](issues/02-commands.md) | 無 | 完成 |
 | 03 | [共用檔名與指令的模糊比對](issues/03-fuzzy-match.md) | 無 | 完成 |
-| 04 | [以 Command Palette 驗證共用快速面板](issues/04-quick-panel.md) | 02、03 | 待辦 |
+| 04 | [以 Command Palette 驗證共用快速面板](issues/04-quick-panel.md) | 02、03 | 完成 |
 | 05 | [辨識文件、版本與內容變更](issues/05-document-state.md) | 無 | 待辦 |
 | 06 | [共用文字範圍、定位點與畫面標記](issues/06-regions.md) | 05 | 待辦 |
 | 07 | [統一跳行與跨檔導覽歷史](issues/07-navigation.md) | 02、06 | 待辦 |

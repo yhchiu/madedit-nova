@@ -26,6 +26,7 @@
 #include "MadPrintout.h"
 #include "MadUtils.h"
 #include "MadCommand.h"
+#include "MadQuickPanel.h"
 #include "plugin.h"
 #include <wx/aui/auibook.h>
 #include <wx/tokenzr.h>
@@ -1044,6 +1045,7 @@ BEGIN_EVENT_TABLE(MadEditFrame,wxFrame)
 	EVT_MENU(menuColumnMode, MadEditFrame::OnViewColumnMode)
 	EVT_MENU(menuHexMode, MadEditFrame::OnViewHexMode)
 	// tools
+	EVT_MENU(menuCommandPalette, MadEditFrame::OnCommandPalette)
 	EVT_MENU(menuSublimeNavigation, MadEditFrame::OnSublimeNavigation)
 	EVT_MENU(menuOptions, MadEditFrame::OnToolsOptions)
 	EVT_MENU(menuHighlighting, MadEditFrame::OnToolsHighlighting)
@@ -1374,6 +1376,7 @@ CommandData CommandTable[]=
     // Tools
     { 0, 0, 0, 0, _("&Tools"), 0, wxITEM_NORMAL, 0, &g_Menu_Tools, 0},
     { 0,               1, menuOptions,            wxT("menuOptions"),            _("&Options..."),                                   wxT(""),       wxITEM_NORMAL,    -1, 0,                                _("Change the configuration")},
+    { 0, 1, menuCommandPalette, wxT("menuCommandPalette"), _("Command &Palette..."), wxT("Ctrl-Shift-P"), wxITEM_NORMAL, -1, 0, _("Find and run a command")},
     { 0, 1, menuSublimeNavigation, wxT("menuSublimeNavigation"), _("Sublime &Navigation Shortcuts"), wxT(""), wxITEM_CHECK, -1, 0, _("Switch navigation shortcuts")},
     { 0,               1, menuHighlighting,       wxT("menuHighlighting"),       _("&Syntax Highlighting Settings..."),              wxT(""),       wxITEM_NORMAL,    -1, 0,                                _("Change syntax highlighting settings")},
 #ifdef __WXMSW__
@@ -2255,6 +2258,36 @@ bool MadEditFrame::ExecuteCommand(const wxString &id)
         return true;
     }
     return false;
+}
+
+void MadEditFrame::OnCommandPalette(wxCommandEvent &)
+{
+    class CommandSource : public MadQuickSource
+    {
+    public:
+        explicit CommandSource(MadEditFrame &frame) : m_frame(frame) {}
+
+        MadQuickCandidates Query(const wxString &input) override
+        {
+            MadQuickCandidates result{input, {}};
+            for(const auto &command : m_frame.ListCommands())
+            {
+                if(command.enabled && command.id != "menuCommandPalette")
+                    result.items.push_back({command.id, command.title, wxJoin(command.keys, ',', 0),
+                                            command.title == command.original ? wxString() : command.original});
+            }
+            return result;
+        }
+
+        void Confirm(const wxString &id) override { m_frame.ExecuteCommand(id); }
+
+    private:
+        MadEditFrame &m_frame;
+    };
+
+    CommandSource source(*this);
+    MadQuickPanel panel(this, _("Command Palette"), source);
+    panel.Run();
 }
 
 void MadEditFrame::OnSublimeNavigation(wxCommandEvent &)
