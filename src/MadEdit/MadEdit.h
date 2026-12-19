@@ -186,6 +186,7 @@ public:
 
 private:
     friend class MadSyntax;
+    friend class MadSyntaxTest;
     friend class MadEncoding;
     friend class MadLines;
     friend class MadMouseMotionTimer;

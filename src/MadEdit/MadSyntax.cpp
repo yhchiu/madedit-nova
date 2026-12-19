@@ -737,6 +737,18 @@ void MadSyntax::ParseSyntax(const wxString &filename)
             if(value.Lower() == wxT("yes"))
                 m_LineCommentAtBOL=true;
         }
+        else if(entry == "blockcommentatbol")
+        {
+            m_BlockCommentAtBOL = value.CmpNoCase("yes") == 0;
+        }
+        else if(entry == "keyseparator" && !value.empty())
+        {
+            m_KeySeparator = value[0];
+        }
+        else if(entry == "signednumbers")
+        {
+            m_SignedNumbers = value.CmpNoCase("yes") == 0;
+        }
         else if(entry == wxT("blockcomment"))
         {
             wxStringTokenizer tkz(value);
@@ -1002,6 +1014,9 @@ void MadSyntax::Reset()
 
     m_LineCommentAtBOL=false;
     m_DirectiveLeadingAtBOL=false;
+    m_BlockCommentAtBOL=false;
+    m_KeySeparator=0;
+    m_SignedNumbers=false;
 
     m_CustomRange.clear();
     m_RangeBeginString.clear();
@@ -1238,6 +1253,7 @@ void MadSyntax::InitNextWord2(MadLineIterator &lit, size_t row)
     nw_MadLines->InitNextUChar(lit, nw_RowIndexIter->m_Start);
 
     nw_NotSpaceCount = 0;
+    nw_KeyLength = 0;
     nw_LineWidth = 0;
     nw_FirstIndex = 0;
     nw_RestCount = 0;
@@ -1529,7 +1545,7 @@ int MadSyntax::NextWord(int &wordwidth)
                         // check Block Comment Off
                         if(nw_State.blkcmtid != 0)
                         {
-                            if(!nw_ContainCommentOff)
+                            if(!nw_ContainCommentOff || (m_BlockCommentAtBOL && nw_NotSpaceCount != 1))
                             {
                                 nw_CommentUntilEOL = true;
                                 goto _NEXTUCHAR_;
@@ -1590,7 +1606,7 @@ int MadSyntax::NextWord(int &wordwidth)
                         }
 
                         // check Block Comment On
-                        if(!m_BlockCommentOn.empty())
+                        if(!m_BlockCommentOn.empty() && (!m_BlockCommentAtBOL || nw_NotSpaceCount == 1))
                         {
                             idx =(this->*FindString)(nw_ucqueue, nw_FirstIndex,
                                 m_BlockCommentOn.begin(), m_BlockCommentOn.end(), strlen);
@@ -1698,6 +1714,21 @@ int MadSyntax::NextWord(int &wordwidth)
             nw_BeginOfLine=false;
         }
         while(nw_RestCount < nw_MaxLength);
+
+        // Look only in the current run of plain text. A quoted value or a
+        // comment has its own state, and its colons cannot introduce a key.
+        if(m_KeySeparator && !nw_State.stringid && !nw_State.linecmt)
+        {
+            for(size_t i=0; i<nw_RestCount; ++i)
+            {
+                if(nw_ucqueue[i].first == m_KeySeparator &&
+                   (i+1 == nw_RestCount || IsSpace(nw_ucqueue[i+1].first)))
+                {
+                    nw_KeyLength = i;
+                    break;
+                }
+            }
+        }
     }
 
     wxASSERT(nw_RestCount != 0);
@@ -1844,10 +1875,26 @@ int MadSyntax::NextWord(int &wordwidth)
         nw_Word[idx] = 0;
 
     }
+    else if(nw_KeyLength)
+    {
+        SetAttributes(aeSpecialWord);
+        do
+        {
+            nw_Word[idx] = uc;
+            nw_ucqueue.pop_front();
+            nw_Widths[idx] = nw_MadEdit->GetUCharWidth(uc);
+            nw_LineWidth += nw_Widths[idx++];
+            --nw_FirstIndex;
+        }
+        while(--nw_RestCount && idx < int(nw_KeyLength) &&
+              nw_LineWidth < nw_RowIndexIter->m_Width && !IsSpace(uc = nw_ucqueue.front().first));
+        nw_Word[idx] = 0;
+    }
     else if(uc < 0x100)
     {
-
-        if(uc >= '0' && uc <= '9')
+        if((uc >= '0' && uc <= '9') ||
+           (m_SignedNumbers && uc == '-' && nw_RestCount > 1 &&
+            nw_ucqueue[1].first >= '0' && nw_ucqueue[1].first <= '9'))
         {
             SetAttributes(aeNumber);
 
@@ -2112,6 +2159,8 @@ int MadSyntax::NextWord(int &wordwidth)
     //if(nw_RowIndexIter->m_Width < nw_LineWidth)
     //    nw_LineWidth += 0;
 
+    if(nw_KeyLength)
+        nw_KeyLength = size_t(idx) < nw_KeyLength ? nw_KeyLength - idx : 0;
     wordwidth = nw_LineWidth - old_line_width;
 
     if(nw_RestCount == 0)

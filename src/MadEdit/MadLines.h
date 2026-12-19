@@ -328,6 +328,7 @@ class MadLines
 private:
     friend class MadEdit;
     friend class MadSyntax;
+    friend class MadSyntaxTest;
 
     MadEdit       *m_MadEdit;
     MadSyntax     *m_Syntax;

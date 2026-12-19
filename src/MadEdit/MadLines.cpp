@@ -1789,6 +1789,8 @@ MadLineState MadLines::Reformat(MadLineIterator iter)
 
                     if(CheckState)
                     {
+                        if(firstuc >= 0x100 && m_Syntax->m_BlockCommentAtBOL)
+                            ++notSpaceCount;
                         if(firstuc < 0x100 && firstuc != 0x20 && firstuc != 0x09)
                         {
                             notSpaceCount++;
@@ -1918,6 +1920,8 @@ MadLineState MadLines::Reformat(MadLineIterator iter)
                                 // check block comment off
                                 if(state.CommentId != 0)
                                 {
+                                    if(m_Syntax->m_BlockCommentAtBOL && notSpaceCount != 1)
+                                        goto _NOCHECK_;
                                     sit = m_Syntax->m_BlockCommentOff.begin();
                                     std::advance(sit, state.CommentId - 1);
                                     sitend = sit;
@@ -1991,7 +1995,8 @@ MadLineState MadLines::Reformat(MadLineIterator iter)
                                 }
 
                                 // check block comment on
-                                if(!m_Syntax->m_BlockCommentOn.empty())
+                                if(!m_Syntax->m_BlockCommentOn.empty() &&
+                                   (!m_Syntax->m_BlockCommentAtBOL || notSpaceCount == 1))
                                 {
                                     index =(this->*FindString)(ucqueue, m_Syntax->m_BlockCommentOn.begin(),
                                             m_Syntax->m_BlockCommentOn.end(), length);

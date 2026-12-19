@@ -1,0 +1,8 @@
+Title=Markdown
+CaseSensitive=Yes
+DirectiveLeading=#
+DirectiveColor=Navy
+DirectiveStyle=Bold
+BlockComment=``` ``` ~~~ ~~~
+BlockCommentAtBOL=Yes
+CommentColor=Teal

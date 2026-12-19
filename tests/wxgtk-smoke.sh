@@ -49,6 +49,11 @@ check_dialog() {
 
 printf 'abc繁體中文\n' > "$work/first.txt"
 printf 'second\n' > "$work/分頁.txt"
+# Exercise the installed executable and resources when running under CTest.
+if [ -f cmake_install.cmake ]; then
+    cmake --install . --prefix "$work/app" >/dev/null
+    cd "$work/app"
+fi
 ./madedit "$work/first.txt" > "$log" 2>&1 &
 pid=$!
 main=$(wait_window 'MadEdit - .*first[.]txt')
@@ -82,6 +87,18 @@ check_dialog 'Find/Replace In Files' ctrl+shift+f
 check_dialog 'Word Count' alt+t w
 check_dialog Options alt+t o
 check_dialog 'Syntax Highlighting Settings' alt+t s
+
+if [ -f syntax/syntax_markdown.syn ]; then
+    for ext in md markdown json yaml yml; do
+        case "$ext" in
+            md|markdown) printf '# 標題\n```\ncode\n```\n' ;;
+            json) printf '%s\n' '{"鍵":"值","n":-1.2,"ok":true}' ;;
+            yaml|yml) printf '%s\n' '鍵: "值#" # 註解' ;;
+        esac > "$work/sample.$ext"
+        timeout 15 ./madedit "$work/sample.$ext" >> "$log" 2>&1
+        test "$(wait_window "sample[.]$ext[]]")" = "$main"
+    done
+fi
 
 xdotool windowfocus --sync "$main" key --delay 100 alt+f x
 timeout 10 tail --pid="$pid" -f /dev/null

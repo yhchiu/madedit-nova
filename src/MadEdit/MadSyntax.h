@@ -127,6 +127,7 @@ public:
 
 private:
     friend class MadEdit;
+    friend class MadSyntaxTest;
     friend class MadLines;
     MadAttributes m_SystemAttributes[aeNone];
 
@@ -164,6 +165,9 @@ public:
 
     bool                m_LineCommentAtBOL; // for diff/patch syntax
     bool                m_DirectiveLeadingAtBOL;
+    bool                m_BlockCommentAtBOL;
+    ucs4_t              m_KeySeparator;
+    bool                m_SignedNumbers;
 
     vector < MadSyntaxRange > m_CustomRange; // user defined ranges
     vector < wxString >       m_RangeBeginString;
@@ -242,6 +246,7 @@ private: // for NextWord()
     size_t nw_FirstIndex;
     size_t nw_RestCount;
     size_t nw_MaxLength;
+    size_t nw_KeyLength;
     MadUCQueue nw_ucqueue;
 
     bool nw_EndOfLine;

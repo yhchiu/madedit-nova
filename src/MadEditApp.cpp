@@ -16,15 +16,15 @@
 #include <wx/stdpaths.h>
 #include <wx/fileconf.h>
 
+#ifndef MADEDIT_INTEGRATION_TEST
 IMPLEMENT_APP(MadEditApp)
+#endif
 
 
 #ifdef _DEBUG
 #include <crtdbg.h>
 #define new new(_NORMAL_BLOCK ,__FILE__, __LINE__)
 #endif
-
-wxLocale g_Locale;
 
 wxString g_MadEditAppDir;
 wxString g_MadEditHomeDir;
@@ -198,17 +198,17 @@ bool MadEditApp::OnInit()
         }
     }
 
-    g_Locale.Init(lang);
-    g_Locale.AddCatalogLookupPathPrefix(wxT("./locale/"));
-    g_Locale.AddCatalogLookupPathPrefix(g_MadEditAppDir+wxT("locale/"));
+    m_locale.Init(lang);
+    m_locale.AddCatalogLookupPathPrefix(wxT("./locale/"));
+    m_locale.AddCatalogLookupPathPrefix(g_MadEditAppDir+wxT("locale/"));
 #ifndef __WXMSW__
-    g_Locale.AddCatalogLookupPathPrefix(g_MadEditHomeDir+wxT("locale/"));
+    m_locale.AddCatalogLookupPathPrefix(g_MadEditHomeDir+wxT("locale/"));
 #   if defined (DATA_DIR)
-    g_Locale.AddCatalogLookupPathPrefix(wxT(DATA_DIR"/locale/"));
+    m_locale.AddCatalogLookupPathPrefix(wxT(DATA_DIR"/locale/"));
 #   endif
 
 #endif
-    g_Locale.AddCatalog(wxT("madedit"));
+    m_locale.AddCatalog(wxT("madedit"));
 
     // set colors
     SetHtmlColors();

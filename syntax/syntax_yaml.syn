@@ -1,0 +1,12 @@
+Title=YAML
+CaseSensitive=Yes
+KeySeparator=:
+SpecialWordColor=Navy
+SpecialWordStyle=Bold
+LineComment=#
+StringChar="'
+EscapeChar=\
+BracePair={ } [ ]
+AutoCompletePair={} [] "" ''
+CommentColor=Teal
+StringColor=Maroon

@@ -50,10 +50,9 @@ if(wxVERSION VERSION_LESS 3.4.0)
 endif()
 
 file(GLOB detector_sources CONFIGURE_DEPENDS charset-detector/src/*.cpp)
-add_executable(madedit WIN32 MACOSX_BUNDLE
+add_library(madedit_core OBJECT
     src/MadAboutDialog.cpp
     src/MadConvEncDialog.cpp
-    src/MadEditApp.cpp
     src/MadEditFrame.cpp
     src/MadFindInFilesDialog.cpp
     src/MadHighlightingDialog.cpp
@@ -78,14 +77,19 @@ add_executable(madedit WIN32 MACOSX_BUNDLE
     charset-detector/src/entry/impl.cpp
     ${detector_sources}
 )
-target_compile_features(madedit PRIVATE cxx_std_17)
-target_include_directories(madedit PRIVATE
+target_compile_features(madedit_core PUBLIC cxx_std_17)
+target_include_directories(madedit_core PUBLIC
     charset-detector/include charset-detector/src charset-detector/src/tables
     "${CMAKE_CURRENT_BINARY_DIR}/headers")
-target_link_libraries(madedit PRIVATE wx::aui wx::core wx::net wx::base)
+target_link_libraries(madedit_core PUBLIC wx::aui wx::core wx::net wx::base)
+
+add_executable(madedit WIN32 MACOSX_BUNDLE src/MadEditApp.cpp)
+target_link_libraries(madedit PRIVATE madedit_core)
 
 if(WIN32)
-    target_sources(madedit PRIVATE src/MadFileAssociationDialog.cpp src/MadEditApp.rc)
+    target_sources(madedit_core PRIVATE src/MadFileAssociationDialog.cpp)
+    target_include_directories(madedit_core PRIVATE src)
+    target_sources(madedit PRIVATE src/MadEditApp.rc)
     target_include_directories(madedit PRIVATE src)
     if(MINGW)
         target_link_options(madedit PRIVATE -static)
@@ -118,6 +122,13 @@ if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
         add_test(NAME wine-smoke COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/wine-smoke.sh")
         set_tests_properties(wine-smoke PROPERTIES SKIP_RETURN_CODE 77)
     elseif(NOT CMAKE_CROSSCOMPILING)
+        add_executable(madedit-integration tests/integration.cpp src/MadEditApp.cpp)
+        target_include_directories(madedit-integration PRIVATE src)
+        target_compile_definitions(madedit-integration PRIVATE MADEDIT_INTEGRATION_TEST)
+        target_link_libraries(madedit-integration PRIVATE madedit_core)
+        add_dependencies(madedit madedit-integration)
+        add_test(NAME wxgtk-integration COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/integration.sh")
+        set_tests_properties(wxgtk-integration PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60)
         add_test(NAME wxgtk-smoke COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/wxgtk-smoke.sh")
         set_tests_properties(wxgtk-smoke PROPERTIES SKIP_RETURN_CODE 77)
     endif()

@@ -60,6 +60,13 @@ diff	syntax_diff.syn
 patch	syntax_diff.syn
 
 js	syntax_javascript.syn
+json	syntax_json.syn
+
+md	syntax_markdown.syn
+markdown	syntax_markdown.syn
+
+yaml	syntax_yaml.syn
+yml	syntax_yaml.syn
 
 xml	syntax_xml.syn
 

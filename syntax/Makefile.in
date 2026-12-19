@@ -228,9 +228,11 @@ syntax_DATA = extension.list \
 	syntax_javascript.syn \
 	syntax_java.syn \
 	syntax_js_html.syn \
+	syntax_json.syn \
 	syntax_jsp.syn \
 	syntax_latex.syn \
 	syntax_lua.syn \
+	syntax_markdown.syn \
 	syntax_nfo.syn \
 	syntax_pas.syn \
 	syntax_perl.syn \
@@ -248,6 +250,7 @@ syntax_DATA = extension.list \
 	syntax_verilog.syn \
 	syntax_vhdl.syn \
 	syntax_x86asm.syn \
+	syntax_yaml.syn \
 	syntax_xml.syn
 
 EXTRA_DIST = $(syntax_DATA)

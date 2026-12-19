@@ -44,7 +44,7 @@ flowchart LR
 
 | 編號 | 工作單 | 直接前置 | 狀態 |
 | --- | --- | --- | --- |
-| 01 | [加入 Markdown、JSON、YAML 語法](issues/01-syntax.md) | 無 | 待辦 |
+| 01 | [加入 Markdown、JSON、YAML 語法](issues/01-syntax.md) | 無 | 完成 |
 | 02 | [共用選單、快捷鍵與指令面板的執行入口](issues/02-commands.md) | 無 | 待辦 |
 | 03 | [共用檔名與指令的模糊比對](issues/03-fuzzy-match.md) | 無 | 待辦 |
 | 04 | [以 Command Palette 驗證共用快速面板](issues/04-quick-panel.md) | 02、03 | 待辦 |

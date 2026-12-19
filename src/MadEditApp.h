@@ -22,6 +22,8 @@
 
 class MadEditApp:public wxApp
 {
+    // Release the locale before wxWidgets tears down its UI locale.
+    wxLocale m_locale;
     wxSingleInstanceChecker m_instance;
     std::unique_ptr<wxServer> m_server;
 
