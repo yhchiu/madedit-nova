@@ -4,6 +4,7 @@
 #include "MadEdit/MadEdit.h"
 
 #include <wx/file.h>
+#include <set>
 #include <stdexcept>
 
 extern MadEdit *g_ActiveMadEdit;
@@ -90,6 +91,69 @@ public:
     }
 };
 
+static void testBindings()
+{
+    MadKeyBindings keys;
+    const auto key = StringToShortCut("Ctrl-W");
+    keys.Add(key, ecUndo, true);
+    keys.Add(key, ecRedo, false);
+    CHECK(keys.FindCommand(key) == ecUndo);
+    keys.Add(key, ecRedo, true);
+    CHECK(keys.FindCommand(key) == ecRedo);
+    keys.SetMenuOverrides({{key, menuClose}});
+    CHECK(keys.FindCommand(key) == ecNone);
+    CHECK(keys.EffectiveKeys(0, ecRedo).empty());
+    CHECK(keys.EffectiveKeys(menuClose, 0)[0] == "Ctrl-W");
+    std::vector<wxAcceleratorEntry> entries;
+    keys.BuildAccelEntries(true, entries);
+    CHECK(entries.size() == 1 && entries.front().GetCommand() == menuClose);
+    keys.SetMenuOverrides({});
+    CHECK(keys.FindCommand(key) == ecRedo);
+}
+
+static MadCommandInfo lookup(const wxString &id)
+{
+    for (const auto &command : g_MainFrame->ListCommands())
+        if (command.id == id)
+            return command;
+    throw std::runtime_error("Missing command " + id.ToStdString());
+}
+
+static void testCommands()
+{
+    std::set<wxString> ids;
+    for (const auto &command : g_MainFrame->ListCommands())
+    {
+        CHECK(!command.id.empty() && !command.title.empty());
+        CHECK(ids.insert(command.id).second);
+    }
+    CHECK(!g_MainFrame->ExecuteCommand("missing"));
+    CHECK(lookup("menuPrint").keys[0] == "Ctrl-P");
+    CHECK(lookup("menuWrapByWindow").keys[0] == "Ctrl-W");
+    g_MainFrame->SetSublimeNavigation(true);
+    CHECK(lookup("menuClose").keys[0] == "Ctrl-W");
+    CHECK(lookup("menuWrapByWindow").keys.empty());
+    CHECK(lookup("menuPrint").keys[0] == "Ctrl-P");
+    g_MainFrame->SetSublimeNavigation(false);
+    CHECK(lookup("menuWrapByWindow").keys[0] == "Ctrl-W");
+
+    const bool numbered = g_ActiveMadEdit->GetDisplayLineNumber();
+    CHECK(g_MainFrame->ExecuteCommand("menuDisplayLineNumber"));
+    CHECK(g_ActiveMadEdit->GetDisplayLineNumber() != numbered);
+    CHECK(g_MainFrame->ExecuteCommand("menuHexMode"));
+    CHECK(!lookup("menuDeleteLine").enabled);
+    CHECK(!g_MainFrame->ExecuteCommand("menuDeleteLine"));
+    CHECK(!g_MainFrame->ExecuteCommand("ecReturn"));
+    CHECK(g_MainFrame->ExecuteCommand("menuTextMode"));
+    CHECK(g_MainFrame->ExecuteCommand("ecBeginDoc"));
+    CHECK(g_MainFrame->ExecuteCommand("menuCloseAll"));
+    CHECK(!lookup("menuSave").enabled);
+    CHECK(!g_MainFrame->ExecuteCommand("menuWordCount"));
+    CHECK(!g_MainFrame->ExecuteCommand("ecLeft"));
+    CHECK(g_MainFrame->ExecuteCommand("menuNew"));
+    CHECK(g_MainFrame->OpenedFileCount() == 1);
+}
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -99,6 +163,8 @@ public:
         try
         {
             MadSyntaxTest::run();
+            testBindings();
+            testCommands();
         }
         catch (const std::exception &error)
         {

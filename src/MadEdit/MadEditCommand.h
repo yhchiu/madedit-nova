@@ -24,6 +24,7 @@
 #include <wx/hashset.h>
 #include <vector>
 #include <list>
+#include <map>
 using std::vector;
 using std::list;
 
@@ -206,6 +207,7 @@ wxString ShortCutToString(MadEditShortCut shortcut);
 //---------------------------------------------------------------------------
 
 class wxConfigBase;
+using MadMenuOverrides = std::map<MadEditShortCut, int>;
 
 class MadKeyBindings
 {
@@ -222,6 +224,7 @@ private:
     MadKeyBindingMap *m_MenuIdMap;
     MadKeyBindingMap *m_EditCommandMap;
     MadKeyBindingMap *m_ShortCutMap;
+    MadMenuOverrides m_Overrides;
 
 public:
     static void InitCommandTextMap();
@@ -253,11 +256,16 @@ public:
         }
         if(overwrite)
         {
+            MadEditCommand cmd = GetCommandFromMenuId(menuid);
             MadKeyBinding *kb;
             MadKeyBindingMap::iterator mit = m_MenuIdMap->find(menuid);
             if(mit != m_MenuIdMap->end())
             {
                 kb = mit->second;
+            }
+            else if(cmd && m_EditCommandMap->find(cmd) != m_EditCommandMap->end())
+            {
+                kb = (*m_EditCommandMap)[cmd];
             }
             else
             {
@@ -265,13 +273,12 @@ public:
                 m_KeyBindings->push_back(kb);
             }
 
-            MadEditCommand cmd = GetCommandFromMenuId(menuid);
             if(first) kb->AddFirst(menuid, cmd, shortcut);
             else      kb->Add(menuid, cmd, shortcut);
 
             m_MenuIdMap->insert(MadKeyBindingMap::value_type(menuid, kb));
             if(cmd!=0) m_EditCommandMap->insert(MadKeyBindingMap::value_type(cmd, kb));
-            m_ShortCutMap->insert(MadKeyBindingMap::value_type(shortcut, kb));
+            (*m_ShortCutMap)[shortcut] = kb;
         }
     }
     void Add(MadEditShortCut shortcut, MadEditCommand cmd, bool overwrite, bool first = false)
@@ -303,7 +310,7 @@ public:
             if(first) kb->AddFirst(0, cmd, shortcut);
             else      kb->Add(0, cmd, shortcut);
             m_EditCommandMap->insert(MadKeyBindingMap::value_type(cmd, kb));
-            m_ShortCutMap->insert(MadKeyBindingMap::value_type(shortcut, kb));
+            (*m_ShortCutMap)[shortcut] = kb;
         }
     }
 
@@ -313,6 +320,11 @@ public:
     wxString GetKeyByMenuText(const wxString &text);
     bool KeyIsAssigned(const wxString &key);
     void GetKeys(int menuid, MadEditCommand editcmd, wxArrayString &keys);
+
+    // Overrides affect dispatch and labels only. Options and persistence
+    // always use GetKeys() to access the underlying user configuration.
+    void SetMenuOverrides(const MadMenuOverrides &overrides) { m_Overrides = overrides; }
+    wxArrayString EffectiveKeys(int menuid, MadEditCommand editcmd);
 
     // for menuid only
     void BuildAccelEntries(bool includeFirstSC, vector<wxAcceleratorEntry> &entries);
@@ -328,6 +340,9 @@ public:
     }
     MadEditCommand FindCommand(MadEditShortCut shortcut)
     {
+        const auto overrideIt = m_Overrides.find(shortcut);
+        if(overrideIt != m_Overrides.end())
+            return GetCommandFromMenuId(overrideIt->second);
         MadKeyBindingMap::iterator scit = m_ShortCutMap->find(shortcut);
         if(scit != m_ShortCutMap->end())
         {

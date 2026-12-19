@@ -32,6 +32,7 @@
 #include <wx/treectrl.h>
 
 #include <wx/aui/aui.h> // wxAUI
+#include "MadCommand.h"
 
 
 ////Dialog Style Start
@@ -264,6 +265,7 @@ public:
     void OnHelpAbout(wxCommandEvent& event);
 
 private:
+    bool m_SublimeNavigation = false;
     bool m_PageClosing; // prevent from reentry of CloseFile(), OnNotebookPageClosing()
 public:
     int OpenedFileCount();
@@ -274,6 +276,11 @@ public:
     void SetPageFocus(int pageId);
     MadEdit *GetEditByFileName(const wxString &filename, int &id);
     void ResetAcceleratorTable();
+    std::vector<MadCommandInfo> ListCommands();
+    bool ExecuteCommand(const wxString &id);
+    void OnSublimeNavigation(wxCommandEvent &event);
+    void SetSublimeNavigation(bool enabled);
+    bool IsSublimeNavigation() const { return m_SublimeNavigation; }
 
 protected:
     void MadEditFrameClose(wxCloseEvent& event);
@@ -463,7 +470,8 @@ enum { // menu id
     // window
     menuToggleWindow,
     menuPreviousWindow,
-    menuNextWindow
+    menuNextWindow,
+    menuSublimeNavigation
 };
 
 extern MadEditFrame *g_MainFrame;

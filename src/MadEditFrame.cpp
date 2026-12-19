@@ -886,6 +886,7 @@ BEGIN_EVENT_TABLE(MadEditFrame,wxFrame)
 	EVT_UPDATE_UI(menuSortDescending, MadEditFrame::OnUpdateUI_Menu_CheckTextFile)
 	EVT_UPDATE_UI(menuSortAscendingCase, MadEditFrame::OnUpdateUI_Menu_CheckTextFile)
 	EVT_UPDATE_UI(menuSortDescendingCase, MadEditFrame::OnUpdateUI_Menu_CheckTextFile)
+	EVT_UPDATE_UI(menuSortOptions, MadEditFrame::OnUpdateUI_Menu_CheckTextFile)
 	EVT_UPDATE_UI(menuSortByOptions, MadEditFrame::OnUpdateUI_Menu_CheckTextFile)
 	EVT_UPDATE_UI(menuCopyAsHexString, MadEditFrame::OnUpdateUI_MenuEditCopyAsHexString)
 	EVT_UPDATE_UI(menuCopyAsHexStringWithSpace, MadEditFrame::OnUpdateUI_MenuEditCopyAsHexString)
@@ -936,6 +937,11 @@ BEGIN_EVENT_TABLE(MadEditFrame,wxFrame)
 	EVT_UPDATE_UI(menuColumnMode, MadEditFrame::OnUpdateUI_MenuViewColumnMode)
 	EVT_UPDATE_UI(menuHexMode, MadEditFrame::OnUpdateUI_MenuViewHexMode)
 	// tools
+	EVT_UPDATE_UI_RANGE(menuFontSize1, menuFontSize99, MadEditFrame::OnUpdateUI_MenuFile_CheckCount)
+	EVT_UPDATE_UI_RANGE(menuTabColumn1, menuTabColumn16, MadEditFrame::OnUpdateUI_MenuFile_CheckCount)
+	EVT_UPDATE_UI_RANGE(menuLineSpacing100, menuLineSpacing250, MadEditFrame::OnUpdateUI_MenuFile_CheckCount)
+	EVT_UPDATE_UI_RANGE(menuInsertDOS, menuInsertUNIX, MadEditFrame::OnUpdateUI_Menu_CheckTextFile)
+	EVT_UPDATE_UI(menuToggleBOM, MadEditFrame::OnUpdateUI_MenuToolsConvertEncoding)
 	EVT_UPDATE_UI(menuByteOrderMark, MadEditFrame::OnUpdateUI_MenuToolsByteOrderMark)
 	EVT_UPDATE_UI(menuNewLineChar, MadEditFrame::OnUpdateUI_MenuToolsNewLineChar)
 	EVT_UPDATE_UI(menuInsertNewLineChar, MadEditFrame::OnUpdateUI_MenuToolsInsertNewLineChar)
@@ -1038,6 +1044,7 @@ BEGIN_EVENT_TABLE(MadEditFrame,wxFrame)
 	EVT_MENU(menuColumnMode, MadEditFrame::OnViewColumnMode)
 	EVT_MENU(menuHexMode, MadEditFrame::OnViewHexMode)
 	// tools
+	EVT_MENU(menuSublimeNavigation, MadEditFrame::OnSublimeNavigation)
 	EVT_MENU(menuOptions, MadEditFrame::OnToolsOptions)
 	EVT_MENU(menuHighlighting, MadEditFrame::OnToolsHighlighting)
 	#ifdef __WXMSW__
@@ -1367,6 +1374,7 @@ CommandData CommandTable[]=
     // Tools
     { 0, 0, 0, 0, _("&Tools"), 0, wxITEM_NORMAL, 0, &g_Menu_Tools, 0},
     { 0,               1, menuOptions,            wxT("menuOptions"),            _("&Options..."),                                   wxT(""),       wxITEM_NORMAL,    -1, 0,                                _("Change the configuration")},
+    { 0, 1, menuSublimeNavigation, wxT("menuSublimeNavigation"), _("Sublime &Navigation Shortcuts"), wxT(""), wxITEM_CHECK, -1, 0, _("Switch navigation shortcuts")},
     { 0,               1, menuHighlighting,       wxT("menuHighlighting"),       _("&Syntax Highlighting Settings..."),              wxT(""),       wxITEM_NORMAL,    -1, 0,                                _("Change syntax highlighting settings")},
 #ifdef __WXMSW__
     { 0,               1, menuFileAssociation,    wxT("menuFileAssociation"),    _("&File Type Associations..."),                    wxT(""),       wxITEM_NORMAL,    -1, 0,                                _("Change file type associations")},
@@ -1657,18 +1665,6 @@ void MadEditFrame::CreateGUIControls(void)
         LoadMenuKeys(m_Config);
     }
 
-    // add keybinding of ecToggleWindow
-    wxString str=GetMenuKey(wxT("menuToggleWindow"), wxEmptyString);
-    if(!str.IsEmpty())
-    {
-        if(str[0]==wxT('\t'))
-        {
-            str=str.Right(str.Len()-1);
-        }
-        MadEdit::ms_KeyBindings.Add(StringToShortCut(str), ecToggleWindow, true);
-    }
-
-
     //m_ImageList
     m_ImageList=new wxImageList(16,15);
     m_ImageList->Add(wxBitmap(null_xpm));
@@ -1860,10 +1856,10 @@ void MadEditFrame::CreateGUIControls(void)
         }
         else
         {
-            MadEdit::ms_KeyBindings.AddDefaultBindings(true);
+            MadEdit::ms_KeyBindings.AddDefaultBindings(false);
         }
     }
-    ResetAcceleratorTable();
+    SetSublimeNavigation(m_Config->ReadBool("/MadEdit/SublimeNavigation", false));
 
 
     /***/
@@ -2159,8 +2155,160 @@ MadEdit *MadEditFrame::GetEditByFileName(const wxString &filename, int &id)
     return NULL;
 }
 
+namespace
+{
+const MadMenuOverrides navigationKeys = {
+    {ShortCut(wxACCEL_CTRL, 'W'), menuClose},
+    {ShortCut(wxACCEL_CTRL, WXK_PAGEUP), menuPreviousWindow},
+    {ShortCut(wxACCEL_CTRL, WXK_PAGEDOWN), menuNextWindow},
+};
+
+wxString CommandId(const CommandData &cd)
+{
+    if(cd.menu_ptr || cd.kind == wxITEM_SEPARATOR)
+        return {};
+    if(cd.menu_id)
+        return cd.menuid_name;
+    return MadKeyBindings::CommandToText(cd.command);
+}
+
+bool CommandEnabled(MadEditFrame &frame, const CommandData &cd, bool &checked)
+{
+    if(!cd.menu_id)
+    {
+        if(!g_ActiveMadEdit)
+            return false;
+        switch(cd.command)
+        {
+        case ecReturn: case ecReturnNoIndent: case ecTab:
+            return !g_ActiveMadEdit->IsReadOnly() && g_ActiveMadEdit->GetEditMode() != emHexMode;
+        case ecBackSpace:
+            return !g_ActiveMadEdit->IsReadOnly();
+        case ecSelLeftBrace: case ecSelRightBrace:
+            return g_ActiveMadEdit->HasBracePair() && g_ActiveMadEdit->GetEditMode() != emHexMode;
+        default:
+            return true;
+        }
+    }
+
+    // The menu handlers own the availability rules. Query them again when
+    // accepting a candidate, even if a menu has never been opened.
+    wxUpdateUIEvent update(cd.menu_id);
+    update.SetEventObject(&frame);
+    frame.ProcessWindowEvent(update);
+    checked = update.GetSetChecked() ? update.GetChecked() :
+              cd.kind == wxITEM_CHECK && frame.GetMenuBar()->IsChecked(cd.menu_id);
+    return !update.GetSetEnabled() || update.GetEnabled();
+}
+}
+
+std::vector<MadCommandInfo> MadEditFrame::ListCommands()
+{
+    std::vector<MadCommandInfo> result;
+    for(auto *cd = CommandTable; cd->command >= 0; ++cd)
+    {
+        const wxString id = CommandId(*cd);
+        if(id.empty())
+            continue;
+        const wxString label = cd->menu_id ? cd->text : cd->hint;
+        wxString original = wxMenuItem::GetLabelText(label);
+        wxString title = wxMenuItem::GetLabelText(wxGetTranslation(label));
+        if(cd->menu_id && !cd->key && cd->hint)
+        {
+            // Numeric font size, tab and spacing choices need their context.
+            original = wxString(cd->hint) + " " + original;
+            title = wxGetTranslation(cd->hint) + " " + title;
+        }
+        bool checked;
+        result.push_back({id, original, title,
+                          MadEdit::ms_KeyBindings.EffectiveKeys(cd->menu_id, cd->command),
+                          CommandEnabled(*this, *cd, checked)});
+    }
+    return result;
+}
+
+bool MadEditFrame::ExecuteCommand(const wxString &id)
+{
+    if(id.empty())
+        return false;
+    for(auto *cd = CommandTable; cd->command >= 0; ++cd)
+    {
+        if(CommandId(*cd) != id)
+            continue;
+        bool checked;
+        if(!CommandEnabled(*this, *cd, checked))
+            return false;
+        if(cd->menu_id)
+        {
+            wxCommandEvent event(wxEVT_MENU, cd->menu_id);
+            event.SetEventObject(this);
+            if(cd->kind == wxITEM_CHECK)
+                event.SetInt(!checked);
+            return ProcessWindowEvent(event);
+        }
+        g_ActiveMadEdit->ProcessCommand(cd->command);
+        return true;
+    }
+    return false;
+}
+
+void MadEditFrame::OnSublimeNavigation(wxCommandEvent &)
+{
+    if(!m_SublimeNavigation)
+    {
+        wxString prompt = _("Apply these shortcuts? Turn this option off to restore your shortcuts.");
+        prompt += "\n";
+        const auto commands = ListCommands();
+        for(const auto &binding : navigationKeys)
+        {
+            const auto key = ShortCutToString(binding.first);
+            const auto target = MadKeyBindings::MenuIdToText(binding.second);
+            wxString from, to;
+            for(const auto &command : commands)
+            {
+                if(command.id == target)
+                    to = command.title;
+                else if(command.keys.Index(key) != wxNOT_FOUND)
+                    from = command.title;
+            }
+            prompt += "\n" + key + "   ";
+            if(!from.empty())
+                prompt += from + " -> ";
+            prompt += to;
+        }
+        if(wxMessageBox(prompt, _("Sublime Navigation Shortcuts"),
+                        wxOK | wxCANCEL | wxICON_QUESTION, this) != wxOK)
+        {
+            WxMenuBar1->Check(menuSublimeNavigation, false);
+            return;
+        }
+    }
+    SetSublimeNavigation(!m_SublimeNavigation);
+}
+
+void MadEditFrame::SetSublimeNavigation(bool enabled)
+{
+    m_SublimeNavigation = enabled;
+    m_Config->Write("/MadEdit/SublimeNavigation", enabled);
+    WxMenuBar1->Check(menuSublimeNavigation, enabled);
+    MadEdit::ms_KeyBindings.SetMenuOverrides(enabled ? navigationKeys : MadMenuOverrides{});
+    ResetAcceleratorTable();
+}
+
 void MadEditFrame::ResetAcceleratorTable()
 {
+    for(auto *cd = CommandTable; cd->menu_level >= 0; ++cd)
+    {
+        if(!cd->menu_id || cd->menu_ptr)
+            continue;
+        const auto keys = MadEdit::ms_KeyBindings.EffectiveKeys(cd->menu_id, cd->command);
+        auto *item = WxMenuBar1->FindItem(cd->menu_id);
+        const wxString label = item->GetItemLabel().BeforeFirst('\t') +
+                               (keys.empty() ? wxString() : "\t" + keys[0]);
+        if(label != item->GetItemLabel())
+            item->SetItemLabel(label);
+    }
+
     vector<wxAcceleratorEntry> entries;
     MadEdit::ms_KeyBindings.BuildAccelEntries(true, entries);
     if(entries.size()>0)
@@ -2168,6 +2316,8 @@ void MadEditFrame::ResetAcceleratorTable()
         wxAcceleratorTable accel(int(entries.size()), &entries[0]);
         this->SetAcceleratorTable(accel);
     }
+    else
+        SetAcceleratorTable(wxNullAcceleratorTable);
 }
 
 void MadEditFrame::OnNotebookPageChanging(wxAuiNotebookEvent& event)
@@ -3080,13 +3230,18 @@ void MadEditFrame::OnUpdateUI_MenuToolsInsertNewLineChar(wxUpdateUIEvent& event)
 
 void MadEditFrame::OnUpdateUI_MenuToolsConvertNL(wxUpdateUIEvent& event)
 {
-    event.Enable(g_ActiveMadEdit!=NULL && !g_ActiveMadEdit->IsReadOnly());
+    event.Enable(g_ActiveMadEdit && g_ActiveMadEdit->IsTextFile() && !g_ActiveMadEdit->IsReadOnly());
 }
 
 void MadEditFrame::OnUpdateUI_MenuToolsConvertEncoding(wxUpdateUIEvent& event)
 {
-    event.Enable(g_ActiveMadEdit!=NULL &&
-        !g_ActiveMadEdit->IsReadOnly() && g_ActiveMadEdit->IsTextFile());
+    bool enabled = g_ActiveMadEdit && !g_ActiveMadEdit->IsReadOnly() && g_ActiveMadEdit->IsTextFile();
+    if(enabled && event.GetId() == menuToggleBOM)
+    {
+        const auto type = g_ActiveMadEdit->GetEncodingType();
+        enabled = type != etSingleByte && type != etDoubleByte;
+    }
+    event.Enable(enabled);
 }
 
 void MadEditFrame::OnUpdateUI_MenuWindow_CheckCount(wxUpdateUIEvent& event)
@@ -4437,47 +4592,18 @@ void MadEditFrame::OnToolsOptions(wxCommandEvent& event)
         // apply the changed keybindings
         if(g_OptionsDialog->ChangedTreeItemDataList.size()!=0)
         {
-            list<TreeItemData*> ChangedMenuList;
-            list<TreeItemData*>::iterator tidit=g_OptionsDialog->ChangedTreeItemDataList.begin();
-            list<TreeItemData*>::iterator tiditend=g_OptionsDialog->ChangedTreeItemDataList.end();
-
-            while(tidit!=tiditend)
+            // Remove every displaced shortcut before assigning the new owners.
+            for(auto *item : g_OptionsDialog->ChangedTreeItemDataList)
             {
-                TreeItemData *tid = *tidit;
-                CommandData *cd = tid->cmddata;
-
-                // remove key of changed menu
-                if(cd->menu_id > 0)
-                {
-                    wxString menukey, newkey;
-
-                    menukey=MadEdit::ms_KeyBindings.GetKeyByMenuText(cd->menuid_name);
-                    if(!tid->keys.IsEmpty())
-                    {
-                        newkey=tid->keys[0];
-                    }
-
-                    if(menukey.Lower() != newkey.Lower())
-                    {
-                        // add it to ChangedMenuList for modifying menukey later
-                        ChangedMenuList.push_back(tid);
-                    }
-
+                auto *cd = item->cmddata;
+                if(cd->menu_id)
                     MadEdit::ms_KeyBindings.RemoveByMenuId(cd->menu_id);
-                }
-                else if(cd->command > 0) // delete the keys of changed comnnad
-                {
+                else
                     MadEdit::ms_KeyBindings.RemoveByCommand(cd->command);
-                }
-
-                ++tidit;
             }
 
-            // add the keys of changed comnnad
-            tidit=g_OptionsDialog->ChangedTreeItemDataList.begin();
-            while(tidit!=tiditend)
+            for(auto *tid : g_OptionsDialog->ChangedTreeItemDataList)
             {
-                TreeItemData *tid = *tidit;
                 CommandData *cd = tid->cmddata;
                 if(cd->menu_id > 0)
                 {
@@ -4495,33 +4621,6 @@ void MadEditFrame::OnToolsOptions(wxCommandEvent& event)
                         MadEdit::ms_KeyBindings.Add(StringToShortCut(tid->keys[idx]), cd->command, true);
                     }
                 }
-                ++tidit;
-            }
-
-            // change the menukey
-            tidit=ChangedMenuList.begin();
-            tiditend=ChangedMenuList.end();
-            while(tidit!=tiditend)
-            {
-                TreeItemData *tid = *tidit;
-                CommandData *cd = tid->cmddata;
-
-                wxString newkey;
-                if(!tid->keys.IsEmpty())
-                {
-                    newkey=tid->keys[0];
-                    newkey = wxString(wxT('\t'))+newkey;
-                }
-
-                // change the menu key
-                wxMenuItem *mit=WxMenuBar1->FindItem(cd->menu_id);
-                mit->SetItemLabel(mit->GetItemLabel().BeforeFirst('\t') + newkey);
-                if(cd->image_idx >= 0 && cd->kind==wxITEM_NORMAL)
-                {
-                    mit->SetBitmap(m_ImageList->GetBitmap(cd->image_idx));
-                }
-
-                ++tidit;
             }
 
             ResetAcceleratorTable();

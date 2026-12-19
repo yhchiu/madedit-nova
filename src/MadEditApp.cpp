@@ -92,6 +92,7 @@ void DeleteConfig()
         else
         {
             cfg->DeleteGroup(wxT("/KeyBindings"));
+            cfg->DeleteEntry("/MadEdit/SublimeNavigation");
         }
         cfg->DeleteGroup(wxT("/EditKeys"));
         cfg->DeleteGroup(wxT("/MenuKeys"));

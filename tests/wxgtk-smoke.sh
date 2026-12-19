@@ -106,6 +106,50 @@ wait "$pid"
 pid=
 test -s "$work/.madedit/madedit.cfg"
 test ! -e "$work/.madedit/madedit.sock"
+
+# Give Ctrl+W a personal binding, then verify the reversible navigation
+# overlay without changing the user's saved command through two restarts.
+config="$work/.madedit/madedit.cfg"
+grep -q '^Ctrl-P= .*menuPrint$' "$config"
+grep -q '^Ctrl-W= .*menuWrapByWindow' "$config"
+sed -i -e 's/^Ctrl-W=.*/Ctrl-W= * menuWordCount/' -e '/^ReloadFilesList=/d' "$config"
+for mode in enable restore; do
+    ./madedit "$work/first.txt" >> "$log" 2>&1 &
+    pid=$!
+    main=$(wait_window 'MadEdit - .*first[.]txt')
+    xdotool windowfocus --sync "$main"
+    if [ "$mode" = enable ]; then
+        check_dialog 'Word Count' ctrl+w
+        check_dialog 'Sublime Navigation Shortcuts' alt+t n
+        check_dialog 'Word Count' ctrl+w
+        xdotool windowfocus --sync "$main" key --delay 100 alt+t n
+        dialog=$(wait_window '^Sublime Navigation Shortcuts$')
+        xdotool windowfocus --sync "$dialog" key Return
+        sleep .3
+    else
+        timeout 15 ./madedit "$work/分頁.txt" >> "$log" 2>&1
+        test "$(wait_window '分頁[.]txt')" = "$main"
+        xdotool windowfocus --sync "$main" key ctrl+Page_Up
+        test "$(wait_window 'first[.]txt')" = "$main"
+        xdotool key ctrl+Page_Down
+        test "$(wait_window '分頁[.]txt')" = "$main"
+        xdotool windowfocus --sync "$main" key ctrl+w
+        test "$(wait_window 'first[.]txt')" = "$main"
+        xdotool key --delay 100 alt+t n
+        check_dialog 'Word Count' ctrl+w
+    fi
+    xdotool windowfocus --sync "$main" key --delay 100 alt+f x
+    timeout 10 tail --pid="$pid" -f /dev/null
+    wait "$pid"
+    pid=
+    grep -q '^Ctrl-W= .*menuWordCount$' "$config"
+    grep -q '^Ctrl-P= .*menuPrint$' "$config"
+    if [ "$mode" = enable ]; then
+        grep -q '^SublimeNavigation=1$' "$config"
+    else
+        grep -q '^SublimeNavigation=0$' "$config"
+    fi
+done
 if grep -E 'assert .* failed|Gtk-CRITICAL|drawing failure|Invalid rectangle' "$log"; then
     exit 1
 fi

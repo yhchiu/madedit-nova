@@ -896,7 +896,7 @@ void MadKeyBindings::GetKeys(int menuid, MadEditCommand editcmd, wxArrayString &
             kb = mit->second;
         }
     }
-    else if(editcmd!=0)
+    if(!kb && editcmd!=0)
     {
         MadKeyBindingMap::iterator ecit = m_EditCommandMap->find(editcmd);
         if(ecit != m_EditCommandMap->end())
@@ -920,8 +920,30 @@ void MadKeyBindings::GetKeys(int menuid, MadEditCommand editcmd, wxArrayString &
     }
 }
 
+wxArrayString MadKeyBindings::EffectiveKeys(int menuid, MadEditCommand editcmd)
+{
+    wxArrayString keys;
+    GetKeys(menuid, editcmd, keys);
+    for(const auto &binding : m_Overrides)
+    {
+        const wxString key = ShortCutToString(binding.first);
+        const int index = keys.Index(key);
+        if(index != wxNOT_FOUND)
+            keys.RemoveAt(index);
+        if(menuid == binding.second)
+            keys.Insert(key, 0);
+    }
+    return keys;
+}
+
 void MadKeyBindings::BuildAccelEntries(bool includeFirstSC, vector<wxAcceleratorEntry> &entries)
 {
+    for(const auto &binding : m_Overrides)
+    {
+        const auto sc = binding.first;
+        if(!GetCommandFromMenuId(binding.second))
+            entries.emplace_back(sc >> 16, sc & 0xFFFF, binding.second);
+    }
     MadKeyBindingList::iterator it=m_KeyBindings->begin();
     while(it!=m_KeyBindings->end())
     {
@@ -929,7 +951,7 @@ void MadKeyBindings::BuildAccelEntries(bool includeFirstSC, vector<wxAccelerator
         MadEditShortCut sc = kb->firstsc;
         if(kb->menuid!=0 && kb->editcmd==0 && sc!=0)
         {
-            if(includeFirstSC)
+            if(includeFirstSC && !m_Overrides.count(sc))
             {
                 entries.push_back(wxAcceleratorEntry( sc>>16, sc&0xFFFF, kb->menuid ));
             }
@@ -939,7 +961,8 @@ void MadKeyBindings::BuildAccelEntries(bool includeFirstSC, vector<wxAccelerator
             while(sit!=sitend)
             {
                 sc = *sit;
-                entries.push_back(wxAcceleratorEntry( sc>>16, sc&0xFFFF, kb->menuid ));
+                if(!m_Overrides.count(sc))
+                    entries.push_back(wxAcceleratorEntry( sc>>16, sc&0xFFFF, kb->menuid ));
                 ++sit;
             }
         }

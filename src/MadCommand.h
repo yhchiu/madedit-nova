@@ -26,4 +26,13 @@ struct CommandData
 
 extern CommandData CommandTable[];
 
+struct MadCommandInfo
+{
+    wxString id;         // stable menu or editor command name
+    wxString original;
+    wxString title;
+    wxArrayString keys;
+    bool enabled;
+};
+
 #endif
