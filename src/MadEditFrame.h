@@ -271,6 +271,7 @@ private:
     void OnUpdateBookmark(wxUpdateUIEvent &event);
     void OnHistory(wxCommandEvent &event);
     void OnUpdateHistory(wxUpdateUIEvent &event);
+    int m_PreviewDepth = 0;
     bool m_SublimeNavigation = false;
     bool m_PageClosing; // prevent from reentry of CloseFile(), OnNotebookPageClosing()
 public:

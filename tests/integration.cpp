@@ -7,6 +7,8 @@
 #include "MadBookmarks.h"
 
 #include <wx/file.h>
+#include <wx/modalhook.h>
+#include <wx/filename.h>
 #include <memory>
 #include <set>
 #include <stdexcept>
@@ -527,6 +529,58 @@ static void testGoto()
     CHECK(frame->ExecuteCommand("menuCloseAll"));
 }
 
+static void testRecentPreviews()
+{
+    auto *frame = g_MainFrame;
+    const auto first = wxGetCwd() + "/target.txt";
+    const auto second = wxGetCwd() + "/other/target.txt";
+    wxFile file(second, wxFile::write);
+    CHECK(file.Write("other text") && file.Close());
+    frame->m_RecentFiles->AddFileToHistory(second);
+    {
+        MadGotoSource source(*frame);
+        auto items = source.Query("target.txt").items;
+        auto sameName = std::find_if(items.begin(), items.end(), [&](const auto &item) {
+            return item.alias == first;
+        });
+        CHECK(sameName != items.end() && items[0].title == sameName->title);
+        CHECK(items[0].alias == second);
+        source.Preview(items[0].id);
+        CHECK(frame->OpenedFileCount() == 1 && g_ActiveMadEdit->GetFileName() == second);
+        source.Cancel();
+        CHECK(frame->OpenedFileCount() == 0 && !g_ActiveMadEdit);
+    }
+    wxTheApp->ProcessPendingEvents();
+    frame->OpenFile(first, true);
+    auto *original = g_ActiveMadEdit;
+    const auto time = original->GetModificationTime();
+    CHECK(time > 0);
+    struct RejectReload : wxModalDialogHook
+    {
+        int prompts = 0;
+        int Enter(wxDialog *) override { ++prompts; return wxID_NO; }
+    } hook;
+    hook.Register();
+    {
+        MadGotoSource source(*frame);
+        const wxDateTime changed(time + 10);
+        CHECK(wxFileName(first).SetTimes(nullptr, &changed, nullptr));
+        wxActivateEvent activate(wxEVT_ACTIVATE, true);
+        frame->ProcessWindowEvent(activate);
+        CHECK(original->GetModificationTime() == time);
+        source.Query("target");
+        source.Preview("file:" + second);
+        CHECK(g_ActiveMadEdit->GetFileName() == second);
+        source.Cancel();
+        CHECK(g_ActiveMadEdit == original && original->GetModificationTime() == time);
+    }
+    wxTheApp->ProcessPendingEvents();
+    wxActivateEvent activate(wxEVT_ACTIVATE, true);
+    frame->ProcessWindowEvent(activate);
+    CHECK(original->GetModificationTime() == time + 10 && hook.prompts == 1);
+    CHECK(frame->ExecuteCommand("menuCloseAll"));
+}
+
 static void testBookmarks()
 {
     auto line = [](wxFileOffset pos) { return int(pos / 3); };
@@ -605,6 +659,7 @@ public:
             testHistory();
             testNavigation();
             testGoto();
+            testRecentPreviews();
             testBookmarks();
         }
         catch (const std::exception &error)

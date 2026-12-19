@@ -2286,6 +2286,14 @@ MadGotoSource::MadGotoSource(MadEditFrame &owner)
     : frame(owner), origin(g_ActiveMadEdit ? g_ActiveMadEdit->CaptureView() : MadViewState{}),
       previousPage(g_PrevPageID)
 {
+    ++frame.m_PreviewDepth;
+}
+
+MadGotoSource::~MadGotoSource()
+{
+    // The native dialog may post its activation event after ShowModal
+    // returns. Keep reload prompts suppressed through that event.
+    frame.CallAfter([owner = &frame] { --owner->m_PreviewDepth; });
 }
 
 void MadGotoSource::AddFile(MadQuickCandidates &result, const wxString &path, int line)
@@ -2554,7 +2562,7 @@ void MadEditFrame::OnNotebookPageChanged(wxAuiNotebookEvent& event)
         OnEditSelectionChanged(g_ActiveMadEdit);
         OnEditStatusChanged(g_ActiveMadEdit);
 
-        if(g_CheckModTimeForReload)
+        if(g_CheckModTimeForReload && !m_PreviewDepth)
         {
             g_ActiveMadEdit->ReloadByModificationTime();
         }
@@ -2614,13 +2622,13 @@ void MadEditFrame::UpdateAfterPageClose()
 
             SetTitle(wxString(wxT("MadEdit - ["))+ title +wxString(wxT("] ")));
         }
-        g_ActiveMadEdit->ReloadByModificationTime();
+        if (!m_PreviewDepth) g_ActiveMadEdit->ReloadByModificationTime();
     }
 }
 
 void MadEditFrame::OnActivate(wxActivateEvent &evt)
 {
-    if(evt.GetActive() && g_ActiveMadEdit)
+    if(evt.GetActive() && g_ActiveMadEdit && !m_PreviewDepth)
     {
         g_ActiveMadEdit->SetFocus();
         g_ActiveMadEdit->ReloadByModificationTime();

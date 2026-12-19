@@ -34,6 +34,7 @@ class MadGotoSource : public MadQuickSource
 {
 public:
     explicit MadGotoSource(MadEditFrame &frame);
+    ~MadGotoSource() override;
     MadQuickCandidates Query(const wxString &input) override;
     void Preview(const wxString &id) override;
     void Confirm(const wxString &id) override;
