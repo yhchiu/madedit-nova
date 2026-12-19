@@ -720,6 +720,19 @@ MadEdit::MadEdit(wxWindow* parent, wxWindowID id, const wxPoint& pos, const wxSi
 
     m_UseDefaultSyntax=false;
     m_SearchWholeWord=false;
+    m_Document.Observe([this](const MadDocumentChange &event) {
+        if (event.closed) return;
+        if (!m_TextMarks.ranges.empty()) SetTextMarks({});
+        if (event.reset)
+            SetGutterMarks({});
+        else if (!m_GutterMarks.empty())
+        {
+            for (const auto &change : event.edits)
+                for (auto &anchor : m_GutterMarks) anchor.Apply(change);
+            m_RepaintAll = true;
+            Refresh(false);
+        }
+    });
 }
 
 MadEdit::~MadEdit()
@@ -1473,6 +1486,7 @@ void MadEdit::PaintText(wxDC *dc, int x, int y, const ucs4_t *text, const int *w
 
 void MadEdit::PaintTextLines(wxDC *dc, const wxRect &rect, int toprow, int rowcount, const wxColor &bgcolor)
 {
+    const int firstRow = toprow, rows = rowcount;
     MadLineIterator lineiter;
     int subrowid = toprow;
     wxFileOffset notused;
@@ -1900,8 +1914,108 @@ void MadEdit::PaintTextLines(wxDC *dc, const wxRect &rect, int toprow, int rowco
 
         ++lineid;
     }
+    if (!InPrinting() && (!m_TextMarks.ranges.empty() || !m_GutterMarks.empty()))
+        PaintMarks(*dc, rect, firstRow, rows);
 }
 
+wxFileOffset MadEdit::LineStart(int line)
+{
+    MadLineIterator it;
+    wxFileOffset start;
+    GetLineByLine(it, start, std::clamp(line, 0, GetLineCount() - 1));
+    return start + it->m_RowIndices.front().m_Start;
+}
+
+void MadEdit::SetTextMarks(MadTextMarks marks)
+{
+    m_TextMarks = std::move(marks);
+    m_RepaintAll = true;
+    Refresh(false);
+}
+
+void MadEdit::SetGutterMarks(std::vector<MadAnchor> marks)
+{
+    m_GutterMarks = std::move(marks);
+    m_RepaintAll = true;
+    Refresh(false);
+}
+
+// Draw after syntax and selection. Reuse the caret decoder once per
+// marked visual row so tabs and encoded byte widths follow the text.
+void MadEdit::PaintMarks(wxDC &dc, const wxRect &rect, int topRow, int rows)
+{
+    MadCaretPos row{};
+    int first = topRow;
+    wxFileOffset base;
+    GetLineByRow(row.iter, base, first);
+    row.subrowid = topRow - first;
+    MadUCQueue chars;
+    vector<int> widths;
+    const auto &ranges = m_TextMarks.ranges;
+    const int margin = rect.x + m_LineNumberAreaWidth;
+    const int left = margin + m_LeftMarginWidth - m_DrawingXPos;
+    for (int i = 0; i < rows; ++i)
+    {
+        const int y = rect.y + i * m_RowHeight;
+        const bool lastRow = row.subrowid + 1 == int(row.iter->RowCount());
+        const auto lineEnd = base + row.iter->m_Size;
+        if (m_DisplayLineNumber && !row.subrowid && !m_GutterMarks.empty())
+        {
+            const auto mark = std::lower_bound(m_GutterMarks.begin(), m_GutterMarks.end(), base,
+                [](MadAnchor a, wxFileOffset p) { return a.pos < p; });
+            if (mark != m_GutterMarks.end() &&
+                (mark->pos < lineEnd || (mark->pos == lineEnd && !row.iter->m_NewLineSize)))
+            {
+                auto color = m_Syntax->GetAttributes(aeBookmark)->color;
+                if (!color.IsOk()) color = wxColour(40, 126, 215);
+                dc.SetPen(wxPen(color, 3));
+                dc.DrawLine(rect.x + 2, y + 1, rect.x + 2, y + m_RowHeight - 1);
+            }
+        }
+        row.linepos = row.iter->m_RowIndices[row.subrowid].m_Start;
+        row.pos = base + row.linepos;
+        const auto end = lastRow ? lineEnd : base + row.iter->m_RowIndices[row.subrowid + 1].m_Start;
+        auto hit = std::lower_bound(ranges.begin(), ranges.end(), row.pos,
+            [](MadRegion r, wxFileOffset p) { return r.end < p; });
+        if (hit != ranges.end() && hit->begin <= end)
+        {
+            int ignored;
+            UpdateCaret(row, chars, widths, ignored);
+            size_t index = 0;
+            wxFileOffset byte = row.pos;
+            int x = left;
+            auto advance = [&](wxFileOffset position) {
+                while (index < widths.size() && byte < position)
+                {
+                    byte += chars[index].second;
+                    x += widths[index++];
+                }
+                return x;
+            };
+            for (; hit != ranges.end() && (hit->begin < end ||
+                     (hit->begin == end && lastRow && !row.iter->m_NewLineSize)); ++hit)
+            {
+                if (hit->begin != hit->end && hit->end <= row.pos) continue;
+                const int start = advance(hit->begin);
+                const int finish = std::max(start + 3, advance(hit->end));
+                const int a = std::max(margin + 1, start);
+                const int b = std::min(rect.GetRight(), finish);
+                if (b <= a) continue;
+                const bool current = size_t(hit - ranges.begin()) == m_TextMarks.current;
+                dc.SetPen(wxPen(current ? wxColour(238, 89, 29) : wxColour(215, 158, 0), current ? 3 : 2));
+                dc.DrawLine(a, y + m_RowHeight - 2, b, y + m_RowHeight - 2);
+                if (current) dc.DrawLine(a, y + 1, b, y + 1);
+            }
+        }
+        if (lastRow)
+        {
+            ++row.iter;
+            row.subrowid = 0;
+            base = lineEnd;
+        }
+        else ++row.subrowid;
+    }
+}
 
 void MadEdit::PaintHexDigit(wxDC *dc, int x, int y, const ucs4_t *hexdigit, const int *width, int count)
 {

@@ -292,6 +292,78 @@ static void testDocument()
     CHECK(frame->ExecuteCommand("menuCloseAll"));
 }
 
+static void testAnchors()
+{
+    MadAnchor left{0, MadAffinity::Left}, right{0};
+    left.Apply({0, 0, 3});
+    right.Apply({0, 0, 3});
+    CHECK(left.pos == 0 && right.pos == 3);
+    right.Apply({1, 5, 0});
+    CHECK(right.pos == 1);
+    MadDirectedRegion reverse{{2, 8}, true};
+    reverse.range.Apply({8, 0, 2});
+    reverse.range.Apply({0, 0, 3});
+    CHECK(reverse.Start() == 13 && reverse.Finish() == 5);
+    reverse.range.Apply({4, 10, 0});
+    CHECK(reverse.Start() == reverse.Finish() && reverse.Start() == 4);
+}
+
+class MadRegionTest
+{
+public:
+    static void run()
+    {
+        g_MainFrame->OpenFile("", false);
+        auto &editor = *g_ActiveMadEdit;
+        editor.SetDisplayLineNumber(true);
+        editor.SetRecordCaretMovements(false);
+        for (auto encoding : {"BIG5", "UTF-8"})
+        {
+            editor.SetEncoding(encoding);
+            const bool unicode = editor.GetEncodingName() == "UTF-8";
+            const int bytes = unicode ? 3 : 2;
+            editor.SetText(L"ab中cdefghijklmnopqrst\r\n第二行");
+            if (unicode) editor.ToggleBOM();
+            const int start = unicode ? 3 : 0;
+            CHECK(editor.LineStart(0) == start);
+            const auto second = editor.LineStart(1);
+            CHECK(editor.GetLineByPos(second - 1) == 0 && editor.GetLineByPos(second) == 1);
+            editor.SetMaxColumns(8);
+            editor.SetWordWrapMode(wwmWrapByColumn);
+            editor.SetCaretPosition(second);
+            CHECK(editor.m_CaretPos.rowid > 1);
+            editor.SetCaretPosition(start + 2 + bytes, start + 2, start + 2 + bytes);
+            const int x = editor.GetUCharWidth('a') + editor.GetUCharWidth('b') + editor.GetUCharWidth(L'中');
+            const int scroll = editor.GetUCharWidth('a');
+            editor.m_DrawingXPos = scroll;
+            editor.SetGutterMarks({{0}, {second}});
+            editor.SetTextMarks({{{start + 2, start + 2 + bytes}, {second, second + bytes}}, 0});
+            editor.m_LineNumberAreaWidth = 30;
+            wxBitmap bitmap(500, editor.m_RowHeight);
+            wxMemoryDC dc(bitmap);
+            dc.SetBackground(*wxWHITE_BRUSH);
+            dc.Clear();
+            editor.PaintMarks(dc, wxRect(0, 0, 500, editor.m_RowHeight), 0, 1);
+            wxColour pixel;
+            CHECK(dc.GetPixel(2, editor.m_RowHeight / 2, &pixel) && pixel != *wxWHITE);
+            const int end = 30 + editor.m_LeftMarginWidth + x - scroll;
+            CHECK(dc.GetPixel(end - 3, editor.m_RowHeight - 2, &pixel) && pixel.Red() > pixel.Green());
+            CHECK(dc.GetPixel(end + 3, editor.m_RowHeight - 2, &pixel) && pixel == *wxWHITE);
+            editor.SetTextMarks({});
+            CHECK(editor.GutterMarks().size() == 2 && editor.GetSelectionSize() == bytes);
+            editor.SetTextMarks({{{second, second + bytes}}});
+            CHECK(editor.ReplaceTextAll("a", "aaa", false, true, false) == 1);
+            CHECK(editor.TextMarks().ranges.empty() && editor.GutterMarks()[1].pos == second + 2);
+            editor.Undo();
+            CHECK(editor.GutterMarks()[1].pos == second);
+            editor.SetWordWrapMode(wwmNoWrap);
+        }
+        CHECK(editor.LoadFromFile(wxGetCwd() + "/sample.txt", "UTF-8"));
+        CHECK(editor.GutterMarks().empty());
+        CHECK(g_MainFrame->ExecuteCommand("menuCloseAll"));
+    }
+};
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -305,6 +377,8 @@ public:
             testCommands();
             testQuickPanel();
             testDocument();
+            testAnchors();
+            MadRegionTest::run();
         }
         catch (const std::exception &error)
         {

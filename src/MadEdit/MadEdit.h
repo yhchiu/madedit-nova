@@ -27,6 +27,7 @@
 #include "MadEncoding.h"
 #include "MadSyntax.h"
 #include "MadUndo.h"
+#include "MadRegions.h"
 #include "ucs4_t.h"
 
 
@@ -183,6 +184,11 @@ class MadEdit: public MadEditSuperClass
     DECLARE_EVENT_TABLE()
 public:
     static MadKeyBindings ms_KeyBindings;
+    void SetTextMarks(MadTextMarks marks);
+    const MadTextMarks &TextMarks() const { return m_TextMarks; }
+    void SetGutterMarks(std::vector<MadAnchor> marks);
+    const std::vector<MadAnchor> &GutterMarks() const { return m_GutterMarks; }
+    wxFileOffset LineStart(int line); // zero-based, skips BOM
     MadDocument &Document() { return m_Document; }
     MadReadResult ReadSnapshot(size_t budget, MadDocumentSnapshot &out);
 
@@ -193,6 +199,10 @@ private:
     friend class MadLines;
     friend class MadMouseMotionTimer;
 
+    friend class MadRegionTest;
+    void PaintMarks(wxDC &dc, const wxRect &rect, int topRow, int rows);
+    MadTextMarks m_TextMarks;
+    std::vector<MadAnchor> m_GutterMarks;
     MadDocument m_Document;
     static int      ms_Count; // the count of MadEdit
 
