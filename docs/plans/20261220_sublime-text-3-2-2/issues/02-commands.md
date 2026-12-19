@@ -16,3 +16,5 @@
 單元測試檢查重複識別、覆寫順序與停用狀態。整合測試確認預設 Ctrl+P 保留列印，自訂鍵位在切換配置及重開後仍保留。
 
 Linux wxGTK 的 `wxgtk-integration` 已檢查指令識別唯一性、編輯器與選單執行、覆寫優先序、無文件及 Hex 模式。安裝版 `wxgtk-smoke` 已用自訂 Ctrl+W 測試取消、套用、重啟和還原，並核對 Ctrl+P 仍對應列印。從 Tools 選取 Sublime Navigation Shortcuts，可用 Ctrl+W 關閉、Ctrl+PgUp / Ctrl+PgDn 切換分頁。個人設定仍由原本的鍵位編輯器管理。
+
+審查追加的整合測試已核對 Word Count 與 Convert File Encoding 原名、唯讀及無選取的停用狀態，以及非空 Hex 文件中可使用 Tab、選取刪除，且不提供文字換行轉換、退格及切換插入模式。

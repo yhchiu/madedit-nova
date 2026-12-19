@@ -128,6 +128,19 @@ static void testCommands()
         CHECK(ids.insert(command.id).second);
     }
     CHECK(!g_MainFrame->ExecuteCommand("missing"));
+    CHECK(lookup("menuWordCount").original == "Word Count");
+    CHECK(lookup("menuConvertEncoding").original == "Convert File Encoding...");
+    CHECK(!lookup("menuNewLineToWordWrap").enabled);
+    CHECK(!lookup("menuTabToSpace").enabled);
+    g_ActiveMadEdit->SetCaretPosition(1, 0, 1);
+    CHECK(lookup("menuNewLineToWordWrap").enabled);
+    g_ActiveMadEdit->SetReadOnly(true);
+    CHECK(lookup("menuCopy").enabled);
+    for (auto id : {"menuCut", "menuDelete", "menuToUpperCase", "menuNewLineToWordWrap",
+                    "menuSortAscending", "menuPaste", "ecTab", "ecBackSpace"})
+        CHECK(!lookup(id).enabled);
+    g_ActiveMadEdit->SetReadOnly(false);
+    g_ActiveMadEdit->SetCaretPosition(0);
     CHECK(lookup("menuPrint").keys[0] == "Ctrl-P");
     CHECK(lookup("menuWrapByWindow").keys[0] == "Ctrl-W");
     g_MainFrame->SetSublimeNavigation(true);
@@ -141,6 +154,19 @@ static void testCommands()
     CHECK(g_MainFrame->ExecuteCommand("menuDisplayLineNumber"));
     CHECK(g_ActiveMadEdit->GetDisplayLineNumber() != numbered);
     CHECK(g_MainFrame->ExecuteCommand("menuHexMode"));
+    CHECK(g_ActiveMadEdit->GetFileSize() > 0);
+    CHECK(g_MainFrame->ExecuteCommand("ecTab"));
+    CHECK(g_MainFrame->ExecuteCommand("ecBeginDoc"));
+    CHECK(!g_ActiveMadEdit->IsSelected());
+    CHECK(!lookup("menuDelete").enabled);
+    g_ActiveMadEdit->SetCaretPosition(1, 0, 1);
+    CHECK(lookup("menuDelete").enabled);
+    for (auto id : {"menuWordWrapToNewLine", "menuNewLineToWordWrap", "menuTabToSpace",
+                    "menuSpaceToTab", "ecBackSpace", "ecToggleInsertMode"})
+    {
+        CHECK(!lookup(id).enabled);
+        CHECK(!g_MainFrame->ExecuteCommand(id));
+    }
     CHECK(!lookup("menuDeleteLine").enabled);
     CHECK(!g_MainFrame->ExecuteCommand("menuDeleteLine"));
     CHECK(!g_MainFrame->ExecuteCommand("ecReturn"));

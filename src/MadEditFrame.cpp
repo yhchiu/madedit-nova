@@ -2180,10 +2180,13 @@ bool CommandEnabled(MadEditFrame &frame, const CommandData &cd, bool &checked)
             return false;
         switch(cd.command)
         {
-        case ecReturn: case ecReturnNoIndent: case ecTab:
+        case ecTab:
+            // In Hex mode Tab switches between the byte and text areas.
+            return g_ActiveMadEdit->GetEditMode() == emHexMode || !g_ActiveMadEdit->IsReadOnly();
+        case ecReturn: case ecReturnNoIndent: case ecBackSpace:
             return !g_ActiveMadEdit->IsReadOnly() && g_ActiveMadEdit->GetEditMode() != emHexMode;
-        case ecBackSpace:
-            return !g_ActiveMadEdit->IsReadOnly();
+        case ecToggleInsertMode:
+            return g_ActiveMadEdit->GetEditMode() != emHexMode;
         case ecSelLeftBrace: case ecSelRightBrace:
             return g_ActiveMadEdit->HasBracePair() && g_ActiveMadEdit->GetEditMode() != emHexMode;
         default:
@@ -2213,7 +2216,9 @@ std::vector<MadCommandInfo> MadEditFrame::ListCommands()
         const wxString label = cd->menu_id ? cd->text : cd->hint;
         wxString original = wxMenuItem::GetLabelText(label);
         wxString title = wxMenuItem::GetLabelText(wxGetTranslation(label));
-        if(cd->menu_id && !cd->key && cd->hint)
+        if((cd->menu_id >= menuFontSize1 && cd->menu_id <= menuFontSize99) ||
+           (cd->menu_id >= menuTabColumn1 && cd->menu_id <= menuTabColumn16) ||
+           (cd->menu_id >= menuLineSpacing100 && cd->menu_id <= menuLineSpacing250))
         {
             // Numeric font size, tab and spacing choices need their context.
             original = wxString(cd->hint) + " " + original;
@@ -2926,44 +2931,58 @@ void MadEditFrame::OnUpdateUI_MenuEditRedo(wxUpdateUIEvent& event)
 
 void MadEditFrame::OnUpdateUI_MenuEdit_CheckSelection(wxUpdateUIEvent& event)
 {
-    event.Enable(g_ActiveMadEdit && g_ActiveMadEdit->IsSelected());
+    event.Enable(g_ActiveMadEdit && g_ActiveMadEdit->IsSelected() &&
+                 (event.GetId() == menuCopy || !g_ActiveMadEdit->IsReadOnly()));
 }
 
 void MadEditFrame::OnUpdateUI_MenuEdit_CheckSelSize(wxUpdateUIEvent& event)
 {
-    event.Enable(g_ActiveMadEdit && g_ActiveMadEdit->GetSelectionSize()>0);
+    const bool textOnly = event.GetId() == menuTabToSpace || event.GetId() == menuSpaceToTab;
+    event.Enable(g_ActiveMadEdit && !g_ActiveMadEdit->IsReadOnly() && g_ActiveMadEdit->GetSelectionSize() > 0 &&
+                 (!textOnly || g_ActiveMadEdit->GetEditMode() != emHexMode));
 }
 
 void MadEditFrame::OnUpdateUI_MenuEditPaste(wxUpdateUIEvent& event)
 {
 #ifdef __WXMSW__
-    event.Enable(g_ActiveMadEdit && g_ActiveMadEdit->CanPaste());
+    event.Enable(g_ActiveMadEdit && !g_ActiveMadEdit->IsReadOnly() && g_ActiveMadEdit->CanPaste());
 #else
-    event.Enable(g_ActiveMadEdit!=NULL); // workaround for high CPU loading in Linux
+    event.Enable(g_ActiveMadEdit && !g_ActiveMadEdit->IsReadOnly()); // avoid polling the clipboard on Linux
 #endif
 }
 void MadEditFrame::OnUpdateUI_Menu_CheckSize(wxUpdateUIEvent& event)
 {
-    event.Enable(g_ActiveMadEdit && g_ActiveMadEdit->GetFileSize());
+    bool enabled = g_ActiveMadEdit && g_ActiveMadEdit->GetFileSize();
+    if(enabled && event.GetId() != menuSelectAll)
+    {
+        const bool hex = g_ActiveMadEdit->GetEditMode() == emHexMode;
+        enabled = !g_ActiveMadEdit->IsReadOnly();
+        if(event.GetId() == menuDelete)
+            enabled = enabled && (!hex || g_ActiveMadEdit->IsSelected());
+        else
+            enabled = enabled && !hex &&
+                      (event.GetId() != menuNewLineToWordWrap || g_ActiveMadEdit->IsSelected());
+    }
+    event.Enable(enabled);
 }
 
 void MadEditFrame::OnUpdateUI_MenuEditDeleteLine(wxUpdateUIEvent& event)
 {
-    event.Enable(g_ActiveMadEdit && g_ActiveMadEdit->GetEditMode()!=emHexMode);
+    event.Enable(g_ActiveMadEdit && !g_ActiveMadEdit->IsReadOnly() && g_ActiveMadEdit->GetEditMode()!=emHexMode);
 }
 
 void MadEditFrame::OnUpdateUI_MenuEditInsertTabChar(wxUpdateUIEvent& event)
 {
-    event.Enable(g_ActiveMadEdit!=NULL && g_ActiveMadEdit->GetEditMode()!=emHexMode);
+    event.Enable(g_ActiveMadEdit && !g_ActiveMadEdit->IsReadOnly() && g_ActiveMadEdit->GetEditMode()!=emHexMode);
 }
 void MadEditFrame::OnUpdateUI_MenuEditInsertDateTime(wxUpdateUIEvent& event)
 {
-    event.Enable(g_ActiveMadEdit!=NULL && g_ActiveMadEdit->GetEditMode()!=emHexMode);
+    event.Enable(g_ActiveMadEdit && !g_ActiveMadEdit->IsReadOnly() && g_ActiveMadEdit->GetEditMode()!=emHexMode);
 }
 
 void MadEditFrame::OnUpdateUI_Menu_CheckTextFile(wxUpdateUIEvent& event)
 {
-    event.Enable(g_ActiveMadEdit!=NULL && g_ActiveMadEdit->GetEditMode()!=emHexMode);
+    event.Enable(g_ActiveMadEdit && !g_ActiveMadEdit->IsReadOnly() && g_ActiveMadEdit->GetEditMode()!=emHexMode);
 }
 
 void MadEditFrame::OnUpdateUI_MenuEditCopyAsHexString(wxUpdateUIEvent& event)
