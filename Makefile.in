@@ -297,6 +297,7 @@ madedit_CXXFLAGS = -DDATA_DIR=\"${datadir}\"
 madedit_SOURCES = src/MadAboutDialog.cpp \
 	src/MadAboutDialog.h \
 	src/MadCommand.h \
+	src/MadFuzzyMatch.h \
 	src/MadConvEncDialog.cpp \
 	src/MadConvEncDialog.h \
 	src/MadEditApp.cpp \
