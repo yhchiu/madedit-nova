@@ -34,6 +34,7 @@
 enum { ID_VSCROLLBAR=19876, ID_HSCROLLBAR };
 
 class MadEdit;
+struct MadViewState;
 
 typedef void (*OnSelectionChangedPtr)(MadEdit *madedit);
 typedef void (*OnStatusChangedPtr)(MadEdit *madedit);
@@ -803,6 +804,8 @@ public: // basic functions
     void Undo();
     void Redo();
 
+    MadViewState CaptureView();
+    void Visit(const MadViewState &target);
     void GoToLine(int line);
     void SetCaretPosition(wxFileOffset pos, wxFileOffset selbeg=-1, wxFileOffset selend=-1);
 

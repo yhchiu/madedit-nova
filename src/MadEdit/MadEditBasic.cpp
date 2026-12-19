@@ -6,6 +6,7 @@
 ///////////////////////////////////////////////////////////////////////////////
 
 #include "MadEdit.h"
+#include "../MadNavigation.h"
 
 #include <wx/clipbrd.h>
 
@@ -1862,6 +1863,45 @@ void MadEdit::Redo()
 
     Refresh(false);
     Update();   // repaint immediately
+}
+
+MadViewState MadEdit::CaptureView()
+{
+    MadViewState state;
+    state.id = Document().Id();
+    state.path = GetFileName();
+    state.caret.pos = m_CaretPos.pos;
+    if (m_Selection)
+        state.selection = MadDirectedRegion{{m_SelectionBegin->pos, m_SelectionEnd->pos},
+                                           m_SelectionBegin == &m_SelectionPos2};
+    state.top = m_TopRow;
+    state.horizontal = m_DrawingXPos;
+    return state;
+}
+
+void MadEdit::Visit(const MadViewState &target)
+{
+    if (!target.line && target.caret.pos < 0) return;
+    // Never write preview or navigation moves to the undo buffer.
+    const bool record = m_RecordCaretMovements;
+    m_RecordCaretMovements = false;
+    m_Selection = false;
+    m_SelFirstRow = INT_MAX;
+    m_SelLastRow = -1;
+    if (target.line)
+        GoToLine(target.line);
+    else
+        SetCaretPosition(target.caret.pos, target.selection ? target.selection->Start() : -1,
+                         target.selection ? target.selection->Finish() : -1);
+    m_RecordCaretMovements = record;
+    if (target.top >= 0)
+    {
+        m_TopRow = target.top;
+        m_DrawingXPos = target.horizontal;
+        UpdateScrollBarPos();
+        m_RepaintAll = true;
+        Refresh(false);
+    }
 }
 
 void MadEdit::GoToLine(int line)

@@ -33,7 +33,7 @@
 
 #include <wx/aui/aui.h> // wxAUI
 #include "MadCommand.h"
-#include "MadEdit/MadDocument.h"
+#include "MadNavigation.h"
 
 
 ////Dialog Style Start
@@ -266,12 +266,16 @@ public:
     void OnHelpAbout(wxCommandEvent& event);
 
 private:
+    std::shared_ptr<MadHistory> m_History = std::make_shared<MadHistory>();
+    void OnHistory(wxCommandEvent &event);
+    void OnUpdateHistory(wxUpdateUIEvent &event);
     bool m_SublimeNavigation = false;
     bool m_PageClosing; // prevent from reentry of CloseFile(), OnNotebookPageClosing()
 public:
     int OpenedFileCount();
     MadEdit *FindDocument(MadDocumentId id);
-    void OpenFile(const wxString &filename, bool mustExist); // if filename is empty, open a new file
+    bool Navigate(const MadViewState &target, MadVisit visit = MadVisit::Confirm);
+    void OpenFile(const wxString &filename, bool mustExist, bool preserveDraft = false); // if filename is empty, open a new file
     void CloseFile(int pageId);
     void CloseAllFiles(bool force);
     void MadEditFrameKeyDown(wxKeyEvent& event);
@@ -475,7 +479,9 @@ enum { // menu id
     menuPreviousWindow,
     menuNextWindow,
     menuSublimeNavigation,
-    menuCommandPalette
+    menuCommandPalette,
+    menuNavigateBack,
+    menuNavigateForward
 };
 
 extern MadEditFrame *g_MainFrame;

@@ -81,6 +81,21 @@ test "$(wait_window '分頁[.]txt')" = "$main"
 xdotool key ctrl+F4
 test "$(wait_window 'first[.]txt')" = "$main"
 
+# Ctrl+G still accepts hexadecimal logical lines, independently of byte offsets.
+xdotool windowfocus --sync "$main" key ctrl+g
+dialog=$(wait_window '^Go To Line$')
+xdotool windowfocus --sync "$dialog" type '0x2'
+xdotool key Return
+timeout 5 sh -c 'while xdotool search --onlyvisible --name "^Go To Line$" >/dev/null; do sleep .1; done'
+xdotool windowfocus --sync "$main"
+xdotool type 'x'
+wait_window 'first[.]txt[*]' >/dev/null
+xdotool key ctrl+s
+wait_window 'first[.]txt\]' >/dev/null
+printf 'Helloabc繁體中文\nxhelloabc繁體中文\n' | cmp - "$work/first.txt"
+xdotool key --delay 100 ctrl+z ctrl+s
+check_dialog 'Go To Position' ctrl+shift+g
+
 check_dialog Search ctrl+f
 check_dialog Replace ctrl+h
 check_dialog 'Find/Replace In Files' ctrl+shift+f

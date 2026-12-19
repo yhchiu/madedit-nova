@@ -404,10 +404,10 @@ class CaretPosData: public wxTreeItemData
 {
 public:
     wxString filename;
-    int pageid; // >=0 for 'NoName'
+    MadDocumentId draft;
     wxFileOffset bpos, epos;
-    CaretPosData(const wxString &fn, int pid, const wxFileOffset &b, wxFileOffset &e)
-        : filename(fn), pageid(pid), bpos(b), epos(e) {}
+    CaretPosData(const wxString &fn, MadDocumentId pid, const wxFileOffset &b, wxFileOffset &e)
+        : filename(fn), draft(pid), bpos(b), epos(e) {}
 };
 
 //---------------------------------------------------------------------------
@@ -912,6 +912,10 @@ BEGIN_EVENT_TABLE(MadEditFrame,wxFrame)
 	EVT_UPDATE_UI(menuFindNext, MadEditFrame::OnUpdateUI_MenuFile_CheckCount)
 	EVT_UPDATE_UI(menuFindPrevious, MadEditFrame::OnUpdateUI_MenuFile_CheckCount)
 	EVT_UPDATE_UI(menuReplace, MadEditFrame::OnUpdateUI_MenuFile_CheckCount)
+    EVT_UPDATE_UI(menuNavigateBack, MadEditFrame::OnUpdateHistory)
+    EVT_UPDATE_UI(menuNavigateForward, MadEditFrame::OnUpdateHistory)
+    EVT_MENU(menuNavigateBack, MadEditFrame::OnHistory)
+    EVT_MENU(menuNavigateForward, MadEditFrame::OnHistory)
 	EVT_UPDATE_UI(menuGoToLine, MadEditFrame::OnUpdateUI_MenuSearchGoTo)
 	EVT_UPDATE_UI(menuGoToPosition, MadEditFrame::OnUpdateUI_MenuSearchGoTo)
 	EVT_UPDATE_UI(menuLeftBrace, MadEditFrame::OnUpdateUI_MenuSearchGoToBrace)
@@ -1205,6 +1209,8 @@ CommandData CommandTable[]=
     { 0,            1, menuFindInFiles,            wxT("menuFindInFiles"),            _("Fin&d/Replace in Files..."),                       wxT("Ctrl-Shift-F"), wxITEM_NORMAL,    -1,               0, _("Find or replace a string in files")},
     { 0,            1, menuShowFindInFilesResults, wxT("menuShowFindInFilesResults"), _("&Show/Hide the Results of Find/Replace in Files"), wxT("Ctrl-Shift-R"), wxITEM_NORMAL,    -1,               0, _("Show or hide the results of find or replace a string in files")},
     { 0,            1, 0,                          0,                                 0,                                                    0,                   wxITEM_SEPARATOR, -1,               0, 0},
+    { 0, 1, menuNavigateBack, wxT("menuNavigateBack"), _("Navigate Back"), wxT(""), wxITEM_NORMAL, -1, 0, _("Return to the previous location")},
+    { 0, 1, menuNavigateForward, wxT("menuNavigateForward"), _("Navigate Forward"), wxT(""), wxITEM_NORMAL, -1, 0, _("Return to the next location")},
     { 0,            1, menuGoToLine,               wxT("menuGoToLine"),               _("&Go To Line..."),                                  wxT("Ctrl-G"),       wxITEM_NORMAL,    -1,               0, _("Go to the specified line")},
     { 0,            1, menuGoToPosition,           wxT("menuGoToPosition"),           _("G&o To Position..."),                              wxT("Ctrl-Shift-G"), wxITEM_NORMAL,    -1,               0, _("Go to the specified position")},
     { 0,            1, 0,                          0,                                 0,                                                    0,                   wxITEM_SEPARATOR, -1,               0, 0},
@@ -2161,6 +2167,8 @@ MadEdit *MadEditFrame::GetEditByFileName(const wxString &filename, int &id)
 namespace
 {
 const MadMenuOverrides navigationKeys = {
+    {ShortCut(wxACCEL_ALT, '-'), menuNavigateBack},
+    {ShortCut(wxACCEL_ALT | wxACCEL_SHIFT, '-'), menuNavigateForward},
     {ShortCut(wxACCEL_CTRL, 'W'), menuClose},
     {ShortCut(wxACCEL_CTRL, WXK_PAGEUP), menuPreviousWindow},
     {ShortCut(wxACCEL_CTRL, WXK_PAGEDOWN), menuNextWindow},
@@ -2580,50 +2588,20 @@ void MadEditFrame::OnInfoNotebookSize(wxSizeEvent &evt)
 
 void MadEditFrame::OnFindInFilesResultsDClick(wxMouseEvent& event)
 {
-    MadEdit *madedit=NULL;
     int flags;
-    wxTreeItemId id = g_MainFrame->m_FindInFilesResults->HitTest(event.GetPosition(), flags);
-    if(id.IsOk())
+    auto item = m_FindInFilesResults->HitTest(event.GetPosition(), flags);
+    auto *data = item.IsOk() ? static_cast<CaretPosData *>(m_FindInFilesResults->GetItemData(item)) : nullptr;
+    if (!data)
     {
-        CaretPosData *cpdata = (CaretPosData*)g_MainFrame->m_FindInFilesResults->GetItemData(id);
-        if(cpdata)
-        {
-            int count = int(g_MainFrame->m_Notebook->GetPageCount());
-            if(cpdata->pageid>=0 && cpdata->pageid<count)
-            {
-                wxString title=g_MainFrame->m_Notebook->GetPageText(cpdata->pageid);
-                if(title[title.Len()-1]==wxT('*'))
-                    title.Truncate(title.Len()-1);
-                if(title==cpdata->filename)
-                {
-                    g_MainFrame->SetPageFocus(cpdata->pageid);
-                    madedit = g_ActiveMadEdit;
-                }
-            }
-
-            if(madedit==NULL && wxFileExists(cpdata->filename))
-            {
-                g_MainFrame->OpenFile(cpdata->filename, true);
-
-#ifdef __WXMSW__
-                if(g_ActiveMadEdit->GetFileName().Lower()==cpdata->filename.Lower())
-#else
-                if(g_ActiveMadEdit->GetFileName()==cpdata->filename)
-#endif
-                {
-                    madedit = g_ActiveMadEdit;
-                }
-            }
-
-            if(madedit)
-            {
-                madedit->SetCaretPosition(cpdata->epos, cpdata->bpos, cpdata->epos);
-                madedit->SetFocus();
-            }
-        }
+        event.Skip();
+        return;
     }
-
-    if(madedit==NULL) event.Skip();
+    MadViewState target;
+    target.id = data->draft;
+    if (!target.id) target.path = data->filename;
+    target.caret.pos = data->epos;
+    target.selection = MadDirectedRegion{{data->bpos, data->epos}, false};
+    if (!Navigate(target)) SetStatusText(_("The search result is no longer available."));
 }
 
 void MadEditFrame::ResetFindInFilesResults()
@@ -2674,7 +2652,10 @@ void MadEditFrame::AddItemToFindInFilesResults(const wxString &text, size_t inde
         }
     }
 
-    m_FindInFilesResults->AppendItem(fileid, text, -1, -1, new CaretPosData(filename, pageid, begpos, endpos));
+    MadDocumentId draft = 0;
+    if (pageid >= 0 && pageid < OpenedFileCount())
+        draft = static_cast<MadEdit *>(m_Notebook->GetPage(pageid))->Document().Id();
+    m_FindInFilesResults->AppendItem(fileid, text, -1, -1, new CaretPosData(filename, draft, begpos, endpos));
 }
 
 
@@ -2695,7 +2676,46 @@ int MadEditFrame::OpenedFileCount()
     return (int)m_Notebook->GetPageCount();
 }
 
-void MadEditFrame::OpenFile(const wxString &filename, bool mustExist)
+bool MadEditFrame::Navigate(const MadViewState &target, MadVisit visit)
+{
+    const auto origin = g_ActiveMadEdit ? g_ActiveMadEdit->CaptureView() : MadViewState{};
+    auto *editor = FindDocument(target.id);
+    if (!editor && !target.path.empty())
+    {
+        int index;
+        editor = GetEditByFileName(target.path, index);
+        if (!editor && visit != MadVisit::Preview && wxFileExists(target.path) &&
+            wxFile::Access(target.path, wxFile::read))
+        {
+            OpenFile(target.path, true, true);
+            editor = GetEditByFileName(target.path, index);
+        }
+    }
+    if (!editor) return false;
+    const bool check = g_CheckModTimeForReload;
+    g_CheckModTimeForReload = false;
+    SetPageFocus(GetIdByEdit(editor));
+    g_CheckModTimeForReload = check;
+    editor->Visit(target);
+    if (visit == MadVisit::Confirm) m_History->Record(origin, editor->CaptureView());
+    if (visit != MadVisit::Preview) editor->SetFocus();
+    return true;
+}
+
+void MadEditFrame::OnUpdateHistory(wxUpdateUIEvent &event)
+{
+    event.Enable(m_History->CanVisit(event.GetId() == menuNavigateBack));
+}
+
+void MadEditFrame::OnHistory(wxCommandEvent &event)
+{
+    const auto origin = g_ActiveMadEdit ? g_ActiveMadEdit->CaptureView() : MadViewState{};
+    if (!m_History->Revisit(event.GetId() == menuNavigateBack, origin,
+            [this](const MadViewState &state) { return Navigate(state, MadVisit::Revisit); }))
+        SetStatusText(_("The navigation target is no longer available."));
+}
+
+void MadEditFrame::OpenFile(const wxString &filename, bool mustExist, bool preserveDraft)
 {
     wxString title;
     if(filename.IsEmpty())
@@ -2774,7 +2794,7 @@ void MadEditFrame::OpenFile(const wxString &filename, bool mustExist)
 
     MadEdit *madedit=g_ActiveMadEdit;
 
-    if(!filename.IsEmpty() && madedit!=NULL
+    if(!preserveDraft && !filename.IsEmpty() && madedit!=NULL
         && !madedit->IsModified() && madedit->GetFileName().IsEmpty())
     {
         // load file in g_ActiveMadEdit
@@ -2785,6 +2805,10 @@ void MadEditFrame::OpenFile(const wxString &filename, bool mustExist)
         madedit=new MadEdit(m_Notebook, wxID_ANY, wxDefaultPosition, wxDefaultSize, /*wxSIMPLE_BORDER|*/wxWANTS_CHARS);
         madedit->SetWindowStyleFlag(madedit->GetWindowStyleFlag() & ~wxTAB_TRAVERSAL);
         //madedit->SetDropTarget(new DnDFile());
+        std::weak_ptr<MadHistory> history = m_History;
+        madedit->Document().Observe([history, madedit](const MadDocumentChange &event) {
+            if (auto live = history.lock()) live->OnChange(event, madedit->GetFileName());
+        });
         madedit->SetOnSelectionChanged(&OnEditSelectionChanged);
         madedit->SetOnStatusChanged(&OnEditStatusChanged);
         madedit->SetOnToggleWindow(&OnEditToggleWindow);
@@ -2823,7 +2847,13 @@ void MadEditFrame::OpenFile(const wxString &filename, bool mustExist)
             m_Config->Read(wxT("/MadEdit/RestoreCaretPos"), &rcp, true);
             if(rcp)
             {
-                madedit->SetCaretPosition(pos);
+                if (preserveDraft)
+                {
+                    MadViewState state;
+                    state.caret.pos = pos;
+                    madedit->Visit(state);
+                }
+                else madedit->SetCaretPosition(pos);
             }
         }
     }
@@ -4224,15 +4254,12 @@ void MadEditFrame::OnSearchGoToLine(wxCommandEvent& event)
         defstr=str;
     }
 
-    str.Trim(false);
-    str.Trim(true);
-    long line;
-    int base=10;
-    if(str.Left(2).Lower()==wxT("0x")) base=16;
-
-    if(!str.IsEmpty() && str.ToLong(&line, base))
+    if (const auto line = MadParseLine(str))
     {
-        g_ActiveMadEdit->GoToLine(line);
+        MadViewState target;
+        target.id = g_ActiveMadEdit->Document().Id();
+        target.line = std::max(1, *line);
+        Navigate(target);
     }
 }
 
@@ -4249,7 +4276,10 @@ void MadEditFrame::OnSearchGoToPosition(wxCommandEvent& event)
         wxInt64 pos;
         if(StrToInt64(str, pos))
         {
-            g_ActiveMadEdit->SetCaretPosition(pos);
+            MadViewState target;
+            target.id = g_ActiveMadEdit->Document().Id();
+            target.caret.pos = std::max<wxFileOffset>(0, pos);
+            Navigate(target);
         }
     }
 }

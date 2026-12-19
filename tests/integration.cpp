@@ -364,6 +364,83 @@ public:
     }
 };
 
+static void testHistory()
+{
+    CHECK(MadParseLine(" 0x2A ") == 42 && MadParseLine("042") == 42);
+    CHECK(!MadParseLine("99999999999999999999") && !MadParseLine("1x"));
+    MadHistory history;
+    MadViewState a, b, c, d;
+    a.id = 1;
+    b.id = 2;
+    c.id = 3;
+    d.id = 4;
+    a.caret.pos = b.caret.pos = c.caret.pos = d.caret.pos = 1;
+    history.Record(a, a);
+    CHECK(!history.CanVisit(true));
+    history.Record(a, b);
+    history.Record(b, c);
+    history.OnChange({2, 0, 1, false, false, {{0, 0, 3}}}, "");
+    CHECK(history.Revisit(true, c, [](MadViewState t) { return t.id == 2 && t.caret.pos == 4; }));
+    CHECK(history.CanVisit(false));
+    history.Record(b, d);
+    CHECK(!history.CanVisit(false));
+    history.OnChange({2, 1, 1, false, true, {}}, "");
+    CHECK(history.Revisit(true, d, [](MadViewState t) { return t.id == 1; }));
+    CHECK(!history.CanVisit(true));
+}
+
+static void testNavigation()
+{
+    auto *frame = g_MainFrame;
+    CHECK(lookup("menuGoToLine").keys[0] == "Ctrl-G");
+    CHECK(lookup("menuGoToPosition").keys[0] == "Ctrl-Shift-G");
+    for (bool record : {true, false})
+    {
+        std::vector<MadEdit *> editors;
+        for (int i = 0; i < 4; ++i)
+        {
+            frame->OpenFile("", false);
+            auto *editor = g_ActiveMadEdit;
+            editor->SetRecordCaretMovements(record);
+            editor->SetText("a\nb\nc");
+            editors.push_back(editor);
+        }
+        auto go = [&](int index, int line, MadVisit visit = MadVisit::Confirm) {
+            MadViewState state;
+            state.id = editors[index]->Document().Id();
+            state.line = line;
+            CHECK(frame->Navigate(state, visit));
+            CHECK(g_ActiveMadEdit == editors[index]);
+        };
+        go(0, 2, MadVisit::Preview);
+        const auto original = g_ActiveMadEdit->CaptureView();
+        go(1, 3, MadVisit::Preview);
+        CHECK(frame->Navigate(original, MadVisit::Preview));
+        CHECK(g_ActiveMadEdit->GetCaretPosition() == 2);
+        CHECK(!lookup("menuNavigateBack").enabled);
+        go(1, 999);
+        CHECK(g_ActiveMadEdit->GetCaretPosition() == 4);
+        go(2, 1);
+        CHECK(frame->ExecuteCommand("menuNavigateBack") && g_ActiveMadEdit == editors[1]);
+        CHECK(frame->ExecuteCommand("menuNavigateBack") && g_ActiveMadEdit == editors[0]);
+        CHECK(g_ActiveMadEdit->GetCaretPosition() == 2 && !lookup("menuNavigateBack").enabled);
+        CHECK(frame->ExecuteCommand("menuNavigateForward") && g_ActiveMadEdit == editors[1]);
+        CHECK(frame->ExecuteCommand("menuNavigateForward") && g_ActiveMadEdit == editors[2]);
+        CHECK(frame->ExecuteCommand("menuNavigateBack") && g_ActiveMadEdit == editors[1]);
+        go(3, 1);
+        CHECK(!lookup("menuNavigateForward").enabled);
+        CHECK(frame->ExecuteCommand("menuNavigateBack") && g_ActiveMadEdit == editors[1]);
+        CHECK(frame->ExecuteCommand("menuNavigateBack") && g_ActiveMadEdit == editors[0]);
+        for (auto *editor : editors)
+        {
+            CHECK(editor->GetRecordCaretMovements() == record && editor->GetFileSize() == 5);
+            editor->Undo();
+            CHECK(editor->GetFileSize() == 0 && !editor->IsModified());
+        }
+        CHECK(frame->ExecuteCommand("menuCloseAll"));
+    }
+}
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -379,6 +456,8 @@ public:
             testDocument();
             testAnchors();
             MadRegionTest::run();
+            testHistory();
+            testNavigation();
         }
         catch (const std::exception &error)
         {
