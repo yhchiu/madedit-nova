@@ -117,6 +117,26 @@ static void testBindings()
     CHECK(entries.size() == 1 && entries.front().GetCommand() == menuClose);
     keys.SetMenuOverrides({});
     CHECK(keys.FindCommand(key) == ecRedo);
+#ifdef __WXGTK__
+    const int flags = wxACCEL_ALT | wxACCEL_SHIFT;
+    const auto underscore = ShortCut(flags, '_');
+    auto underscoreCommand = [&] {
+        entries.clear();
+        keys.BuildAccelEntries(true, entries);
+        for (const auto &entry : entries)
+            if (entry.GetKeyCode() == '_' && entry.GetFlags() == flags) return entry.GetCommand();
+        return wxNOT_FOUND;
+    };
+    keys.SetMenuOverrides({{ShortCut(flags, '-'), menuNavigateForward}});
+    CHECK(underscoreCommand() == menuNavigateForward);
+    keys.SetMenuOverrides({});
+    CHECK(underscoreCommand() == wxNOT_FOUND);
+    keys.Add(underscore, true, menuWordCount, true);
+    keys.SetMenuOverrides({{ShortCut(flags, '-'), menuNavigateForward}});
+    CHECK(underscoreCommand() == menuWordCount);
+    keys.SetMenuOverrides({});
+    CHECK(underscoreCommand() == menuWordCount);
+#endif
 }
 
 static MadCommandInfo lookup(const wxString &id)

@@ -209,6 +209,10 @@ for mode in enable restore; do
                 test "$(wait_window 'first[.]txt')" = "$main"
                 xdotool windowfocus --sync "$main" key alt+minus
                 test "$(wait_window '分頁[.]txt')" = "$main"
+                xdotool windowfocus --sync "$main" key --delay 130 alt+shift+minus
+                test "$(wait_window 'first[.]txt')" = "$main"
+                xdotool windowfocus --sync "$main" key alt+minus
+                test "$(wait_window '分頁[.]txt')" = "$main"
             fi
         done
         xdotool windowfocus --sync "$main" key ctrl+Page_Up

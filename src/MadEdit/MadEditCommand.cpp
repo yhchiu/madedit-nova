@@ -942,7 +942,18 @@ void MadKeyBindings::BuildAccelEntries(bool includeFirstSC, vector<wxAccelerator
     {
         const auto sc = binding.first;
         if(!GetCommandFromMenuId(binding.second))
+        {
             entries.emplace_back(sc >> 16, sc & 0xFFFF, binding.second);
+#ifdef __WXGTK__
+            // GTK can deliver Shift+minus as an underscore in KEY_DOWN.
+            // Add a runtime alias only when the user has no such binding.
+            const int flags = wxACCEL_ALT | wxACCEL_SHIFT;
+            const auto underscore = ShortCut(flags, '_');
+            if (sc == ShortCut(flags, '-') && !m_Overrides.count(underscore) &&
+                m_ShortCutMap->find(underscore) == m_ShortCutMap->end())
+                entries.emplace_back(flags, '_', binding.second);
+#endif
+        }
     }
     MadKeyBindingList::iterator it=m_KeyBindings->begin();
     while(it!=m_KeyBindings->end())
