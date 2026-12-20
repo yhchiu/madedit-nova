@@ -60,6 +60,7 @@ add_library(madedit_core OBJECT
     src/MadPlugin.cpp
     src/MadPrintout.cpp
     src/MadQuickPanel.cpp
+    src/MadSession.cpp
     src/MadReplaceDialog.cpp
     src/MadSearchDialog.cpp
     src/MadSortDialog.cpp
@@ -134,6 +135,12 @@ if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
         target_link_libraries(match-state-tests PRIVATE wx::base)
         add_dependencies(madedit match-state-tests)
         add_test(NAME match-state COMMAND match-state-tests)
+        add_executable(session-tests tests/session.cpp src/MadSession.cpp)
+        target_compile_features(session-tests PRIVATE cxx_std_17)
+        target_include_directories(session-tests PRIVATE src "${CMAKE_CURRENT_BINARY_DIR}/headers")
+        target_link_libraries(session-tests PRIVATE wx::base)
+        add_dependencies(madedit session-tests)
+        add_test(NAME session COMMAND session-tests)
         add_executable(madedit-integration tests/integration.cpp src/MadEditApp.cpp)
         target_include_directories(madedit-integration PRIVATE src)
         target_compile_definitions(madedit-integration PRIVATE MADEDIT_INTEGRATION_TEST)

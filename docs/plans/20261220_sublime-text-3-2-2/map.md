@@ -64,7 +64,7 @@ flowchart LR
 | 13 | [在 Side Bar 瀏覽專案檔案樹](issues/13-side-bar.md) | 12 | 待辦 |
 | 14 | [計算兩份文字的行差異](issues/14-diff-engine.md) | 無 | 待辦 |
 | 15 | [選兩個檔案執行 Diff Files](issues/15-compare-files.md) | 08、11、14 | 待辦 |
-| 16 | [安全寫入已修改文件與未命名草稿的快照](issues/16-snapshot-store.md) | 05 | 待辦 |
+| 16 | [安全寫入已修改文件與未命名草稿的快照](issues/16-snapshot-store.md) | 05 | 完成 |
 | 17 | [Hot Exit 同時恢復未存修改與未命名文件](issues/17-hot-exit.md) | 16 | 待辦 |
 
 ## 定義、引用與搜尋結果編輯
