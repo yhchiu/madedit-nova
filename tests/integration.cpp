@@ -4,6 +4,8 @@
 #include "MadEdit/MadEdit.h"
 #include "MadQuickPanel.h"
 #include "MadGoto.h"
+#include "MadSearchDialog.h"
+#include <wx/stopwatch.h>
 #include "MadBookmarks.h"
 
 #include <wx/file.h>
@@ -641,6 +643,209 @@ static void testBookmarks()
     CHECK(frame->ExecuteCommand("menuCloseAll"));
 }
 
+static void testSearchScan()
+{
+    g_MainFrame->OpenFile("", false);
+    auto *editor = g_ActiveMadEdit;
+    editor->SetEncoding("UTF-8");
+    editor->SetRecordCaretMovements(false);
+    editor->SetText(L"中中a\nAb ab abc\n中");
+    editor->ToggleBOM();
+    auto scan = [editor](MadQuery query) {
+        MadMatchScan result(query);
+        int attempts = 0;
+        do
+        {
+            CHECK(!result.CompleteMatches(editor->Document()));
+            editor->FindTextAll(result, 1);
+            CHECK(++attempts < 50);
+        }
+        while (result.state == MadScanState::Pending);
+        CHECK(result.CompleteMatches(editor->Document()));
+        return result.marks.ranges;
+    };
+    auto adjacent = scan({L"中"});
+    CHECK(adjacent.size() == 3 && adjacent[0].begin == 3 && adjacent[0].end == adjacent[1].begin);
+    CHECK(scan({"ab"}).size() == 3);
+    CHECK(scan({"ab", false, true}).size() == 2);
+    CHECK(scan({"ab", false, false, true}).size() == 2);
+    CHECK(scan({"ab", false, false, true, 11, 13}).size() == 1);
+    CHECK(scan({L"中a\nA"}).at(0).begin == 6);
+    CHECK(scan({L"中a\\nA", true}).at(0).begin == 6);
+    CHECK(scan({L"(?=中)", true}).size() == 3);
+    CHECK(scan({"^", true}).size() == 3);
+    CHECK(scan({"$", true}).size() == 3);
+    CHECK(scan({"(?<=A)b", true}).at(0).begin == 12);
+    std::vector<wxFileOffset> begins, ends;
+    CHECK(editor->FindTextAll(L"(?=中)", true, false, false, false, &begins, &ends) == 3);
+    CHECK(begins == ends);
+    MadMatchScan invalid({"[", true});
+    editor->FindTextAll(invalid);
+    CHECK(invalid.state == MadScanState::Invalid);
+    MadMatchScan cancelled({L"中"});
+    editor->FindTextAll(cancelled, 1);
+    CHECK(cancelled.state == MadScanState::Pending && !cancelled.marks.ranges.empty());
+    editor->ToggleBOM();
+    editor->FindTextAll(cancelled);
+    CHECK(cancelled.state == MadScanState::Stale && cancelled.marks.ranges.empty());
+    editor->SetEncoding("BIG5");
+    editor->SetText(L"甲乙甲");
+    auto big5 = scan({L"甲"});
+    CHECK(big5.size() == 2 && big5.back().begin == 4 && big5.back().end == 6);
+    editor->SetEncoding("UTF-8");
+    editor->SetText(wxString('z', 40000));
+    MadMatchScan many({"z"});
+    editor->FindTextAll(many, 100, 20);
+    CHECK(many.state == MadScanState::TooMany && !many.CompleteMatches(editor->Document()));
+    editor->SetText("word");
+    CHECK(editor->FindTextPrevious("$", true, true, false, 4) == SR_YES);
+    CHECK(editor->ReplaceTextAll("$", "!", true, true, false) == 1);
+    CHECK(editor->GetFileSize() == 5);
+    CHECK(editor->LoadFromFile(wxGetCwd() + "/sample.txt", "UTF-8"));
+    CHECK(g_MainFrame->ExecuteCommand("menuCloseAll"));
+}
+
+static void testLiveSearch()
+{
+    auto *frame = g_MainFrame;
+    frame->OpenFile("", false);
+    auto *editor = g_ActiveMadEdit;
+    editor->SetEncoding("UTF-8");
+    editor->SetRecordCaretMovements(false);
+    editor->SetText(L"中 a 中 b 中\n" + wxString('\n', 200) + "end");
+    CHECK(frame->ExecuteCommand("menuToggleBookmark"));
+    CHECK(frame->ExecuteCommand("menuFind"));
+    wxTheApp->Yield(true);
+    auto *dialog = g_SearchDialog;
+    CHECK(dialog && dialog->IsShown());
+    dialog->WxCheckBoxMoveFocus->SetValue(false);
+    dialog->WxCheckBoxRegex->SetValue(false);
+    dialog->WxCheckBoxSearchInSelection->SetValue(false);
+    dialog->WxCheckBoxFindHex->SetValue(false);
+    auto *field = dialog->m_FindText;
+    auto *status = wxDynamicCast(dialog->FindWindow("SearchMatches"), wxStaticText);
+    CHECK(status);
+    auto wait = [dialog] {
+        wxStopWatch timeout;
+        while (dialog->Scan().state == MadScanState::Pending && timeout.Time() < 3000)
+        {
+            wxMilliSleep(5);
+            wxTheApp->Yield(true);
+        }
+        CHECK(dialog->Scan().state != MadScanState::Pending);
+    };
+    editor->SetCaretPosition(0, 9, 0);
+    dialog->WxCheckBoxSearchInSelection->SetValue(true);
+    dialog->UpdateSearchInSelection(true);
+    field->SetText("no match");
+    field->SetText(L"中");
+    wait();
+    CHECK(editor->TextMarks().ranges.size() == 2 && editor->GetSelectionSize() == 9);
+    CHECK(editor->CaptureView().selection->reversed && editor->GutterMarks().size() == 1);
+    dialog->WxCheckBoxSearchInSelection->SetValue(false);
+    dialog->WxCheckBoxRegex->SetValue(true);
+    field->SetText("[");
+    wait();
+    CHECK(editor->TextMarks().ranges.empty() && status->GetLabel().Contains("Invalid"));
+    dialog->WxCheckBoxRegex->SetValue(false);
+    field->SetText(L"中");
+    wait();
+    CHECK(editor->TextMarks().ranges.size() == 3);
+    MadViewState start;
+    start.caret.pos = 0;
+    editor->Visit(start);
+    CHECK(frame->ExecuteCommand("menuFindNext"));
+    CHECK(editor->TextMarks().current == 0 && status->GetLabel() == "1 / 3");
+    CHECK(frame->ExecuteCommand("menuFindNext"));
+    CHECK(editor->TextMarks().current == 1 && status->GetLabel() == "2 / 3");
+    CHECK(frame->ExecuteCommand("menuFindPrevious"));
+    CHECK(editor->TextMarks().current == 0 && editor->TextMarks().ranges.size() == 3);
+
+    const auto original = editor->CaptureView();
+    const auto version = editor->Document().Version();
+    {
+        MadGotoSource source(*frame);
+        MadQuickPanel panel(frame, "Goto Anything", source);
+        auto *input = wxDynamicCast(panel.FindWindow("QuickPanelInput"), wxTextCtrl);
+        CHECK(input);
+        panel.CallAfter([&] {
+            input->SetValue("#end");
+            CHECK(editor->GetCaretPosition() == editor->GetFileSize() && editor->TextMarks().ranges.size() == 1);
+            CHECK(editor->CaptureView().top > original.top);
+            input->SetValue(L"#中");
+            CHECK(editor->TextMarks().ranges.size() == 3 && editor->TextMarks().current == 0);
+            wxKeyEvent down(wxEVT_CHAR);
+            down.m_keyCode = WXK_DOWN;
+            input->ProcessWindowEvent(down);
+            CHECK(editor->TextMarks().current == 1 && editor->GetSelectionBeginPos() == 6);
+            CHECK(editor->GutterMarks().size() == 1);
+            panel.EndModal(wxID_CANCEL);
+        });
+        panel.Run();
+    }
+    CHECK(editor->CaptureView().SamePosition(original) && editor->CaptureView().top == original.top);
+    CHECK(editor->GetSelectionBeginPos() == 0 && editor->GetSelectionEndPos() == 3);
+    CHECK(editor->TextMarks().ranges.size() == 3 && editor->TextMarks().current == 0);
+    CHECK(editor->Document().Version() == version && dialog->Scan().query.text == L"中");
+    CHECK(editor->GutterMarks().size() == 1 && status->GetLabel() == "1 / 3");
+
+    // Confirming a search replaces both the query and the displayed results.
+    {
+        MadGotoSource source(*frame);
+        const auto result = source.Query("#end");
+        CHECK(result.items.size() == 1);
+        source.Preview(result.items[0].id);
+        source.Confirm(result.items[0].id);
+    }
+    wxString text;
+    field->GetText(text);
+    CHECK(text == "end" && dialog->Scan().query.text == "end");
+    CHECK(editor->TextMarks().ranges.size() == 1 && status->GetLabel() == "1 / 1");
+    CHECK(frame->ExecuteCommand("menuNavigateBack") && editor->GetCaretPosition() == 0);
+    field->SetText("");
+    CHECK(frame->ExecuteCommand("menuFindNext"));
+    CHECK(editor->TextMarks().ranges.empty() && status->GetLabel().empty());
+    CHECK(!dialog->Scan().CompleteMatches(editor->Document()));
+
+    field->SetText(L"中");
+    wait();
+    {
+        MadGotoSource source(*frame);
+        auto result = source.Query("recent-only.txt");
+        auto found = std::find_if(result.items.begin(), result.items.end(), [](const auto &item) {
+            return item.title == "recent-only.txt";
+        });
+        CHECK(found != result.items.end());
+        source.Preview(found->id);
+        source.Confirm(found->id);
+        CHECK(g_ActiveMadEdit != editor && editor->TextMarks().ranges.empty());
+        CHECK(!dialog->Scan().CompleteMatches(editor->Document()) && status->GetLabel().empty());
+    }
+    wxTheApp->ProcessPendingEvents();
+    CHECK(frame->ExecuteCommand("menuNavigateBack") && g_ActiveMadEdit == editor);
+    editor->SetText(wxString('z', 50000));
+    CHECK(editor->TextMarks().ranges.empty());
+    field->SetText("z");
+    CHECK(dialog->SearchText() && dialog->Scan().state == MadScanState::Pending);
+    CHECK(!dialog->Scan().CompleteMatches(editor->Document()));
+    field->SetText("x");
+    wait();
+    CHECK(editor->TextMarks().ranges.empty());
+    field->SetText("z");
+    wait();
+    CHECK(editor->TextMarks().ranges.size() == 50000);
+    {
+        MadGotoSource source(*frame);
+        CHECK(source.Query("#z").items.empty() && source.Pending());
+        source.Cancel();
+        CHECK(!source.Pending() && editor->TextMarks().ranges.size() == 50000);
+    }
+    dialog->Show(false);
+    CHECK(editor->TextMarks().ranges.empty() && editor->GutterMarks().size() == 1);
+    CHECK(editor->LoadFromFile(wxGetCwd() + "/sample.txt", "UTF-8"));
+    CHECK(frame->ExecuteCommand("menuCloseAll"));
+}
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -661,6 +866,8 @@ public:
             testGoto();
             testRecentPreviews();
             testBookmarks();
+            testSearchScan();
+            testLiveSearch();
         }
         catch (const std::exception &error)
         {

@@ -2,6 +2,7 @@
 #define MADEDIT_GOTO_H
 
 #include "MadNavigation.h"
+#include "MadEdit/MadMatches.h"
 #include "MadQuickPanel.h"
 
 class MadEdit;
@@ -39,6 +40,7 @@ public:
     void Preview(const wxString &id) override;
     void Confirm(const wxString &id) override;
     void Cancel() override;
+    bool Pending() const override { return savedMarks && scan.state == MadScanState::Pending; }
     wxString Status() const override { return status; }
 
 protected:
@@ -53,6 +55,10 @@ private:
     MadEdit *temporary = nullptr;
     wxString status;
     void Restore();
+    MadMatchScan scan;
+    std::optional<MadTextMarks> savedMarks;
+    MadQuickCandidates Search(const wxString &text);
+    void RestoreSearch();
 };
 
 #endif

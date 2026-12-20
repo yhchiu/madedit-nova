@@ -1325,10 +1325,8 @@ bool MadEdit::GetLine(wxString &ws, int line, size_t maxlen, bool ignoreBOM)
     {
         if(line >= int(m_Lines->m_LineCount)) return true;
 
-        for(int i=0; i<line; ++i)
-        {
-            ++lit;
-        }
+        wxFileOffset base;
+        GetLineByLine(lit, base, line);
     }
 
     if(pos >= m_Lines->m_Size)
@@ -2407,6 +2405,7 @@ MadSearchResult MadEdit::FindTextPrevious(const wxString &text,
             {
                 bp=bpos1;
                 ep=epos1;
+                if (bpos1.pos >= epos.pos) break; // zero-width match at the end
 
                 // advance one uchar
                 m_Lines->InitNextUChar(bpos1.iter, bpos1.linepos);
@@ -2422,7 +2421,7 @@ MadSearchResult MadEdit::FindTextPrevious(const wxString &text,
 
                 epos1=epos;
             }
-            while(Search(bpos1, epos1, text, bRegex, bCaseSensitive, bWholeWord));
+            while(Search(bpos1, epos1, text, bRegex, bCaseSensitive, bWholeWord) == SR_YES);
 
             SetSelection(bp.pos, ep.pos, true);
             return SR_YES;
@@ -2891,7 +2890,23 @@ int MadEdit::ReplaceTextAll(const wxString &expr, const wxString &fmt,
         if(bpos.iter!=epos.iter)
             ++multi;
 
-        bpos=epos;
+        if (bpos.pos == epos.pos)
+        {
+            if (bpos.pos >= endpos.pos) break;
+            // An empty regex match must consume one decoded character
+            // before the next search, without replacing that character.
+            if (bpos.linepos == bpos.iter->m_Size)
+            {
+                ++bpos.iter;
+                bpos.linepos = 0;
+            }
+            MadUCQueue next;
+            m_Lines->InitNextUChar(bpos.iter, bpos.linepos);
+            if (!(m_Lines->*m_Lines->NextUChar)(next)) break;
+            bpos.pos += next.back().second;
+            bpos.linepos += next.back().second;
+        }
+        else bpos=epos;
         epos=endpos;
     }
 
@@ -3044,67 +3059,25 @@ int MadEdit::FindTextAll(const wxString &expr,
                          vector<wxFileOffset> *pbegpos, vector<wxFileOffset> *pendpos,
                          wxFileOffset rangeFrom, wxFileOffset rangeTo)
 {
-    if(expr.Len()==0)
-        return 0;
-
-    MadCaretPos bpos, epos, endpos;
-
-    if(rangeFrom <= 0)
+    MadMatchScan scan({expr, bRegex, bCaseSensitive, bWholeWord, rangeFrom, rangeTo});
+    int count = 0;
+    do
     {
-        bpos.iter=m_Lines->m_LineList.begin();
-        bpos.pos=bpos.iter->m_RowIndices[0].m_Start;
-        if(m_CaretPos.pos < bpos.pos || m_EditMode==emHexMode)
+        FindTextAll(scan);
+        if (scan.state == MadScanState::Invalid)
         {
-            bpos.pos=0;
+            wxMessageBox(_("Invalid regular expression."), _("Search"), wxOK | wxICON_ERROR, this);
+            return SR_EXPR_ERROR;
         }
-        bpos.linepos=bpos.pos;
+        for (auto range : scan.marks.ranges)
+        {
+            if (pbegpos) pbegpos->push_back(range.begin);
+            if (pendpos) pendpos->push_back(range.end);
+            if (++count == INT_MAX || bFirstOnly) return count;
+        }
+        scan.marks.ranges.clear();
     }
-    else
-    {
-        MadUCQueue ucharQueue;
-        vector<int> widthArray;
-        int tmp;
-        if(rangeFrom > GetFileSize()) rangeFrom = GetFileSize();
-        bpos.pos = rangeFrom;
-        UpdateCaretByPos(bpos, ucharQueue, widthArray, tmp);
-    }
-
-    if(rangeTo < 0)
-    {
-        epos.pos=m_Lines->m_Size;
-        epos.iter=m_Lines->m_LineList.end();
-        --epos.iter;
-        epos.linepos=epos.iter->m_Size;
-    }
-    else
-    {
-        MadUCQueue ucharQueue;
-        vector<int> widthArray;
-        int tmp;
-        if(rangeTo > GetFileSize()) rangeTo = GetFileSize();
-        epos.pos = rangeTo;
-        UpdateCaretByPos(epos, ucharQueue, widthArray, tmp);
-    }
-
-    if(bpos.pos >= epos.pos) return 0;
-
-    endpos=epos;
-    int count=0;
-    int state;
-
-    while((state=Search(bpos, epos, expr, bRegex, bCaseSensitive, bWholeWord))==SR_YES)
-    {
-        if(pbegpos) pbegpos->push_back(bpos.pos);
-        if(pendpos) pendpos->push_back(epos.pos);
-        ++count;
-        if(bFirstOnly) break;
-
-        bpos=epos;
-        epos=endpos;
-    }
-
-    if(state==SR_EXPR_ERROR) return SR_EXPR_ERROR;
-
+    while (scan.state == MadScanState::Pending);
     return count;
 }
 

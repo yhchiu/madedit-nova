@@ -96,6 +96,21 @@ printf 'Helloabc繁體中文\nxhelloabc繁體中文\n' | cmp - "$work/first.txt"
 xdotool key --delay 100 ctrl+z ctrl+s
 check_dialog 'Go To Position' ctrl+shift+g
 
+# Find highlights all matches without editing, and F3 still advances
+# after the search dialog has been dismissed.
+xdotool windowfocus --sync "$main" key --delay 100 ctrl+Home ctrl+f
+dialog=$(wait_window '^Search$')
+xdotool windowfocus --sync "$dialog" key ctrl+a
+xdotool type --delay 50 'abc'
+xdotool key --delay 150 Return Escape
+timeout 5 sh -c 'while xdotool search --onlyvisible --name "^Search$" >/dev/null; do sleep .1; done'
+xdotool windowfocus --sync "$main" key --delay 120 F3 x
+wait_window 'first[.]txt[*]' >/dev/null
+xdotool key ctrl+s
+wait_window 'first[.]txt\]' >/dev/null
+printf 'Helloabc繁體中文\nhellox繁體中文\n' | cmp - "$work/first.txt"
+xdotool key --delay 100 ctrl+z ctrl+s
+
 check_dialog Search ctrl+f
 check_dialog Replace ctrl+h
 check_dialog 'Find/Replace In Files' ctrl+shift+f
@@ -204,6 +219,18 @@ for mode in enable restore; do
         xdotool key ctrl+s
         wait_window 'first[.]txt\]' >/dev/null
         printf 'Helloabc繁體中文\nxhelloabc繁體中文\n' | cmp - "$work/first.txt"
+        xdotool key --delay 100 ctrl+z ctrl+s
+        # Confirm the second in-file match from Goto Anything.
+        xdotool windowfocus --sync "$main" key ctrl+p
+        panel=$(wait_window '^Goto Anything$')
+        xdotool windowfocus --sync "$panel" type --delay 60 '#abc'
+        xdotool key --delay 100 Down Return
+        timeout 5 sh -c 'while xdotool search --onlyvisible --name "^Goto Anything$" >/dev/null; do sleep .1; done'
+        xdotool windowfocus --sync "$main" type 'x'
+        wait_window 'first[.]txt[*]' >/dev/null
+        xdotool key ctrl+s
+        wait_window 'first[.]txt\]' >/dev/null
+        printf 'Helloabc繁體中文\nhellox繁體中文\n' | cmp - "$work/first.txt"
         xdotool key --delay 100 ctrl+z ctrl+s
         xdotool key ctrl+Page_Down
         test "$(wait_window '分頁[.]txt')" = "$main"

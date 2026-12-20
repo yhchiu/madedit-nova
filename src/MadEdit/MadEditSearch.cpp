@@ -7,6 +7,7 @@
 
 #include "MadEdit.h"
 #include "MadEncoding.h"
+#include <chrono>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -490,7 +491,7 @@ struct UCIterator   // ucs4_t widechar iterator
 
         if(linepos == lit->m_Size)
         {
-            if(pos==s_endpos) return *this; // end
+            if(pos==s_endpos) { ++ucqidx; return *this; } // end
 
             ++lit;
             linepos = 0;
@@ -617,6 +618,150 @@ wxFileOffset UCIterator::s_endpos=0;
 list<UCQueueSet> UCIterator::s_ucqueues;
 
 
+// Whole words use the delimiter set of the active syntax, also at the
+// boundaries of a selection. Never dereference the file end.
+static bool WordBoundary(const UCIterator &at, MadSyntax *syntax)
+{
+    if (at.linepos <= at.lit->m_RowIndices[0].m_Start ||
+        at.linepos >= at.lit->m_Size - at.lit->m_NewLineSize) return true;
+    auto delimiter = [syntax](ucs4_t ch) {
+        return ch <= 0x20 || ch == 0x3000 || syntax->IsDelimiter(ch);
+    };
+    if (delimiter(*at)) return true;
+    auto previous = at;
+    return delimiter(*--previous);
+}
+
+// Limit candidate starts, never the input visible to an individual match.
+// Thus a regex can span a slice boundary, and ^, $, lookbehind and word
+// boundaries still see the same context as a single pass.
+void MadEdit::FindTextAll(MadMatchScan &scan, size_t budget, size_t limit)
+{
+    if (scan.state != MadScanState::Pending) return;
+    const auto &query = scan.query;
+    if (!scan.id)
+    {
+        scan.id = Document().Id();
+        scan.version = Document().Version();
+        auto boundary = [this](wxFileOffset pos) {
+            MadCaretPos caret{};
+            caret.pos = std::min(pos, GetFileSize());
+            MadUCQueue chars;
+            vector<int> widths;
+            int index;
+            UpdateCaretByPos(caret, chars, widths, index);
+            return caret.pos;
+        };
+        scan.begin = query.from <= 0 ? (m_EditMode == emHexMode ? 0 : LineStart(0)) : boundary(query.from);
+        scan.end = query.to < 0 ? GetFileSize() : boundary(query.to);
+        scan.next = scan.begin;
+    }
+    if (!scan.Current(Document()))
+    {
+        scan.state = MadScanState::Stale;
+        scan.marks = {};
+        return;
+    }
+    if (query.text.empty() || scan.next > scan.end)
+    {
+        scan.state = MadScanState::Complete;
+        return;
+    }
+
+    vector<ucs4_t> pattern;
+    TranslateText(query.text.c_str(), query.text.length(), &pattern, true);
+    if (pattern.empty())
+    {
+        scan.state = MadScanState::Invalid;
+        return;
+    }
+    UCIterator::Init(m_Lines, scan.end);
+    auto at = [this](wxFileOffset pos) {
+        int row;
+        MadLineIterator line;
+        auto base = pos;
+        GetLineByPos(line, base, row);
+        return UCIterator(pos, line, pos - base);
+    };
+    auto cursor = at(scan.next);
+    const auto end = at(scan.end);
+    try
+    {
+        basic_regex<UCIterator> regex;
+        UCIterator begin;
+        match_results<UCIterator> what;
+        if (query.regex)
+        {
+            regex_compiler<UCIterator, ucs4_regex_traits> compiler;
+            auto flags = regex_constants::ECMAScript;
+            if (!query.caseSensitive) flags = flags | regex_constants::icase;
+            regex = compiler.compile(ucs4string(pattern.begin(), pattern.end()), flags);
+            begin = at(scan.begin);
+        }
+        else if (!query.caseSensitive)
+            for (auto &ch : pattern) ch = xtolower(ch);
+
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(10);
+        size_t candidates = 0;
+        while (budget--)
+        {
+            // Bound work between UI callbacks even when many starts need
+            // an expensive regex attempt. Never cut a match in half.
+            if ((++candidates % 64) == 0 && std::chrono::steady_clock::now() >= deadline)
+                return;
+            UCIterator finish = cursor;
+            bool matched = true;
+            if (query.regex)
+            {
+                // Xpressive's public regex_search treats every new first
+                // iterator as the start of input. Keep the real begin and
+                // advance only the candidate cursor.
+                using Access = boost::xpressive::detail::core_access<UCIterator>;
+                boost::xpressive::detail::match_state<UCIterator> state(
+                    begin, end, what, *Access::get_regex_impl(regex), regex_constants::match_continuous);
+                state.cur_ = cursor;
+                matched = boost::xpressive::detail::regex_search_impl(state, regex);
+                if (matched) finish = what[0].second;
+            }
+            else
+            {
+                for (auto ch : pattern)
+                {
+                    if (finish == end || (query.caseSensitive ? *finish : xtolower(*finish)) != ch)
+                    {
+                        matched = false;
+                        break;
+                    }
+                    ++finish;
+                }
+            }
+            if (matched && (!query.wholeWord || (WordBoundary(cursor, m_Syntax) && WordBoundary(finish, m_Syntax))))
+            {
+                if (scan.marks.ranges.size() >= limit)
+                {
+                    scan.state = MadScanState::TooMany;
+                    scan.marks = {};
+                    return;
+                }
+                scan.marks.ranges.push_back({cursor.pos, finish.pos});
+            }
+            if (matched && cursor != finish) cursor = finish;
+            else if (cursor != end) ++cursor; // advance one decoded character on an empty hit
+            else
+            {
+                scan.state = MadScanState::Complete;
+                return;
+            }
+            scan.next = cursor.pos;
+        }
+    }
+    catch (const regex_error &)
+    {
+        scan.marks = {};
+        scan.state = MadScanState::Invalid;
+    }
+}
+
 MadSearchResult MadEdit::Search(/*IN_OUT*/MadCaretPos &beginpos, /*IN_OUT*/MadCaretPos &endpos,
     const wxString &text, bool bRegex, bool bCaseSensitive, bool bWholeWord)
 {
@@ -696,55 +841,16 @@ MadSearchResult MadEdit::Search(/*IN_OUT*/MadCaretPos &beginpos, /*IN_OUT*/MadCa
 
             if(!found) break;
 
-            if(bWholeWord)              // check if is WholeWord
+            if (bWholeWord)
             {
-                UCIterator cpos1, cpos2;
-                if(bRegex)
+                auto first = bRegex ? what[0].first : fbegin;
+                auto last = bRegex ? what[0].second : fend;
+                found = WordBoundary(first, m_Syntax) && WordBoundary(last, m_Syntax);
+                if (!found && first == last)
                 {
-                    cpos1=what[0].first;
-                    cpos2=what[0].second;
-                }
-                else
-                {
-                    cpos1=fbegin;
-                    cpos2=fend;
-                }
-
-                // check cpos2
-                if(cpos2.linepos > cpos2.lit->m_RowIndices[0].m_Start      // not at begin/end of line
-                    && cpos2.linepos < (cpos2.lit->m_Size - cpos2.lit->m_NewLineSize))
-                {
-                    ucs4_t uc = *cpos2;
-                    if(uc > 0x20 && !m_Syntax->IsDelimiter(uc) && uc != 0x3000)
-                    {
-                        // check prev-uchar of cpos2
-                        --cpos2;
-                        uc = *cpos2;
-                        if(uc>0x20 &&  !m_Syntax->IsDelimiter(uc) && uc != 0x3000)
-                        {
-                            found = false;
-                        }
-                    }
-                }
-
-                // check cpos1
-                if(found)
-                {
-                    wxFileOffset lpos = cpos1.lit->m_RowIndices[0].m_Start;
-                    if(cpos1.linepos > lpos)        // not at begin of line
-                    {
-                        ucs4_t uc = *cpos1;
-                        if(uc > 0x20 && !m_Syntax->IsDelimiter(uc) && uc != 0x3000)
-                        {
-                            // check prev-uchar of cpos1
-                            --cpos1;
-                            uc = *cpos1;
-                            if(uc > 0x20 && !m_Syntax->IsDelimiter(uc) && uc != 0x3000)
-                            {
-                                found = false;
-                            }
-                        }
-                    }
+                    if (last == end) break;
+                    start = ++last;
+                    continue;
                 }
             }
 

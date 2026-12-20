@@ -53,7 +53,7 @@ flowchart LR
 | 07 | [統一跳行與跨檔導覽歷史](issues/07-navigation.md) | 02、06 | 完成 |
 | 08 | [先讓 Goto Anything 搜尋分頁、最近檔案與行號](issues/08-goto-anything.md) | 04、07 | 完成 |
 | 09 | [切換書籤並跳到上一個或下一個](issues/09-bookmarks.md) | 07 | 完成 |
-| 10 | [同時標示所有符合文字](issues/10-highlight.md) | 02、06 | 待辦 |
+| 10 | [同時標示所有符合文字](issues/10-highlight.md) | 02、06 | 完成 |
 
 ## 專案、兩檔比較及工作階段
 

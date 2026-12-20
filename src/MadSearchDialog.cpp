@@ -6,6 +6,7 @@
 ///////////////////////////////////////////////////////////////////////////////
 
 #include "MadSearchDialog.h"
+#include "MadEditFrame.h"
 #include "MadReplaceDialog.h"
 
 #include "MadEdit/MadEdit.h"
@@ -51,12 +52,175 @@ MadSearchDialog::MadSearchDialog( wxWindow *parent, wxWindowID id, const wxStrin
     : wxDialog( parent, id, title, position, size, style)
 {
     CreateGUIControls();
+    m_MatchStatus = new wxStaticText(this, wxID_ANY, " ", wxDefaultPosition, wxDefaultSize, wxST_NO_AUTORESIZE);
+    m_MatchStatus->SetName("SearchMatches");
+    WxBoxSizer2->Insert(1, m_MatchStatus, 0, wxEXPAND | wxALL, 3);
+    GetSizer()->Fit(this);
+    m_FindText->Document().Observe([this](const MadDocumentChange &event) {
+        if (!event.closed) RequestUpdate();
+    });
+    Bind(wxEVT_TIMER, [this](wxTimerEvent &) {
+        if (g_MainFrame->Previewing()) m_Timer.StartOnce(50);
+        else if (IsShown() || m_Action != Action::Highlight) SearchText();
+    }, m_Timer.GetId());
+    Bind(wxEVT_SHOW, [this](wxShowEvent &event) { RequestUpdate(); event.Skip(); });
+    Bind(wxEVT_CHECKBOX, [this](wxCommandEvent &event) { RequestUpdate(); event.Skip(); });
+    Bind(wxEVT_TEXT, [this](wxCommandEvent &event) { RequestUpdate(); event.Skip(); });
 }
 
 MadSearchDialog::~MadSearchDialog()
 {
-
+    m_Timer.Stop();
+    if (g_SearchDialog == this) g_SearchDialog = nullptr;
 }
+
+extern MadEdit *g_ActiveMadEdit;
+
+void MadSearchDialog::ClearResults()
+{
+    m_Timer.Stop();
+    m_Action = Action::Highlight;
+    if (g_MainFrame && !m_MatchStatus->GetLabel().empty() &&
+        g_MainFrame->GetStatusBar()->GetStatusText() == m_MatchStatus->GetLabel())
+        g_MainFrame->SetStatusText({});
+    if (m_Scan.id && g_MainFrame)
+        if (auto *editor = g_MainFrame->FindDocument(m_Scan.id))
+            editor->SetTextMarks({});
+    m_Scan = MadMatchScan{};
+    m_MatchStatus->SetLabel({});
+}
+
+bool MadSearchDialog::UseSelectedText() const
+{
+    if (WxCheckBoxFindHex->GetValue()) return true;
+    if (IsShown() || WxCheckBoxSearchInSelection->GetValue()) return false;
+    const auto *matches = m_Scan.CompleteMatches(g_ActiveMadEdit->Document());
+    if (!matches || m_Scan.marks.current >= matches->size()) return true;
+    const auto range = (*matches)[m_Scan.marks.current];
+    return range.begin != g_ActiveMadEdit->GetSelectionBeginPos() ||
+           range.end != g_ActiveMadEdit->GetSelectionEndPos();
+}
+
+void MadSearchDialog::AdoptMatches(MadMatchScan scan)
+{
+    if (!scan.CompleteMatches(g_ActiveMadEdit->Document())) return;
+    m_FindText->SetText(scan.query.text);
+    WxCheckBoxCaseSensitive->SetValue(scan.query.caseSensitive);
+    WxCheckBoxRegex->SetValue(scan.query.regex);
+    WxCheckBoxWholeWord->SetValue(scan.query.wholeWord);
+    WxCheckBoxFindHex->SetValue(false);
+    UpdateCheckBoxByCBHex(false);
+    WxCheckBoxSearchInSelection->SetValue(false);
+    UpdateSearchInSelection(false);
+    ClearResults();
+    m_Scan = std::move(scan);
+    g_ActiveMadEdit->SetTextMarks(m_Scan.marks);
+    ShowCount();
+}
+
+void MadSearchDialog::RequestUpdate()
+{
+    ClearResults();
+    if (IsShown() && g_ActiveMadEdit && !WxCheckBoxFindHex->GetValue())
+        m_Timer.StartOnce(110);
+}
+
+void MadSearchDialog::ShowCount()
+{
+    const auto &marks = m_Scan.marks;
+    const auto current = marks.current < marks.ranges.size() ? marks.current + 1 : 0;
+    const auto text = wxString::Format("%zu / %zu", current, marks.ranges.size());
+    m_MatchStatus->SetLabel(text);
+    if (!IsShown()) g_MainFrame->SetStatusText(text);
+}
+
+bool MadSearchDialog::SearchText(Action requested)
+{
+    auto *editor = g_ActiveMadEdit;
+    if (!editor || editor->GetEditMode() != emTextMode || !editor->IsTextFile() ||
+        WxCheckBoxFindHex->GetValue()) return false;
+    m_Timer.Stop();
+    if (requested != Action::Highlight) m_Action = requested;
+    MadQuery query;
+    m_FindText->GetText(query.text, true);
+    if (query.text.empty())
+    {
+        ClearResults();
+        return true;
+    }
+    query.regex = WxCheckBoxRegex->GetValue();
+    query.caseSensitive = WxCheckBoxCaseSensitive->GetValue();
+    query.wholeWord = WxCheckBoxWholeWord->GetValue();
+    if (WxCheckBoxSearchInSelection->GetValue())
+    {
+        wxInt64 from, to;
+        if (!StrToInt64(WxEditFrom->GetValue(), from) || !StrToInt64(WxEditTo->GetValue(), to) ||
+            from < 0 || to < from || to > editor->GetFileSize())
+        {
+            ClearResults();
+            m_MatchStatus->SetLabel(_("Invalid search range"));
+            return true;
+        }
+        query.from = from;
+        query.to = to;
+    }
+    if (!m_Scan.Current(editor->Document()) || !(query == m_Scan.query))
+    {
+        m_Scan = MadMatchScan(query);
+        editor->SetTextMarks({});
+    }
+    if (m_Scan.state == MadScanState::Pending)
+    {
+        editor->FindTextAll(m_Scan);
+        if (m_Scan.state == MadScanState::Pending)
+        {
+            m_MatchStatus->SetLabel(_("Searching..."));
+            m_Timer.StartOnce(1);
+            return true;
+        }
+        if (m_Scan.state == MadScanState::Complete)
+            editor->SetTextMarks(m_Scan.marks);
+    }
+    const auto action = m_Action;
+    m_Action = Action::Highlight;
+    const auto *matches = m_Scan.CompleteMatches(editor->Document());
+    if (!matches)
+    {
+        const auto message = m_Scan.state == MadScanState::TooMany ?
+            _("Too many matches. Narrow the search.") : _("Invalid regular expression");
+        m_MatchStatus->SetLabel(message);
+        if (!IsShown()) g_MainFrame->SetStatusText(message);
+        return true;
+    }
+    if (action != Action::Highlight) m_RecentFindText->AddFileToHistory(query.text);
+    const bool previous = action == Action::Previous;
+    const auto caret = editor->GetCaretPosition();
+    const MadRegion active = editor->IsSelected() ?
+        MadRegion{editor->GetSelectionBeginPos(), editor->GetSelectionEndPos()} : MadRegion{caret, caret};
+    if ((action == Action::Next || previous) && m_Scan.Select(editor->Document(), active, previous))
+    {
+        const size_t current = m_Scan.marks.current;
+        const auto range = (*matches)[current];
+        MadViewState target;
+        target.id = m_Scan.id;
+        target.caret.pos = previous ? range.begin : range.end;
+        target.selection = MadDirectedRegion{range, previous};
+        editor->Visit(target);
+        editor->SetCurrentMatch(current);
+        if (WxCheckBoxMoveFocus->GetValue())
+        {
+            g_MainFrame->Raise();
+            editor->SetFocus();
+        }
+    }
+    ShowCount();
+    if (action == Action::Count)
+        wxMessageBox(wxString::Format(_("'%s' was found %d times."), query.text.c_str(),
+                     int(matches->size())), wxT("MadEdit"), wxOK);
+    return true;
+}
+
+
 
 //static int gs_MinX=0;
 
@@ -276,6 +440,7 @@ void MadSearchDialog::WxButtonCloseClick(wxCommandEvent& event)
  */
 void MadSearchDialog::WxButtonFindNextClick(wxCommandEvent& event)
 {
+    if (SearchText(Action::Next)) return;
     extern MadEdit *g_ActiveMadEdit;
 
     if(g_ActiveMadEdit==NULL)
@@ -363,6 +528,7 @@ void MadSearchDialog::WxButtonFindNextClick(wxCommandEvent& event)
  */
 void MadSearchDialog::WxButtonFindPrevClick(wxCommandEvent& event)
 {
+    if (SearchText(Action::Previous)) return;
     extern MadEdit *g_ActiveMadEdit;
 
     if(g_ActiveMadEdit==NULL)
@@ -604,7 +770,9 @@ void MadSearchDialog::WxCheckBoxFindHexClick(wxCommandEvent& event)
  */
 void MadSearchDialog::MadSearchDialogActivate(wxActivateEvent& event)
 {
+    if (g_MainFrame && g_MainFrame->Previewing()) return;
     ReadWriteSettings(event.GetActive());
+    if (event.GetActive()) RequestUpdate();
 }
 
 
@@ -656,6 +824,7 @@ void MadSearchDialog::WxCheckBoxSearchInSelectionClick(wxCommandEvent& event)
 
 void MadSearchDialog::WxButtonCountClick(wxCommandEvent& event)
 {
+    if (SearchText(Action::Count)) return;
     extern MadEdit *g_ActiveMadEdit;
 
     if(g_ActiveMadEdit==NULL)

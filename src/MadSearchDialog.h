@@ -28,6 +28,8 @@
 ////Header Include End
 
 #include <wx/dialog.h>
+#include <wx/timer.h>
+#include "MadEdit/MadMatches.h"
 #include <wx/docview.h>
 #include <wx/fileconf.h>
 
@@ -42,6 +44,14 @@ class MadSearchDialog : public wxDialog
 {
 private:
     DECLARE_EVENT_TABLE()
+    wxTimer m_Timer{this};
+    MadMatchScan m_Scan;
+    enum class Action { Highlight, Next, Previous, Count };
+    Action m_Action = Action::Highlight;
+    void ClearResults();
+    bool SearchText(Action action);
+    wxStaticText *m_MatchStatus = nullptr;
+    void ShowCount();
 public:
     MadSearchDialog( wxWindow *parent, wxWindowID id = 1, const wxString &title = wxT("Search"),
         const wxPoint& pos = wxDefaultPosition,
@@ -109,6 +119,12 @@ public:
    }; //End of Enum
 
 public:
+    void RequestUpdate();
+    bool SearchText() { return SearchText(Action::Highlight); }
+    bool UseSelectedText() const;
+    void AdoptMatches(MadMatchScan scan);
+    void CancelSearch() { ClearResults(); }
+    const MadMatchScan &Scan() const { return m_Scan; }
     void MadSearchDialogClose(wxCloseEvent& event);
     void CreateGUIControls(void);
 

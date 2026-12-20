@@ -2,6 +2,7 @@
 #define MAD_QUICK_PANEL_H
 
 #include <wx/dialog.h>
+#include <wx/timer.h>
 #include <vector>
 
 struct MadQuickItem
@@ -28,6 +29,7 @@ public:
     virtual void Preview(const wxString &) {} // Empty id clears the preview.
     virtual void Confirm(const wxString &id) = 0;
     virtual void Cancel() {}
+    virtual bool Pending() const { return false; }
     virtual wxString Status() const { return {}; }
 };
 
@@ -49,6 +51,7 @@ private:
     MadQuickList *m_list;
     wxStaticText *m_status;
     wxString m_confirmed;
+    wxTimer m_timer{this};
 
     void Rebuild(bool retainSelection);
     void ShowPreview();

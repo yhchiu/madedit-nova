@@ -27,7 +27,7 @@
 #include "MadEncoding.h"
 #include "MadSyntax.h"
 #include "MadUndo.h"
-#include "MadRegions.h"
+#include "MadMatches.h"
 #include "ucs4_t.h"
 
 
@@ -849,6 +849,13 @@ public: // basic functions
 
     // list the matched data to pbegpos & pendpos
     // return the found count or SR_EXPR_ERROR
+    void FindTextAll(MadMatchScan &scan, size_t budget = 16384, size_t limit = 1000000);
+    void SetCurrentMatch(size_t index)
+    {
+        m_TextMarks.current = index;
+        m_RepaintAll = true;
+        Refresh(false);
+    }
     int FindTextAll(const wxString &expr,
                     bool bRegex, bool bCaseSensitive, bool bWholeWord, bool bFirstOnly,
                     vector<wxFileOffset> *pbegpos, vector<wxFileOffset> *pendpos,

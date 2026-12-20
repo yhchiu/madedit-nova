@@ -2119,6 +2119,7 @@ void MadEditFrame::MadEditFrameKeyDown(wxKeyEvent& event)
         {
             g_SearchDialog->Show(false);
         }
+        else if (g_SearchDialog) g_SearchDialog->CancelSearch();
         if(g_ReplaceDialog && g_ReplaceDialog->IsShown())
         {
             g_ReplaceDialog->Show(false);
@@ -2312,9 +2313,67 @@ void MadGotoSource::AddFile(MadQuickCandidates &result, const wxString &path, in
     result.items.push_back({key, wxFileName(path).GetFullName(), _("Recent"), path});
 }
 
+void MadGotoSource::RestoreSearch()
+{
+    if (savedMarks)
+    {
+        auto *editor = frame.FindDocument(origin.id);
+        if (editor && scan.Current(editor->Document()))
+            editor->SetTextMarks(std::move(*savedMarks));
+        savedMarks.reset();
+    }
+    scan = MadMatchScan{};
+}
+
+MadQuickCandidates MadGotoSource::Search(const wxString &text)
+{
+    MadQuickCandidates result;
+    auto *editor = frame.FindDocument(origin.id);
+    if (!editor || editor->GetEditMode() != emTextMode || !editor->IsTextFile())
+    {
+        status = _("Text mode is required.");
+        return result;
+    }
+    if (!scan.Current(editor->Document()) || scan.query.text != text)
+    {
+        RestoreSearch();
+        savedMarks = editor->TextMarks();
+        editor->SetTextMarks({});
+        scan = MadMatchScan({text});
+    }
+    if (scan.state == MadScanState::Pending)
+    {
+        editor->FindTextAll(scan);
+        if (scan.state == MadScanState::Complete) editor->SetTextMarks(scan.marks);
+    }
+    if (Pending()) status = _("Searching...");
+    if (scan.state == MadScanState::TooMany) status = _("Too many matches. Narrow the search.");
+    const auto *matches = scan.CompleteMatches(editor->Document());
+    if (!matches) return result;
+    // Limit only the list of previews. All matches are marked in the editor.
+    const size_t count = std::min<size_t>(matches->size(), 1000);
+    for (size_t index = 0; index < count; ++index)
+    {
+        const auto range = (*matches)[index];
+        const auto key = wxString::Format("%zu", index);
+        auto &target = targets[key];
+        target.id = origin.id;
+        target.caret.pos = range.end;
+        target.selection = MadDirectedRegion{range, false};
+        const int line = editor->GetLineByPos(range.begin);
+        wxString context;
+        editor->GetLine(context, line, 120);
+        result.items.push_back({key, context, wxString::Format(_("Line %d"), line + 1), {}});
+    }
+    return result;
+}
+
 MadQuickCandidates MadGotoSource::Query(const wxString &input)
 {
     targets.clear();
+    status.clear();
+    if (input.StartsWith("#")) return Search(input.Mid(1));
+    RestoreSearch();
     const auto query = MadGotoQuery::Parse(input);
     MadQuickCandidates result{query.file, {}, 16};
     if (!query.valid) return result;
@@ -2367,7 +2426,6 @@ void MadGotoSource::Restore()
 void MadGotoSource::Preview(const wxString &id)
 {
     Restore();
-    status.clear();
     auto it = targets.find(id);
     if (it == targets.end()) return;
     auto target = it->second;
@@ -2399,18 +2457,46 @@ void MadGotoSource::Preview(const wxString &id)
         frame.m_Notebook->AddPage(temporary, wxFileName(target.path).GetFullName(), false);
     }
     if (!frame.Navigate(target, MadVisit::Preview)) status = _("Preview unavailable.");
+    else if (savedMarks)
+    {
+        unsigned long index;
+        if (id.ToULong(&index))
+        {
+            g_ActiveMadEdit->SetCurrentMatch(index);
+            const auto count = scan.marks.ranges.size();
+            status = wxString::Format("%lu / %zu", index + 1, count);
+            if (count > targets.size()) status += _(" (showing first 1000)");
+        }
+    }
 }
 
 void MadGotoSource::Confirm(const wxString &id)
 {
     Restore();
     auto it = targets.find(id);
-    if (it == targets.end() || !frame.Navigate(it->second))
+    auto *editor = frame.FindDocument(origin.id);
+    if (it == targets.end() || (savedMarks && (!editor || !scan.Current(editor->Document()))) ||
+        !frame.Navigate(it->second))
+    {
+        RestoreSearch();
         frame.SetStatusText(_("The navigation target is no longer available."));
+        return;
+    }
+    if (savedMarks)
+    {
+        unsigned long index;
+        if (id.ToULong(&index)) scan.marks.current = index;
+        if (!g_SearchDialog) g_SearchDialog = new MadSearchDialog(&frame, -1);
+        g_SearchDialog->AdoptMatches(std::move(scan));
+        savedMarks.reset();
+    }
+    else if (g_SearchDialog && g_ActiveMadEdit->Document().Id() != origin.id)
+        g_SearchDialog->RequestUpdate();
 }
 
 void MadGotoSource::Cancel()
 {
+    RestoreSearch();
     Restore();
 }
 
@@ -2528,6 +2614,7 @@ void MadEditFrame::OnNotebookPageChanged(wxAuiNotebookEvent& event)
 {
     m_Notebook->ConnectMouseClick();
     g_ActiveMadEdit=static_cast<MadEdit*>(m_Notebook->GetCurrentPage());
+    if (g_SearchDialog && !Previewing()) g_SearchDialog->RequestUpdate();
 
     int now=event.GetSelection();
     int old=event.GetOldSelection();
@@ -2998,7 +3085,12 @@ void MadEditFrame::OpenFile(const wxString &filename, bool mustExist, bool prese
         //madedit->SetDropTarget(new DnDFile());
         std::weak_ptr<MadHistory> history = m_History;
         madedit->Document().Observe([history, madedit](const MadDocumentChange &event) {
-            if (auto live = history.lock()) live->OnChange(event, madedit->GetFileName());
+            if (auto live = history.lock())
+            {
+                live->OnChange(event, madedit->GetFileName());
+                if (g_SearchDialog && !event.closed && g_ActiveMadEdit == madedit)
+                    g_SearchDialog->RequestUpdate();
+            }
         });
         madedit->SetOnSelectionChanged(&OnEditSelectionChanged);
         madedit->SetOnStatusChanged(&OnEditStatusChanged);
@@ -4247,7 +4339,7 @@ void MadEditFrame::OnSearchFindNext(wxCommandEvent& event)
 
     g_SearchDialog->UpdateCheckBoxByCBHex(g_SearchDialog->WxCheckBoxFindHex->GetValue());
 
-    if(g_ActiveMadEdit->IsSelected())
+    if(g_ActiveMadEdit->IsSelected() && g_SearchDialog->UseSelectedText())
     {
         if(g_ActiveMadEdit->GetSelectionSize()<=10240)
         {
@@ -4285,7 +4377,7 @@ void MadEditFrame::OnSearchFindPrevious(wxCommandEvent& event)
 
     g_SearchDialog->UpdateCheckBoxByCBHex(g_SearchDialog->WxCheckBoxFindHex->GetValue());
 
-    if(g_ActiveMadEdit->IsSelected())
+    if(g_ActiveMadEdit->IsSelected() && g_SearchDialog->UseSelectedText())
     {
         if(g_ActiveMadEdit->GetSelectionSize()<=10240)
         {
