@@ -253,15 +253,16 @@ try
     wxLogNull quiet;
     auto status = Prepare();
     if (status != Result::Ok) return status;
-    status = CheckPath(current, false);
-    if (status != Result::Ok && status != Result::Missing) return status;
-    if (session.tabs.empty())
-        return status == Result::Missing || wxRemoveFile(current) ? Result::Ok : Failure(errno);
+    const auto committed = CheckPath(current, false);
+    if (committed != Result::Ok && committed != Result::Missing) return committed;
 
-    // A killed writer may have left an uncommitted file. Never follow links.
+    // An interrupted write may still contain the draft being discarded.
+    // Validate and remove it even when forgetting the last tab.
     status = CheckPath(pending, false);
     if (status == Result::Ok && !wxRemoveFile(pending)) return Failure(errno);
     if (status != Result::Ok && status != Result::Missing) return status;
+    if (session.tabs.empty())
+        return committed == Result::Missing || wxRemoveFile(current) ? Result::Ok : Failure(errno);
 
     struct Cleanup
     {

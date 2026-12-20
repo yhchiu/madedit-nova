@@ -105,8 +105,16 @@ int main()
     CHECK(wxRemoveFile(pending));
     CHECK(store.Forget(12) == Result::Ok && store.Load(loaded) == Result::Ok);
     CHECK(loaded.active == 11 && loaded.tabs.size() == 2 && loaded.tabs.back().document.id == 13);
-    CHECK(store.Forget(11) == Result::Ok && store.Forget(13) == Result::Ok);
-    CHECK(store.Load(loaded) == Result::Missing && !wxFileExists(target));
+    CHECK(store.Forget(11) == Result::Ok);
+    CHECK(symlink(original.fn_str(), pending.fn_str()) == 0 && store.Forget(13) == Result::Access);
+    CHECK(store.Load(loaded) == Result::Ok && loaded.tabs.size() == 1);
+    CHECK(wxRemoveFile(pending));
+    {
+        wxFile file;
+        CHECK(file.Open(pending, wxFile::write_excl, 0600) && file.Write("interrupted", 11) == 11);
+    }
+    CHECK(store.Forget(13) == Result::Ok);
+    CHECK(store.Load(loaded) == Result::Missing && !wxFileExists(target) && !wxFileExists(pending));
 
     for (int offset : {8, 40})
     {
@@ -114,7 +122,7 @@ int main()
         wxFile file(target, wxFile::read_write);
         CHECK(file.IsOpened() && file.Seek(offset) == offset && file.Write("X", 1) == 1 && file.Close());
         CHECK(store.Load(loaded) == (offset == 8 ? Result::Unsupported : Result::Corrupt));
-        CHECK(loaded.tabs.size() == 2);
+        CHECK(loaded.tabs.size() == 1 && loaded.tabs.front().document.id == 13);
     }
     wxFile file(original);
     wxString content;
