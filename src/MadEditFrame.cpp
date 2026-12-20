@@ -29,6 +29,7 @@
 #include "MadQuickPanel.h"
 #include "MadGoto.h"
 #include "MadBookmarks.h"
+#include <set>
 #include "plugin.h"
 #include <wx/aui/auibook.h>
 #include <wx/tokenzr.h>
@@ -678,6 +679,10 @@ void OnEditStatusChanged(MadEdit *madedit)
     }
     else
     {
+        // A successful save or reload releases the corresponding draft.
+        if (!madedit->IsModified() && !madedit->GetFileName().empty())
+            g_MainFrame->ForgetDraft(madedit);
+
         // check the title is changed or not
         int selid=GetIdByEdit(madedit);
 
@@ -1997,6 +2002,172 @@ void MadEditFrame::CreateGUIControls(void)
     m_AuiManager.Update();
 }
 
+namespace
+{
+wxString SessionProblem(MadSessionResult status)
+{
+    switch (status)
+    {
+    case MadSessionResult::NoSpace: return _("There is not enough disk space.");
+    case MadSessionResult::InUse: return _("The draft folder is in use by another instance.");
+    case MadSessionResult::Access: return _("The private draft folder is inaccessible or unsafe.");
+    case MadSessionResult::Corrupt: return _("The saved session is damaged.");
+    case MadSessionResult::Unsupported: return _("The saved session uses an unsupported format or encoding.");
+    case MadSessionResult::TooLarge: return _("The session exceeds the size limit or contains a file backed by disk.");
+    default: return _("The session could not be read or written.");
+    }
+}
+
+size_t SessionBudget(wxConfigBase *config, unsigned mode)
+{
+    long limit = config->ReadLong("/MadEdit/MaxSizeToLoad", 20000000);
+    if (mode != emHexMode)
+        limit = std::min(limit, config->ReadLong("/MadEdit/MaxTextFileSize", 10000000));
+    return size_t(std::max(0L, limit));
+}
+
+wxString SessionPath(const wxString &path)
+{
+#ifdef __WXMSW__
+    return path.Lower();
+#else
+    return path;
+#endif
+}
+}
+
+extern bool g_DoNotSaveSettings;
+
+void MadEditFrame::RestoreSession(wxString &reload)
+{
+    if (!m_Config->ReadBool("/MadEdit/HotExit", false) || g_DoNotSaveSettings) return;
+    m_Session = std::make_unique<MadSessionStore>(true);
+    MadSession session;
+    auto status = m_Session->Load(session);
+    if (status == MadSessionResult::Missing) return;
+    if (status == MadSessionResult::Ok)
+    {
+        for (const auto &tab : session.tabs)
+        {
+            if (tab.document.bytes.size() > SessionBudget(m_Config, tab.mode))
+                status = MadSessionResult::TooLarge;
+            if (MadEncoding::EncodingToName(MadEncoding::NameToEncoding(tab.document.encoding))
+                != tab.document.encoding)
+                status = MadSessionResult::Unsupported;
+        }
+    }
+    if (status != MadSessionResult::Ok)
+    {
+        // Never replace a batch we couldn't restore, including a newer version.
+        m_SessionBlocked = true;
+        wxMessageBox(SessionProblem(status) + "\n" + _("Hot Exit is unavailable for this session."),
+                     _("Hot Exit"), wxOK | wxICON_WARNING, this);
+        return;
+    }
+
+    MadEdit *active = nullptr;
+    std::set<wxString> restored;
+    wxString conflicts;
+    for (auto &tab : session.tabs)
+    {
+        const auto &doc = tab.document;
+        bool unique = doc.path.empty() || restored.insert(SessionPath(doc.path)).second;
+        if (tab.modified || doc.path.empty())
+        {
+            OpenFile(wxEmptyString, false);
+            if (!doc.path.empty()) --m_NewFileCount; // this placeholder will have its own title
+            g_ActiveMadEdit->RestoreDraft(tab, unique);
+            if (!doc.path.empty() && g_ActiveMadEdit->GetFileName().empty())
+            {
+                const auto title = wxString::Format(_("Recovered - %s"), wxFileName(doc.path).GetFullName());
+                m_Notebook->SetPageText(GetIdByEdit(g_ActiveMadEdit), title);
+                OnEditStatusChanged(g_ActiveMadEdit);
+                conflicts += "\n" + doc.path;
+            }
+            m_Restored[g_ActiveMadEdit->Document().Id()] = doc.id;
+        }
+        else
+        {
+            if (!unique || !wxFileExists(doc.path)) continue;
+            OpenFile(doc.path, true, true);
+            if (!g_ActiveMadEdit || g_ActiveMadEdit->GetFileName() != doc.path) continue;
+            if (g_ActiveMadEdit->IsTextFile() || tab.mode == emHexMode)
+                g_ActiveMadEdit->SetEditMode(MadEditMode(tab.mode));
+            MadViewState view;
+            view.caret.pos = tab.caret;
+            g_ActiveMadEdit->Visit(view);
+        }
+        if (doc.id == session.active) active = g_ActiveMadEdit;
+    }
+
+    // ReloadFilesList may repeat the active file at the end. Also suppress
+    // its original path when a conflicting draft was detached above.
+    wxStringTokenizer paths(reload, "|");
+    while (paths.HasMoreTokens())
+    {
+        auto path = paths.GetNextToken();
+        if (restored.insert(SessionPath(path)).second && wxFileExists(path))
+            OpenFile(path, true, true);
+    }
+    reload.clear();
+    if (active) SetPageFocus(GetIdByEdit(active));
+    if (!conflicts.empty())
+        wxMessageBox(_("The original files changed or are missing. Use Save As to keep these recovered copies.")
+                     + conflicts, _("Hot Exit"), wxOK | wxICON_WARNING, this);
+}
+
+MadSessionResult MadEditFrame::SaveSession()
+try
+{
+    if (m_SessionBlocked || g_DoNotSaveSettings || !m_Config->ReadBool("/MadEdit/HotExit", false))
+        return MadSessionResult::Disabled;
+    if (!m_Session)
+    {
+        // Enabled after startup. Do not overwrite a session from another run.
+        auto store = std::make_unique<MadSessionStore>(true);
+        MadSession previous;
+        auto result = store->Load(previous);
+        if (result == MadSessionResult::Ok) return MadSessionResult::InUse;
+        if (result != MadSessionResult::Missing) return result;
+        m_Session = std::move(store);
+    }
+    const auto pages = m_Notebook->GetPagesList();
+    if (pages.size() != m_Notebook->GetPageCount()) return MadSessionResult::IO;
+    const bool reload = m_Config->ReadBool("/MadEdit/ReloadFiles", true);
+    MadSession session;
+    size_t remaining = MadSession::MaxBytes;
+    for (size_t page : pages)
+    {
+        auto *editor = static_cast<MadEdit *>(m_Notebook->GetPage(page));
+        if (!reload && !editor->IsModified() && !editor->GetFileName().empty()) continue;
+        auto &tab = session.tabs.emplace_back();
+        size_t budget = std::min(remaining, SessionBudget(m_Config, editor->GetEditMode()));
+        if (!editor->CaptureSessionTab(tab, budget)) return MadSessionResult::TooLarge;
+        remaining -= tab.document.bytes.size();
+        if (editor == g_ActiveMadEdit || !session.active) session.active = tab.document.id;
+    }
+    // A newly enabled setting must survive restart before we skip prompts.
+    wxLogNull quiet;
+    if (!m_Config->Flush()) return MadSessionResult::IO;
+    return m_Session->Save(session);
+}
+catch (const std::bad_alloc &) { return MadSessionResult::TooLarge; }
+
+bool MadEditFrame::ForgetDraft(MadEdit *editor)
+{
+    auto it = m_Restored.find(editor->Document().Id());
+    if (it == m_Restored.end()) return true;
+    auto status = m_Session->Forget(it->second);
+    if (status != MadSessionResult::Ok && status != MadSessionResult::Missing)
+    {
+        wxMessageBox(SessionProblem(status) + "\n" + _("A previous draft could not be removed."),
+                     _("Hot Exit"), wxOK | wxICON_WARNING, this);
+        return false;
+    }
+    m_Restored.erase(it);
+    return true;
+}
+
 void MadEditFrame::MadEditFrameClose(wxCloseEvent& event)
 {
     // --> Don't use Close with a Frame,
@@ -2004,7 +2175,7 @@ void MadEditFrame::MadEditFrameClose(wxCloseEvent& event)
 
     if(event.CanVeto())
     {
-        if(QueryCloseAllFiles()==false)
+        if(QueryCloseAllFiles(true)==false)
         {
             event.Veto(true);
             return;
@@ -2016,7 +2187,7 @@ void MadEditFrame::MadEditFrameClose(wxCloseEvent& event)
     wxString files;
     int count=int(m_Notebook->GetPageCount());
     bool bb=true;
-    m_Config->Read(wxT("ReloadFiles"), &bb);
+    m_Config->Read(wxT("/MadEdit/ReloadFiles"), &bb);
     if(bb && count>0)
     {
         count = m_Notebook->GetFilesList(files);
@@ -3195,13 +3366,27 @@ bool MadEditFrame::QueryCloseFile(int idx)
     if(madedit->Save(true, name, false)==wxID_CANCEL)
         return false;
 
+    if (!ForgetDraft(madedit)) return false;
     g_FileCaretPosManager.Add(madedit);
 
     return true;
 }
 
-bool MadEditFrame::QueryCloseAllFiles()
+bool MadEditFrame::QueryCloseAllFiles(bool exiting)
 {
+    if (exiting)
+    {
+        auto result = SaveSession();
+        if (result == MadSessionResult::Ok)
+        {
+            for (size_t i = 0; i < m_Notebook->GetPageCount(); ++i)
+                g_FileCaretPosManager.Add(static_cast<MadEdit *>(m_Notebook->GetPage(i)));
+            return true;
+        }
+        if (result != MadSessionResult::Disabled)
+            wxMessageBox(SessionProblem(result) + "\n" + _("Hot Exit failed. Please review your unsaved changes."),
+                         _("Hot Exit"), wxOK | wxICON_WARNING, this);
+    }
     if(m_Notebook->GetPageCount()==0) return true;
 
     int selid=m_Notebook->GetSelection();
@@ -3255,6 +3440,16 @@ bool MadEditFrame::QueryCloseAllFiles()
     }
     while(++id<count);
 
+    // The user accepted every prompt. Never discard the old batch on Cancel.
+    if (m_Session && !m_SessionBlocked)
+    {
+        auto status = m_Session->Save({});
+        if (status != MadSessionResult::Ok &&
+            wxMessageBox(SessionProblem(status) + "\n" + _("Previous drafts may reopen. Close anyway?"),
+                         _("Hot Exit"), wxYES_NO | wxNO_DEFAULT | wxICON_WARNING, this) != wxYES)
+            return false;
+        m_Restored.clear();
+    }
     return true;
 }
 
@@ -4898,6 +5093,7 @@ void MadEditFrame::OnToolsOptions(wxCommandEvent& event)
         g_DoNotSaveSettings=g_OptionsDialog->WxCheckBoxDoNotSaveSettings->GetValue();
 
         m_Config->Write(wxT("ReloadFiles"), g_OptionsDialog->WxCheckBoxReloadFiles->GetValue());
+        m_Config->Write("HotExit", g_OptionsDialog->WxCheckBoxHotExit->GetValue());
         m_Config->Write(wxT("RestoreCaretPos"), g_OptionsDialog->WxCheckBoxRestoreCaretPos->GetValue());
 
 

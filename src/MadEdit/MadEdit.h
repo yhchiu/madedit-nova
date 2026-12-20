@@ -34,6 +34,7 @@
 enum { ID_VSCROLLBAR=19876, ID_HSCROLLBAR };
 
 class MadEdit;
+struct MadSessionTab;
 struct MadViewState;
 
 typedef void (*OnSelectionChangedPtr)(MadEdit *madedit);
@@ -192,6 +193,8 @@ public:
     wxFileOffset LineStart(int line); // zero-based, skips BOM
     MadDocument &Document() { return m_Document; }
     MadReadResult ReadSnapshot(size_t budget, MadDocumentSnapshot &out);
+    bool CaptureSessionTab(MadSessionTab &tab, size_t budget);
+    void RestoreDraft(MadSessionTab &tab, bool allowOriginal);
 
 private:
     friend class MadSyntax;
@@ -205,6 +208,9 @@ private:
     MadTextMarks m_TextMarks;
     std::vector<MadAnchor> m_GutterMarks;
     MadDocument m_Document;
+    MadDiskBaseline m_Disk;
+    bool m_UnsavedBase = false;
+    void RememberDisk();
     static int      ms_Count; // the count of MadEdit
 
     wxScrollBar     *m_VScrollBar, *m_HScrollBar;

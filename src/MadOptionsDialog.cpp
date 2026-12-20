@@ -297,6 +297,10 @@ void MadOptionsDialog::CreateGUIControls(void)
 	WxCheckBoxReloadFiles->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
 	WxBoxSizer7->Add(WxCheckBoxReloadFiles,0,wxALIGN_LEFT | wxALL,2);
 
+    WxCheckBoxHotExit = new wxCheckBox(WxNoteBookPage1, wxID_ANY,
+        _("Hot Exit (keep unsaved changes and drafts on this computer)"));
+    WxBoxSizer7->Add(WxCheckBoxHotExit, 0, wxALIGN_LEFT | wxALL, 2);
+
 	WxCheckBoxRestoreCaretPos = new wxCheckBox(WxNoteBookPage1, ID_WXCHECKBOXRESTORECARETPOS, _("Restore previous caret position when files are opened"), wxPoint(2, 26), wxSize(400, 20), 0, wxDefaultValidator, _("WxCheckBoxRestoreCaretPos"));
 	WxCheckBoxRestoreCaretPos->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
 	WxBoxSizer7->Add(WxCheckBoxRestoreCaretPos,0,wxALIGN_LEFT | wxALL,2);
@@ -720,6 +724,7 @@ void MadOptionsDialog::CreateGUIControls(void)
     ResizeItem(WxBoxSizer6, WxStaticText2, 2, 2);
     ResizeItem(WxBoxSizer7, WxCheckBoxDoNotSaveSettings, 25, 4);
     ResizeItem(WxBoxSizer7, WxCheckBoxReloadFiles, 25, 4);
+    ResizeItem(WxBoxSizer7, WxCheckBoxHotExit, 25, 4);
     ResizeItem(WxBoxSizer7, WxCheckBoxRestoreCaretPos, 25, 4);
     ResizeItem(WxBoxSizer17, WxStaticText13, 2, 2);
 
@@ -994,6 +999,7 @@ void MadOptionsDialog::LoadOptions(void)
 
     cfg->Read(wxT("ReloadFiles"), &bb, true);
     WxCheckBoxReloadFiles->SetValue(bb);
+    WxCheckBoxHotExit->SetValue(cfg->ReadBool("HotExit", false));
 
     cfg->Read(wxT("RestoreCaretPos"), &bb, true);
     WxCheckBoxRestoreCaretPos->SetValue(bb);

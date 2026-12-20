@@ -134,6 +134,27 @@ Syntax files, Locale files and Settings:
   FontWidth.dat is Cache of Font-Width-Data, it can speed-up MadEdit a lot.
 
 
+Hot Exit
+--------
+Open Tools > Options > General and enable Hot Exit to keep unsaved
+changes and unnamed drafts across a normal exit. It is off by default.
+"Reload files previously open on startup" controls clean named tabs.
+"Do not save settings" skips Hot Exit for the current run. Closing a
+single modified tab still asks whether to save.
+
+Drafts contain unencrypted file bytes. MadEdit stores them in the session
+subdirectory of your local user data folder (normally ~/.madedit/session
+on Linux and the user's local application data folder on Windows).
+Do not share this directory. If a file changes or disappears, MadEdit
+opens a separate recovered copy. Use Save As to choose a destination.
+
+The batch can hold up to 1,024 tabs and 64 MiB of content. MadEdit also
+checks the configured memory and text size limits. If a modified tab
+depends on disk-backed data or the batch cannot be verified, the usual
+save prompts let you save, discard or cancel. An unreadable batch is
+preserved and blocks Hot Exit for that run. Keep a private backup of it
+before moving it out of the session folder while MadEdit is closed.
+
 ChangeLog:
 ----------
 v0.2.9:

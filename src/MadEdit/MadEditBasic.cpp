@@ -7,6 +7,8 @@
 
 #include "MadEdit.h"
 #include "../MadNavigation.h"
+#include "../MadSession.h"
+#include <boost/crc.hpp>
 
 #include <wx/clipbrd.h>
 
@@ -1714,7 +1716,7 @@ void MadEdit::Undo()
 
     bool oldmod=m_Modified;
 
-    if(m_UndoBuffer->GetPrevUndo() == m_SavePoint)
+    if(!m_UnsavedBase && m_UndoBuffer->GetPrevUndo() == m_SavePoint)
         m_Modified = false;
     else
         m_Modified = true;
@@ -1851,7 +1853,7 @@ void MadEdit::Redo()
 
     bool oldmod=m_Modified;
 
-    if(m_UndoBuffer->GetPrevUndo() == m_SavePoint)
+    if(!m_UnsavedBase && m_UndoBuffer->GetPrevUndo() == m_SavePoint)
         m_Modified = false;
     else
         m_Modified = true;
@@ -2021,6 +2023,7 @@ bool MadEdit::LoadFromFile(const wxString &filename, const wxString &encoding)
     m_SavePoint = NULL;
     m_Modified = false;
     m_ModificationTime = wxFileModificationTime(filename);
+    RememberDisk();
     m_ReadOnly = false; // use IsReadOnly() to check ReadOnly or not
 
     m_InsertNewLineType=m_NewLineType;
@@ -2072,6 +2075,114 @@ bool MadEdit::LoadFromFile(const wxString &filename, const wxString &encoding)
     DoStatusChanged();
 
     return true;
+}
+
+// The modification time used for reload prompts changes even when the user
+// declines to reload. Keep the original disk contents' checksum separately.
+void MadEdit::RememberDisk()
+{
+    m_Disk = {};
+    m_UnsavedBase = false;
+    if (m_Lines->m_FileData || GetFileSize() > wxFileOffset(MadSession::MaxBytes) ||
+        !wxFileExists(GetFileName())) return;
+    boost::crc_32_type crc;
+    wxByte buffer[16384];
+    for (auto &line : m_Lines->m_LineList)
+        for (auto &block : line.m_Blocks)
+            for (wxFileOffset pos = 0; pos < block.m_Size; )
+            {
+                size_t length = std::min<wxFileOffset>(sizeof(buffer), block.m_Size - pos);
+                block.Get(pos, buffer, length);
+                crc.process_bytes(buffer, length);
+                pos += length;
+            }
+    m_Disk = {std::uint64_t(GetFileSize()), std::uint64_t(m_ModificationTime), crc.checksum(), true};
+}
+
+static bool MatchesDisk(const MadSessionTab &tab)
+{
+    const auto &path = tab.document.path;
+    const auto &disk = tab.disk;
+    wxLogNull quiet;
+    if (!disk.valid || disk.size > MadSession::MaxBytes || !wxFileExists(path) ||
+        std::uint64_t(wxFileModificationTime(path)) != disk.modified) return false;
+    wxFile file(path);
+    if (!file.IsOpened() || file.Length() != wxFileOffset(disk.size)) return false;
+    boost::crc_32_type crc;
+    wxByte buffer[16384];
+    for (size_t remaining = disk.size; remaining; )
+    {
+        size_t length = std::min(sizeof(buffer), remaining);
+        if (file.Read(buffer, length) != wxFileOffset(length)) return false;
+        crc.process_bytes(buffer, length);
+        remaining -= length;
+    }
+    return crc.checksum() == disk.checksum;
+}
+
+bool MadEdit::CaptureSessionTab(MadSessionTab &tab, size_t budget)
+{
+    tab.modified = IsModified();
+    tab.mode = GetEditMode();
+    tab.newline = m_NewLineType;
+    tab.insertNewline = m_InsertNewLineType;
+    tab.bom = HasBOM();
+    tab.caret = GetCaretPosition();
+    tab.disk = m_Disk;
+    if (tab.modified || GetFileName().empty())
+    {
+        // File-backed blocks can change externally during a read.
+        if (m_Lines->m_FileData) return false;
+        return ReadSnapshot(budget, tab.document) == MadReadResult::Success;
+    }
+    tab.document = {Document().Id(), Document().Version(), GetFileName(), GetEncodingName(), {}};
+    return true;
+}
+
+// Called on a fresh empty tab. Install the original bytes directly so mixed
+// newlines, binary data and invalid byte sequences never pass through text.
+void MadEdit::RestoreDraft(MadSessionTab &tab, bool allowOriginal)
+{
+    MadDocument::Transaction transaction(m_Document);
+    auto &doc = tab.document;
+    m_LoadingFile = true;
+    SetEncoding(doc.encoding);
+    if (!doc.path.empty())
+    {
+        wxFileName name(doc.path);
+        std::unique_ptr<MadSyntax> syntax(MadSyntax::GetSyntaxByExt(name.GetExt()));
+        if (!syntax) syntax.reset(MadSyntax::GetSyntaxByFileName(name.GetName()));
+        if (syntax) SetSyntax(syntax->m_Title);
+        if (allowOriginal && MatchesDisk(tab))
+        {
+            m_Lines->m_Name = doc.path;
+            m_Lines->m_ReadOnly = !wxFile::Access(doc.path, wxFile::write);
+            m_Disk = tab.disk;
+            m_ModificationTime = time_t(m_Disk.modified);
+        }
+    }
+    m_Document.reset = true;
+    auto first = m_Lines->m_LineList.begin();
+    if (!doc.bytes.empty())
+    {
+        auto size = doc.bytes.size();
+        first->m_Size = m_Lines->m_Size = size;
+        first->m_Blocks[0] = MadBlock(m_Lines->m_MemData, m_Lines->m_MemData->Put(doc.bytes.data(), size), size);
+        first->m_RowIndices[1].m_Start = size;
+        if (tab.mode == emHexMode)
+            m_Lines->m_MaxLineWidth = -1;
+        else
+            m_Lines->Reformat(first, first);
+    }
+    m_LoadingFile = false;
+    m_Modified = m_UnsavedBase = tab.modified;
+    m_NewLineType = MadNewLineType(tab.newline);
+    m_InsertNewLineType = MadNewLineType(tab.insertNewline);
+    SetEditMode(MadEditMode(tab.mode));
+    MadViewState view;
+    view.caret.pos = tab.caret;
+    Visit(view);
+    DoStatusChanged();
 }
 
 MadReadResult MadEdit::ReadSnapshot(size_t budget, MadDocumentSnapshot &out)
@@ -2127,6 +2238,7 @@ bool MadEdit::SaveToFile(const wxString &filename)
     m_Modified=false;
     wxLogNull nolog;
     m_ModificationTime = wxFileModificationTime(filename);
+    RememberDisk();
     m_ReadOnly=false;
     DoStatusChanged();
 
@@ -2186,7 +2298,7 @@ int MadEdit::Save(bool ask, const wxString &title, bool saveas) // return YES, N
 
         if(ret==wxID_YES)
         {
-            SaveToFile(filename);
+            if (!SaveToFile(filename)) return wxID_CANCEL;
         }
     }
 

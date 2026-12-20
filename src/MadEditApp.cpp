@@ -269,6 +269,7 @@ bool MadEditApp::OnInit()
     // reload files previously opened
     wxString files;
     cfg->Read(wxT("/MadEdit/ReloadFilesList"), &files);
+    myFrame->RestoreSession(files);
     if(!files.IsEmpty())
     {
         filenames = files + filenames;

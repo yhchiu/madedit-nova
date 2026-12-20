@@ -5,13 +5,6 @@
 #include <wx/snglinst.h>
 #include <memory>
 
-struct MadDiskBaseline
-{
-    std::uint64_t size = 0, modified = 0;
-    std::uint32_t checksum = 0;
-    bool valid = false;
-};
-
 struct MadSessionTab
 {
     MadDocumentSnapshot document{};

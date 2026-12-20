@@ -3315,7 +3315,8 @@ void MadLines::WriteToFile(wxFile &file, MadFileData *oldfd, MadFileData *newfd)
                         bit->m_Data->Get(pos, m_WriteBuffer, bs);
                         pos += bs;
 
-                        file.Write(m_WriteBuffer, bs);
+                        if (file.Write(m_WriteBuffer, bs) != bs && !oldfd)
+                            return; // the memory-backed caller checks the final position
                     }
                     while((size -= bs) > 0);
 
@@ -3520,16 +3521,9 @@ bool MadLines::SaveToFile(const wxString &filename, const wxString &tempdir)
             return false;   // open error;
         }
 
-        wxFileOffset filesize=file.SeekEnd(0);
-
-        file.Seek(0);
         WriteToFile(file, NULL, NULL);
-        file.Close();
-
-        if(filesize>m_Size)
-        {
-            TruncateFile(filename, m_Size);
-        }
+        if (file.GetLastError() || file.Tell() != m_Size || !file.Flush() || !file.Close())
+            return false;
 
         if(filename != m_Name)
         {

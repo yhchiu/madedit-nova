@@ -34,6 +34,7 @@
 #include <wx/aui/aui.h> // wxAUI
 #include "MadCommand.h"
 #include "MadNavigation.h"
+#include "MadSession.h"
 
 
 ////Dialog Style Start
@@ -266,6 +267,10 @@ public:
     void OnHelpAbout(wxCommandEvent& event);
 
 private:
+    std::unique_ptr<MadSessionStore> m_Session;
+    std::map<MadDocumentId, MadDocumentId> m_Restored;
+    bool m_SessionBlocked = false;
+    MadSessionResult SaveSession();
     std::shared_ptr<MadHistory> m_History = std::make_shared<MadHistory>();
     void OnBookmark(wxCommandEvent &event);
     void OnUpdateBookmark(wxUpdateUIEvent &event);
@@ -275,6 +280,8 @@ private:
     bool m_SublimeNavigation = false;
     bool m_PageClosing; // prevent from reentry of CloseFile(), OnNotebookPageClosing()
 public:
+    void RestoreSession(wxString &reload);
+    bool ForgetDraft(MadEdit *editor);
     int OpenedFileCount();
     MadEdit *FindDocument(MadDocumentId id);
     bool Previewing() const { return m_PreviewDepth > 0; }
@@ -309,7 +316,7 @@ protected:
     void OnActivate(wxActivateEvent &evt);
 
     bool QueryCloseFile(int idx);
-    bool QueryCloseAllFiles();
+    bool QueryCloseAllFiles(bool exiting = false);
 
     void LoadMenuKeys(wxConfigBase *config);
     wxString GetMenuKey(const wxString &menu, const wxString &defaultkey);

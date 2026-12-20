@@ -272,3 +272,38 @@ grep -q '^Ctrl-Shift-P= .*menuFind$' "$config"
 if grep -E 'assert .* failed|Gtk-CRITICAL|drawing failure|Invalid rectangle' "$log"; then
     exit 1
 fi
+
+# Verify a normal exit and restart of the installed program without hooks.
+export HOME="$work/hot-exit"
+export XDG_CONFIG_HOME="$HOME/config" XDG_DATA_HOME="$HOME/data"
+mkdir -p "$HOME/.madedit"
+printf '[MadEdit]\nHotExit=1\nReloadFiles=1\n' > "$HOME/.madedit/madedit.cfg"
+printf 'original' > "$HOME/base.txt"
+./madedit "$HOME/base.txt" >> "$log" 2>&1 &
+pid=$!
+main=$(wait_window 'MadEdit - .*base[.]txt')
+xdotool windowfocus --sync "$main" key ctrl+Home
+xdotool type --delay 60 'edited'
+for draft in first second; do
+    xdotool key ctrl+n
+    xdotool type --delay 60 "$draft"
+done
+xdotool key --delay 100 F5 alt+f x
+timeout 10 tail --pid="$pid" -f /dev/null
+wait "$pid"
+pid=
+printf 'original' | cmp - "$HOME/base.txt"
+test -s "$HOME/.madedit/session/tabs.bin"
+./madedit >> "$log" 2>&1 &
+pid=$!
+main=$(wait_window 'MadEdit - .*NoName1[*]')
+xdotool windowfocus --sync "$main" key --delay 100 F6
+wait_window 'MadEdit - .*NoName2[*]' >/dev/null
+xdotool key --delay 100 F6
+wait_window 'MadEdit - .*base[.]txt[*]' >/dev/null
+printf 'original' | cmp - "$HOME/base.txt"
+xdotool key --delay 100 ctrl+s alt+f x
+timeout 10 tail --pid="$pid" -f /dev/null
+wait "$pid"
+pid=
+printf 'editedoriginal' | cmp - "$HOME/base.txt"

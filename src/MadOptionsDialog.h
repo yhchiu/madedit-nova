@@ -174,6 +174,7 @@ public:
 		wxCheckBox *WxCheckBoxDoNotSaveSettings;
 		wxCheckBox *WxCheckBoxRestoreCaretPos;
 		wxCheckBox *WxCheckBoxReloadFiles;
+        wxCheckBox *WxCheckBoxHotExit;
 		wxBoxSizer *WxBoxSizer7;
 		wxStaticText *WxStaticText13;
 		wxComboBox *WxComboBoxEncoding;
