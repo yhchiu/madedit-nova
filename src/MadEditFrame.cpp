@@ -933,6 +933,8 @@ BEGIN_EVENT_TABLE(MadEditFrame,wxFrame)
     EVT_MENU(menuOpenFolder, MadEditFrame::OnFolder)
     EVT_MENU(menuRefreshFolder, MadEditFrame::OnFolder)
     EVT_UPDATE_UI(menuRefreshFolder, MadEditFrame::OnUpdateFolder)
+    EVT_MENU(menuGotoDefinition, MadEditFrame::OnGotoDefinition)
+    EVT_UPDATE_UI(menuGotoDefinition, MadEditFrame::OnUpdateUI_MenuSearchGoTo)
     EVT_MENU(menuProjectSymbols, MadEditFrame::OnProjectSymbols)
     EVT_MENU(menuCancelIndex, MadEditFrame::OnCancelIndex)
     EVT_UPDATE_UI(menuCancelIndex, MadEditFrame::OnUpdateIndex)
@@ -1241,6 +1243,7 @@ CommandData CommandTable[]=
     { 0, 1, menuPreviousBookmark, wxT("menuPreviousBookmark"), _("Previous Bookmark"), wxT(""), wxITEM_NORMAL, -1, 0, _("Go to the previous bookmark")},
     { 0, 1, menuClearBookmarks, wxT("menuClearBookmarks"), _("Clear Bookmarks"), wxT(""), wxITEM_NORMAL, -1, 0, _("Clear all bookmarks in this document")},
     { 0, 1, menuGotoAnything, wxT("menuGotoAnything"), _("Goto Anything..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Find a file, :line, @symbol or #text")},
+    { 0, 1, menuGotoDefinition, wxT("menuGotoDefinition"), _("Goto Definition"), wxT("F12"), wxITEM_NORMAL, -1, 0, _("Find the definition of the symbol at the caret")},
     { 0, 1, menuProjectSymbols, wxT("menuProjectSymbols"), _("Goto Symbol in Project..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Find C/C++ symbols in the workspace")},
     { 0, 1, menuCancelIndex, wxT("menuCancelIndex"), _("Cancel Symbol Indexing"), wxT(""), wxITEM_NORMAL, -1, 0, _("Stop indexing until the next folder refresh")},
     { 0, 1, menuNavigateBack, wxT("menuNavigateBack"), _("Navigate Back"), wxT(""), wxITEM_NORMAL, -1, 0, _("Return to the previous location")},
@@ -2598,9 +2601,9 @@ bool MadGotoSource::Changed() const
            (indexing && indexVersion != frame.SymbolIndex().Version());
 }
 
-MadGotoSource::MadGotoSource(MadEditFrame &owner, bool inProject)
+MadGotoSource::MadGotoSource(MadEditFrame &owner, Mode use)
     : frame(owner), origin(g_ActiveMadEdit ? g_ActiveMadEdit->CaptureView() : MadViewState{}),
-      project(inProject), previousPage(g_PrevPageID)
+      mode(use), previousPage(g_PrevPageID)
 {
     ++frame.m_PreviewDepth;
 }
@@ -2692,7 +2695,8 @@ MadQuickCandidates MadGotoSource::Query(const wxString &input)
     scanning = false;
     folderVersion = frame.Workspace().Version();
     std::set<wxString> opened;
-    if (project) return Project({}, input);
+    if (mode == Mode::Project) return Project({}, input);
+    if (mode == Mode::Definition) return LookupSymbol(input);
     if (input.StartsWith("#")) return Search(input.Mid(1));
     RestoreSearch();
     if (input.StartsWith("@")) return Symbols(input.Mid(1));

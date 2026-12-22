@@ -1305,6 +1305,87 @@ static void testSymbolIndex()
     frame->m_Config->Write("/MadEdit/MaxSizeToLoad", limit);
 }
 
+static void testDefinition()
+{
+    auto *frame = g_MainFrame;
+    const auto root = wxGetCwd() + "/definitions";
+    CHECK(wxMkdir(root));
+    const auto path = root + "/calls.cpp";
+    const auto impl = root + "/A.cpp";
+    const auto other = root + "/B.cpp";
+    const std::string calls = "void missing();\nvoid test(){ A::run(); B::run(); run(); }";
+    writeSample(path, wxString::FromUTF8(calls));
+    writeSample(root + "/types.h", "struct A { static void run(); }; struct B { static void run(); };");
+    writeSample(impl, L"\ufeff//中文\nvoid A::run() {}");
+    writeSample(other, "void B::run() {}");
+    frame->OpenFolder(root);
+    frame->OpenFile(path, true);
+    auto *editor = g_ActiveMadEdit;
+    CHECK(lookup("menuGotoDefinition").keys[0] == "F12");
+    const wxFileOffset pos = calls.find("run") + 1;
+    editor->SetCaretPosition(pos);
+    {
+        MadGotoSource source(*frame, MadGotoSource::Mode::Definition);
+        source.Query({});
+        CHECK(source.Status().Contains("incomplete"));
+    }
+    waitIndex();
+    CHECK(frame->ExecuteCommand("menuGotoDefinition"));
+    auto *target = g_ActiveMadEdit;
+    CHECK(target->GetFileName() == impl && target->GetCaretPosition() == wxFileOffset(diskBytes(impl).find("run")));
+    CHECK(frame->ExecuteCommand("menuNavigateBack") && g_ActiveMadEdit == editor && editor->GetCaretPosition() == pos);
+    CHECK(frame->ExecuteCommand("menuNavigateForward") && g_ActiveMadEdit == target);
+    target->SetText("void A::renamed() {}");
+    CHECK(frame->ExecuteCommand("menuNavigateBack") && g_ActiveMadEdit == editor);
+    {
+        MadGotoSource source(*frame, MadGotoSource::Mode::Definition);
+        CHECK(source.Query({}).items.empty() && source.Status().Contains("declarations"));
+    }
+    target->SetText("\n\nvoid A::run() {}");
+    CHECK(frame->ExecuteCommand("menuGotoDefinition") && g_ActiveMadEdit == target && target->GetCaretPosition() == 10);
+    CHECK(frame->ExecuteCommand("menuNavigateBack") && g_ActiveMadEdit == editor);
+    editor->SetCaretPosition(calls.rfind("run"));
+    {
+        MadGotoSource source(*frame, MadGotoSource::Mode::Definition);
+        auto list = source.Query({});
+        CHECK(list.items.size() == 2 && list.items[0].title == "A::run" && list.items[1].title == "B::run");
+        CHECK(list.items[0].subtitle == "3  A.cpp");
+        MadQuickPanel panel(frame, "Goto Definition", source);
+        panel.CallAfter([&] {
+            CHECK(g_ActiveMadEdit == target);
+            auto *input = wxDynamicCast(panel.FindWindow("QuickPanelInput"), wxTextCtrl);
+            input->SetValue("B::run");
+            CHECK(g_ActiveMadEdit->GetFileName() == other);
+            writeSample(other, "void B::alt() {}");
+            wxCommandEvent enter(wxEVT_TEXT_ENTER, input->GetId());
+            input->ProcessWindowEvent(enter);
+            CHECK(panel.IsModal());
+            waitIndex();
+            panel.RefreshItems();
+            CHECK(g_ActiveMadEdit == editor && source.Query({}).items.size() == 1);
+            panel.EndModal(wxID_CANCEL);
+        });
+        panel.Run();
+        CHECK(g_ActiveMadEdit == editor && editor->GetCaretPosition() == wxFileOffset(calls.rfind("run")));
+    }
+    CHECK(frame->ExecuteCommand("menuNavigateForward") && g_ActiveMadEdit == target);
+    target->Undo();
+    target->Undo();
+    CHECK(!target->IsModified());
+    frame->SetPageFocus(0);
+    editor->SetText("void test(){ unknown(); }");
+    editor->SetCaretPosition(15);
+    {
+        MadGotoSource missing(*frame, MadGotoSource::Mode::Definition);
+        CHECK(missing.Query({}).items.empty() && missing.Status().Contains("No definition"));
+    }
+    editor->Undo();
+    editor->SetSyntax("Plain Text");
+    MadGotoSource unsupported(*frame, MadGotoSource::Mode::Definition);
+    CHECK(unsupported.Query({}).items.empty() && unsupported.Status().Contains("C/C++"));
+    CHECK(frame->ExecuteCommand("menuCloseAll"));
+}
+
 static void testBookmarks()
 {
     auto line = [](wxFileOffset pos) { return int(pos / 3); };
@@ -1597,6 +1678,7 @@ public:
             testSideBar();
             testTreeDiff();
             testSymbolIndex();
+            testDefinition();
         }
         catch (const std::exception &error)
         {

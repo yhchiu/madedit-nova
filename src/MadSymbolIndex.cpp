@@ -70,9 +70,10 @@ long MadSymbolIndex::Limit(MadEditFrame &frame)
 bool MadSymbolFile::Current(MadEditFrame &frame, MadEdit *preview) const
 {
     int page;
-    auto *editor = frame.GetEditByFileName(path, page);
+    auto *editor = id ? frame.FindDocument(id) : frame.GetEditByFileName(path, page);
     if (editor && editor != preview)
-        return editor->Document().Id() == id && editor->Document().Version() == version &&
+        return editor->GetFileName() == path && editor->Document().Id() == id &&
+               editor->Document().Version() == version &&
                editor->GetEncodingName() == encoding && editor->GetEditMode() == emTextMode;
     std::string bytes;
     MadDiskBaseline stamp;

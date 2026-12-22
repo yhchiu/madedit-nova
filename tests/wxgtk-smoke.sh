@@ -323,3 +323,19 @@ timeout 10 tail --pid="$pid" -f /dev/null
 wait "$pid"
 pid=
 printf 'editedoriginal' | cmp - "$HOME/base.txt"
+
+# Verify F12 lands at the definition, past the declaration and call.
+export HOME="$work/symbols"
+export XDG_CONFIG_HOME="$HOME/config" XDG_DATA_HOME="$HOME/data"
+mkdir -p "$HOME"
+printf 'int run();\nint test(){ return run(); }\nint run(){ return 1; }\n' > "$HOME/test.cpp"
+./madedit "$HOME/test.cpp" >> "$log" 2>&1 &
+pid=$!
+main=$(wait_window 'MadEdit - .*test[.]cpp')
+xdotool windowfocus --sync "$main" key --delay 100 ctrl+Home Right Right Right Right F12
+xdotool type 'x'
+xdotool key --delay 100 ctrl+s alt+f x
+timeout 10 tail --pid="$pid" -f /dev/null
+wait "$pid"
+pid=
+printf 'int run();\nint test(){ return run(); }\nint xrun(){ return 1; }\n' | cmp - "$HOME/test.cpp"

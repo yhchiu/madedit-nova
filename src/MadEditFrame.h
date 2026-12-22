@@ -272,6 +272,7 @@ private:
     MadTaskQueue m_Tasks;
     MadWorkspace m_Workspace;
     MadSymbolIndex m_SymbolIndex;
+    void OnGotoDefinition(wxCommandEvent &event);
     void OnProjectSymbols(wxCommandEvent &event);
     void OnCancelIndex(wxCommandEvent &event);
     void OnUpdateIndex(wxUpdateUIEvent &event);
@@ -526,7 +527,8 @@ enum { // menu id
     menuFocusSideBar,
     menuDiffFiles,
     menuProjectSymbols,
-    menuCancelIndex
+    menuCancelIndex,
+    menuGotoDefinition
 };
 
 extern MadEditFrame *g_MainFrame;
