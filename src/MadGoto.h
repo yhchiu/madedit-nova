@@ -40,7 +40,9 @@ public:
     void Preview(const wxString &id) override;
     void Confirm(const wxString &id) override;
     void Cancel() override;
-    bool Pending() const override { return savedMarks && scan.state == MadScanState::Pending; }
+    bool Pending() const override { return scanning || (savedMarks && scan.state == MadScanState::Pending); }
+    int PollInterval() const override { return scanning ? 80 : 1; }
+    bool Changed() const override;
     wxString Status() const override { return status; }
 
 protected:
@@ -50,6 +52,8 @@ protected:
     void AddFile(MadQuickCandidates &result, const wxString &path, int line);
 
 private:
+    bool scanning = false;
+    uint64_t folderVersion = 0;
     const int previousPage;
     std::optional<MadViewState> saved;
     MadEdit *temporary = nullptr;

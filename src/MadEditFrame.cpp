@@ -923,6 +923,9 @@ BEGIN_EVENT_TABLE(MadEditFrame,wxFrame)
     EVT_UPDATE_UI(menuNavigateForward, MadEditFrame::OnUpdateHistory)
     EVT_MENU_RANGE(menuToggleBookmark, menuClearBookmarks, MadEditFrame::OnBookmark)
     EVT_UPDATE_UI_RANGE(menuToggleBookmark, menuClearBookmarks, MadEditFrame::OnUpdateBookmark)
+    EVT_MENU(menuOpenFolder, MadEditFrame::OnFolder)
+    EVT_MENU(menuRefreshFolder, MadEditFrame::OnFolder)
+    EVT_UPDATE_UI(menuRefreshFolder, MadEditFrame::OnUpdateFolder)
     EVT_MENU(menuGotoAnything, MadEditFrame::OnGotoAnything)
     EVT_MENU(menuNavigateBack, MadEditFrame::OnHistory)
     EVT_MENU(menuNavigateForward, MadEditFrame::OnHistory)
@@ -1110,6 +1113,8 @@ CommandData CommandTable[]=
     // file
     { 0, 0, 0, 0, _("&File"), 0, wxITEM_NORMAL, 0, &g_Menu_File, 0},
     { 0, 1, menuNew,          wxT("menuNew"),          _("&New File"),         wxT("Ctrl-N"),       wxITEM_NORMAL,    new_xpm_idx,       0,                        _("Create a new file")},
+    { 0, 1, menuOpenFolder, wxT("menuOpenFolder"), _("Open Folder..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Browse files in a folder")},
+    { 0, 1, menuRefreshFolder, wxT("menuRefreshFolder"), _("Refresh Folder"), wxT(""), wxITEM_NORMAL, -1, 0, _("Scan the folder again")},
     { 0, 1, menuOpen,         wxT("menuOpen"),         _("&Open File..."),     wxT("Ctrl-O"),       wxITEM_NORMAL,    fileopen_xpm_idx,  0,                        _("Open an existing file")},
     { 0, 1, 0,                0,                       0,                      0,                   wxITEM_SEPARATOR, -1,                0,                        0},
     { 0, 1, menuSave,         wxT("menuSave"),         _("&Save File"),        wxT("Ctrl-S"),       wxITEM_NORMAL,    filesave_xpm_idx,  0,                        _("Save the file")},
@@ -1223,7 +1228,7 @@ CommandData CommandTable[]=
     { 0, 1, menuNextBookmark, wxT("menuNextBookmark"), _("Next Bookmark"), wxT(""), wxITEM_NORMAL, -1, 0, _("Go to the next bookmark")},
     { 0, 1, menuPreviousBookmark, wxT("menuPreviousBookmark"), _("Previous Bookmark"), wxT(""), wxITEM_NORMAL, -1, 0, _("Go to the previous bookmark")},
     { 0, 1, menuClearBookmarks, wxT("menuClearBookmarks"), _("Clear Bookmarks"), wxT(""), wxITEM_NORMAL, -1, 0, _("Clear all bookmarks in this document")},
-    { 0, 1, menuGotoAnything, wxT("menuGotoAnything"), _("Goto Anything..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Find an open tab, recent file or line")},
+    { 0, 1, menuGotoAnything, wxT("menuGotoAnything"), _("Goto Anything..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Find an open tab, recent file, workspace file or line")},
     { 0, 1, menuNavigateBack, wxT("menuNavigateBack"), _("Navigate Back"), wxT(""), wxITEM_NORMAL, -1, 0, _("Return to the previous location")},
     { 0, 1, menuNavigateForward, wxT("menuNavigateForward"), _("Navigate Forward"), wxT(""), wxITEM_NORMAL, -1, 0, _("Return to the next location")},
     { 0,            1, menuGoToLine,               wxT("menuGoToLine"),               _("&Go To Line..."),                                  wxT("Ctrl-G"),       wxITEM_NORMAL,    -1,               0, _("Go to the specified line")},
@@ -2455,6 +2460,35 @@ bool MadEditFrame::ExecuteCommand(const wxString &id)
     return false;
 }
 
+void MadEditFrame::OnUpdateFolder(wxUpdateUIEvent &event)
+{
+    event.Enable(!m_Workspace.Root().empty());
+}
+
+void MadEditFrame::OnFolder(wxCommandEvent &event)
+{
+    if (event.GetId() == menuRefreshFolder)
+    {
+        if (!m_Workspace.Root().empty()) OpenFolder(m_Workspace.Root());
+        return;
+    }
+    wxDirDialog dialog(this, _("Open Folder"), m_Workspace.Root(), wxDD_DIR_MUST_EXIST);
+    if (dialog.ShowModal() == wxID_OK) OpenFolder(dialog.GetPath());
+}
+
+void MadEditFrame::OpenFolder(const wxString &root)
+{
+    auto dir = wxFileName::DirName(root);
+    dir.Normalize(wxPATH_NORM_ABSOLUTE | wxPATH_NORM_DOTS);
+    m_Workspace.Open(m_Tasks, dir.GetPath(), MadExclusions(
+        m_Config->Read("/MadEdit/WorkspaceExclude", ".git;.svn;.hg;node_modules")));
+}
+
+bool MadGotoSource::Changed() const
+{
+    return !scanning || folderVersion != frame.Workspace().Version();
+}
+
 MadGotoSource::MadGotoSource(MadEditFrame &owner)
     : frame(owner), origin(g_ActiveMadEdit ? g_ActiveMadEdit->CaptureView() : MadViewState{}),
       previousPage(g_PrevPageID)
@@ -2544,6 +2578,9 @@ MadQuickCandidates MadGotoSource::Query(const wxString &input)
 {
     targets.clear();
     status.clear();
+    scanning = false;
+    folderVersion = frame.Workspace().Version();
+    std::set<wxString> opened;
     if (input.StartsWith("#")) return Search(input.Mid(1));
     RestoreSearch();
     const auto query = MadGotoQuery::Parse(input);
@@ -2554,6 +2591,11 @@ MadQuickCandidates MadGotoSource::Query(const wxString &input)
     {
         auto *editor = static_cast<MadEdit *>(frame.m_Notebook->GetPage(index));
         if (editor == temporary) continue;
+        auto path = editor->GetFileName();
+#ifdef __WXMSW__
+        path.MakeLower();
+#endif
+        if (!path.empty()) opened.insert(path);
         const auto id = editor->Document().Id();
         if (currentOnly && id != origin.id) continue;
         const wxString key = wxString::Format("tab:%llu", static_cast<unsigned long long>(id));
@@ -2571,6 +2613,28 @@ MadQuickCandidates MadGotoSource::Query(const wxString &input)
     if (!currentOnly)
         for (size_t i = 0; i < frame.m_RecentFiles->GetCount(); ++i)
             AddFile(result, frame.m_RecentFiles->GetHistoryFile(i), query.line);
+    if (!currentOnly)
+    {
+        const auto &folder = frame.Workspace();
+        scanning = folder.Scanning();
+        if (scanning) status = _("Scanning folder...");
+        else if (folder.Status() == MadTaskStatus::Limit) status = _("Folder limit reached. Some files may be missing.");
+        else if (folder.Status() != MadTaskStatus::Ok) status = _("Cannot read folder.");
+        for (const auto &relative : folder.Paths())
+        {
+            const auto path = folder.Absolute(relative);
+            auto normalized = path;
+#ifdef __WXMSW__
+            normalized.MakeLower();
+#endif
+            const auto key = "file:" + normalized;
+            if (opened.count(normalized) || targets.count(key)) continue;
+            auto &target = targets[key];
+            target.path = path;
+            target.line = query.line;
+            result.items.push_back({key, relative, _("Folder"), {}});
+        }
+    }
     return result;
 }
 
@@ -2599,7 +2663,7 @@ void MadGotoSource::Preview(const wxString &id)
 {
     Restore();
     auto it = targets.find(id);
-    if (it == targets.end()) return;
+    if (it == targets.end() || (!it->second.path.empty() && folderVersion != frame.Workspace().Version())) return;
     auto target = it->second;
     if (auto *editor = frame.FindDocument(target.id))
         saved = editor->CaptureView();
@@ -2647,7 +2711,7 @@ void MadGotoSource::Confirm(const wxString &id)
     Restore();
     auto it = targets.find(id);
     auto *editor = frame.FindDocument(origin.id);
-    if (it == targets.end() || (savedMarks && (!editor || !scan.Current(editor->Document()))) ||
+    if (it == targets.end() || (!it->second.path.empty() && folderVersion != frame.Workspace().Version()) || (savedMarks && (!editor || !scan.Current(editor->Document()))) ||
         !frame.Navigate(it->second))
     {
         RestoreSearch();

@@ -545,7 +545,7 @@ wxString fmtmsg1;
 WX_DECLARE_HASH_SET( wxString, wxStringHash, wxStringEqual, MadFileNameList );
 MadFileNameList g_FileNameList; // the filenames matched the filename filter
 
-vector<wxString> g_ExcludeFilters;
+MadExclusions g_ExcludeFilters;
 
 class DirTraverser : public wxDirTraverser
 {
@@ -564,26 +564,7 @@ public:
     }
     virtual wxDirTraverseResult OnFile(const wxString& filename)
     {
-        bool exclude=false;
-        if(!g_ExcludeFilters.empty())
-        {
-            wxFileName fn;
-            size_t count=g_ExcludeFilters.size();
-            for(size_t i=0; i<count; i++)
-            {
-                fn.Assign(filename);
-#ifdef __WXMSW__
-                if(fn.GetFullName().Lower().Matches(g_ExcludeFilters[i].c_str()))
-#else
-                if(fn.GetFullName().Matches(g_ExcludeFilters[i].c_str()))
-#endif
-                {
-                    exclude=true;
-                    break;
-                }
-            }
-        }
-        if(!exclude && g_FileNameList.find(filename) == g_FileNameList.end())
+        if(!g_ExcludeFilters.Matches(wxFileName(filename).GetFullName()) && g_FileNameList.find(filename) == g_FileNameList.end())
         {
             g_FileNameList.insert(filename);
         }
@@ -667,18 +648,8 @@ void MadFindInFilesDialog::FindReplaceInFiles(bool bReplace)
         str=WxComboBoxExclude->GetValue();
         str.Trim(true);
         str.Trim(false);
-        wxStringTokenizer tkz2(str, wxT(" \t;"));
-        g_ExcludeFilters.clear();
-        for(;;)
-        {
-            tok=tkz2.GetNextToken();
-            if(tok.IsEmpty()) break;
-#ifdef __WXMSW__
-            tok.MakeLower();
-#endif
-            g_ExcludeFilters.push_back(tok);
-        }
-        if(!g_ExcludeFilters.empty())
+        g_ExcludeFilters = MadExclusions(str);
+        if(!g_ExcludeFilters.Empty())
         {
             m_RecentFindExclude->AddFileToHistory(str);
             if(WxComboBoxExclude->GetCount()==0 || WxComboBoxExclude->GetString(0)!=str)

@@ -670,6 +670,102 @@ static void testRecentPreviews()
     CHECK(frame->ExecuteCommand("menuCloseAll"));
 }
 
+static void writeSample(const wxString &path, const wxString &text = "one\ntwo\nthree")
+{
+    wxFile file(path, wxFile::write);
+    CHECK(file.Write(text, wxConvUTF8) && file.Close());
+}
+
+static void waitFolder()
+{
+    auto &folder = g_MainFrame->Workspace();
+    wxStopWatch timer;
+    while (folder.Scanning() && timer.Time() < 5000)
+    {
+        wxTheApp->ProcessPendingEvents();
+        wxMilliSleep(1);
+    }
+    CHECK(!folder.Scanning() && folder.Status() == MadTaskStatus::Ok);
+}
+
+static void testWorkspace()
+{
+    auto *frame = g_MainFrame;
+    auto &folder = frame->Workspace();
+    const auto first = wxGetCwd() + "/old";
+    const auto root = wxGetCwd() + L"/專案";
+    CHECK(!lookup("menuRefreshFolder").enabled && lookup("menuOpenFolder").enabled);
+    CHECK(wxMkdir(first) && wxMkdir(root));
+    for (int i = 0; i < 600; ++i)
+        writeSample(first + wxString::Format("/stale%d", i));
+    CHECK(wxMkdir(root + "/.git") && wxMkdir(root + "/src"));
+    for (auto rel : {L"/.git/hidden", L"/src/同名.txt", L"/同名.txt", L"/remove", L"/skip.tmp"})
+        writeSample(root + rel);
+    CHECK(symlink(root.utf8_str(), (root + "/src/loop").utf8_str()) == 0);
+    frame->m_Config->Write("/MadEdit/WorkspaceExclude", ".git;*.tmp");
+    frame->OpenFolder(first);
+    CHECK(folder.Scanning());
+    frame->OpenFile(wxGetCwd() + "/target.txt", true);
+    auto *original = g_ActiveMadEdit;
+    const auto recent = frame->m_RecentFiles->GetHistoryFile(0);
+    frame->OpenFolder(root);
+    CHECK(folder.Scanning() && folder.Paths().empty());
+    {
+        MadGotoSource source(*frame);
+        source.Query("src");
+        CHECK(source.Pending());
+        waitFolder();
+        CHECK(source.Changed());
+        const auto result = source.Query("src");
+        CHECK(!source.Pending());
+        for (const auto &item : result.items)
+            CHECK(!item.title.Contains("stale"));
+        source.Cancel();
+    }
+    CHECK(folder.Paths() == std::vector<wxString>({"remove", L"src/同名.txt", L"同名.txt"}));
+    CHECK(wxRemoveFile(root + "/remove"));
+    CHECK(wxRenameFile(root + L"/同名.txt", root + "/renamed"));
+    writeSample(root + "/added");
+    CHECK(frame->ExecuteCommand("menuRefreshFolder"));
+    waitFolder();
+    CHECK(folder.Paths() == std::vector<wxString>({"added", "renamed", L"src/同名.txt"}));
+    for (bool accept : {false, true})
+    {
+        MadGotoSource source(*frame);
+        MadQuickPanel panel(frame, "Goto Anything", source);
+        auto *input = wxDynamicCast(panel.FindWindow("QuickPanelInput"), wxTextCtrl);
+        CHECK(input);
+        panel.CallAfter([&] {
+            input->SetValue(L"同名.txt:2");
+            CHECK(g_ActiveMadEdit->IsReadOnly() && g_ActiveMadEdit->GetCaretPosition() == 4);
+            CHECK(g_ActiveMadEdit->GetFileName() == root + L"/src/同名.txt");
+            if (accept)
+            {
+                wxCommandEvent enter(wxEVT_TEXT_ENTER, input->GetId());
+                input->ProcessWindowEvent(enter);
+            }
+            else
+            {
+                wxKeyEvent esc(wxEVT_CHAR_HOOK);
+                esc.m_keyCode = WXK_ESCAPE;
+                panel.ProcessWindowEvent(esc);
+            }
+        });
+        panel.Run();
+        if (!accept)
+        {
+            CHECK(g_ActiveMadEdit == original && frame->OpenedFileCount() == 1);
+            CHECK(frame->m_RecentFiles->GetHistoryFile(0) == recent);
+        }
+        else
+        {
+            CHECK(!g_ActiveMadEdit->IsReadOnly() && g_ActiveMadEdit->GetCaretPosition() == 4);
+            CHECK(frame->ExecuteCommand("menuNavigateBack") && g_ActiveMadEdit == original);
+        }
+    }
+    CHECK(frame->ExecuteCommand("menuCloseAll"));
+}
+
 static void testBookmarks()
 {
     auto line = [](wxFileOffset pos) { return int(pos / 3); };
@@ -956,6 +1052,7 @@ public:
             testBookmarks();
             testSearchScan();
             testLiveSearch();
+            testWorkspace();
         }
         catch (const std::exception &error)
         {

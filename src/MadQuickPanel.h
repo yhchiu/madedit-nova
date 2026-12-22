@@ -30,6 +30,8 @@ public:
     virtual void Confirm(const wxString &id) = 0;
     virtual void Cancel() {}
     virtual bool Pending() const { return false; }
+    virtual int PollInterval() const { return 1; }
+    virtual bool Changed() const { return true; }
     virtual wxString Status() const { return {}; }
 };
 

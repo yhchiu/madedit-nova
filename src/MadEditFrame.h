@@ -35,7 +35,7 @@
 #include "MadCommand.h"
 #include "MadNavigation.h"
 #include "MadSession.h"
-#include "MadTasks.h"
+#include "MadWorkspace.h"
 
 
 ////Dialog Style Start
@@ -269,6 +269,9 @@ public:
 
 private:
     MadTaskQueue m_Tasks;
+    MadWorkspace m_Workspace;
+    void OnFolder(wxCommandEvent &event);
+    void OnUpdateFolder(wxUpdateUIEvent &event);
     std::unique_ptr<MadSessionStore> m_Session;
     std::map<MadDocumentId, MadDocumentId> m_Restored;
     bool m_SessionBlocked = false;
@@ -282,6 +285,8 @@ private:
     bool m_SublimeNavigation = false;
     bool m_PageClosing; // prevent from reentry of CloseFile(), OnNotebookPageClosing()
 public:
+    MadWorkspace &Workspace() { return m_Workspace; }
+    void OpenFolder(const wxString &root);
     void RestoreSession(wxString &reload);
     bool ForgetDraft(MadEdit *editor);
     int OpenedFileCount();
@@ -501,7 +506,9 @@ enum { // menu id
     menuToggleBookmark,
     menuNextBookmark,
     menuPreviousBookmark,
-    menuClearBookmarks
+    menuClearBookmarks,
+    menuOpenFolder,
+    menuRefreshFolder
 };
 
 extern MadEditFrame *g_MainFrame;

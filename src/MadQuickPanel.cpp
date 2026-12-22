@@ -177,7 +177,9 @@ MadQuickPanel::MadQuickPanel(wxWindow *parent, const wxString &title, MadQuickSo
     // Text controls let the platform input method consume composition keys
     // before emitting CHAR and TEXT_ENTER. Do not intercept Return in KEY_DOWN.
     Bind(wxEVT_TIMER, [this](wxTimerEvent &) {
-        if (IsModal() && m_source.Pending()) Rebuild(false);
+        if (!IsModal() || !m_source.Pending()) return;
+        if (m_source.Changed()) Rebuild(!m_list->SelectedId().empty());
+        else m_timer.StartOnce(m_source.PollInterval());
     }, m_timer.GetId());
     m_input->Bind(wxEVT_TEXT, [this](wxCommandEvent &) { Rebuild(false); });
     m_input->Bind(wxEVT_TEXT_ENTER, [this](wxCommandEvent &) { Accept(); });
@@ -220,7 +222,7 @@ void MadQuickPanel::Rebuild(bool retainSelection)
 {
     const wxString previous = m_list->SelectedId();
     m_list->Filter(m_source.Query(m_input->GetValue()), retainSelection);
-    if (m_source.Pending()) m_timer.StartOnce(1);
+    if (m_source.Pending()) m_timer.StartOnce(m_source.PollInterval());
     else m_timer.Stop();
     const wxString next = m_list->SelectedId();
     if (!retainSelection || previous != next)

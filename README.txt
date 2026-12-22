@@ -350,3 +350,13 @@ wxWidgets: http://www.wxwidgets.org
 Boost: http://www.boost.org
 Open Clip Art Library: http://www.openclipart.org
 
+
+Workspace
+---------
+Choose File > Open Folder, then use Goto Anything to match relative
+paths and append :42 to go to a line. Esc discards the read-only
+preview. File > Refresh Folder updates the list after disk changes.
+Set WorkspaceExclude in the MadEdit section of madedit.cfg to a
+semicolon-separated list of file or directory name patterns. Defaults
+are .git;.svn;.hg;node_modules. Scans skip links and limit results to
+25,000 files or the 16 MiB scan budget, whichever comes first.
