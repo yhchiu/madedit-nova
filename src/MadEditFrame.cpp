@@ -3720,9 +3720,9 @@ void MadEditFrame::OnUpdateUI_MenuEdit_CheckSelSize(wxUpdateUIEvent& event)
 void MadEditFrame::OnUpdateUI_MenuEditPaste(wxUpdateUIEvent& event)
 {
 #ifdef __WXMSW__
-    event.Enable(CanEditSingleSelection() && g_ActiveMadEdit->CanPaste());
+    event.Enable(g_ActiveMadEdit && !g_ActiveMadEdit->IsReadOnly() && g_ActiveMadEdit->CanPaste());
 #else
-    event.Enable(CanEditSingleSelection()); // avoid polling the clipboard on Linux
+    event.Enable(g_ActiveMadEdit && !g_ActiveMadEdit->IsReadOnly()); // avoid polling the clipboard on Linux
 #endif
 }
 void MadEditFrame::OnUpdateUI_Menu_CheckSize(wxUpdateUIEvent& event)
@@ -3731,11 +3731,11 @@ void MadEditFrame::OnUpdateUI_Menu_CheckSize(wxUpdateUIEvent& event)
     if(enabled && event.GetId() != menuSelectAll)
     {
         const bool hex = g_ActiveMadEdit->GetEditMode() == emHexMode;
-        enabled = CanEditSingleSelection();
+        enabled = !g_ActiveMadEdit->IsReadOnly();
         if(event.GetId() == menuDelete)
             enabled = enabled && (!hex || g_ActiveMadEdit->IsSelected());
         else
-            enabled = enabled && !hex &&
+            enabled = CanEditSingleSelection() && !hex &&
                       (event.GetId() != menuNewLineToWordWrap || g_ActiveMadEdit->IsSelected());
     }
     event.Enable(enabled);
@@ -3748,7 +3748,7 @@ void MadEditFrame::OnUpdateUI_MenuEditDeleteLine(wxUpdateUIEvent& event)
 
 void MadEditFrame::OnUpdateUI_MenuEditInsertTabChar(wxUpdateUIEvent& event)
 {
-    event.Enable(CanEditSingleSelection() && g_ActiveMadEdit->GetEditMode()!=emHexMode);
+    event.Enable(g_ActiveMadEdit && !g_ActiveMadEdit->IsReadOnly() && g_ActiveMadEdit->GetEditMode()!=emHexMode);
 }
 void MadEditFrame::OnUpdateUI_MenuEditInsertDateTime(wxUpdateUIEvent& event)
 {

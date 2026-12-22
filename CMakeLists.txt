@@ -97,6 +97,7 @@ add_executable(madedit WIN32 MACOSX_BUNDLE src/MadEditApp.cpp)
 target_link_libraries(madedit PRIVATE madedit_core)
 
 if(WIN32)
+    target_link_libraries(madedit_core PUBLIC imm32)
     target_sources(madedit_core PRIVATE src/MadFileAssociationDialog.cpp)
     target_include_directories(madedit_core PRIVATE src)
     target_sources(madedit PRIVATE src/MadEditApp.rc)

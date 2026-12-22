@@ -1563,9 +1563,21 @@ void MadEdit::CopyToClipboard()
 
 void MadEdit::PasteFromClipboard()
 {
-    if (m_Selections) return;
     if(IsReadOnly())
         return;
+
+    if (m_Selections)
+    {
+        // Clipboard access can pump events. Never apply the result to a
+        // changed document, or to selections made while waiting for it.
+        const auto version = Document().Version();
+        const auto selections = m_Selections;
+        vector<ucs4_t> text;
+        GetTextFromClipboard(&text);
+        if (version == Document().Version() && selections == m_Selections && !text.empty())
+            EditSelections(text);
+        return;
+    }
 
     if(m_EditMode == emColumnMode)
     {
@@ -1735,7 +1747,8 @@ void MadEdit::Undo()
     else
         m_Modified = true;
 
-    DoSelectionChanged();
+    if (!undo->before || !SetSelections(*undo->before))
+        DoSelectionChanged();
     if(oldmod!=m_Modified) DoStatusChanged();
 
     Refresh(false);
@@ -1815,6 +1828,13 @@ void MadEdit::Redo()
 
     if(IsTextFile())
     {
+        if (redo->after && redo->m_Undos.size() > 1)
+        {
+            // Sparse edits run from the end first and may merge that line.
+            auto lastPos = redo->after->items.back().Finish();
+            int row;
+            GetLineByPos(litlast, lastPos, row);
+        }
         size_t count = m_Lines->Reformat(litfirst, litlast);
 
         m_CaretPos.pos = redo->m_CaretPosAfter;
@@ -1872,7 +1892,8 @@ void MadEdit::Redo()
     else
         m_Modified = true;
 
-    DoSelectionChanged();
+    if (!redo->after || !SetSelections(*redo->after))
+        DoSelectionChanged();
     if(oldmod!=m_Modified) DoStatusChanged();
 
     Refresh(false);
@@ -1881,12 +1902,12 @@ void MadEdit::Redo()
 
 // Decode each touched line at most once, even for thousands of adjacent hits.
 // The BOM and the middle of CRLF are not editable character boundaries.
-bool MadEdit::ValidSelections(const MadSelectionSet &selections)
+bool MadEdit::PrepareSelections(MadSelectionSet &selections, MadEditCommand command)
 {
     auto line = m_Lines->m_LineList.begin();
-    wxFileOffset base = 0, cursor = -1;
+    wxFileOffset base = 0, cursor = -1, previous = 0;
     MadUCQueue chars;
-    for (const auto &item : selections.items)
+    for (auto &item : selections.items)
     {
         for (const auto pos : {item.range.begin, item.range.end})
         {
@@ -1895,6 +1916,7 @@ bool MadEdit::ValidSelections(const MadSelectionSet &selections)
                    pos >= base + line->m_Size)
             {
                 base += line->m_Size;
+                previous = line->m_NewLineSize;
                 ++line;
                 cursor = -1;
             }
@@ -1908,18 +1930,115 @@ bool MadEdit::ValidSelections(const MadSelectionSet &selections)
             {
                 chars.clear();
                 if (!(m_Lines->*m_Lines->NextUChar)(chars)) return false;
-                cursor += chars.back().second;
+                previous = chars.back().second;
+                cursor += previous;
             }
             if (base + cursor != pos) return false;
         }
+        if (item.range.begin == item.range.end)
+        {
+            if (command == ecBackSpace)
+                item.range.begin -= previous;
+            else if (command == ecDelete)
+            {
+                if (cursor == line->m_Size - line->m_NewLineSize)
+                    item.range.end += line->m_NewLineSize;
+                else
+                {
+                    chars.clear();
+                    if (!(m_Lines->*m_Lines->NextUChar)(chars)) return false;
+                    item.range.end += chars.back().second;
+                    m_Lines->InitNextUChar(line, cursor);
+                }
+            }
+        }
     }
+    return true;
+}
+
+// A native commit is consumed even on failure. Falling through would
+// re-deliver the individual characters and could write a partial result.
+bool MadEdit::CommitText(const wxString &text)
+{
+    if (!m_Selections) return false;
+    vector<ucs4_t> chars;
+    TranslateText(text.c_str(), text.size(), &chars, false);
+    if (!chars.empty()) EditSelections(chars);
+    return true;
+}
+
+bool MadEdit::EditSelections(const vector<ucs4_t> &text, MadEditCommand command)
+{
+    if (!m_Selections || IsReadOnly() || m_EditMode != emTextMode) return false;
+    const auto before = m_Selections;
+    const auto version = Document().Version();
+    auto ranges = *before;
+    if (!PrepareSelections(ranges, command)) return false;
+    if (text.empty() && !ranges.Normalize()) return false;
+
+    // Encode exactly once. UCStoBlock replaces unrepresentable characters
+    // with U+XXXX, which would change the user's text without warning.
+    vector<wxByte> bytes;
+    for (const auto c : text)
+    {
+        if (c < 0 || c > 0x10ffff || (c >= 0xd800 && c <= 0xdfff)) return false;
+        wxByte buffer[4] = {};
+        const auto n = (m_Encoding->*m_Encoding->UCS4toMultiByte)(c, buffer);
+        if (!n || (GetEncodingType() == etDoubleByte && m_Encoding->DBtoUCS4(buffer) != c) ||
+            (GetEncodingType() == etSingleByte && m_Encoding->SBtoUCS4(buffer[0]) != c))
+        {
+            wxBell();
+            return false;
+        }
+        bytes.insert(bytes.end(), buffer, buffer + n);
+    }
+    // Bound expansion of large clipboard contents replicated across hits.
+    long limit;
+    m_Config->Read("/MadEdit/MaxSizeToLoad", &limit, 20 * 1000 * 1000);
+    if (limit > 0 && bytes.size() > size_t(limit) / ranges.items.size())
+    {
+        wxBell();
+        return false;
+    }
+
+    vector<wxFileOffset> begins, ends;
+    wxFileOffset shift = 0;
+    for (auto &item : ranges.items)
+    {
+        const auto range = item.range;
+        if (range.begin != range.end || !bytes.empty())
+        {
+            begins.push_back(range.begin);
+            ends.push_back(range.end);
+        }
+        shift += wxFileOffset(bytes.size()) - (range.end - range.begin);
+        const auto pos = range.end + shift;
+        item = {{pos, pos}, false};
+    }
+    if (begins.empty() || !ranges.Normalize() || before != m_Selections ||
+        version != Document().Version() || IsReadOnly()) return false;
+    auto after = std::make_shared<const MadSelectionSet>(std::move(ranges));
+    vector<wxByte *> data(begins.size(), bytes.data());
+    vector<wxFileOffset> lengths(begins.size(), bytes.size());
+
+    MadDocument::Transaction transaction(m_Document);
+    // As in Replace All, coalesce nearby writes, retaining logical changes
+    // for bookmarks, and avoid copying large gaps between distant edits.
+    const auto span = ends.back() - begins.front();
+    auto *undo = span <= 2 * 1024 * 1024 || (begins.size() >= 40 && span <= 10 * 1024 * 1024)
+        ? OverwriteDataSingle(begins, ends, nullptr, &data, lengths)
+        : OverwriteDataMultiple(begins, ends, nullptr, &data, lengths);
+    undo->before = before;
+    undo->after = after;
+    undo->m_CaretPosAfter = after->items[after->primary].Finish();
+    SetSelections(*after);
     return true;
 }
 
 bool MadEdit::SetSelections(MadSelectionSet selections)
 {
     if (m_EditMode != emTextMode || m_SingleLineMode || !IsTextFile() ||
-        !selections.Normalize() || !ValidSelections(selections)) return false;
+        !selections.Normalize() || !PrepareSelections(selections)) return false;
     const auto active = selections.items[selections.primary];
     const bool record = m_RecordCaretMovements;
     m_RecordCaretMovements = false;

@@ -8,6 +8,9 @@
 #include "MadSearchDialog.h"
 #include <wx/stopwatch.h>
 #include "MadBookmarks.h"
+#if defined(__WXGTK__) && __has_include(<wx/private/textinput.h>)
+#include <wx/private/textinput.h>
+#endif
 
 #include <wx/file.h>
 #include <wx/modalhook.h>
@@ -406,6 +409,145 @@ static void testAnchors()
 class MadRegionTest
 {
 public:
+    static void edits()
+    {
+        g_MainFrame->OpenFile("", false);
+        auto &edit = *g_ActiveMadEdit;
+        edit.SetEncoding("UTF-8");
+        edit.SetInsertNewLineType(nltDOS);
+        edit.SetRecordCaretMovements(true);
+        const auto text = [&] { wxString s; edit.GetText(s); return s; };
+        const wxString original = L"中 a bb";
+        edit.SetText(original);
+        const MadSelectionSet group{{{{0, 3}, false}, {{4, 5}, true}, {{6, 8}, false}}, 1};
+        CHECK(edit.SetSelections(group));
+        const auto version = edit.Document().Version();
+        edit.SetReadOnly(true);
+        edit.ProcessCommand('q');
+        edit.Delete();
+        CHECK(edit.Document().Version() == version && text() == original);
+        edit.SetReadOnly(false);
+
+#if defined(__WXGTK__) && __has_include(<wx/private/textinput.h>)
+        auto *client = wxFindTextInputClient(&edit);
+        CHECK(client && client->IsTextInputEnabled());
+        CHECK(client->UpdateComposition(L"輸", 1));
+        CHECK(client->HasActiveComposition());
+        client->CancelComposition();
+        CHECK(!client->HasActiveComposition());
+        CHECK(client->UpdateComposition(L"輸入", 2));
+        CHECK(edit.Document().Version() == version && text() == original);
+        CHECK(client->CommitComposition(L"輸入"));
+        CHECK(!client->HasActiveComposition());
+#else
+        CHECK(edit.CommitText(L"輸入"));
+#endif
+        CHECK(edit.Document().Version() == version + 1 && text() == L"輸入 輸入 輸入");
+        CHECK(edit.GetCaretPosition() == 13 && !edit.IsSelected());
+        CHECK(edit.MultipleSelections() && edit.MultipleSelections()->items.size() == 3);
+        CHECK(edit.MultipleSelections()->primary == 1);
+        for (size_t i = 0; i < 3; ++i)
+            CHECK(edit.MultipleSelections()->items[i].Finish() == wxFileOffset(6 + 7 * i));
+        edit.Undo();
+        CHECK(text() == original && edit.GetCaretPosition() == 4 && edit.IsSelected());
+        CHECK(edit.MultipleSelections() && edit.MultipleSelections()->primary == 1);
+        for (size_t i = 0; i < 3; ++i)
+        {
+            CHECK(edit.MultipleSelections()->items.at(i).Start() == group.items[i].Start());
+            CHECK(edit.MultipleSelections()->items.at(i).Finish() == group.items[i].Finish());
+        }
+        edit.Redo();
+        CHECK(text() == L"輸入 輸入 輸入" && edit.GetCaretPosition() == 13);
+        CHECK(edit.MultipleSelections() && edit.MultipleSelections()->primary == 1);
+        edit.ProcessCommand('!');
+        CHECK(text() == L"輸入! 輸入! 輸入!");
+        edit.ProcessCommand(ecBackSpace);
+        CHECK(text() == L"輸入 輸入 輸入");
+        edit.Undo();
+        edit.Undo();
+        edit.Undo();
+        CHECK(text() == original && edit.MultipleSelections());
+        CHECK(edit.PutTextToClipboard(L"甲\n乙"));
+        CHECK(g_MainFrame->ExecuteCommand("menuPaste"));
+        CHECK(text() == L"甲\r\n乙 甲\r\n乙 甲\r\n乙" && !edit.CanRedo());
+        edit.Undo();
+        CHECK(g_MainFrame->ExecuteCommand("menuDelete"));
+        CHECK(text() == "  " && edit.GetCaretPosition() == 1);
+        edit.Undo();
+        CHECK(text() == original);
+        edit.Redo();
+        CHECK(text() == "  " && edit.MultipleSelections());
+        edit.Delete(); // adjacent deletions and a no-op at EOF
+        CHECK(text().empty() && !edit.MultipleSelections());
+        edit.Undo();
+        CHECK(text() == "  " && edit.MultipleSelections()->items.size() == 3);
+
+        edit.SetText(L"甲\r\n乙");
+        edit.ToggleBOM();
+        CHECK(edit.SetSelections({{{{3, 3}, false}, {{8, 8}, false}, {{11, 11}, false}}, 2}));
+        edit.ProcessCommand(ecBackSpace);
+        CHECK(text() == L"甲" && edit.GetFileSize() == 6);
+        edit.Undo();
+        CHECK(text() == L"甲\r\n乙" && edit.GetFileSize() == 11);
+        edit.Delete();
+        CHECK(text() == "\r\n" && edit.GetFileSize() == 5);
+
+        edit.SetEncoding("BIG5");
+        edit.SetText(L"甲乙");
+        CHECK(edit.SetSelections({{{{0, 2}, false}, {{2, 4}, true}}, 1}));
+        const auto big5 = edit.Document().Version();
+        CHECK(edit.CommitText(L"中文\U0001f600"));
+        CHECK(edit.PutTextToClipboard(L"中文\U0001f600"));
+        edit.PasteFromClipboard();
+        CHECK(edit.Document().Version() == big5 && text() == L"甲乙" && edit.MultipleSelections());
+        CHECK(edit.CommitText(L"中文"));
+        CHECK(text() == L"中文中文" && edit.GetFileSize() == 8);
+        edit.Undo();
+        CHECK(text() == L"甲乙" && edit.MultipleSelections()->primary == 1);
+
+        edit.CollapseSelections();
+        edit.SetRecordCaretMovements(false);
+        edit.SetEncoding("UTF-8");
+        wxString sparse = "a\n";
+        for (int i = 0; i < 2200; ++i) sparse += wxString('x', 1000) + "\n";
+        sparse += "b\nc";
+        edit.SetText(sparse);
+        const auto size = edit.GetFileSize();
+        CHECK(edit.SetSelections({{{{0, 1}, true}, {{size - 2, size - 1}, false},
+                                   {{size - 1, size}, false}}, 2}));
+        edit.ProcessCommand('!');
+        CHECK(edit.GetFileSize() == size && edit.GetLineCount() == 2202);
+        CHECK(edit.MultipleSelections() && edit.GetCaretPosition() == size);
+        edit.Undo();
+        CHECK(edit.GetFileSize() == size && edit.GetLineCount() == 2203);
+        CHECK(edit.MultipleSelections() && edit.MultipleSelections()->items.front().reversed);
+        edit.Redo();
+        CHECK(edit.GetLineCount() == 2202 && edit.MultipleSelections()->primary == 2);
+        wxString last;
+        CHECK(edit.GetLine(last, 2201) && last == "b!!");
+        edit.SetText("ab\ncd");
+        edit.SetCaretPosition(1);
+        edit.ProcessCommand('q');
+        CHECK(text() == "aqb\ncd");
+        edit.Undo();
+        CHECK(text() == "ab\ncd" && !edit.MultipleSelections());
+        edit.SetEditMode(emColumnMode);
+        edit.SetCaretPosition(4, 1, 4);
+        edit.ProcessCommand('!');
+        CHECK(text() == "a!b\nc!d");
+        edit.Undo();
+        CHECK(text() == "ab\ncd" && !edit.MultipleSelections());
+        edit.SetEditMode(emHexMode);
+        edit.SetCaretPosition(0, 0, 1);
+        edit.Delete();
+        CHECK(text() == "b\ncd");
+        edit.Undo();
+        CHECK(text() == "ab\ncd" && !edit.MultipleSelections());
+        edit.SetEditMode(emTextMode);
+        CHECK(edit.LoadFromFile(wxGetCwd() + "/sample.txt", "UTF-8"));
+        CHECK(g_MainFrame->ExecuteCommand("menuCloseAll"));
+    }
+
     static void run()
     {
         g_MainFrame->OpenFile("", false);
@@ -1853,6 +1995,7 @@ public:
             testDocument();
             testAnchors();
             MadRegionTest::run();
+            MadRegionTest::edits();
             testHistory();
             testNavigation();
             testGoto();

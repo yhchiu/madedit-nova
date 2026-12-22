@@ -25,7 +25,7 @@ using std::vector;
 using std::list;
 
 #include "MadLines.h"
-#include "MadDocument.h"
+#include "MadRegions.h"
 
 
 enum MadUndoDataType { udtInsert, udtDelete, udtOverwrite};
@@ -79,6 +79,7 @@ struct MadUndo
 {
     vector < MadUndoData* > m_Undos;
     wxFileOffset m_CaretPosBefore, m_CaretPosAfter;
+    MadSelections before, after; // only for multi-selection transactions
 
     MadUndo() {}
     MadUndo(wxFileOffset caretPosBefore, wxFileOffset caretPosAfter)

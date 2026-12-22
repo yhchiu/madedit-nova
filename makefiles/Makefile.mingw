@@ -73,7 +73,7 @@ LINKOBJ = $(OBJ)
 # Use the wx-config from the MSYS2 wxWidgets 3.4 installation.
 WXCONFIG ?= wx-config
 BOOST_INC ?=
-LIBS = -mwindows $(shell $(WXCONFIG) --libs aui,core,net,base)
+LIBS = -mwindows $(shell $(WXCONFIG) --libs aui,core,net,base) -limm32
 CXXINCS = $(BOOST_INC) -I../charset-detector/include -I../charset-detector/src -I../charset-detector/src/tables $(shell $(WXCONFIG) --cxxflags)
 
 BIN  = Release/MadEdit.exe

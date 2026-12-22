@@ -209,7 +209,13 @@ private:
     friend class MadRegionTest;
     void PaintMarks(wxDC &dc, const wxRect &rect, int topRow, int rows);
     MadSelections m_Selections; // null for ordinary single selection and column/hex modes
-    bool ValidSelections(const MadSelectionSet &selections);
+    bool PrepareSelections(MadSelectionSet &selections, MadEditCommand command = ecNone);
+    bool EditSelections(const vector<ucs4_t> &text, MadEditCommand command = ecNone);
+    bool CommitText(const wxString &text);
+#if defined(__WXGTK__) && __has_include(<wx/private/textinput.h>)
+    class InputClient;
+    std::unique_ptr<InputClient> m_InputClient;
+#endif
     void DropSelections();
     MadTextMarks m_TextMarks;
     std::vector<MadAnchor> m_GutterMarks;
@@ -505,11 +511,11 @@ protected:
                             const wxString &expr, const wxString &fmt,
                             bool bRegex, bool bCaseSensitive, bool bWholeWord);
 
-    void OverwriteDataSingle(vector<wxFileOffset> &del_bpos, vector<wxFileOffset> &del_epos,
+    MadUndo *OverwriteDataSingle(vector<wxFileOffset> &del_bpos, vector<wxFileOffset> &del_epos,
                              vector<const ucs4_t*> *ins_ucs, vector<wxByte*> *ins_data,
                              vector<wxFileOffset> &ins_len);
 
-    void OverwriteDataMultiple(vector<wxFileOffset> &del_bpos, vector<wxFileOffset> &del_epos,
+    MadUndo *OverwriteDataMultiple(vector<wxFileOffset> &del_bpos, vector<wxFileOffset> &del_epos,
                                vector<const ucs4_t*> *ins_ucs, vector<wxByte*> *ins_data,
                                vector<wxFileOffset> &ins_len);
 

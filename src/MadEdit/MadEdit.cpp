@@ -20,6 +20,40 @@
 
 #include <wx/caret.h>
 
+#ifdef __WXMSW__
+#include <imm.h>
+#endif
+
+#if defined(__WXGTK__) && __has_include(<wx/private/textinput.h>)
+#include <wx/private/textinput.h>
+
+// wxGTK normally splits a commit into wxEVT_CHAR events. Consume the entire
+// result before that split. Leave the native IM in charge of preedit text.
+class MadEdit::InputClient : public wxTextInputClient
+{
+    MadEdit &editor;
+    MadSelections composing;
+public:
+    explicit InputClient(MadEdit &edit) : editor(edit) { wxAssociateTextInputClient(&editor, this); }
+    ~InputClient() { wxAssociateTextInputClient(&editor, nullptr); }
+    bool IsTextInputEnabled() const override { return bool(editor.m_Selections); }
+    bool HasActiveComposition() const override { return composing && composing == editor.m_Selections; }
+    bool UpdateComposition(const wxString &text, int) override
+    {
+        // wxGTK offers Enter, Backspace and arrows to the IM first during composition.
+        composing = text.empty() ? nullptr : editor.m_Selections;
+        return true;
+    }
+    void CancelComposition() override { composing.reset(); }
+    wxRect GetIMEContextRect() override { return editor.GetInputMethodCursorRect(); }
+    bool CommitComposition(const wxString &text) override
+    {
+        CancelComposition();
+        return editor.CommitText(text);
+    }
+};
+#endif
+
 #include <locale.h>
 
 using std::vector;
@@ -721,6 +755,9 @@ MadEdit::MadEdit(wxWindow* parent, wxWindowID id, const wxPoint& pos, const wxSi
 
     m_UseDefaultSyntax=false;
     m_SearchWholeWord=false;
+#if defined(__WXGTK__) && __has_include(<wx/private/textinput.h>)
+    m_InputClient = std::make_unique<InputClient>(*this);
+#endif
     m_Document.Observe([this](const MadDocumentChange &event) {
         if (event.closed) return;
         if (event.reset) DropSelections();
@@ -6038,7 +6075,7 @@ void MadEdit::InsertHexData(wxByte *hex, size_t count)
 }
 
 // overwrite data in a single Undo
-void MadEdit::OverwriteDataSingle(vector<wxFileOffset> &del_bpos, vector<wxFileOffset> &del_epos,
+MadUndo *MadEdit::OverwriteDataSingle(vector<wxFileOffset> &del_bpos, vector<wxFileOffset> &del_epos,
                          vector<const ucs4_t*> *ins_ucs, vector<wxByte*> *ins_data,
                          vector<wxFileOffset> &ins_len)
 {
@@ -6233,10 +6270,11 @@ void MadEdit::OverwriteDataSingle(vector<wxFileOffset> &del_bpos, vector<wxFileO
 
     if(FindFocus()!=this)
         DisplayCaret(true);
+    return undo;
 }
 
-// overwrite data in multiple Undos
-void MadEdit::OverwriteDataMultiple(vector<wxFileOffset> &del_bpos, vector<wxFileOffset> &del_epos,
+// One undo record with individual overwrites in descending byte order.
+MadUndo *MadEdit::OverwriteDataMultiple(vector<wxFileOffset> &del_bpos, vector<wxFileOffset> &del_epos,
                          vector<const ucs4_t*> *ins_ucs, vector<wxByte*> *ins_data,
                          vector<wxFileOffset> &ins_len)
 {
@@ -6256,6 +6294,7 @@ void MadEdit::OverwriteDataMultiple(vector<wxFileOffset> &del_bpos, vector<wxFil
     vector<wxFileOffset>::iterator ins_len_it=ins_len.end();
 
     MadLineIterator litfirst, litlast;
+    wxFileOffset lastPos = del_epos.back();
     wxFileOffset newCaretPos=m_CaretPos.pos;
     wxFileOffset caretdiffsize;
 
@@ -6292,19 +6331,10 @@ void MadEdit::OverwriteDataMultiple(vector<wxFileOffset> &del_bpos, vector<wxFil
         oudata->m_InsData.push_back(blk);
 
 
-        if(idx==0)
-        {
-            litfirst=litlast=DeleteInsertData(oudata->m_Pos,
-                            oudata->m_DelSize, &oudata->m_DelData,
-                            oudata->m_InsSize, &oudata->m_InsData);
-        }
-        else
-        {
-            litfirst=DeleteInsertData(oudata->m_Pos,
-                            oudata->m_DelSize, &oudata->m_DelData,
-                            oudata->m_InsSize, &oudata->m_InsData);
-        }
-
+        litfirst=DeleteInsertData(oudata->m_Pos,
+                        oudata->m_DelSize, &oudata->m_DelData,
+                        oudata->m_InsSize, &oudata->m_InsData);
+        lastPos += oudata->m_InsSize - oudata->m_DelSize;
         undo->m_Undos.push_back(oudata);
 
 
@@ -6339,6 +6369,10 @@ void MadEdit::OverwriteDataMultiple(vector<wxFileOffset> &del_bpos, vector<wxFil
 
     if(IsTextFile())
     {
+        // A later deletion in this loop can merge the last edited line
+        // into an earlier one. Resolve the surviving line by byte offset.
+        int row;
+        GetLineByPos(litlast, lastPos, row);
         m_Lines->Reformat(litfirst, litlast);
 
         m_CaretPos.pos = newCaretPos;
@@ -6378,6 +6412,7 @@ void MadEdit::OverwriteDataMultiple(vector<wxFileOffset> &del_bpos, vector<wxFil
 
     if(FindFocus()!=this)
         DisplayCaret(true);
+    return undo;
 }
 
 void MadEdit::FindLeftBrace(int &rowid, MadLineIterator lit, wxFileOffset linepos, BracePairIndex &bpi)    // find by bpi.BraceIndex
@@ -6766,8 +6801,27 @@ void MadEdit::ProcessCommand(MadEditCommand command)
     {
         if (command > ecCaretCommandFirst && command < ecSelCommandLast)
             DropSelections();
-        else if ((command >= ecCharFirst && command <= ecCharLast) ||
-                 (command >= ecReturn && command <= ecDeleteLine) ||
+        else if (command >= ecCharFirst && command <= ecCharLast)
+        {
+            EditSelections({ucs4_t(command)});
+            return;
+        }
+        else if (command == ecDelete || command == ecBackSpace)
+        {
+            EditSelections({}, command);
+            return;
+        }
+        else if (command == ecReturn || command == ecReturnNoIndent)
+        {
+            CommitText("\n");
+            return;
+        }
+        else if (command == ecInsertTabChar || command == ecTab)
+        {
+            EditSelections({'\t'});
+            return;
+        }
+        else if (command == ecCutLine || command == ecDeleteLine ||
                  (command >= ecIncreaseIndent && command <= ecInsertDateTime))
             return;
     }
@@ -9812,6 +9866,22 @@ WXLRESULT MadEdit::MSWWindowProc(WXUINT message, WXWPARAM wParam, WXLPARAM lPara
 {
     switch(message)
     {
+    case WM_IME_COMPOSITION:
+        if (m_Selections && (lParam & GCS_RESULTSTR))
+        {
+            const auto window = static_cast<HWND>(GetHandle());
+            if (HIMC context = ImmGetContext(window))
+            {
+                const LONG bytes = ImmGetCompositionStringW(context, GCS_RESULTSTR, nullptr, 0);
+                vector<wchar_t> result(bytes > 0 ? bytes / sizeof(wchar_t) : 0);
+                const bool valid = !result.empty() && bytes % sizeof(wchar_t) == 0 &&
+                    ImmGetCompositionStringW(context, GCS_RESULTSTR, result.data(), bytes) == bytes;
+                ImmReleaseContext(window, context);
+                if (valid) CommitText(wxString(result.data(), result.size()));
+                return 0; // DefWindowProc would also generate WM_IME_CHAR for each unit.
+            }
+        }
+        break;
     case WM_CUT:
         CutToClipboard();
         return TRUE;
