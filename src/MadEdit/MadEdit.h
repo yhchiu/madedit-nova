@@ -186,6 +186,9 @@ class MadEdit: public MadEditSuperClass
     DECLARE_EVENT_TABLE()
 public:
     static MadKeyBindings ms_KeyBindings;
+    bool SetSelections(MadSelectionSet selections);
+    MadSelections MultipleSelections() const { return m_Selections; }
+    void CollapseSelections();
     void SetTextMarks(MadTextMarks marks);
     const MadTextMarks &TextMarks() const { return m_TextMarks; }
     void SetGutterMarks(std::vector<MadAnchor> marks);
@@ -205,6 +208,9 @@ private:
 
     friend class MadRegionTest;
     void PaintMarks(wxDC &dc, const wxRect &rect, int topRow, int rows);
+    MadSelections m_Selections; // null for ordinary single selection and column/hex modes
+    bool ValidSelections(const MadSelectionSet &selections);
+    void DropSelections();
     MadTextMarks m_TextMarks;
     std::vector<MadAnchor> m_GutterMarks;
     MadDocument m_Document;

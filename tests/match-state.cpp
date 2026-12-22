@@ -6,6 +6,22 @@
 
 int main()
 {
+    MadSelectionSet set{{{{5, 9}, true}, {{1, 6}, false}, {{9, 12}, false},
+                          {{7, 7}, false}, {{13, 13}, false}, {{13, 13}, true},
+                          {{0, 0}, false}}};
+    CHECK(set.Normalize() && set.primary == 1 && set.items.size() == 4);
+    CHECK(set.items[1].Start() == 9 && set.items[1].Finish() == 1);
+    CHECK(set.items[2].Start() == 9 && set.items[2].Finish() == 12);
+    CHECK(set.items[3].Start() == 13 && set.items[3].Finish() == 13);
+    set = {{{{2, 2}, false}, {{2, 3}, true}, {{1, 2}, true}, {{2, 2}, true}}, 3};
+    CHECK(set.Normalize() && set.primary == 1 && set.items.size() == 3);
+    CHECK(set.items[1].reversed && set.items[2].Finish() == 2);
+    set.primary = 3;
+    CHECK(!set.Normalize());
+    set = {{{{7, 6}, false}}};
+    CHECK(!set.Normalize());
+    CHECK(!MadSelectionSet{}.Normalize());
+
     MadDocument document, other;
     MadMatchScan scan({L"中"});
     scan.id = document.Id();

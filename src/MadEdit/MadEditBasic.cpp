@@ -651,6 +651,7 @@ void MadEdit::SetEditMode(MadEditMode mode)
 {
     if(m_EditMode != mode && !m_SingleLineMode)
     {
+        CollapseSelections();
         bool selchange = false;
 
         switch(mode)
@@ -1398,6 +1399,7 @@ int MadEdit::GetLineByPos(const wxFileOffset &pos)
 
 void MadEdit::SelectAll()
 {
+    DropSelections();
     if(m_Lines->m_Size)
     {
         m_SelectionPos1.Reset(m_Lines->m_LineList.begin());
@@ -1452,6 +1454,7 @@ void MadEdit::SelectAll()
 
 void MadEdit::CutToClipboard()
 {
+    if (m_Selections) return;
     if(m_Selection)
     {
         CopyToClipboard();
@@ -1560,6 +1563,7 @@ void MadEdit::CopyToClipboard()
 
 void MadEdit::PasteFromClipboard()
 {
+    if (m_Selections) return;
     if(IsReadOnly())
         return;
 
@@ -1875,12 +1879,84 @@ void MadEdit::Redo()
     Update();   // repaint immediately
 }
 
+// Decode each touched line at most once, even for thousands of adjacent hits.
+// The BOM and the middle of CRLF are not editable character boundaries.
+bool MadEdit::ValidSelections(const MadSelectionSet &selections)
+{
+    auto line = m_Lines->m_LineList.begin();
+    wxFileOffset base = 0, cursor = -1;
+    MadUCQueue chars;
+    for (const auto &item : selections.items)
+    {
+        for (const auto pos : {item.range.begin, item.range.end})
+        {
+            if (pos > m_Lines->m_Size) return false;
+            while ((line->m_NewLineSize || base + line->m_Size < m_Lines->m_Size) &&
+                   pos >= base + line->m_Size)
+            {
+                base += line->m_Size;
+                ++line;
+                cursor = -1;
+            }
+            if (pos > base + line->m_Size - line->m_NewLineSize) return false;
+            if (cursor < 0)
+            {
+                cursor = line->m_RowIndices.front().m_Start;
+                m_Lines->InitNextUChar(line, cursor);
+            }
+            while (base + cursor < pos)
+            {
+                chars.clear();
+                if (!(m_Lines->*m_Lines->NextUChar)(chars)) return false;
+                cursor += chars.back().second;
+            }
+            if (base + cursor != pos) return false;
+        }
+    }
+    return true;
+}
+
+bool MadEdit::SetSelections(MadSelectionSet selections)
+{
+    if (m_EditMode != emTextMode || m_SingleLineMode || !IsTextFile() ||
+        !selections.Normalize() || !ValidSelections(selections)) return false;
+    const auto active = selections.items[selections.primary];
+    const bool record = m_RecordCaretMovements;
+    m_RecordCaretMovements = false;
+    m_AutoCompleteRightChar = 0;
+    m_Selection = false;
+    SetCaretPosition(active.Finish(), active.Start(), active.Finish());
+    m_RecordCaretMovements = record;
+    if (selections.items.size() > 1)
+        m_Selections = std::make_shared<const MadSelectionSet>(std::move(selections));
+    return true;
+}
+
+void MadEdit::DropSelections()
+{
+    if (!m_Selections) return;
+    m_Selections.reset();
+    m_Selection = false;
+    m_SelFirstRow = INT_MAX;
+    m_SelLastRow = -1;
+    m_RepaintAll = true;
+    Refresh(false);
+}
+
+void MadEdit::CollapseSelections()
+{
+    if (!m_Selections) return;
+    DropSelections();
+    DoSelectionChanged();
+}
+
 MadViewState MadEdit::CaptureView()
 {
     MadViewState state;
     state.id = Document().Id();
     state.path = GetFileName();
     state.caret.pos = m_CaretPos.pos;
+    state.selections = m_Selections;
     if (m_Selection)
         state.selection = MadDirectedRegion{{m_SelectionBegin->pos, m_SelectionEnd->pos},
                                            m_SelectionBegin == &m_SelectionPos2};
@@ -1900,7 +1976,7 @@ void MadEdit::Visit(const MadViewState &target)
     m_SelLastRow = -1;
     if (target.line)
         GoToLine(target.line);
-    else
+    else if (!target.selections || !SetSelections(*target.selections))
         SetCaretPosition(target.caret.pos, target.selection ? target.selection->Start() : -1,
                          target.selection ? target.selection->Finish() : -1);
     m_RecordCaretMovements = record;
@@ -1916,6 +1992,7 @@ void MadEdit::Visit(const MadViewState &target)
 
 void MadEdit::GoToLine(int line)
 {
+    DropSelections();
     wxFileOffset oldCaretPos=m_CaretPos.pos;
 
     --line;
@@ -1967,6 +2044,7 @@ void MadEdit::GoToLine(int line)
 
 void MadEdit::SetCaretPosition(wxFileOffset pos, wxFileOffset selbeg, wxFileOffset selend)
 {
+    DropSelections();
     wxFileOffset oldCaretPos=m_CaretPos.pos;
 
     if(pos<0) pos=0;
@@ -2808,6 +2886,7 @@ MadReplaceResult MadEdit::ReplaceText(const wxString &expr, const wxString &fmt,
                                       bool bRegex, bool bCaseSensitive, bool bWholeWord,
                                       wxFileOffset rangeFrom, wxFileOffset rangeTo)
 {
+    if (m_Selections) return RR_NREP_NNEXT;
     if(expr.Len()==0)
         return RR_NREP_NNEXT;
 
@@ -2872,6 +2951,7 @@ MadReplaceResult MadEdit::ReplaceText(const wxString &expr, const wxString &fmt,
 MadReplaceResult MadEdit::ReplaceHex(const wxString &expr, const wxString &fmt,
                                      wxFileOffset rangeFrom, wxFileOffset rangeTo)
 {
+    if (m_Selections) return RR_NREP_NNEXT;
     if(expr.Len()==0)
         return RR_NREP_NNEXT;
 
@@ -2936,6 +3016,7 @@ int MadEdit::ReplaceTextAll(const wxString &expr, const wxString &fmt,
     vector<wxFileOffset> *pbegpos, vector<wxFileOffset> *pendpos,
     wxFileOffset rangeFrom, wxFileOffset rangeTo)
 {
+    if (m_Selections) return 0;
     if(expr.Len()==0)
         return 0;
 
@@ -3074,6 +3155,7 @@ int MadEdit::ReplaceHexAll(const wxString &expr, const wxString &fmt,
     vector<wxFileOffset> *pbegpos, vector<wxFileOffset> *pendpos,
     wxFileOffset rangeFrom, wxFileOffset rangeTo)
 {
+    if (m_Selections) return 0;
     if(expr.Len()==0)
         return 0;
 

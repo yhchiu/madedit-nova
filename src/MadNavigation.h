@@ -25,6 +25,7 @@ struct MadViewState
     std::optional<MadDirectedRegion> selection;
     int top = -1, horizontal = 0;
     int line = 0; // optional one-based destination
+    MadSelections selections;
 
     bool SamePosition(const MadViewState &other) const
     {
@@ -83,6 +84,7 @@ public:
                 // Edits may change the number of wrapped rows. Reveal
                 // the adjusted anchor instead of reusing stale scroll data.
                 state.top = -1;
+                state.selections.reset(); // only the primary anchor follows edits
                 if (event.reset) state.selection.reset();
                 for (const auto &change : event.edits)
                 {

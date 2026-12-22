@@ -446,6 +446,50 @@ public:
             CHECK(dc.GetPixel(end + 3, editor.m_RowHeight - 2, &pixel) && pixel == *wxWHITE);
             editor.SetTextMarks({});
             CHECK(editor.GutterMarks().size() == 2 && editor.GetSelectionSize() == bytes);
+            const MadSelectionSet group{{{{start + 2, start + 2 + bytes}, false},
+                                         {{start + 2 + bytes, second + bytes}, true},
+                                         {{second + bytes, second + bytes}, false}}, 1};
+            CHECK(editor.SetSelections(group));
+            const auto saved = editor.CaptureView();
+            CHECK(saved.selections && saved.selections->primary == 1);
+            CHECK(saved.selection->reversed && saved.caret.pos == start + 2 + bytes);
+            editor.m_DrawingXPos = scroll;
+            editor.m_LineNumberAreaWidth = 30;
+            dc.Clear();
+            editor.PaintMarks(dc, wxRect(0, 0, 500, editor.m_RowHeight), 0, 1);
+            CHECK(dc.GetPixel(end - 3, editor.m_RowHeight / 2, &pixel) && pixel != *wxWHITE);
+            CHECK(dc.GetPixel(end + 3, editor.m_RowHeight / 2, &pixel) && pixel == *wxWHITE);
+            dc.Clear();
+            editor.m_DrawingXPos = 0;
+            editor.PaintMarks(dc, wxRect(0, 0, 500, editor.m_RowHeight), editor.m_SelectionEnd->rowid, 1);
+            const int caret = 30 + editor.m_LeftMarginWidth + editor.GetUCharWidth(L'第');
+            CHECK(dc.GetPixel(caret, editor.m_RowHeight / 2, &pixel) && pixel != *wxWHITE);
+            const auto version = editor.Document().Version();
+            editor.ProcessCommand(ecDeleteLine);
+            editor.ProcessCommand(ecIncreaseIndent);
+            editor.ToUpperCase();
+            CHECK(!g_MainFrame->ExecuteCommand("menuCutLine"));
+            CHECK(editor.Document().Version() == version && editor.MultipleSelections());
+            CHECK(!editor.SetSelections({{{{start + 3, second}, false}}})); // middle of 中
+            CHECK(!editor.SetSelections({{{{second - 1, second}, false}}})); // CRLF
+            CHECK(!editor.SetSelections({{{{start, editor.GetFileSize() + 1}, false}}}));
+            CHECK(editor.MultipleSelections() == saved.selections);
+            wxKeyEvent escape(wxEVT_KEY_DOWN);
+            escape.m_keyCode = WXK_ESCAPE;
+            editor.ProcessWindowEvent(escape);
+            CHECK(!editor.MultipleSelections() && !editor.IsSelected());
+            CHECK(editor.GetCaretPosition() == saved.caret.pos);
+            for (auto mode : {emColumnMode, emHexMode})
+            {
+                editor.Visit(saved);
+                CHECK(editor.MultipleSelections() && editor.MultipleSelections()->items.size() == 3);
+                CHECK(editor.MultipleSelections()->items[1].reversed && editor.GetCaretPosition() == saved.caret.pos);
+                editor.SetEditMode(mode);
+                CHECK(!editor.MultipleSelections() && !editor.IsSelected());
+                CHECK(editor.GetCaretPosition() == saved.caret.pos && !editor.SetSelections(group));
+                editor.SetEditMode(emTextMode);
+                CHECK(!editor.MultipleSelections());
+            }
             editor.SetTextMarks({{{second, second + bytes}}});
             CHECK(editor.ReplaceTextAll("a", "aaa", false, true, false) == 1);
             CHECK(editor.TextMarks().ranges.empty() && editor.GutterMarks()[1].pos == second + 2);

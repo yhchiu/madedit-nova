@@ -23,7 +23,7 @@ void MadEdit::ToggleBOM()
 {
     MadDocument::Transaction transaction(m_Document);
     MadEncodingType type=GetEncodingType();
-    if(IsReadOnly() || !IsTextFile() || type==etSingleByte || type==etDoubleByte)
+    if(m_Selections || IsReadOnly() || !IsTextFile() || type==etSingleByte || type==etDoubleByte)
         return;
 
     size_t len=m_Lines->m_LineList.begin()->m_RowIndices[0].m_Start;
@@ -121,7 +121,7 @@ wxString *ConvertTextToNewString(const wxString& text, MadConvertChineseFlag fla
 void MadEdit::ConvertEncoding(const wxString &newenc, MadConvertEncodingFlag flag)
 {
     MadDocument::Transaction transaction(m_Document);
-    if(IsReadOnly() || !IsTextFile())
+    if(m_Selections || IsReadOnly() || !IsTextFile())
         return;
 
     wxString lowerenc=newenc.Lower();
@@ -194,7 +194,7 @@ void MadEdit::ConvertEncoding(const wxString &newenc, MadConvertEncodingFlag fla
 
 void MadEdit::ConvertChinese(MadConvertEncodingFlag flag)
 {
-    if(IsReadOnly() || !IsTextFile() || m_Lines->m_Size==0)
+    if(m_Selections || IsReadOnly() || !IsTextFile() || m_Lines->m_Size==0)
         return;
 
     wxFileOffset caretpos=m_CaretPos.pos;
@@ -231,7 +231,7 @@ void MadEdit::ConvertChinese(MadConvertEncodingFlag flag)
 void MadEdit::ConvertNewLineType(MadNewLineType type)
 {
     MadDocument::Transaction transaction(m_Document);
-    if(IsReadOnly() || !IsTextFile())
+    if(m_Selections || IsReadOnly() || !IsTextFile())
         return;
 
     if(m_Lines->m_LineCount<2)
@@ -397,7 +397,7 @@ void MadEdit::CopyAsHexString(bool withSpace)
 void MadEdit::IncreaseDecreaseIndent(bool incIndent)
 {
     MadDocument::Transaction transaction(m_Document);
-    if(IsReadOnly() || m_EditMode==emHexMode)
+    if(m_Selections || IsReadOnly() || m_EditMode==emHexMode)
         return;
 
     bool oldModified=m_Modified;
@@ -558,7 +558,7 @@ void MadEdit::IncreaseDecreaseIndent(bool incIndent)
 void MadEdit::CommentUncomment(bool comment)
 {
     MadDocument::Transaction transaction(m_Document);
-    if(IsReadOnly() || m_EditMode==emHexMode || m_Syntax->m_LineComment.empty())
+    if(m_Selections || IsReadOnly() || m_EditMode==emHexMode || m_Syntax->m_LineComment.empty())
         return;
 
     bool oldModified=m_Modified;
@@ -748,7 +748,7 @@ void MadEdit::CommentUncomment(bool comment)
 
 void MadEdit::ToUpperCase()
 {
-    if(IsReadOnly() || !m_Selection)
+    if(m_Selections || IsReadOnly() || !m_Selection)
         return;
 
     wxString text;
@@ -787,7 +787,7 @@ void MadEdit::ToUpperCase()
 
 void MadEdit::ToLowerCase()
 {
-    if(IsReadOnly() || !m_Selection)
+    if(m_Selections || IsReadOnly() || !m_Selection)
         return;
 
     wxString text;
@@ -826,7 +826,7 @@ void MadEdit::ToLowerCase()
 
 void MadEdit::InvertCase()
 {
-    if(IsReadOnly() || !m_Selection)
+    if(m_Selections || IsReadOnly() || !m_Selection)
         return;
 
     wxString text;
@@ -1202,7 +1202,7 @@ inline ucs4_t tofullwidth(ucs4_t uc, ucs2_t *half)
 
 void MadEdit::ToHalfWidth(bool ascii, bool japanese, bool korean, bool other)
 {
-    if(IsReadOnly() || !m_Selection)
+    if(m_Selections || IsReadOnly() || !m_Selection)
         return;
 
     wxString text;
@@ -1242,7 +1242,7 @@ void MadEdit::ToHalfWidth(bool ascii, bool japanese, bool korean, bool other)
 
 void MadEdit::ToFullWidth(bool ascii, bool japanese, bool korean, bool other)
 {
-    if(IsReadOnly() || !m_Selection)
+    if(m_Selections || IsReadOnly() || !m_Selection)
         return;
 
     wxString text;
@@ -1626,7 +1626,7 @@ void MadEdit::WordCount(bool selection, int &wordCount, int &charCount, int &spa
 
 void MadEdit::TrimTrailingSpaces()
 {
-    if(IsReadOnly() || m_EditMode==emHexMode)
+    if(m_Selections || IsReadOnly() || m_EditMode==emHexMode)
         return;
 
     // use Regular Expressions to trim all trailing spaces
@@ -1930,7 +1930,7 @@ bool SortLineComp::s_numeric=false;
 void MadEdit::SortLines(MadSortFlags flags, int beginline, int endline)
 {
     MadDocument::Transaction transaction(m_Document);
-    if(IsReadOnly() || m_EditMode==emHexMode)
+    if(m_Selections || IsReadOnly() || m_EditMode==emHexMode)
         return;
 
     int maxline=int(m_Lines->m_LineCount) - 1;
@@ -2167,7 +2167,7 @@ void MadEdit::SortLines(MadSortFlags flags, int beginline, int endline)
 
 void MadEdit::ConvertWordWrapToNewLine()
 {
-    if(IsReadOnly() || GetEditMode()==emHexMode || m_Lines->m_LineCount==m_Lines->m_RowCount)
+    if(m_Selections || IsReadOnly() || GetEditMode()==emHexMode || m_Lines->m_LineCount==m_Lines->m_RowCount)
         return;
 
     wxFileOffset begpos = 0, endpos = GetFileSize();
@@ -2253,7 +2253,7 @@ void MadEdit::ConvertWordWrapToNewLine()
 
 void MadEdit::ConvertNewLineToWordWrap()
 {
-    if(IsReadOnly() || GetEditMode()==emHexMode || !IsSelected())
+    if(m_Selections || IsReadOnly() || GetEditMode()==emHexMode || !IsSelected())
         return;
 
     wxFileOffset begpos = m_SelectionBegin->pos, endpos = m_SelectionEnd->pos;
@@ -2306,7 +2306,7 @@ void MadEdit::ConvertNewLineToWordWrap()
 
 void MadEdit::ConvertSpaceToTab()
 {
-    if(IsReadOnly() || GetEditMode()==emHexMode || !IsSelected())
+    if(m_Selections || IsReadOnly() || GetEditMode()==emHexMode || !IsSelected())
         return;
 
     vector < ucs4_t > newtext;
@@ -2509,7 +2509,7 @@ void MadEdit::ConvertSpaceToTab()
 
 void MadEdit::ConvertTabToSpace()
 {
-    if(IsReadOnly() || GetEditMode()==emHexMode || !IsSelected())
+    if(m_Selections || IsReadOnly() || GetEditMode()==emHexMode || !IsSelected())
         return;
 
     vector < ucs4_t > newtext;

@@ -723,6 +723,7 @@ MadEdit::MadEdit(wxWindow* parent, wxWindowID id, const wxPoint& pos, const wxSi
     m_SearchWholeWord=false;
     m_Document.Observe([this](const MadDocumentChange &event) {
         if (event.closed) return;
+        if (event.reset) DropSelections();
         if (!m_TextMarks.ranges.empty()) SetTextMarks({});
         if (event.reset)
             SetGutterMarks({});
@@ -1916,7 +1917,7 @@ void MadEdit::PaintTextLines(wxDC *dc, const wxRect &rect, int toprow, int rowco
 
         ++lineid;
     }
-    if (!InPrinting() && (!m_TextMarks.ranges.empty() || !m_GutterMarks.empty()))
+    if (!InPrinting() && (m_Selections || !m_TextMarks.ranges.empty() || !m_GutterMarks.empty()))
         PaintMarks(*dc, rect, firstRow, rows);
 }
 
@@ -1977,12 +1978,17 @@ void MadEdit::PaintMarks(wxDC &dc, const wxRect &rect, int topRow, int rows)
         row.linepos = row.iter->m_RowIndices[row.subrowid].m_Start;
         row.pos = base + row.linepos;
         const auto end = lastRow ? lineEnd : base + row.iter->m_RowIndices[row.subrowid + 1].m_Start;
-        auto hit = std::lower_bound(ranges.begin(), ranges.end(), row.pos,
-            [](MadRegion r, wxFileOffset p) { return r.end < p; });
-        if (hit != ranges.end() && hit->begin <= end)
-        {
-            int ignored;
-            UpdateCaret(row, chars, widths, ignored);
+        bool decoded = false;
+        auto paint = [&](const auto &items, auto rangeOf, bool selection) {
+            auto hit = std::lower_bound(items.begin(), items.end(), row.pos,
+                [&](const auto &item, wxFileOffset p) { return rangeOf(item).end < p; });
+            if (hit == items.end() || rangeOf(*hit).begin > end) return;
+            if (!decoded)
+            {
+                int ignored;
+                UpdateCaret(row, chars, widths, ignored);
+                decoded = true;
+            }
             size_t index = 0;
             wxFileOffset byte = row.pos;
             int x = left;
@@ -1992,23 +1998,38 @@ void MadEdit::PaintMarks(wxDC &dc, const wxRect &rect, int topRow, int rows)
                     byte += chars[index].second;
                     x += widths[index++];
                 }
+                if (selection && position > byte && lastRow && row.iter->m_NewLineSize)
+                    return x + GetUCharWidth(' ');
                 return x;
             };
-            for (; hit != ranges.end() && (hit->begin < end ||
-                     (hit->begin == end && lastRow && !row.iter->m_NewLineSize)); ++hit)
+            for (; hit != items.end(); ++hit)
             {
-                if (hit->begin != hit->end && hit->end <= row.pos) continue;
-                const int start = advance(hit->begin);
-                const int finish = std::max(start + 3, advance(hit->end));
+                const auto r = rangeOf(*hit);
+                if (r.begin > end || (r.begin == end && (!lastRow || row.iter->m_NewLineSize))) break;
+                if (r.begin != r.end && r.end <= row.pos) continue;
+                const auto ordinal = size_t(hit - items.begin());
+                // The ordinary selection and system caret paint the primary.
+                if (selection && ordinal == m_Selections->primary) continue;
+                const int start = advance(r.begin);
+                const int finish = std::max(start + (selection ? 2 : 3), advance(r.end));
                 const int a = std::max(margin + 1, start);
                 const int b = std::min(rect.GetRight(), finish);
                 if (b <= a) continue;
-                const bool current = size_t(hit - ranges.begin()) == m_TextMarks.current;
+                if (selection)
+                {
+                    InvertArea(&dc, a, y + (m_RowHeight - m_TextFontHeight) / 2,
+                               b - a, m_TextFontHeight);
+                    continue;
+                }
+                const bool current = ordinal == m_TextMarks.current;
                 dc.SetPen(wxPen(current ? wxColour(238, 89, 29) : wxColour(215, 158, 0), current ? 3 : 2));
                 dc.DrawLine(a, y + m_RowHeight - 2, b, y + m_RowHeight - 2);
                 if (current) dc.DrawLine(a, y + 1, b, y + 1);
             }
-        }
+        };
+        if (m_Selections)
+            paint(m_Selections->items, [](MadDirectedRegion item) { return item.range; }, true);
+        paint(ranges, [](MadRegion r) { return r; }, false);
         if (lastRow)
         {
             ++row.iter;
@@ -3234,6 +3255,7 @@ void MadEdit::EndUpdateSelection(bool bSelection)
 
 void MadEdit::SetSelection(wxFileOffset beginpos, wxFileOffset endpos, bool bCaretAtBeginPos)
 {
+    DropSelections();
     wxFileOffset oldCaretPos=m_CaretPos.pos;
 
     if(bCaretAtBeginPos)
@@ -4007,6 +4029,7 @@ MadLineIterator MadEdit::DeleteInsertData(wxFileOffset pos,
 {
     MadLineIterator lit;
     wxASSERT(m_Document.depth > 0);
+    DropSelections();
     if (delsize || inssize)
         m_Document.edits.push_back({pos, delsize, inssize});
     wxFileOffset bpos=pos;
@@ -4390,6 +4413,7 @@ void MadEdit::UCStoBlock(const ucs4_t *ucs, size_t count, MadBlock & block)
 
 void MadEdit::InsertString(const ucs4_t *ucs, size_t count, bool bColumnEditing, bool moveCaret, bool bSelText)
 {
+    if (m_Selections) return;
     MadDocument::Transaction transaction(m_Document);
     if(IsReadOnly())// || (m_EditMode == emHexMode && m_CaretAtHexArea))
         return;
@@ -6738,6 +6762,15 @@ void MadEdit::FindBracePairUnderCaretPos()
 
 void MadEdit::ProcessCommand(MadEditCommand command)
 {
+    if (m_Selections)
+    {
+        if (command > ecCaretCommandFirst && command < ecSelCommandLast)
+            DropSelections();
+        else if ((command >= ecCharFirst && command <= ecCharLast) ||
+                 (command >= ecReturn && command <= ecDeleteLine) ||
+                 (command >= ecIncreaseIndent && command <= ecInsertDateTime))
+            return;
+    }
     MadDocument::Transaction transaction(m_Document);
     ucs4_t NewAutoCompleteRightChar=0;
     if(command==m_AutoCompleteRightChar && m_CaretPos.pos==m_AutoCompletePos && m_EditMode==emTextMode)
@@ -8769,6 +8802,11 @@ void MadEdit::OnChar(wxKeyEvent& evt)
 
 void MadEdit::OnKeyDown(wxKeyEvent& evt)
 {
+    if (m_Selections && evt.GetKeyCode() == WXK_ESCAPE && !evt.HasAnyModifiers())
+    {
+        CollapseSelections();
+        return;
+    }
     //std::cout<<"edit Key down\n";
 
     int flags=wxACCEL_NORMAL;
@@ -8818,6 +8856,7 @@ void MadEdit::OnKeyDown(wxKeyEvent& evt)
 
 void MadEdit::OnMouseLeftDown(wxMouseEvent &evt)
 {
+    DropSelections();
     //wxTheApp->GetTopWindow()->SetTitle(wxString::Format(wxT("LDown")));
 
     ProcessCommand(ecMouseNotify);
@@ -8967,6 +9006,7 @@ void MadEdit::OnMouseLeftUp(wxMouseEvent &evt)
 
 void MadEdit::OnMouseLeftDClick(wxMouseEvent &evt)
 {
+    DropSelections();
     //wxTheApp->GetTopWindow()->SetTitle(wxString::Format(wxT("DClick")));
     ProcessCommand(ecMouseNotify);
 
