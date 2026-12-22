@@ -99,6 +99,73 @@ public:
     }
 };
 
+static void testTasks()
+{
+    auto wait = [](MadRequest &request) {
+        wxStopWatch timer;
+        while (request.Pending() && timer.Time() < 3000)
+        {
+            wxTheApp->ProcessPendingEvents();
+            wxMilliSleep(1);
+        }
+        CHECK(!request.Pending());
+    };
+    bool bad = false, complete = false;
+    wxSemaphore started, release;
+    MadTaskQueue queue(2, 3, 100);
+    MadRequest current, blocked, queued;
+    auto stale = [&](auto) { bad = true; };
+    auto ok = [](const MadTask &) { return MadTaskStatus::Ok; };
+    CHECK(queue.Submit(current, 101, ok, stale) == MadTaskStatus::Limit);
+    auto slow = [&](const MadTask &task) {
+        task.Progress(1);
+        started.Post();
+        release.WaitTimeout(3000);
+        return MadTaskStatus::Failed;
+    };
+    CHECK(queue.Submit(current, 40, slow, stale, stale) == MadTaskStatus::Ok);
+    auto id = current.Id();
+    CHECK(started.WaitTimeout(3000) == wxSEMA_NO_ERROR);
+    CHECK(queue.Submit(blocked, 61, ok, stale) == MadTaskStatus::Limit);
+    size_t count = 0;
+    CHECK(queue.Submit(current, 10, [](const MadTask &task) -> MadTaskStatus {
+        task.Progress(7);
+        throw std::runtime_error("test error");
+    }, [&](MadTaskStatus status) {
+        complete = wxIsMainThread() && status == MadTaskStatus::Failed;
+    }, [&](size_t value) { if (wxIsMainThread()) count = value; }) == MadTaskStatus::Ok);
+    CHECK(current.Id() && current.Id() != id);
+    wait(current);
+    CHECK(complete && count == 7 && !bad);
+    release.Post();
+    {
+        MadRequest temporary;
+        CHECK(queue.Submit(temporary, 5, ok, stale) == MadTaskStatus::Ok);
+    }
+    CHECK(queue.Submit(blocked, 5, ok, [](auto){}) == MadTaskStatus::Ok);
+    wait(blocked);
+    CHECK(!bad);
+    queue.Shutdown();
+
+    MadTaskQueue serial(1, 2);
+    std::atomic<bool> ran{false}, stopped{false};
+    CHECK(serial.Submit(blocked, 5, [&](const MadTask &task) {
+        started.Post();
+        while (!task.Cancelled()) wxMilliSleep(1);
+        stopped = true;
+        return MadTaskStatus::Cancelled;
+    }, stale) == MadTaskStatus::Ok);
+    CHECK(started.WaitTimeout(3000) == wxSEMA_NO_ERROR);
+    CHECK(serial.Submit(queued, 5, [&](const MadTask &) {
+        ran = true;
+        return MadTaskStatus::Ok;
+    }, stale) == MadTaskStatus::Ok);
+    CHECK(serial.Submit(current, 5, ok, stale) == MadTaskStatus::Limit);
+    serial.Shutdown();
+    wxTheApp->ProcessPendingEvents();
+    CHECK(stopped && !ran && !bad && !queued.Pending() && !blocked.Pending());
+}
+
 static void testBindings()
 {
     MadKeyBindings keys;
@@ -875,6 +942,7 @@ public:
         try
         {
             MadSyntaxTest::run();
+            testTasks();
             testBindings();
             testCommands();
             testQuickPanel();

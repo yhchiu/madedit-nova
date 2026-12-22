@@ -2271,6 +2271,7 @@ void MadEditFrame::MadEditFrameClose(wxCloseEvent& event)
     //delete g_PrintData;
     delete g_PageSetupData;
 
+    m_Tasks.Shutdown();
     m_AuiManager.UnInit();
     g_MainFrame = nullptr;
     Destroy();

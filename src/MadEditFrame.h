@@ -35,6 +35,7 @@
 #include "MadCommand.h"
 #include "MadNavigation.h"
 #include "MadSession.h"
+#include "MadTasks.h"
 
 
 ////Dialog Style Start
@@ -267,6 +268,7 @@ public:
     void OnHelpAbout(wxCommandEvent& event);
 
 private:
+    MadTaskQueue m_Tasks;
     std::unique_ptr<MadSessionStore> m_Session;
     std::map<MadDocumentId, MadDocumentId> m_Restored;
     bool m_SessionBlocked = false;
