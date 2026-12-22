@@ -28,6 +28,7 @@ public:
     void UpdateFolder();
     void Reveal(const wxString &path);
     void FocusTree();
+    void FileMenu(wxMenu &menu);
     std::vector<wxString> SelectedFiles() const;
 };
 #endif

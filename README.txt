@@ -366,3 +366,22 @@ Bar to move to the tree. Use the arrow keys to browse it, Space to
 preview the selected file, Enter to open it and Esc to return to the
 editor. The read-only preview shows the first 50 lines, up to 256
 characters each. View > Side Bar toggles the pane.
+
+Diff Files
+----------
+Run File > Diff Files or search for Diff Files in the Command Palette.
+Pick the left and right tabs, or choose a file from disk for either
+side. In the Side Bar, select two files and choose Diff Files from the
+context menu. An open file always uses its current editor text.
+
+The read-only diff shows the source encodings, both line numbers and
+line endings on changed lines. Press F7 or Shift+F7 to move between
+changes. Place the caret on a line and use Go to Left or Go to Right.
+Navigate Back returns to the original editing position. Esc cancels.
+If a source changes, choose Recompare to update the view.
+
+Comparison accepts text files up to 4 MiB each, subject to the existing
+text and memory preferences. It limits decoded input to 16 MiB, lines
+to 100,000 per side, the alignment trace to 2,000,000 entries and the
+display to 4 MiB or 50,000 lines. A limit message means that no complete
+comparison could be shown.

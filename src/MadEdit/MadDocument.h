@@ -28,6 +28,7 @@ struct MadDiskBaseline
     std::uint64_t size = 0, modified = 0;
     std::uint32_t checksum = 0;
     bool valid = false;
+    bool Matches(const wxString &path) const;
 };
 
 struct MadDocumentSnapshot

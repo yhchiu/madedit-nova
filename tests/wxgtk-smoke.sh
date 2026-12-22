@@ -78,7 +78,23 @@ xdotool key F5
 test "$(wait_window 'first[.]txt')" = "$main"
 xdotool key F6
 test "$(wait_window '分頁[.]txt')" = "$main"
-xdotool key ctrl+F4
+
+# Choose both open tabs, then close the read-only diff without saving.
+xdotool windowfocus --sync "$main" key ctrl+shift+p
+xdotool windowfocus --sync "$(wait_window '^Command Palette$')"
+xdotool type --delay 40 'diff files'
+xdotool key Return
+for side in Left Right; do
+    dialog=$(wait_window "^Diff Files - $side$")
+    xdotool windowfocus --sync "$dialog" key --delay 100 Down Return
+done
+dialog=$(wait_window '^Diff Files$')
+xdotool windowfocus --sync "$dialog" key --delay 100 F7 x Escape
+timeout 5 sh -c 'while xdotool search --onlyvisible --name "^Diff Files$" >/dev/null; do sleep .1; done'
+test "$(wait_window '分頁[.]txt')" = "$main"
+printf 'Helloabc繁體中文\nhelloabc繁體中文\n' | cmp - "$work/first.txt"
+printf 'second\n' | cmp - "$work/分頁.txt"
+xdotool windowfocus --sync "$main" key ctrl+F4
 test "$(wait_window 'first[.]txt')" = "$main"
 
 # Ctrl+G still accepts hexadecimal logical lines, independently of byte offsets.

@@ -677,6 +677,199 @@ static void writeSample(const wxString &path, const wxString &text = "one\ntwo\n
     CHECK(file.Write(text, wxConvUTF8) && file.Close());
 }
 
+static std::string diskBytes(const wxString &path)
+{
+    wxFile file(path);
+    CHECK(file.IsOpened() && file.Length() >= 0);
+    std::string bytes(size_t(file.Length()), ' ');
+    CHECK(file.Read(bytes.data(), bytes.size()) == wxFileOffset(bytes.size()));
+    return bytes;
+}
+
+static void click(wxDialog *dialog, const wxString &label)
+{
+    auto *button = wxWindow::FindWindowByLabel(label, dialog);
+    CHECK(button && button->IsEnabled());
+    wxCommandEvent click(wxEVT_BUTTON, button->GetId());
+    button->ProcessWindowEvent(click);
+}
+
+static wxString comparison(wxDialog *dialog, const wxString &expected)
+{
+    auto *status = dialog->FindWindow("DiffStatus");
+    CHECK(status);
+    wxStopWatch timer;
+    while (status->GetLabel() == "Comparing..." && timer.Time() < 5000)
+    {
+        wxTheApp->ProcessPendingEvents();
+        wxMilliSleep(1);
+    }
+    if (!status->GetLabel().Contains(expected))
+        throw std::runtime_error("Unexpected comparison status " + status->GetLabel().ToStdString());
+    auto *view = dynamic_cast<MadEdit *>(dialog->FindWindow("DiffView"));
+    CHECK(view && view->IsReadOnly() && !view->IsModified() && view->GetSyntaxTitle() == "diff/patch");
+    wxString text;
+    view->GetText(text);
+    return text;
+}
+
+struct CompareHook : wxModalDialogHook
+{
+    wxString left, right;
+    bool tabs = false;
+    std::function<void(wxDialog *)> run;
+    int comparisons = 0;
+    CompareHook() { Register(); }
+    int Enter(wxDialog *dialog) override
+    {
+        auto title = dialog->GetTitle();
+        if (auto *file = dynamic_cast<wxFileDialog *>(dialog)) title = file->GetMessage();
+        if (title == "Diff Files")
+        {
+            ++comparisons;
+            dialog->CallAfter([this, dialog] { run(dialog); });
+            return wxID_NONE;
+        }
+        if (title == "Command Palette" || title.StartsWith("Diff Files - "))
+        {
+            const auto name = title.EndsWith("Left") ? left : right;
+            if (auto *file = dynamic_cast<wxFileDialog *>(dialog))
+            {
+                if (name.empty()) return wxID_CANCEL;
+                file->SetPath(name);
+                wxStopWatch timer;
+                while (file->GetPath() != name && timer.Time() < 2000)
+                {
+                    wxTheApp->Yield();
+                    wxMilliSleep(1);
+                }
+                CHECK(file->GetPath() == name);
+                return wxID_OK;
+            }
+            auto *input = wxDynamicCast(dialog->FindWindow("QuickPanelInput"), wxTextCtrl);
+            CHECK(input);
+            dialog->CallAfter([=] {
+                input->SetValue(title == "Command Palette" ? "Diff Files" :
+                                tabs ? wxFileName(name).GetFullName() : wxString("Choose File"));
+                wxCommandEvent enter(wxEVT_TEXT_ENTER, input->GetId());
+                input->ProcessWindowEvent(enter);
+            });
+            return wxID_NONE;
+        }
+        throw std::runtime_error("Unexpected dialog " + title.ToStdString() + " " + typeid(*dialog).name());
+    }
+};
+
+static void testDiff()
+{
+    auto *frame = g_MainFrame;
+    CHECK(frame->OpenedFileCount() == 0 && frame->Workspace().Root().empty());
+    CompareHook hook;
+    const auto root = wxGetCwd() + "/compare";
+    CHECK(wxMkdir(root));
+    hook.left = root + "/first.txt";
+    hook.right = root + "/second.txt";
+    const wxString sample = L"繁體中文測試，台灣文字。這是一份中文檔案。\n";
+    writeSample(hook.left, sample + "before\nsame\nlast\n");
+    auto big5 = [&](const wxString &text) {
+        wxFile file(hook.right, wxFile::write);
+        CHECK(file.Write(text, wxCSConv("BIG5")) && file.Close());
+    };
+    big5(sample + "before\nsame\nlast\n");
+    const auto original = diskBytes(hook.left);
+    const auto encoded = diskBytes(hook.right);
+    CHECK(original != encoded);
+    hook.run = [&](wxDialog *dialog) {
+        CHECK(comparison(dialog, "identical").empty());
+        CHECK(frame->OpenedFileCount() == 0);
+        dialog->EndModal(wxID_CANCEL);
+    };
+    CHECK(frame->ExecuteCommand("menuCommandPalette"));
+    CHECK(hook.comparisons == 1 && diskBytes(hook.left) == original && diskBytes(hook.right) == encoded);
+    big5(sample + "after\nsame\nlast\r\n");
+    const auto changed = diskBytes(hook.right);
+    wxString expected;
+    hook.run = [&](wxDialog *dialog) {
+        expected = comparison(dialog, "1 of 2");
+        CHECK(expected.Contains("before") && expected.Contains("after") && expected.Contains("[CRLF]"));
+        click(dialog, "Next");
+        CHECK(comparison(dialog, "2 of 2") == expected);
+        click(dialog, "Previous");
+        CHECK(comparison(dialog, "1 of 2") == expected);
+        dialog->EndModal(wxID_CANCEL);
+    };
+    CHECK(frame->ExecuteCommand("menuDiffFiles"));
+    CHECK(frame->OpenedFileCount() == 0 && !expected.empty());
+    frame->OpenFile(hook.left, true);
+    auto *left = g_ActiveMadEdit;
+    frame->OpenFile(hook.right, true);
+    auto *right = g_ActiveMadEdit;
+    CHECK(right->GetEncodingName() == "BIG5");
+    hook.tabs = true;
+    hook.run = [&](wxDialog *dialog) {
+        CHECK(comparison(dialog, "1 of 2") == expected);
+        click(dialog, "Go to Left");
+    };
+    CHECK(frame->ExecuteCommand("menuDiffFiles"));
+    CHECK(g_ActiveMadEdit == left && left->GetCaretPosition() == left->LineStart(1));
+    CHECK(frame->ExecuteCommand("menuNavigateBack") && g_ActiveMadEdit == right);
+    CHECK(frame->OpenedFileCount() == 2);
+    left->SetText(sample + "unsaved\nsame\nlast\n");
+    const auto version = left->Document().Version();
+    hook.run = [&](wxDialog *dialog) {
+        CHECK(comparison(dialog, "1 of 2").Contains("unsaved"));
+        CHECK(left->Document().Version() == version);
+        left->SetText(sample + "newer\nsame\nlast\n");
+        click(dialog, "Go to Right");
+        CHECK(comparison(dialog, "Source changed").empty());
+        click(dialog, "Recompare");
+        CHECK(comparison(dialog, "1 of 2").Contains("newer"));
+        dialog->EndModal(wxID_CANCEL);
+    };
+    CHECK(frame->ExecuteCommand("menuDiffFiles"));
+    CHECK(left->IsModified() && !right->IsModified());
+    left->Undo();
+    left->Undo();
+    CHECK(!left->IsModified() && frame->ExecuteCommand("menuCloseAll"));
+    CHECK(diskBytes(hook.left) == original && diskBytes(hook.right) == changed);
+
+    hook.tabs = false;
+    const auto second = hook.right;
+    hook.right.clear();
+    const int count = hook.comparisons;
+    CHECK(frame->ExecuteCommand("menuDiffFiles") && hook.comparisons == count);
+    hook.right = second;
+    hook.run = [&](wxDialog *dialog) {
+        CHECK(!comparison(dialog, "1 of 2").empty());
+        CHECK(wxRemoveFile(second));
+        click(dialog, "Go to Right");
+        CHECK(comparison(dialog, "Source changed").empty());
+        click(dialog, "Recompare");
+        CHECK(comparison(dialog, "Cannot read").empty());
+        dialog->EndModal(wxID_CANCEL);
+    };
+    CHECK(frame->ExecuteCommand("menuDiffFiles"));
+    CHECK(!wxFileExists(second) && diskBytes(hook.left) == original);
+    wxFile binary(second, wxFile::write);
+    CHECK(binary.Write("\0\1\0\2\0\3", 6) == 6 && binary.Close());
+    const auto bytes = diskBytes(second);
+    hook.run = [&](wxDialog *dialog) {
+        CHECK(comparison(dialog, "binary").empty());
+        dialog->EndModal(wxID_CANCEL);
+    };
+    CHECK(frame->ExecuteCommand("menuDiffFiles"));
+    const auto limit = frame->m_Config->ReadLong("/MadEdit/MaxSizeToLoad", 20000000);
+    frame->m_Config->Write("/MadEdit/MaxSizeToLoad", 2L);
+    hook.run = [&](wxDialog *dialog) {
+        CHECK(comparison(dialog, "too large").empty());
+        dialog->EndModal(wxID_CANCEL);
+    };
+    CHECK(frame->ExecuteCommand("menuDiffFiles"));
+    frame->m_Config->Write("/MadEdit/MaxSizeToLoad", limit);
+    CHECK(diskBytes(hook.left) == original && diskBytes(second) == bytes);
+    hook.Unregister();
+}
+
 static void waitFolder()
 {
     auto &folder = g_MainFrame->Workspace();
@@ -856,8 +1049,38 @@ static void testSideBar()
     sendKey(tree, WXK_RETURN);
     CHECK(g_ActiveMadEdit == editor && frame->OpenedFileCount() == 1);
 
+    wxMenu single;
+    bar->FileMenu(single);
+    CHECK(!single.IsEnabled(menuDiffFiles));
     tree->SelectItem(child(tree, top, L"同名.txt"));
     CHECK(bar->SelectedFiles().size() == 2);
+    const auto first = diskBytes(root + L"/同名.txt");
+    const auto second = diskBytes(root + L"/src/同名.txt");
+    {
+        wxMenu menu;
+        bar->FileMenu(menu);
+        CHECK(menu.IsEnabled(menuDiffFiles));
+        CompareHook hook;
+        hook.run = [&](wxDialog *dialog) {
+            CHECK(comparison(dialog, "1 of 1").Contains(L"未儲存"));
+            dialog->EndModal(wxID_CANCEL);
+        };
+        wxCommandEvent command(wxEVT_MENU, menuDiffFiles);
+        CHECK(menu.ProcessEvent(command) && hook.comparisons == 1);
+        hook.run = [&](wxDialog *dialog) { dialog->EndModal(wxID_CANCEL); };
+        CHECK(menu.ProcessEvent(command) && hook.comparisons == 2);
+        hook.Unregister();
+        wxTheApp->ProcessPendingEvents();
+        CHECK(g_ActiveMadEdit == editor && editor->Document().Version() == version);
+        CHECK(frame->OpenedFileCount() == 1 && editor->IsModified());
+        CHECK(diskBytes(root + L"/同名.txt") == first && diskBytes(root + L"/src/同名.txt") == second);
+    }
+    auto extra = child(tree, top, "added");
+    tree->SelectItem(extra);
+    wxMenu three;
+    bar->FileMenu(three);
+    CHECK(!three.IsEnabled(menuDiffFiles));
+    tree->SelectItem(extra, false);
     CHECK(frame->ExecuteCommand("menuRefreshFolder"));
     waitFolder();
     CHECK(tree->IsExpanded(child(tree, tree->GetRootItem(), "src")));
@@ -884,6 +1107,53 @@ static void testSideBar()
     CHECK(editor->IsModified() && editor->Document().Version() == version);
     editor->Undo();
     CHECK(!editor->IsModified() && frame->ExecuteCommand("menuCloseAll"));
+}
+
+static void testTreeDiff()
+{
+    auto *frame = g_MainFrame;
+    CompareHook hook;
+    const auto root = wxGetCwd() + "/pair";
+    CHECK(wxMkdir(root));
+    hook.left = root + "/left.txt";
+    hook.right = root + "/right.txt";
+    const wxString shared = L"繁體中文測試，台灣文字。這是一份中文檔案。\n";
+    writeSample(hook.left, shared + "before\n");
+    wxFile file(hook.right, wxFile::write);
+    CHECK(file.Write(shared + "after\n", wxCSConv("BIG5")) && file.Close());
+    const auto a = diskBytes(hook.left), b = diskBytes(hook.right);
+    frame->OpenFolder(root);
+    waitFolder();
+    frame->OpenFile("", false);
+    auto *draft = g_ActiveMadEdit;
+    auto *bar = frame->SideBar();
+    auto *tree = wxDynamicCast(bar->FindWindow("WorkspaceTree"), wxTreeCtrl);
+    CHECK(tree);
+    tree->UnselectAll();
+    tree->SelectItem(child(tree, tree->GetRootItem(), "left.txt"));
+    tree->SelectItem(child(tree, tree->GetRootItem(), "right.txt"));
+    wxString diskDiff;
+    hook.run = [&](wxDialog *dialog) {
+        diskDiff = comparison(dialog, "1 of 1");
+        CHECK(diskDiff.Contains("@@ -2,1 +2,1 @@"));
+        click(dialog, "Go to Right");
+    };
+    wxMenu menu;
+    bar->FileMenu(menu);
+    wxCommandEvent command(wxEVT_MENU, menuDiffFiles);
+    CHECK(menu.ProcessEvent(command) && !diskDiff.empty());
+    CHECK(g_ActiveMadEdit->GetFileName() == hook.right && g_ActiveMadEdit->GetCaretPosition() == g_ActiveMadEdit->LineStart(1));
+    CHECK(frame->ExecuteCommand("menuNavigateBack") && g_ActiveMadEdit == draft);
+    frame->OpenFile(hook.left, true, true);
+    hook.tabs = true;
+    hook.run = [&](wxDialog *dialog) {
+        CHECK(comparison(dialog, "1 of 1") == diskDiff);
+        dialog->EndModal(wxID_CANCEL);
+    };
+    CHECK(frame->ExecuteCommand("menuDiffFiles") && hook.comparisons == 2);
+    CHECK(frame->OpenedFileCount() == 3 && diskBytes(hook.left) == a && diskBytes(hook.right) == b);
+    CHECK(frame->ExecuteCommand("menuCloseAll"));
+    hook.Unregister();
 }
 
 static void testBookmarks()
@@ -1172,8 +1442,10 @@ public:
             testBookmarks();
             testSearchScan();
             testLiveSearch();
+            testDiff();
             testWorkspace();
             testSideBar();
+            testTreeDiff();
         }
         catch (const std::exception &error)
         {

@@ -40,15 +40,35 @@ MadSideBar::MadSideBar(MadEditFrame &owner)
     tree->Bind(wxEVT_TREE_SEL_CHANGED, [this](wxTreeEvent &) {
         if (!updating) delay.StartOnce(120);
     });
+    tree->Bind(wxEVT_TREE_ITEM_MENU, [this](wxTreeEvent &) {
+        wxMenu menu;
+        FileMenu(menu);
+        tree->PopupMenu(&menu);
+    });
     tree->Bind(wxEVT_KEY_DOWN, &MadSideBar::Key, this);
     Bind(wxEVT_TIMER, [this](wxTimerEvent &) { if (g_MainFrame && IsShownOnScreen()) Preview(); }, delay.GetId());
+}
+
+void MadSideBar::FileMenu(wxMenu &menu)
+{
+    menu.Append(menuDiffFiles, _("Diff Files"))->Enable(SelectedFiles().size() == 2);
+    menu.Bind(wxEVT_MENU, [this](wxCommandEvent &event) {
+        event.SetEventObject(this);
+        frame.ProcessWindowEvent(event);
+    }, menuDiffFiles);
 }
 
 void MadSideBar::Key(wxKeyEvent &event)
 {
     auto item = tree->GetFocusedItem();
     const int key = event.GetKeyCode();
-    if (key == WXK_ESCAPE)
+    if (key == WXK_MENU || (key == WXK_F10 && event.ShiftDown()))
+    {
+        wxMenu menu;
+        FileMenu(menu);
+        tree->PopupMenu(&menu);
+    }
+    else if (key == WXK_ESCAPE)
     {
         delay.Stop();
         preview->Hide();

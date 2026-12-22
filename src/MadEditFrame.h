@@ -272,6 +272,7 @@ private:
     MadTaskQueue m_Tasks;
     MadWorkspace m_Workspace;
     MadSideBar *m_SideBar = nullptr;
+    void OnDiffFiles(wxCommandEvent &event);
     void OnSideBar(wxCommandEvent &event);
     void OnUpdateSideBar(wxUpdateUIEvent &event);
     void OnFolder(wxCommandEvent &event);
@@ -516,7 +517,8 @@ enum { // menu id
     menuOpenFolder,
     menuRefreshFolder,
     menuSideBar,
-    menuFocusSideBar
+    menuFocusSideBar,
+    menuDiffFiles
 };
 
 extern MadEditFrame *g_MainFrame;

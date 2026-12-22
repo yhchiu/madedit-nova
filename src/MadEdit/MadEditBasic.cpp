@@ -1180,6 +1180,16 @@ void MadEdit::GetText(wxString &ws, bool ignoreBOM)
     while(pos < m_Lines->m_Size);
 }
 
+// Generated views have no editable history, including the initial insertion.
+void MadEdit::SetReadOnlyText(const wxString &text)
+{
+    SetReadOnly(true);
+    SetText(text);
+    m_UndoBuffer->Clear();
+    m_SavePoint = nullptr;
+    m_Modified = false;
+}
+
 void MadEdit::SetText(const wxString &ws)
 {
     MadDocument::Transaction transaction(m_Document);
@@ -2099,10 +2109,9 @@ void MadEdit::RememberDisk()
     m_Disk = {std::uint64_t(GetFileSize()), std::uint64_t(m_ModificationTime), crc.checksum(), true};
 }
 
-static bool MatchesDisk(const MadSessionTab &tab)
+bool MadDiskBaseline::Matches(const wxString &path) const
 {
-    const auto &path = tab.document.path;
-    const auto &disk = tab.disk;
+    const auto &disk = *this;
     wxLogNull quiet;
     if (!disk.valid || disk.size > MadSession::MaxBytes || !wxFileExists(path) ||
         std::uint64_t(wxFileModificationTime(path)) != disk.modified) return false;
@@ -2153,7 +2162,7 @@ void MadEdit::RestoreDraft(MadSessionTab &tab, bool allowOriginal)
         std::unique_ptr<MadSyntax> syntax(MadSyntax::GetSyntaxByExt(name.GetExt()));
         if (!syntax) syntax.reset(MadSyntax::GetSyntaxByFileName(name.GetName()));
         if (syntax) SetSyntax(syntax->m_Title);
-        if (allowOriginal && MatchesDisk(tab))
+        if (allowOriginal && tab.disk.Matches(doc.path))
         {
             m_Lines->m_Name = doc.path;
             m_Lines->m_ReadOnly = !wxFile::Access(doc.path, wxFile::write);

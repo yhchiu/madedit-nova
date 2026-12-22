@@ -29,6 +29,7 @@
 #include "MadQuickPanel.h"
 #include "MadGoto.h"
 #include "MadSideBar.h"
+#include "MadCompare.h"
 #include "MadBookmarks.h"
 #include <set>
 #include "plugin.h"
@@ -928,6 +929,7 @@ BEGIN_EVENT_TABLE(MadEditFrame,wxFrame)
     EVT_MENU(menuFocusSideBar, MadEditFrame::OnSideBar)
     EVT_UPDATE_UI(menuSideBar, MadEditFrame::OnUpdateSideBar)
     EVT_UPDATE_UI(menuFocusSideBar, MadEditFrame::OnUpdateSideBar)
+    EVT_MENU(menuDiffFiles, MadEditFrame::OnDiffFiles)
     EVT_MENU(menuOpenFolder, MadEditFrame::OnFolder)
     EVT_MENU(menuRefreshFolder, MadEditFrame::OnFolder)
     EVT_UPDATE_UI(menuRefreshFolder, MadEditFrame::OnUpdateFolder)
@@ -1118,9 +1120,10 @@ CommandData CommandTable[]=
     // file
     { 0, 0, 0, 0, _("&File"), 0, wxITEM_NORMAL, 0, &g_Menu_File, 0},
     { 0, 1, menuNew,          wxT("menuNew"),          _("&New File"),         wxT("Ctrl-N"),       wxITEM_NORMAL,    new_xpm_idx,       0,                        _("Create a new file")},
+    { 0, 1, menuOpen,         wxT("menuOpen"),         _("&Open File..."),     wxT("Ctrl-O"),       wxITEM_NORMAL,    fileopen_xpm_idx,  0,                        _("Open an existing file")},
     { 0, 1, menuOpenFolder, wxT("menuOpenFolder"), _("Open Folder..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Browse files in a folder")},
     { 0, 1, menuRefreshFolder, wxT("menuRefreshFolder"), _("Refresh Folder"), wxT(""), wxITEM_NORMAL, -1, 0, _("Scan the folder again")},
-    { 0, 1, menuOpen,         wxT("menuOpen"),         _("&Open File..."),     wxT("Ctrl-O"),       wxITEM_NORMAL,    fileopen_xpm_idx,  0,                        _("Open an existing file")},
+    { 0, 1, menuDiffFiles, wxT("menuDiffFiles"), _("Diff Files..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Compare two files or open tabs")},
     { 0, 1, 0,                0,                       0,                      0,                   wxITEM_SEPARATOR, -1,                0,                        0},
     { 0, 1, menuSave,         wxT("menuSave"),         _("&Save File"),        wxT("Ctrl-S"),       wxITEM_NORMAL,    filesave_xpm_idx,  0,                        _("Save the file")},
     { 0, 1, menuSaveAs,       wxT("menuSaveAs"),       _("Save &As..."),       wxT(""),             wxITEM_NORMAL,    -1,                0,                        _("Save the file with a new name")},
@@ -2474,6 +2477,65 @@ bool MadEditFrame::ExecuteCommand(const wxString &id)
     return false;
 }
 
+void MadEditFrame::OnDiffFiles(wxCommandEvent &event)
+{
+    struct Source : MadQuickSource
+    {
+        std::vector<std::pair<MadQuickItem, MadViewState>> entries;
+        wxString selected;
+        MadQuickCandidates Query(const wxString &input) override
+        {
+            MadQuickCandidates result{input, {}, 16};
+            result.items.push_back({"browse", _("Choose File..."), {}, {}});
+            for (const auto &entry : entries) result.items.push_back(entry.first);
+            return result;
+        }
+        void Confirm(const wxString &id) override { selected = id; }
+    };
+    MadViewState sides[2];
+    if (event.GetEventObject() == m_SideBar)
+    {
+        const auto files = m_SideBar->SelectedFiles();
+        if (files.size() != 2) return;
+        for (int i = 0; i < 2; ++i) sides[i].path = files[i];
+    }
+    else for (int i = 0; i < 2; ++i)
+    {
+        const auto title = i ? _("Diff Files - Right") : _("Diff Files - Left");
+        auto &side = sides[i];
+        if (OpenedFileCount())
+        {
+            Source source;
+            for (int index = 0; index < OpenedFileCount(); ++index)
+            {
+                auto *editor = static_cast<MadEdit *>(m_Notebook->GetPage(index));
+                MadViewState target;
+                target.id = editor->Document().Id();
+                target.path = editor->GetFileName();
+                if (i && target.id == sides[0].id) continue;
+                MadQuickItem item{wxString::Format("%d", index), m_Notebook->GetPageText(index),
+                    editor->IsModified() ? _("Modified") : _("Open"), target.path};
+                source.entries.emplace_back(item, target);
+            }
+            MadQuickPanel panel(this, title, source);
+            panel.Run();
+            if (source.selected.empty()) return;
+            for (const auto &entry : source.entries)
+                if (entry.first.id == source.selected) side = entry.second;
+        }
+        if (!side.id)
+        {
+            wxFileDialog file(this, title, {}, {}, wxFileSelectorDefaultWildcardStr,
+                              wxFD_OPEN | wxFD_FILE_MUST_EXIST);
+            if (file.ShowModal() != wxID_OK) return;
+            side.path = file.GetPath();
+        }
+    }
+    ++m_PreviewDepth;
+    MadCompareFiles(*this, m_Tasks, sides[0], sides[1]);
+    CallAfter([this] { --m_PreviewDepth; });
+}
+
 void MadEditFrame::OnUpdateSideBar(wxUpdateUIEvent &event)
 {
     event.Enable(!m_Workspace.Root().empty());
@@ -2717,7 +2779,10 @@ std::unique_ptr<MadEdit> MadEditFrame::LoadPreview(wxWindow *parent, const wxStr
     auto preview = std::make_unique<MadEdit>(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxWANTS_CHARS);
     preview->Hide();
     preview->SetStorePropertiesToGlobalConfig(false);
-    if (!preview->LoadFromFile(path, "") || !preview->IsTextFile())
+    wxString encoding, font;
+    int sizeHint;
+    g_FileCaretPosManager.GetRestoreData(path, encoding, font, sizeHint);
+    if (!preview->LoadFromFile(path, encoding) || !preview->IsTextFile())
     {
         status = _("Text preview unavailable. Press Enter to open.");
         return {};
