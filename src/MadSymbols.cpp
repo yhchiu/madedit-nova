@@ -310,11 +310,15 @@ MadSymbols MadSymbols::Cpp(Text bytes, Text encoding)
         while (end < text.size() && end - pos < 64 && text[end] != '\r' && text[end] != '\n') ++end;
         const auto enclosing = role == Role::Reference && binding == MadScope::Explicit &&
                                (member || block.function) ? block.scope : std::string();
-        size_t cost = 448 + name.size() + scope.size() + enclosing.size() + end - start;
+        // Trim incomplete multibyte sequences at the context boundaries.
+        if (pos - start == 40)
+            while (start < pos && text[start] == char(0x80)) ++start;
+        if (end - pos >= 64)
+            while (end > pos && text[end-1] == char(0x80)) --end;
+        size_t cost = 448 + name.size() + scope.size() + enclosing.size() + (end - start) * width;
         if (cost > remaining) return {Limit, {}};
         remaining -= cost;
-        auto context = text.substr(start, end - start);
-        std::replace(context.begin(), context.end(), char(0x80), '?');
+        std::string context(bytes.substr(start * width, (end - start) * width));
         result.entries.push_back({std::string(name), scope, std::move(context),
                                   role, kind, binding, pos * width,
                                   uint32_t(pos + name.size()) * width, token.line, enclosing});

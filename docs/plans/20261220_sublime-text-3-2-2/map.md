@@ -74,7 +74,7 @@ flowchart LR
 | 18 | [擷取符號並支援目前文件的 @ 導覽](issues/18-symbols.md) | 08 | 完成 |
 | 19 | [以工作區檔案清單建立定義及引用索引](issues/19-symbol-index.md) | 12、18 | 完成 |
 | 20 | [Goto Definition 跳至符號定義](issues/20-goto-definition.md) | 19 | 完成 |
-| 21 | [Goto References 列出並巡覽引用位置](issues/21-goto-references.md) | 19 | 待辦 |
+| 21 | [Goto References 列出並巡覽引用位置](issues/21-goto-references.md) | 19 | 完成 |
 | 22 | [保存多個可編輯選區與主要游標](issues/22-selection-set.md) | 06 | 待辦 |
 | 23 | [讓多處輸入、貼上及刪除共用一筆復原紀錄](issues/23-multi-edit.md) | 22 | 待辦 |
 | 24 | [把全部搜尋結果轉成可編輯的多重選取](issues/24-find-all.md) | 10、23 | 待辦 |

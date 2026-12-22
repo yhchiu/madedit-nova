@@ -1408,8 +1408,125 @@ static void testQualifiedMethods()
         CHECK(frame->ExecuteCommand("menuGotoDefinition"));
         CHECK(g_ActiveMadEdit->GetFileName() == (global ? globals : local));
         CHECK(g_ActiveMadEdit->GetSyntaxTitle() == "C/C++");
+        {
+            MadGotoSource source(*frame, MadGotoSource::Mode::References);
+            auto items = source.Query({}).items;
+            CHECK(items.size() == 1);
+            source.Preview(items[0].id);
+            CHECK(g_ActiveMadEdit == caller &&
+                  caller->GetCaretPosition() == wxFileOffset(global ? code.rfind("run") : code.find("run")));
+            source.Cancel();
+        }
         CHECK(frame->ExecuteCommand("menuNavigateBack") && g_ActiveMadEdit == caller);
     }
+    CHECK(frame->ExecuteCommand("menuCloseAll"));
+}
+
+static void testReferences()
+{
+    auto *frame = g_MainFrame;
+    const auto root = wxGetCwd() + "/references";
+    CHECK(wxMkdir(root));
+    const auto caller = root + "/calls.cpp", methods = root + "/methods.cpp";
+    const auto other = root + "/other.cpp";
+    writeSample(methods, "void A::run() {}\nvoid B::run() {}\nvoid alone() {}");
+    writeSample(caller, "void test(){ A a; B b; a.run(); b.run(); b.runner();\n"
+                        "  // A::run()\n  const char *s = \"A::run()\"; }");
+    wxFile legacy(other, wxFile::write);
+    CHECK(legacy.Write(L"//繁體中文測試，台灣文字。這是一份中文檔案。\n"
+                       "void more(){ /*中文*/ A::run(); }", wxCSConv("BIG5")) && legacy.Close());
+    const auto original = diskBytes(caller);
+    frame->OpenFolder(root);
+    waitIndex();
+    CHECK(frame->ExecuteCommand("menuFocusSideBar"));
+    auto *tree = wxDynamicCast(frame->SideBar()->FindWindow("WorkspaceTree"), wxTreeCtrl);
+    tree->SetFocusedItem(child(tree, tree->GetRootItem(), "calls.cpp"));
+    sendKey(tree, WXK_RETURN);
+    auto *calls = g_ActiveMadEdit;
+    CHECK(calls->GetFileName() == caller);
+    calls->SetCaretPosition(original.find("run"));
+    CHECK(frame->ExecuteCommand("menuGotoDefinition") && g_ActiveMadEdit->GetFileName() == methods);
+    auto *definition = g_ActiveMadEdit;
+    CHECK(definition->GetCaretPosition() == 8);
+    CHECK(lookup("menuGotoReferences").keys[0] == "Shift-F12");
+    {
+        MadGotoSource source(*frame, MadGotoSource::Mode::References);
+        auto list = source.Query({});
+        CHECK(list.items.size() == 2 && list.items[0].subtitle == "1  calls.cpp");
+        CHECK(list.items[1].subtitle == "2  other.cpp" && list.items[1].title.Contains(L"中文"));
+    }
+    struct ReferencesHook : wxModalDialogHook
+    {
+        bool accept = false;
+        int Enter(wxDialog *dialog) override
+        {
+            if (!dialog->FindWindow("QuickPanelInput")) return wxID_YES;
+            dialog->CallAfter([this, dialog] {
+                auto *input = wxDynamicCast(dialog->FindWindow("QuickPanelInput"), wxTextCtrl);
+                CHECK(g_ActiveMadEdit->GetFileName().EndsWith("calls.cpp"));
+                wxKeyEvent arrow(wxEVT_CHAR);
+                arrow.m_keyCode = WXK_DOWN;
+                input->ProcessWindowEvent(arrow);
+                const auto path = g_ActiveMadEdit->GetFileName();
+                CHECK(path.EndsWith("other.cpp") && g_ActiveMadEdit->IsReadOnly());
+                CHECK(g_ActiveMadEdit->GetCaretPosition() == wxFileOffset(diskBytes(path).find("run")));
+                if (accept)
+                {
+                    arrow.m_keyCode = WXK_UP;
+                    input->ProcessWindowEvent(arrow);
+                    wxCommandEvent enter(wxEVT_TEXT_ENTER, input->GetId());
+                    input->ProcessWindowEvent(enter);
+                }
+                else dialog->EndModal(wxID_CANCEL);
+            });
+            return wxID_NONE;
+        }
+    } hook;
+    hook.Register();
+    CHECK(frame->ExecuteCommand("menuGotoReferences"));
+    CHECK(g_ActiveMadEdit == definition && definition->GetCaretPosition() == 8);
+    CHECK(frame->ExecuteCommand("menuNavigateBack") && g_ActiveMadEdit == calls);
+    CHECK(frame->ExecuteCommand("menuNavigateForward") && g_ActiveMadEdit == definition);
+    calls->SetText(L"//改名\nvoid test(){B::run();}\n/*中文*/ void use(){ A::run(); }");
+    MadDocumentSnapshot unsaved;
+    CHECK(calls->ReadSnapshot(4096, unsaved) == MadReadResult::Success);
+    const auto raw = std::string(unsaved.bytes.begin(), unsaved.bytes.end());
+    {
+        MadGotoSource source(*frame, MadGotoSource::Mode::References);
+        auto list = source.Query({});
+        CHECK(list.items.size() == 2 && list.items[0].subtitle == "3  calls.cpp");
+        CHECK(list.items[0].title.Contains(L"中文"));
+    }
+    hook.accept = true;
+    CHECK(frame->ExecuteCommand("menuGotoReferences") && g_ActiveMadEdit == calls);
+    CHECK(calls->GetCaretPosition() == wxFileOffset(raw.rfind("run")));
+    CHECK(frame->ExecuteCommand("menuNavigateBack") && g_ActiveMadEdit == definition);
+    CHECK(wxRemoveFile(other));
+    {
+        MadGotoSource source(*frame, MadGotoSource::Mode::References);
+        auto items = source.Query({}).items;
+        CHECK(items.size() == 1);
+        source.Preview(items[0].id);
+        calls->SetText("void foo(){ unknown.run(); }");
+        source.Confirm(items[0].id);
+        CHECK(g_ActiveMadEdit == definition);
+        auto updated = source.Query({}).items;
+        CHECK(updated.size() == 1 && updated[0].subtitle.Contains("Candidate"));
+        source.Cancel();
+    }
+    waitIndex();
+    definition->SetCaretPosition(diskBytes(methods).find("alone"));
+    {
+        MadGotoSource source(*frame, MadGotoSource::Mode::References);
+        CHECK(source.Query({}).items.empty() && source.Status().Contains("No references"));
+    }
+    calls->Undo();
+    calls->Undo();
+    CHECK(!calls->IsModified() && diskBytes(caller) == original);
+    definition->SetSyntax("Plain Text");
+    CHECK(frame->ExecuteCommand("menuGotoReferences") && g_SearchDialog->IsShown());
+    g_SearchDialog->Hide();
+    hook.Unregister();
     CHECK(frame->ExecuteCommand("menuCloseAll"));
 }
 
@@ -1707,6 +1824,7 @@ public:
             testSymbolIndex();
             testDefinition();
             testQualifiedMethods();
+            testReferences();
         }
         catch (const std::exception &error)
         {

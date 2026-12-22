@@ -2,6 +2,7 @@
 #include "MadEdit/MadEdit.h"
 #include "MadEditFrame.h"
 #include <wx/filename.h>
+#include <set>
 
 namespace
 {
@@ -74,7 +75,7 @@ MadQuickCandidates MadGotoSource::Symbols(const wxString &filter)
 bool MadGotoSource::Current(const wxString &id)
 {
     if (id.StartsWith("symbol:")) return SymbolsCurrent();
-    if (mode == Mode::Definition && !SymbolsCurrent()) return false;
+    if ((mode == Mode::Definition || mode == Mode::References) && !SymbolsCurrent()) return false;
     auto it = revisions.find(id);
     if (it == revisions.end()) return true;
     if (folderVersion == frame.Workspace().Version() && it->second->Current(frame, temporary))
@@ -137,19 +138,30 @@ void MadEditFrame::OnUpdateIndex(wxUpdateUIEvent &event)
     event.Enable(m_SymbolIndex.Pending() && !m_Workspace.Scanning());
 }
 
-void MadGotoSource::AddSymbol(MadQuickCandidates &result, const MadSymbolHit &hit)
+void MadGotoSource::AddSymbol(MadQuickCandidates &result, const MadSymbolHit &hit, bool candidate)
 {
     const auto &rev = *hit.file;
     const auto &symbol = *hit.symbol;
     const auto key = wxString::Format("project:%llu:%llu:%u:%u:",
         (unsigned long long)rev.id, (unsigned long long)rev.version, rev.disk.checksum, symbol.begin) + rev.path;
+    auto title = wxString::FromUTF8(symbol.Qualified());
+    auto detail = wxString::Format("%u  ", symbol.line) + rev.relative;
+    if (mode == Mode::References)
+    {
+        const auto &raw = symbol.context;
+        auto context = rev.encoding.empty() || rev.encoding == "UTF-8"
+                     ? wxString::FromUTF8(raw) : wxString(raw.data(), wxCSConv(rev.encoding), raw.size());
+        context.Trim().Trim(false);
+        if (!context.empty()) title = context;
+        if (candidate) detail = _("Candidate") + "  " + detail;
+        if (!MadQuickMatches(title, result.filter)) return;
+    }
     revisions[key] = hit.file;
     auto &target = targets[key];
     target.id = rev.id;
     target.path = rev.path;
     target.caret.pos = symbol.begin;
-    result.items.push_back({key, wxString::FromUTF8(symbol.Qualified()),
-                            wxString::Format("%u  ", symbol.line) + rev.relative, {}});
+    result.items.push_back({key, title, detail, {}});
 }
 
 namespace
@@ -189,6 +201,46 @@ int ScopeRank(const MadSymbol &use, const MadSymbol &decl)
     if (use.scope.find(decl.scope + "::") == 0) return int(decl.scope.size()) + 1;
     return 0;
 }
+
+// Resolve each reference against the available scopes once, without
+// comparing every pair of occurrences in a large overload set.
+std::optional<std::string> Resolve(const MadSymbol &use, const std::set<std::string> &scopes)
+{
+    if (use.binding == MadScope::Unknown) return {};
+    if (use.binding == MadScope::Global || use.role != Role::Reference) return use.scope;
+    const bool qualified = use.binding == MadScope::Explicit;
+    auto outer = qualified ? use.enclosing : use.scope;
+    while (!outer.empty())
+    {
+        const auto key = qualified ? outer + "::" + use.scope : outer;
+        if (scopes.count(key)) return key;
+        const auto parent = outer.rfind("::");
+        if (parent == std::string::npos) break;
+        outer.resize(parent);
+    }
+    if (qualified) return use.scope;
+    if (scopes.count("")) return std::string();
+    return {};
+}
+}
+
+std::vector<MadSymbolHit> MadGotoSource::Named(const std::string &name, bool references)
+{
+    auto hits = frame.SymbolIndex().Lookup(frame, temporary, name, references);
+    // Include a standalone tab or untitled document outside the workspace.
+    if (std::none_of(hits.begin(), hits.end(), [&](const auto &hit) { return hit.file->id == origin.id; }))
+    {
+        auto local = std::make_shared<MadSymbolFile>();
+        local->id = origin.id;
+        local->path = origin.path;
+        local->relative = origin.path.empty() ? _("Current document") : wxFileName(origin.path).GetFullName();
+        local->version = symbolVersion;
+        local->encoding = symbolEncoding;
+        for (const auto &symbol : symbols->entries)
+            if (symbol.name == name && (symbol.role == Role::Reference) == references)
+                hits.push_back({local, &symbol});
+    }
+    return hits;
 }
 
 MadQuickCandidates MadGotoSource::LookupSymbol(const wxString &filter)
@@ -214,20 +266,37 @@ MadQuickCandidates MadGotoSource::LookupSymbol(const wxString &filter)
     indexing = true;
     scanning = index.Pending();
     indexVersion = index.Version();
-    auto hits = index.Lookup(frame, temporary, at->name);
+    auto hits = Named(at->name, false);
     status = index.Status();
-    // Include a standalone tab or untitled document outside the workspace.
-    if (std::none_of(hits.begin(), hits.end(), [&](const auto &hit) { return hit.file->id == origin.id; }))
+    if (mode == Mode::References)
     {
-        auto local = std::make_shared<MadSymbolFile>();
-        local->id = origin.id;
-        local->path = origin.path;
-        local->relative = origin.path.empty() ? _("Current document") : wxFileName(origin.path).GetFullName();
-        local->version = symbolVersion;
-        local->encoding = symbolEncoding;
-        for (const auto &symbol : symbols->entries)
-            if (symbol.name == at->name && symbol.role != Role::Reference)
-                hits.push_back({local, &symbol});
+        std::set<std::string> scopes;
+        std::map<std::string, size_t> counts;
+        for (const auto &hit : hits)
+        {
+            const auto &symbol = *hit.symbol;
+            if ((at->kind == Kind::Type && symbol.kind != Kind::Type) ||
+                (at->kind != Kind::Type && at->kind != Kind::Identifier && symbol.kind == Kind::Type)) continue;
+            scopes.insert(symbol.scope);
+            if (symbol.role == Role::Definition) ++counts[symbol.scope];
+        }
+        auto selected = Resolve(*at, scopes);
+        const bool uncertain = !selected || counts[*selected] != 1;
+        for (const auto &hit : Named(at->name, true))
+        {
+            const auto &use = *hit.symbol;
+            if (at->kind == Kind::Type && use.kind != Kind::Identifier) continue;
+            auto bound = Resolve(use, scopes);
+            if (selected && bound && selected != bound) continue;
+            AddSymbol(result, hit, uncertain || !bound);
+            if (result.items.size() == 2000)
+            {
+                status = _("Showing first 2000 matches. Narrow the search.");
+                break;
+            }
+        }
+        if (result.items.empty() && !scanning) status = _("No references found. ") + status;
+        return result;
     }
     int best = -1;
     for (const auto &hit : hits) best = std::max(best, ScopeRank(*at, *hit.symbol));
@@ -266,12 +335,23 @@ void MadGotoSource::RunSymbolLookup()
         Confirm(result.items.front().id);
         return;
     }
-    MadQuickPanel panel(&frame, _("Goto Definition"), *this);
+    MadQuickPanel panel(&frame, mode == Mode::References ? _("Goto References") : _("Goto Definition"), *this);
     panel.Run();
 }
 
-void MadEditFrame::OnGotoDefinition(wxCommandEvent &)
+void MadEditFrame::OnLookupSymbol(wxCommandEvent &event)
 {
-    MadGotoSource source(*this, MadGotoSource::Mode::Definition);
+    extern MadEdit *g_ActiveMadEdit;
+    const bool references = event.GetId() == menuGotoReferences;
+    if (references && g_ActiveMadEdit && g_ActiveMadEdit->GetSyntaxTitle() != "C/C++" &&
+        g_ActiveMadEdit->GetEditMode() == emTextMode && g_ActiveMadEdit->IsTextFile())
+    {
+        wxMessageDialog prompt(this, _("Reference lookup supports C/C++ only. Open text search?"),
+                               _("Goto References"), wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION);
+        prompt.SetYesNoLabels(_("Find Text"), _("Cancel"));
+        if (prompt.ShowModal() == wxID_YES) ExecuteCommand("menuFind");
+        return;
+    }
+    MadGotoSource source(*this, references ? MadGotoSource::Mode::References : MadGotoSource::Mode::Definition);
     source.RunSymbolLookup();
 }

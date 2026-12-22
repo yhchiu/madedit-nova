@@ -35,7 +35,7 @@ struct MadGotoQuery
 class MadGotoSource : public MadQuickSource
 {
 public:
-    enum class Mode { Anything, Project, Definition };
+    enum class Mode { Anything, Project, Definition, References };
     explicit MadGotoSource(MadEditFrame &frame, Mode mode = Mode::Anything);
     void RunSymbolLookup();
     ~MadGotoSource() override;
@@ -61,7 +61,8 @@ private:
     bool reliable = false;
     bool ReadSymbols();
     MadQuickCandidates LookupSymbol(const wxString &filter);
-    void AddSymbol(MadQuickCandidates &result, const MadSymbolHit &hit);
+    void AddSymbol(MadQuickCandidates &result, const MadSymbolHit &hit, bool candidate = false);
+    std::vector<MadSymbolHit> Named(const std::string &name, bool references);
     bool indexing = false;
     uint64_t indexVersion = 0;
     std::map<wxString, MadSymbolRevision> revisions;

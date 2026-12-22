@@ -34,6 +34,30 @@ bool Read(const wxString &path, size_t limit, std::string &bytes, MadDiskBaselin
     return true;
 }
 
+// Use the same detector as the editor without consulting its shared
+// conversion tables or touching the active tab from the worker.
+wxString DiskEncoding(std::string &bytes)
+{
+    auto *data = reinterpret_cast<wxByte *>(bytes.data());
+    const auto sample = int(std::min<size_t>(bytes.size(), 65536));
+    if (!sample) return {};
+    if (IsTextUTF8(data, sample)) return "UTF-8";
+    if (bytes.compare(0, 4, "\xff\xfe\0\0", 4) == 0) return "UTF-32LE";
+    if (bytes.compare(0, 4, "\0\0\xfe\xff", 4) == 0) return "UTF-32BE";
+    if (bytes.compare(0, 2, "\xff\xfe") == 0) return "UTF-16LE";
+    if (bytes.compare(0, 2, "\xfe\xff") == 0) return "UTF-16BE";
+    if (bytes.find('\0') != std::string::npos) return {};
+    wxFontEncoding encoding = wxFONTENCODING_DEFAULT;
+    DetectEncoding(data, sample, encoding);
+    switch (encoding)
+    {
+    case wxFONTENCODING_CP950: return "BIG5";
+    case wxFONTENCODING_CP936: return "GBK";
+    case wxFONTENCODING_CP932: return "SHIFT-JIS";
+    default: return {};
+    }
+}
+
 bool Parse(MadSymbolFile &file, std::string_view bytes, size_t &remaining)
 {
     auto symbols = MadSymbols::Cpp(bytes, file.encoding.utf8_string());
@@ -147,8 +171,12 @@ void MadSymbolIndex::Refresh(MadTaskQueue &tasks, MadEditFrame &frame, const wxS
                 batch->files[relative] = old->second;
                 remaining -= old->second->cost;
             }
-            else if (Parse(*file, bytes, remaining)) batch->files[relative] = std::move(file);
-            else ++batch->skipped;
+            else
+            {
+                file->encoding = DiskEncoding(bytes);
+                if (Parse(*file, bytes, remaining)) batch->files[relative] = std::move(file);
+                else ++batch->skipped;
+            }
         }
         return MadTaskStatus::Ok;
     };
@@ -238,6 +266,8 @@ std::vector<MadSymbolHit> MadSymbolIndex::Lookup(MadEditFrame &frame, MadEdit *p
         const auto &table = references ? rev->references : rev->definitions;
         auto it = std::lower_bound(table.begin(), table.end(), name,
             [](const MadSymbol &item, const std::string &key) { return item.name < key; });
+        if (!rev->id && !name.empty() && it != table.end() && it->name == name &&
+            !wxFileExists(rev->path)) continue;
         for (; it != table.end() && (name.empty() || it->name == name); ++it)
             hits.push_back({rev, &*it});
     }

@@ -333,7 +333,8 @@ printf 'int run();\nint test(){ return run(); }\nint run(){ return 1; }\n' > "$H
 pid=$!
 main=$(wait_window 'MadEdit - .*test[.]cpp')
 xdotool windowfocus --sync "$main" key --delay 100 ctrl+Home Right Right Right Right F12
-xdotool type 'x'
+check_dialog 'Goto References' shift+F12
+xdotool windowfocus --sync "$main" type 'x'
 xdotool key --delay 100 ctrl+s alt+f x
 timeout 10 tail --pid="$pid" -f /dev/null
 wait "$pid"
