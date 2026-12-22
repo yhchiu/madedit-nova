@@ -209,7 +209,10 @@ private:
     friend class MadRegionTest;
     void PaintMarks(wxDC &dc, const wxRect &rect, int topRow, int rows);
     MadSelections m_Selections; // null for ordinary single selection and column/hex modes
-    bool PrepareSelections(MadSelectionSet &selections, MadEditCommand command = ecNone);
+    size_t ReformatBatch(MadLineIterator &first, MadLineIterator last);
+    bool PrepareSelections(MadSelectionSet &selections, MadEditCommand command = ecNone,
+                           bool alignCarets = false);
+    void ApplySelections(MadSelections selections);
     bool EditSelections(const vector<ucs4_t> &text, MadEditCommand command = ecNone);
     bool CommitText(const wxString &text);
 #if defined(__WXGTK__) && __has_include(<wx/private/textinput.h>)

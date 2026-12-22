@@ -1616,6 +1616,26 @@ void MadEdit::PasteFromClipboard()
 }
 
 
+// Removing the first text of a line can join an earlier CR to an LF.
+// Reformat from that CR so layout sees the pair, and keep the position
+// cache on the surviving line when the next line is absorbed.
+size_t MadEdit::ReformatBatch(MadLineIterator &first, MadLineIterator last)
+{
+    if (first != m_Lines->m_LineList.begin() && first->FirstUCharIs0x0A(m_Encoding) &&
+        std::prev(first)->LastUCharIsNewLine(m_Encoding) == '\r')
+    {
+        if (m_ValidPos_iter == first)
+        {
+            --m_ValidPos_iter;
+            --m_ValidPos_lineid;
+            m_ValidPos_rowid -= m_ValidPos_iter->RowCount();
+            m_ValidPos_pos -= m_ValidPos_iter->m_Size;
+        }
+        --first;
+    }
+    return m_Lines->Reformat(first, last);
+}
+
 void MadEdit::Undo()
 {
     MadDocument::Transaction transaction(m_Document);
@@ -1690,7 +1710,8 @@ void MadEdit::Undo()
 
     if(IsTextFile())
     {
-        size_t count = m_Lines->Reformat(litfirst, litlast);
+        size_t count = undo->before ? ReformatBatch(litfirst, litlast) :
+                                       m_Lines->Reformat(litfirst, litlast);
 
         m_CaretPos.pos = undo->m_CaretPosBefore;
         UpdateCaretByPos(m_CaretPos, m_ActiveRowUChars, m_ActiveRowWidths, m_CaretRowUCharPos);
@@ -1835,7 +1856,8 @@ void MadEdit::Redo()
             int row;
             GetLineByPos(litlast, lastPos, row);
         }
-        size_t count = m_Lines->Reformat(litfirst, litlast);
+        size_t count = redo->before ? ReformatBatch(litfirst, litlast) :
+                                       m_Lines->Reformat(litfirst, litlast);
 
         m_CaretPos.pos = redo->m_CaretPosAfter;
         UpdateCaretByPos(m_CaretPos, m_ActiveRowUChars, m_ActiveRowWidths, m_CaretRowUCharPos);
@@ -1902,7 +1924,7 @@ void MadEdit::Redo()
 
 // Decode each touched line at most once, even for thousands of adjacent hits.
 // The BOM and the middle of CRLF are not editable character boundaries.
-bool MadEdit::PrepareSelections(MadSelectionSet &selections, MadEditCommand command)
+bool MadEdit::PrepareSelections(MadSelectionSet &selections, MadEditCommand command, bool alignCarets)
 {
     auto line = m_Lines->m_LineList.begin();
     wxFileOffset base = 0, cursor = -1, previous = 0;
@@ -1920,20 +1942,31 @@ bool MadEdit::PrepareSelections(MadSelectionSet &selections, MadEditCommand comm
                 ++line;
                 cursor = -1;
             }
-            if (pos > base + line->m_Size - line->m_NewLineSize) return false;
+            const auto lineEnd = base + line->m_Size - line->m_NewLineSize;
+            if (!alignCarets && pos > lineEnd) return false;
             if (cursor < 0)
             {
                 cursor = line->m_RowIndices.front().m_Start;
                 m_Lines->InitNextUChar(line, cursor);
             }
-            while (base + cursor < pos)
+            while (base + cursor < std::min(pos, lineEnd))
             {
                 chars.clear();
                 if (!(m_Lines->*m_Lines->NextUChar)(chars)) return false;
                 previous = chars.back().second;
                 cursor += previous;
             }
-            if (base + cursor != pos) return false;
+            if (base + cursor != pos)
+            {
+                if (!alignCarets) return false;
+                // Only computed post-edit carets may move to a boundary.
+                // This includes a new CRLF, a joined character or an exposed BOM.
+                auto aligned = base + cursor;
+                if (aligned > pos && cursor > line->m_RowIndices.front().m_Start)
+                    aligned -= previous;
+                item.range = {aligned, aligned};
+                break;
+            }
         }
         if (item.range.begin == item.range.end)
         {
@@ -2015,9 +2048,8 @@ bool MadEdit::EditSelections(const vector<ucs4_t> &text, MadEditCommand command)
         const auto pos = range.end + shift;
         item = {{pos, pos}, false};
     }
-    if (begins.empty() || !ranges.Normalize() || before != m_Selections ||
+    if (begins.empty() || before != m_Selections ||
         version != Document().Version() || IsReadOnly()) return false;
-    auto after = std::make_shared<const MadSelectionSet>(std::move(ranges));
     vector<wxByte *> data(begins.size(), bytes.data());
     vector<wxFileOffset> lengths(begins.size(), bytes.size());
 
@@ -2029,9 +2061,16 @@ bool MadEdit::EditSelections(const vector<ucs4_t> &text, MadEditCommand command)
         ? OverwriteDataSingle(begins, ends, nullptr, &data, lengths)
         : OverwriteDataMultiple(begins, ends, nullptr, &data, lengths);
     undo->before = before;
-    undo->after = after;
-    undo->m_CaretPosAfter = after->items[after->primary].Finish();
-    SetSelections(*after);
+    // All positions were computed from the validated edits in document
+    // order. Align them against the reformatted bytes before saving redo.
+    if (!PrepareSelections(ranges, ecNone, true) || !ranges.Normalize())
+    {
+        Undo();
+        return false;
+    }
+    undo->after = std::make_shared<const MadSelectionSet>(std::move(ranges));
+    undo->m_CaretPosAfter = undo->after->items[undo->after->primary].Finish();
+    ApplySelections(undo->after);
     return true;
 }
 
@@ -2039,16 +2078,20 @@ bool MadEdit::SetSelections(MadSelectionSet selections)
 {
     if (m_EditMode != emTextMode || m_SingleLineMode || !IsTextFile() ||
         !selections.Normalize() || !PrepareSelections(selections)) return false;
-    const auto active = selections.items[selections.primary];
+    ApplySelections(std::make_shared<const MadSelectionSet>(std::move(selections)));
+    return true;
+}
+
+void MadEdit::ApplySelections(MadSelections selections)
+{
+    const auto active = selections->items[selections->primary];
     const bool record = m_RecordCaretMovements;
     m_RecordCaretMovements = false;
     m_AutoCompleteRightChar = 0;
     m_Selection = false;
     SetCaretPosition(active.Finish(), active.Start(), active.Finish());
     m_RecordCaretMovements = record;
-    if (selections.items.size() > 1)
-        m_Selections = std::make_shared<const MadSelectionSet>(std::move(selections));
-    return true;
+    if (selections->items.size() > 1) m_Selections = std::move(selections);
 }
 
 void MadEdit::DropSelections()

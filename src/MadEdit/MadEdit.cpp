@@ -6081,6 +6081,7 @@ MadUndo *MadEdit::OverwriteDataSingle(vector<wxFileOffset> &del_bpos, vector<wxF
 {
     MadDocument::Transaction transaction(m_Document);
     bool oldModified=m_Modified;
+    const bool multi = bool(m_Selections);
 
     MadMemData *md=m_Lines->m_MemData;
     MadBlock blk(md, md->m_Size, 0);
@@ -6231,7 +6232,8 @@ MadUndo *MadEdit::OverwriteDataSingle(vector<wxFileOffset> &del_bpos, vector<wxF
 
     if(IsTextFile())
     {
-        m_Lines->Reformat(lit, lit);
+        if (multi) ReformatBatch(lit, lit);
+        else m_Lines->Reformat(lit, lit);
 
         m_CaretPos.pos = newCaretPos;
         UpdateCaretByPos(m_CaretPos, m_ActiveRowUChars, m_ActiveRowWidths, m_CaretRowUCharPos);
@@ -6280,6 +6282,7 @@ MadUndo *MadEdit::OverwriteDataMultiple(vector<wxFileOffset> &del_bpos, vector<w
 {
     MadDocument::Transaction transaction(m_Document);
     bool oldModified=m_Modified;
+    const bool multi = bool(m_Selections);
 
     MadMemData *md=m_Lines->m_MemData;
     size_t count=del_bpos.size();
@@ -6373,7 +6376,8 @@ MadUndo *MadEdit::OverwriteDataMultiple(vector<wxFileOffset> &del_bpos, vector<w
         // into an earlier one. Resolve the surviving line by byte offset.
         int row;
         GetLineByPos(litlast, lastPos, row);
-        m_Lines->Reformat(litfirst, litlast);
+        if (multi) ReformatBatch(litfirst, litlast);
+        else m_Lines->Reformat(litfirst, litlast);
 
         m_CaretPos.pos = newCaretPos;
         UpdateCaretByPos(m_CaretPos, m_ActiveRowUChars, m_ActiveRowWidths, m_CaretRowUCharPos);

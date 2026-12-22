@@ -16,3 +16,5 @@
 整合測試不同長度取代、多行貼上、刪除、連續輸入、Big5 無法表示的字元及復原後再編輯。人工驗證中文輸入法只在確認組字時寫入各處。
 
 Linux 建置及 CTest `match-state`、`wxgtk-integration` 2/2 通過。驗證 wxGTK 組字回呼的更新、取消和多字確認、Big5 整批拒絕、唯讀、連續輸入、多行貼上、相鄰刪除、CRLF、BOM、遠距離批次及完整 Undo / Redo，也檢查原單游標、欄位和 Hex 編輯。未以實體輸入法或原生 Windows、macOS 驗證。wxGTK 使用 wxWidgets 3.4 提供的 `wx/private/textinput.h`，缺少此標頭及 macOS 上沿用字元事件，多字確認可能分成多筆復原。
+
+審查後補測混合換行。UTF-8 與 UTF-16LE 兩種文件中，刪除 CR 和 LF 之間的文字後，兩者會合併成一個換行；游標移到 CRLF 前，復原與重做後仍可同步輸入。Linux CTest 8/8 通過。

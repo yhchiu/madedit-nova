@@ -525,6 +525,36 @@ public:
         CHECK(edit.GetLineCount() == 2202 && edit.MultipleSelections()->primary == 2);
         wxString last;
         CHECK(edit.GetLine(last, 2201) && last == "b!!");
+        // Deletion joins two separate line endings into a single CRLF.
+        edit.SetText("a\rxx\nb xx");
+        CHECK(edit.SetSelections({{{{2, 4}, false}, {{7, 9}, false}}}));
+        edit.Delete();
+        CHECK(text() == "a\r\nb ");
+        CHECK(edit.GetLineCount() == 2);
+        CHECK(edit.MultipleSelections());
+        CHECK(edit.GetCaretPosition() == 1 && edit.MultipleSelections()->items.at(1).Finish() == 5);
+        edit.Undo();
+        CHECK(text() == "a\rxx\nb xx" && edit.GetLineCount() == 3);
+        CHECK(edit.IsSelected() && edit.MultipleSelections()->items.at(1).Finish() == 9);
+        edit.Redo();
+        CHECK(text() == "a\r\nb " && edit.GetLineCount() == 2);
+        CHECK(edit.MultipleSelections() && edit.GetCaretPosition() == 1);
+        edit.ProcessCommand('!');
+        CHECK(text() == "a!\r\nb !");
+        // A later caret inside a coalesced UTF-16 write needs the same
+        // adjustment, without losing primary direction on undo.
+        edit.SetEncoding("UTF-16LE");
+        edit.SetText("a xxX\rxx\nb");
+        CHECK(edit.SetSelections({{{{4, 8}, false}, {{12, 16}, true}}, 1}));
+        edit.Delete();
+        CHECK(text() == "a X\r\nb" && edit.GetCaretPosition() == 6);
+        CHECK(edit.MultipleSelections() && edit.MultipleSelections()->primary == 1);
+        edit.Undo();
+        CHECK(edit.MultipleSelections() && edit.MultipleSelections()->items.at(1).reversed);
+        edit.Redo();
+        edit.ProcessCommand('!');
+        CHECK(text() == "a !X!\r\nb");
+        edit.SetEncoding("UTF-8");
         edit.SetText("ab\ncd");
         edit.SetCaretPosition(1);
         edit.ProcessCommand('q');
