@@ -1,0 +1,305 @@
+#include "MadSymbols.h"
+#include <algorithm>
+#include <map>
+#include <set>
+
+namespace
+{
+using Text = std::string_view;
+using Role = MadSymbolRole;
+using Kind = MadSymbolKind;
+
+bool Word(char c)
+{
+    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_';
+}
+
+bool Keyword(Text word)
+{
+    static const std::set<Text> words{
+        "alignas","alignof","asm","auto","bool","break","case","catch","char","char16_t",
+        "char32_t","class","const","constexpr","const_cast","continue","decltype","default",
+        "delete","do","double","dynamic_cast","else","enum","explicit","export","extern",
+        "false","float","for","friend","goto","if","inline","int","long","mutable","namespace",
+        "new","noexcept","nullptr","operator","override","private","protected","public","register",
+        "reinterpret_cast","return","short","signed","sizeof","static","static_assert","static_cast",
+        "struct","switch","template","this","thread_local","throw","true","try","typedef","typeid",
+        "typename","union","unsigned","using","virtual","void","volatile","wchar_t","while"
+    };
+    return words.count(word);
+}
+
+// Produce one ASCII placeholder per code unit. A DBCS trail byte may
+// otherwise act as a brace or escape the closing quote in a string.
+unsigned Normalize(std::string &text, Text encoding)
+{
+    Text bytes(text);
+    const bool wide32 = encoding.substr(0, 6) == "UTF-32" ||
+        bytes.substr(0, 4) == Text("\xff\xfe\0\0", 4) || bytes.substr(0, 4) == Text("\0\0\xfe\xff", 4);
+    const bool wide16 = encoding.substr(0, 6) == "UTF-16" ||
+        bytes.substr(0, 2) == "\xff\xfe" || bytes.substr(0, 2) == "\xfe\xff";
+    if (wide32 || wide16)
+    {
+        const unsigned width = wide32 ? 4 : 2;
+        const bool big = encoding.find("BE") != Text::npos ||
+            bytes.substr(0, 2) == "\xfe\xff" || bytes.substr(0, 4) == Text("\0\0\xfe\xff", 4);
+        if (text.size() % width) return 0;
+        for (size_t i = 0; i < text.size(); i += width)
+        {
+            unsigned value = 0;
+            for (unsigned j = 0; j < width; ++j)
+                value = value * 256 + (unsigned char)text[i + (big ? j : width - 1 - j)];
+            if (!value) return 0;
+            text[i / width] = value < 128 ? char(value) : value == 0xfeff ? ' ' : '?';
+        }
+        text.resize(text.size() / width);
+        return width;
+    }
+    if (text.find('\0') != Text::npos) return 0;
+    const bool utf8 = bytes.substr(0, 3) == "\xef\xbb\xbf" || encoding == "UTF-8";
+    if (bytes.substr(0, 3) == "\xef\xbb\xbf") text.replace(0, 3, "   ");
+    for (size_t i = 0; i < text.size(); ++i)
+    {
+        const unsigned char c = text[i];
+        if (c < 128) continue;
+        text[i] = '?';
+        if (!utf8 && i + 1 < text.size() && (unsigned char)text[i+1] >= 0x40 &&
+            (encoding == "BIG5" || encoding == "GBK" || encoding == "SHIFT-JIS" || encoding.empty()))
+            text[++i] = '?';
+    }
+    return 1;
+}
+
+struct Token
+{
+    Text text;
+    uint32_t offset, line, close = 0;
+};
+
+// Match parentheses once so nested calls don't require repeated scans.
+bool Lex(Text text, std::vector<Token> &tokens)
+{
+    std::vector<size_t> opens;
+    uint32_t line = 1;
+    for (size_t i = 0; i < text.size(); )
+    {
+        if (tokens.size() >= 250000) return false;
+        const auto start = i;
+        const char c = text[i++];
+        if (c == '\n' || c == '\r')
+        {
+            if (c == '\r' && i < text.size() && text[i] == '\n') ++i;
+            ++line;
+            continue;
+        }
+        if (c == ' ' || c == '\t' || c == '\f' || c == '\v') continue;
+        const auto pair = text.substr(start, 2);
+        if (pair == "//" || c == '#')
+        {
+            while (i < text.size())
+            {
+                if (text[i] == '\r' || text[i] == '\n')
+                {
+                    if (text[i-1] != '\\') break;
+                    if (text[i] == '\r' && i+1 < text.size() && text[i+1] == '\n') ++i;
+                    ++line;
+                }
+                ++i;
+            }
+            continue;
+        }
+        // Recognize encoding prefixes before the identifier scanner.
+        if (c == 'L' || c == 'u' || c == 'U')
+        {
+            size_t literal = i + (c == 'u' && i < text.size() && text[i] == '8');
+            if (text.substr(literal, 2) == "R\"" || text.substr(literal, 1) == "\"" ||
+                text.substr(literal, 1) == "'")
+            {
+                i = literal;
+                continue;
+            }
+        }
+        if (pair == "/*" || pair == "R\"" || c == '"' || c == '\'')
+        {
+            if (pair == "/*")
+            {
+                const auto end = text.find("*/", i + 1);
+                i = end == Text::npos ? text.size() : end + 2;
+            }
+            else if (pair == "R\"")
+            {
+                const auto open = text.find('(', i + 1);
+                if (open == Text::npos || open - i > 17) break;
+                const auto delimiter = ")" + std::string(text.substr(i + 1, open - i - 1)) + "\"";
+                const auto end = text.find(delimiter, open + 1);
+                i = end == Text::npos ? text.size() : end + delimiter.size();
+            }
+            else
+            {
+                while (i < text.size())
+                {
+                    if (text[i++] == c) break;
+                    if (text[i-1] == '\\' && i < text.size()) ++i;
+                }
+            }
+            for (size_t j = start; j < i; ++j)
+                if (text[j] == '\r' || (text[j] == '\n' && text[j-1] != '\r')) ++line;
+            continue;
+        }
+        if (Word(c) || (c >= '0' && c <= '9'))
+            while (i < text.size() && (Word(text[i]) || (text[i] >= '0' && text[i] <= '9'))) ++i;
+        else if (pair == "::" || pair == "->") ++i;
+        if (i - start > 256) return false;
+        if (c == '(') opens.push_back(tokens.size());
+        else if (c == ')' && !opens.empty())
+        {
+            tokens[opens.back()].close = uint32_t(tokens.size());
+            opens.pop_back();
+        }
+        tokens.push_back({text.substr(start, i - start), uint32_t(start), line});
+    }
+    return true;
+}
+
+std::string Join(const std::string &outer, Text inner)
+{
+    return outer.empty() ? std::string(inner) : outer + "::" + std::string(inner);
+}
+
+struct Block
+{
+    std::string scope;
+    bool type = false, function = false;
+    std::map<Text, std::string> objects;
+};
+}
+
+MadSymbols MadSymbols::Cpp(Text bytes, Text encoding)
+{
+    if (bytes.size() > MaxBytes) return {Limit, {}};
+    std::string text(bytes);
+    const unsigned width = Normalize(text, encoding);
+    if (!width) return {Binary, {}};
+    std::vector<Token> tokens;
+    if (!Lex(text, tokens)) return {Limit, {}};
+    const auto at = [&](size_t i) -> Text { return i < tokens.size() ? tokens[i].text : Text{}; };
+    const auto word = [&](size_t i) { return !at(i).empty() && Word(at(i)[0]); };
+    const auto qualifier = [&](size_t &start) {
+        size_t first = start;
+        while (start - first < 128 && at(first - 1) == "::" && word(first - 2) && !Keyword(at(first - 2)))
+            first -= 2;
+        std::string result;
+        for (size_t j = first; j < start && result.size() < 512; j += 2)
+            result = Join(result, at(j));
+        start = first;
+        return result;
+    };
+
+    MadSymbols result;
+    std::vector<Block> blocks(1);
+    std::map<size_t, Block> bodies;
+    std::set<std::string> types;
+    size_t remaining = 8 * 1024 * 1024;
+    for (size_t i = 0; i < tokens.size(); ++i)
+    {
+        auto &block = blocks.back();
+        const auto name = at(i), prev = at(i-1), next = at(i+1);
+        if (name == "{")
+        {
+            if (blocks.size() > 128) return {Limit, {}};
+            auto it = bodies.find(i);
+            blocks.push_back(it == bodies.end() ? Block{block.scope, block.type, block.function} :
+                             std::move(it->second));
+            continue;
+        }
+        if (name == "}" && blocks.size() > 1) { blocks.pop_back(); continue; }
+        if (!word(i) || Keyword(name)) continue;
+        size_t first = i;
+        auto scope = qualifier(first);
+        if (at(first-1) == "namespace")
+        {
+            if (block.scope.size() > 512) return {Limit, {}};
+            if (next == "{") bodies[i+1] = {Join(block.scope, Join(scope, name))};
+            continue;
+        }
+        if (!scope.empty() && !block.scope.empty() && !block.function)
+            scope = Join(block.scope, scope);
+        auto binding = scope.empty() ? MadScope::Lexical : MadScope::Explicit;
+        if (scope.empty()) scope = block.scope;
+        if (scope.size() > 512) return {Limit, {}};
+        auto role = Role::Reference;
+        auto kind = Kind::Identifier;
+        const bool member = prev == "." || prev == "->";
+        if (member && at(i-2) != "this")
+        {
+            scope.clear();
+            if (at(i-2) == ")" && at(i-3) == "(" && word(i-4))
+                scope = at(i-4);
+            else for (auto it = blocks.rbegin(); it != blocks.rend(); ++it)
+            {
+                auto obj = it->objects.find(at(i-2));
+                if (obj != it->objects.end()) { scope = obj->second; break; }
+            }
+            binding = scope.empty() ? MadScope::Unknown : MadScope::Explicit;
+        }
+        if ((prev == "class" || prev == "struct" || prev == "union") &&
+            (next == "{" || next == ":" || next == "final" || next == ";"))
+        {
+            kind = Kind::Type;
+            role = next == ";" ? Role::Declaration : Role::Definition;
+            auto type = Join(scope, name);
+            types.insert(type);
+            size_t j = i + 1;
+            while (j < tokens.size() && j - i < 256 && at(j) != ";" && at(j) != "{") ++j;
+            if (at(j) == "{") bodies[j] = {type, true};
+        }
+        else if (next == "(")
+        {
+            kind = member || block.type || types.count(scope) ? Kind::Method : Kind::Function;
+            const auto prefix = at(first-1);
+            const auto close = tokens[i+1].close;
+            const bool typed = (word(first-1) && prefix != "return" && prefix != "throw" &&
+                                prefix != "new" && prefix != "delete") || prefix == "*" ||
+                                prefix == "&" || prefix == ">" || prefix == "~";
+            if (close && !block.function && !member &&
+                (typed || (!scope.empty() && (scope == name || at(i-2) == name))))
+            {
+                size_t j = close + 1;
+                while (at(j) == "const" || at(j) == "override" || at(j) == "final" ||
+                       at(j) == "noexcept" || at(j) == "&" || at(j) == "volatile") ++j;
+                if (at(j) == "->" || at(j) == ":")
+                    while (j < tokens.size() && j - close < 256 && at(j) != "{" && at(j) != ";") ++j;
+                if (at(j) == "{")
+                {
+                    role = Role::Definition;
+                    bodies[j] = {scope, block.type || types.count(scope) != 0, true};
+                }
+                else if (at(j) == ";" || at(j) == "=") role = Role::Declaration;
+            }
+        }
+        else if (!member)
+        {
+            // Infer simple local object and pointer receivers, e.g. A a; a.run().
+            size_t type = i - 1;
+            while (at(type) == "*" || at(type) == "&") --type;
+            if (word(type) && !Keyword(at(type)))
+            {
+                const auto base = at(type);
+                block.objects[name] = Join(qualifier(type), base);
+            }
+        }
+        if (role != Role::Reference) binding = MadScope::Explicit;
+        const auto &token = tokens[i];
+        const auto pos = token.offset;
+        size_t start = pos, end = pos + name.size();
+        while (start && pos - start < 40 && text[start-1] != '\r' && text[start-1] != '\n') --start;
+        while (end < text.size() && end - pos < 64 && text[end] != '\r' && text[end] != '\n') ++end;
+        size_t cost = 384 + name.size() + scope.size() + end - start;
+        if (cost > remaining) return {Limit, {}};
+        remaining -= cost;
+        result.entries.push_back({std::string(name), scope, text.substr(start, end - start),
+                                  role, kind, binding, pos * width,
+                                  uint32_t(pos + name.size()) * width, token.line});
+    }
+    return result;
+}

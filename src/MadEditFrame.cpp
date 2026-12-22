@@ -1236,7 +1236,7 @@ CommandData CommandTable[]=
     { 0, 1, menuNextBookmark, wxT("menuNextBookmark"), _("Next Bookmark"), wxT(""), wxITEM_NORMAL, -1, 0, _("Go to the next bookmark")},
     { 0, 1, menuPreviousBookmark, wxT("menuPreviousBookmark"), _("Previous Bookmark"), wxT(""), wxITEM_NORMAL, -1, 0, _("Go to the previous bookmark")},
     { 0, 1, menuClearBookmarks, wxT("menuClearBookmarks"), _("Clear Bookmarks"), wxT(""), wxITEM_NORMAL, -1, 0, _("Clear all bookmarks in this document")},
-    { 0, 1, menuGotoAnything, wxT("menuGotoAnything"), _("Goto Anything..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Find an open tab, recent file, workspace file or line")},
+    { 0, 1, menuGotoAnything, wxT("menuGotoAnything"), _("Goto Anything..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Find a file, :line, @symbol or #text")},
     { 0, 1, menuNavigateBack, wxT("menuNavigateBack"), _("Navigate Back"), wxT(""), wxITEM_NORMAL, -1, 0, _("Return to the previous location")},
     { 0, 1, menuNavigateForward, wxT("menuNavigateForward"), _("Navigate Forward"), wxT(""), wxITEM_NORMAL, -1, 0, _("Return to the next location")},
     { 0,            1, menuGoToLine,               wxT("menuGoToLine"),               _("&Go To Line..."),                                  wxT("Ctrl-G"),       wxITEM_NORMAL,    -1,               0, _("Go to the specified line")},
@@ -2684,6 +2684,7 @@ MadQuickCandidates MadGotoSource::Query(const wxString &input)
     std::set<wxString> opened;
     if (input.StartsWith("#")) return Search(input.Mid(1));
     RestoreSearch();
+    if (input.StartsWith("@")) return Symbols(input.Mid(1));
     const auto query = MadGotoQuery::Parse(input);
     MadQuickCandidates result{query.file, {}, 16};
     if (!query.valid) return result;
@@ -2796,7 +2797,7 @@ void MadGotoSource::Preview(const wxString &id)
     Restore();
     auto it = targets.find(id);
     retry = it != targets.end() && !it->second.path.empty() && folderVersion != frame.Workspace().Version();
-    if (retry || it == targets.end()) return;
+    if (retry || it == targets.end() || (id.StartsWith("symbol:") && !SymbolsCurrent())) return;
     auto target = it->second;
     if (auto *editor = frame.FindDocument(target.id))
         saved = editor->CaptureView();
@@ -2826,7 +2827,7 @@ void MadGotoSource::Confirm(const wxString &id)
     Restore();
     auto it = targets.find(id);
     auto *editor = frame.FindDocument(origin.id);
-    if (it == targets.end() || (!it->second.path.empty() && folderVersion != frame.Workspace().Version()) || (savedMarks && (!editor || !scan.Current(editor->Document()))) ||
+    if ((id.StartsWith("symbol:") && !SymbolsCurrent()) || it == targets.end() || (!it->second.path.empty() && folderVersion != frame.Workspace().Version()) || (savedMarks && (!editor || !scan.Current(editor->Document()))) ||
         !frame.Navigate(it->second))
     {
         RestoreSearch();

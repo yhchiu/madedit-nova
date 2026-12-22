@@ -760,6 +760,50 @@ struct CompareHook : wxModalDialogHook
     }
 };
 
+static void testSymbols()
+{
+    auto *frame = g_MainFrame;
+    const auto path = wxGetCwd() + "/local.cpp";
+    writeSample(path, L"\ufeff//中文\r\nvoid stored() {}");
+    frame->OpenFile(path, true);
+    auto *editor = g_ActiveMadEdit;
+    {
+        MadGotoSource source(*frame);
+        auto list = source.Query("@");
+        CHECK(list.items.size() == 1 && list.items.front().title == "stored");
+        source.Preview(list.items.front().id);
+        CHECK(editor->GetCaretPosition() == wxFileOffset(diskBytes(path).find("stored")));
+        source.Cancel();
+        editor->SetText("void unsaved() {}\n// stored()");
+        editor->SetCaretPosition(1);
+        source.Preview(list.items.front().id);
+        CHECK(editor->GetCaretPosition() != 5);
+    }
+    editor->SetCaretPosition(1, 1, 0);
+    {
+        MadGotoSource source(*frame);
+        MadQuickPanel panel(frame, "Goto Anything", source);
+        auto *input = wxDynamicCast(panel.FindWindow("QuickPanelInput"), wxTextCtrl);
+        panel.CallAfter([&] {
+            input->SetValue("@unsaved");
+            CHECK(editor->GetCaretPosition() == 5);
+            wxKeyEvent escape(wxEVT_CHAR_HOOK);
+            escape.m_keyCode = WXK_ESCAPE;
+            panel.ProcessWindowEvent(escape);
+        });
+        panel.Run();
+        CHECK(editor->GetCaretPosition() == 1 && editor->IsSelected() && editor->IsModified());
+    }
+    editor->Undo();
+    CHECK(!editor->IsModified());
+    editor->SetSyntax("Plain Text");
+    {
+        MadGotoSource source(*frame);
+        CHECK(source.Query("@").items.empty() && source.Status().Contains("C/C++"));
+    }
+    CHECK(frame->ExecuteCommand("menuCloseAll"));
+}
+
 static void testDiff()
 {
     auto *frame = g_MainFrame;
@@ -1442,6 +1486,7 @@ public:
             testBookmarks();
             testSearchScan();
             testLiveSearch();
+            testSymbols();
             testDiff();
             testWorkspace();
             testSideBar();

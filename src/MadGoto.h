@@ -4,6 +4,7 @@
 #include "MadNavigation.h"
 #include "MadEdit/MadMatches.h"
 #include "MadQuickPanel.h"
+#include "MadSymbols.h"
 
 class MadEdit;
 class MadEditFrame;
@@ -65,6 +66,11 @@ private:
     std::optional<MadTextMarks> savedMarks;
     MadQuickCandidates Search(const wxString &text);
     void RestoreSearch();
+    std::optional<MadSymbols> symbols;
+    uint64_t symbolVersion = 0;
+    wxString symbolEncoding;
+    bool SymbolsCurrent() const;
+    MadQuickCandidates Symbols(const wxString &filter);
 };
 
 #endif

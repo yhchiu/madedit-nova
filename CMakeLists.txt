@@ -63,6 +63,8 @@ add_library(madedit_core OBJECT
     src/MadTasks.cpp
     src/MadWorkspace.cpp
     src/MadSideBar.cpp
+    src/MadSymbols.cpp
+    src/MadSymbolNavigation.cpp
     src/MadDiff.cpp
     src/MadCompare.cpp
     src/MadSession.cpp
@@ -129,6 +131,11 @@ if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
         add_test(NAME wine-smoke COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/wine-smoke.sh")
         set_tests_properties(wine-smoke PROPERTIES SKIP_RETURN_CODE 77)
     elseif(NOT CMAKE_CROSSCOMPILING)
+        add_executable(symbol-tests tests/symbols.cpp src/MadSymbols.cpp)
+        target_compile_features(symbol-tests PRIVATE cxx_std_17)
+        target_include_directories(symbol-tests PRIVATE src)
+        add_dependencies(madedit symbol-tests)
+        add_test(NAME symbols COMMAND symbol-tests)
         add_executable(diff-tests tests/diff.cpp src/MadDiff.cpp)
         target_compile_features(diff-tests PRIVATE cxx_std_17)
         target_include_directories(diff-tests PRIVATE src)
