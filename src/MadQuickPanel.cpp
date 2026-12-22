@@ -225,13 +225,20 @@ void MadQuickPanel::Rebuild(bool retainSelection)
     if (m_source.Pending()) m_timer.StartOnce(m_source.PollInterval());
     else m_timer.Stop();
     const wxString next = m_list->SelectedId();
-    if (!retainSelection || previous != next)
+    if (!retainSelection || previous != next || m_source.RetryPreview())
         ShowPreview();
+    else
+        ShowStatus();
 }
 
 void MadQuickPanel::ShowPreview()
 {
     m_source.Preview(m_list->SelectedId());
+    ShowStatus();
+}
+
+void MadQuickPanel::ShowStatus()
+{
     auto message = m_source.Status();
     if (message.empty())
         message = m_list->GetItemCount() ? _("Enter to select    Esc to cancel") : _("No matches");

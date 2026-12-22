@@ -2663,7 +2663,8 @@ void MadGotoSource::Preview(const wxString &id)
 {
     Restore();
     auto it = targets.find(id);
-    if (it == targets.end() || (!it->second.path.empty() && folderVersion != frame.Workspace().Version())) return;
+    retry = it != targets.end() && !it->second.path.empty() && folderVersion != frame.Workspace().Version();
+    if (retry || it == targets.end()) return;
     auto target = it->second;
     if (auto *editor = frame.FindDocument(target.id))
         saved = editor->CaptureView();

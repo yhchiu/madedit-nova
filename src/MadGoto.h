@@ -43,6 +43,7 @@ public:
     bool Pending() const override { return scanning || (savedMarks && scan.state == MadScanState::Pending); }
     int PollInterval() const override { return scanning ? 80 : 1; }
     bool Changed() const override;
+    bool RetryPreview() const override { return retry; }
     wxString Status() const override { return status; }
 
 protected:
@@ -52,6 +53,7 @@ protected:
     void AddFile(MadQuickCandidates &result, const wxString &path, int line);
 
 private:
+    bool retry = false;
     bool scanning = false;
     uint64_t folderVersion = 0;
     const int previousPage;

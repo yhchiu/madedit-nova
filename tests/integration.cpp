@@ -729,6 +729,34 @@ static void testWorkspace()
     CHECK(frame->ExecuteCommand("menuRefreshFolder"));
     waitFolder();
     CHECK(folder.Paths() == std::vector<wxString>({"added", "renamed", L"src/同名.txt"}));
+    {
+        CHECK(frame->ExecuteCommand("menuRefreshFolder"));
+        MadGotoSource source(*frame);
+        MadQuickPanel panel(frame, "Goto Anything", source);
+        auto *input = wxDynamicCast(panel.FindWindow("QuickPanelInput"), wxTextCtrl);
+        CHECK(input);
+        panel.CallAfter([&] {
+            CHECK(panel.FindWindowByLabel("Scanning folder...", &panel));
+            waitFolder();
+            panel.RefreshItems();
+            CHECK(!panel.FindWindowByLabel("Scanning folder...", &panel));
+
+            // Simulate moving down the previous batch before the poll timer.
+            input->SetValue("added");
+            CHECK(g_ActiveMadEdit->IsReadOnly());
+            auto preview = g_ActiveMadEdit->Document().Id();
+            panel.RefreshItems();
+            CHECK(g_ActiveMadEdit->Document().Id() == preview);
+            CHECK(frame->ExecuteCommand("menuRefreshFolder"));
+            source.Preview("file:" + root + "/added");
+            CHECK(source.RetryPreview() && g_ActiveMadEdit == original);
+            waitFolder();
+            panel.RefreshItems();
+            CHECK(!source.RetryPreview() && g_ActiveMadEdit->GetFileName() == root + "/added");
+            panel.EndModal(wxID_CANCEL);
+        });
+        panel.Run();
+    }
     for (bool accept : {false, true})
     {
         MadGotoSource source(*frame);
