@@ -71,6 +71,7 @@ am_madedit_OBJECTS = madedit-MadAboutDialog.$(OBJEXT) \
 	madedit-MadSideBar.$(OBJEXT) \
 	madedit-MadSymbols.$(OBJEXT) \
 	madedit-MadSymbolNavigation.$(OBJEXT) \
+	madedit-MadSymbolIndex.$(OBJEXT) \
 	madedit-MadDiff.$(OBJEXT) \
 	madedit-MadCompare.$(OBJEXT) \
 	madedit-MadSortDialog.$(OBJEXT) madedit-MadQuickPanel.$(OBJEXT) madedit-MadSession.$(OBJEXT) madedit-MadUtils.$(OBJEXT) \
@@ -337,6 +338,8 @@ madedit_SOURCES = src/MadAboutDialog.cpp \
 	src/MadSymbols.cpp \
 	src/MadSymbols.h \
 	src/MadSymbolNavigation.cpp \
+	src/MadSymbolIndex.cpp \
+	src/MadSymbolIndex.h \
 	src/MadDiff.cpp \
 	src/MadDiff.h \
 	src/MadCompare.cpp \
@@ -1154,6 +1157,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/madedit-MadSideBar.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/madedit-MadSymbols.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/madedit-MadSymbolNavigation.Po@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/madedit-MadSymbolIndex.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/madedit-MadDiff.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/madedit-MadCompare.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/madedit-MadSession.Po@am__quote@
@@ -1410,6 +1414,13 @@ madedit-MadSymbolNavigation.o: src/MadSymbolNavigation.cpp
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_CXXFLAGS) $(CXXFLAGS) -c -o madedit-MadSymbolNavigation.o `test -f 'src/MadSymbolNavigation.cpp' || echo '$(srcdir)/'`src/MadSymbolNavigation.cpp
 
+madedit-MadSymbolIndex.o: src/MadSymbolIndex.cpp
+@am__fastdepCXX_TRUE@	if $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_CXXFLAGS) $(CXXFLAGS) -MT madedit-MadSymbolIndex.o -MD -MP -MF "$(DEPDIR)/madedit-MadSymbolIndex.Tpo" -c -o madedit-MadSymbolIndex.o `test -f 'src/MadSymbolIndex.cpp' || echo '$(srcdir)/'`src/MadSymbolIndex.cpp; \
+@am__fastdepCXX_TRUE@	then mv -f "$(DEPDIR)/madedit-MadSymbolIndex.Tpo" "$(DEPDIR)/madedit-MadSymbolIndex.Po"; else rm -f "$(DEPDIR)/madedit-MadSymbolIndex.Tpo"; exit 1; fi
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	source='src/MadSymbolIndex.cpp' object='madedit-MadSymbolIndex.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_CXXFLAGS) $(CXXFLAGS) -c -o madedit-MadSymbolIndex.o `test -f 'src/MadSymbolIndex.cpp' || echo '$(srcdir)/'`src/MadSymbolIndex.cpp
+
 madedit-MadDiff.o: src/MadDiff.cpp
 @am__fastdepCXX_TRUE@	if $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_CXXFLAGS) $(CXXFLAGS) -MT madedit-MadDiff.o -MD -MP -MF "$(DEPDIR)/madedit-MadDiff.Tpo" -c -o madedit-MadDiff.o `test -f 'src/MadDiff.cpp' || echo '$(srcdir)/'`src/MadDiff.cpp; \
 @am__fastdepCXX_TRUE@	then mv -f "$(DEPDIR)/madedit-MadDiff.Tpo" "$(DEPDIR)/madedit-MadDiff.Po"; else rm -f "$(DEPDIR)/madedit-MadDiff.Tpo"; exit 1; fi
@@ -1465,6 +1476,13 @@ madedit-MadSymbolNavigation.obj: src/MadSymbolNavigation.cpp
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	source='src/MadSymbolNavigation.cpp' object='madedit-MadSymbolNavigation.obj' libtool=no @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_CXXFLAGS) $(CXXFLAGS) -c -o madedit-MadSymbolNavigation.obj `if test -f 'src/MadSymbolNavigation.cpp'; then $(CYGPATH_W) 'src/MadSymbolNavigation.cpp'; else $(CYGPATH_W) '$(srcdir)/src/MadSymbolNavigation.cpp'; fi`
+
+madedit-MadSymbolIndex.obj: src/MadSymbolIndex.cpp
+@am__fastdepCXX_TRUE@	if $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_CXXFLAGS) $(CXXFLAGS) -MT madedit-MadSymbolIndex.obj -MD -MP -MF "$(DEPDIR)/madedit-MadSymbolIndex.Tpo" -c -o madedit-MadSymbolIndex.obj `if test -f 'src/MadSymbolIndex.cpp'; then $(CYGPATH_W) 'src/MadSymbolIndex.cpp'; else $(CYGPATH_W) '$(srcdir)/src/MadSymbolIndex.cpp'; fi`; \
+@am__fastdepCXX_TRUE@	then mv -f "$(DEPDIR)/madedit-MadSymbolIndex.Tpo" "$(DEPDIR)/madedit-MadSymbolIndex.Po"; else rm -f "$(DEPDIR)/madedit-MadSymbolIndex.Tpo"; exit 1; fi
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	source='src/MadSymbolIndex.cpp' object='madedit-MadSymbolIndex.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_CXXFLAGS) $(CXXFLAGS) -c -o madedit-MadSymbolIndex.obj `if test -f 'src/MadSymbolIndex.cpp'; then $(CYGPATH_W) 'src/MadSymbolIndex.cpp'; else $(CYGPATH_W) '$(srcdir)/src/MadSymbolIndex.cpp'; fi`
 
 madedit-MadDiff.obj: src/MadDiff.cpp
 @am__fastdepCXX_TRUE@	if $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_CXXFLAGS) $(CXXFLAGS) -MT madedit-MadDiff.obj -MD -MP -MF "$(DEPDIR)/madedit-MadDiff.Tpo" -c -o madedit-MadDiff.obj `if test -f 'src/MadDiff.cpp'; then $(CYGPATH_W) 'src/MadDiff.cpp'; else $(CYGPATH_W) '$(srcdir)/src/MadDiff.cpp'; fi`; \

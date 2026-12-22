@@ -40,6 +40,8 @@ madedit_SOURCES =	src/MadAboutDialog.cpp \
 	src/MadSymbols.cpp \
 	src/MadSymbols.h \
 	src/MadSymbolNavigation.cpp \
+	src/MadSymbolIndex.cpp \
+	src/MadSymbolIndex.h \
 	src/MadDiff.cpp \
 	src/MadDiff.h \
 	src/MadCompare.cpp \

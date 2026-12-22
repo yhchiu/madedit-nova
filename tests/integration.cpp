@@ -1200,6 +1200,111 @@ static void testTreeDiff()
     hook.Unregister();
 }
 
+static void waitIndex()
+{
+    waitFolder();
+    wxStopWatch timer;
+    while (g_MainFrame->SymbolIndex().Pending() && timer.Time() < 5000)
+    {
+        wxTheApp->ProcessPendingEvents();
+        wxMilliSleep(1);
+    }
+    CHECK(!g_MainFrame->SymbolIndex().Pending());
+}
+
+static void testSymbolIndex()
+{
+    auto *frame = g_MainFrame;
+    auto &index = frame->SymbolIndex();
+    const auto root = wxGetCwd() + "/symbols";
+    const auto a = root + "/same.cpp", b = root + "/sub/same.cpp";
+    CHECK(wxMkdir(root) && wxMkdir(root + "/sub") && wxMkdir(root + "/.git"));
+    writeSample(a, L"\ufeff//前綴\nvoid run() { run(); }");
+    wxFile legacy(b, wxFile::write);
+    CHECK(legacy.Write(L"/*繁體中文測試，台灣文字。*/ void run() {}", wxCSConv("BIG5")) && legacy.Close());
+    writeSample(root + "/.git/omit.cpp", "void ignored(){}");
+    writeSample(root + "/oversize.cpp", "void ignored(){}" + wxString(' ', 300));
+    wxFile binary(root + "/binary.h", wxFile::write);
+    CHECK(binary.Write("void ignored(){}\0", 17) == 17 && binary.Close());
+    const auto limit = frame->m_Config->ReadLong("/MadEdit/MaxSizeToLoad", 20000000);
+    frame->m_Config->Write("/MadEdit/MaxSizeToLoad", 256L);
+    auto lookupName = [&](const std::string &name) { return index.Lookup(*frame, nullptr, name); };
+    frame->OpenFolder(root);
+    CHECK(index.Pending() && index.Status().Contains("incomplete"));
+    waitIndex();
+    auto both = lookupName("run");
+    CHECK(both.size() == 2 && both[0].file->path == a && both[1].file->path == b);
+    CHECK(both[0].symbol->begin == diskBytes(a).find("run"));
+    CHECK(both[1].symbol->begin == diskBytes(b).find("run"));
+    CHECK(index.Lookup(*frame, nullptr, "run", true).size() == 1);
+    CHECK(lookupName("ignored").empty() && index.Status().Contains("Skipped 2"));
+    frame->RefreshSymbols();
+    CHECK(frame->ExecuteCommand("menuCancelIndex") && index.Status().Contains("cancelled"));
+    CHECK(lookupName("run").empty());
+    frame->RefreshSymbols();
+    waitIndex();
+    CHECK(lookupName("run").size() == 2);
+    frame->OpenFile("", false);
+    auto *draft = g_ActiveMadEdit;
+    {
+        MadGotoSource source(*frame);
+        auto result = source.Query("sub/same@run");
+        CHECK(result.items.size() == 1 && result.items[0].subtitle.Contains("sub/same.cpp"));
+        source.Preview(result.items[0].id);
+        CHECK(g_ActiveMadEdit->GetFileName() == b &&
+              g_ActiveMadEdit->GetCaretPosition() == wxFileOffset(diskBytes(b).find("run")));
+        source.Cancel();
+        CHECK(g_ActiveMadEdit == draft && frame->OpenedFileCount() == 1);
+    }
+    struct Hook : wxModalDialogHook
+    {
+        int Enter(wxDialog *dialog) override
+        {
+            if (dialog->GetTitle() != "Goto Symbol in Project") return wxID_NO;
+            dialog->CallAfter([dialog] {
+                auto *input = wxDynamicCast(dialog->FindWindow("QuickPanelInput"), wxTextCtrl);
+                input->SetValue("run");
+                wxCommandEvent event(wxEVT_TEXT_ENTER, input->GetId());
+                input->ProcessWindowEvent(event);
+            });
+            return wxID_NONE;
+        }
+    } hook;
+    hook.Register();
+    CHECK(frame->ExecuteCommand("menuProjectSymbols") && g_ActiveMadEdit->GetFileName() == a);
+    auto *editor = g_ActiveMadEdit;
+    editor->SetText("void edited() {}");
+    CHECK(lookupName("run").size() == 1 && lookupName("edited").size() == 1);
+    frame->CloseFile(1);
+    CHECK(lookupName("run").size() == 2 && lookupName("edited").empty());
+    hook.Unregister();
+    auto stable = lookupName("run")[1].file;
+    frame->OpenFile(a, true, true);
+    editor = g_ActiveMadEdit;
+    editor->SetText("void saved() {}");
+    CHECK(editor->SaveToFile(a));
+    frame->CloseFile(1);
+    waitIndex();
+    CHECK(lookupName("saved").size() == 1 && lookupName("run")[0].file == stable);
+    const auto renamed = root + "/renamed.cpp";
+    CHECK(wxRenameFile(a, renamed) && wxRemoveFile(b));
+    CHECK(frame->ExecuteCommand("menuRefreshFolder"));
+    waitIndex();
+    auto incremental = lookupName("saved");
+    CHECK(incremental.size() == 1 && incremental[0].file->path == renamed && lookupName("run").empty());
+    frame->RefreshSymbols();
+    frame->OpenFolder(wxGetCwd() + "/pair");
+    waitIndex();
+    CHECK(lookupName("saved").empty());
+    frame->OpenFolder(root);
+    waitIndex();
+    auto rebuilt = lookupName("saved");
+    CHECK(rebuilt.size() == 1 && rebuilt[0].file->path == incremental[0].file->path &&
+          rebuilt[0].symbol->begin == incremental[0].symbol->begin);
+    CHECK(frame->ExecuteCommand("menuCloseAll"));
+    frame->m_Config->Write("/MadEdit/MaxSizeToLoad", limit);
+}
+
 static void testBookmarks()
 {
     auto line = [](wxFileOffset pos) { return int(pos / 3); };
@@ -1491,6 +1596,7 @@ public:
             testWorkspace();
             testSideBar();
             testTreeDiff();
+            testSymbolIndex();
         }
         catch (const std::exception &error)
         {

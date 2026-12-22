@@ -36,6 +36,11 @@ struct Row
 };
 }
 
+bool MadQuickMatches(const wxString &candidate, const wxString &filter)
+{
+    return filter.empty() || MadFuzzyFind(Scalars(candidate), Scalars(filter)).has_value();
+}
+
 class MadQuickList : public wxVListBox
 {
 public:
@@ -222,13 +227,13 @@ void MadQuickPanel::Rebuild(bool retainSelection)
 {
     const wxString previous = m_list->SelectedId();
     m_list->Filter(m_source.Query(m_input->GetValue()), retainSelection);
-    if (m_source.Pending()) m_timer.StartOnce(m_source.PollInterval());
-    else m_timer.Stop();
     const wxString next = m_list->SelectedId();
     if (!retainSelection || previous != next || m_source.RetryPreview())
         ShowPreview();
     else
         ShowStatus();
+    if (m_source.Pending()) m_timer.StartOnce(m_source.PollInterval());
+    else m_timer.Stop();
 }
 
 void MadQuickPanel::ShowPreview()
@@ -271,8 +276,12 @@ void MadQuickPanel::Accept()
     if (selected.empty() || !IsModal())
         return;
     RefreshItems();
-    if (m_list->SelectedId() != selected)
+    if (m_list->SelectedId() != selected) return;
+    if (!m_source.Validate(selected))
+    {
+        RefreshItems();
         return;
+    }
     m_confirmed = selected;
     EndModal(wxID_OK);
 }

@@ -2248,6 +2248,7 @@ bool MadEdit::SaveToFile(const wxString &filename)
     wxLogNull nolog;
     m_ModificationTime = wxFileModificationTime(filename);
     RememberDisk();
+    if (m_OnSaved) m_OnSaved(this);
     m_ReadOnly=false;
     DoStatusChanged();
 

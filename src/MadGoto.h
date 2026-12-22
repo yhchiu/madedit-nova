@@ -4,7 +4,7 @@
 #include "MadNavigation.h"
 #include "MadEdit/MadMatches.h"
 #include "MadQuickPanel.h"
-#include "MadSymbols.h"
+#include "MadSymbolIndex.h"
 
 class MadEdit;
 class MadEditFrame;
@@ -35,10 +35,11 @@ struct MadGotoQuery
 class MadGotoSource : public MadQuickSource
 {
 public:
-    explicit MadGotoSource(MadEditFrame &frame);
+    explicit MadGotoSource(MadEditFrame &frame, bool project = false);
     ~MadGotoSource() override;
     MadQuickCandidates Query(const wxString &input) override;
     void Preview(const wxString &id) override;
+    bool Validate(const wxString &id) override { return Current(id); }
     void Confirm(const wxString &id) override;
     void Cancel() override;
     bool Pending() const override { return scanning || (savedMarks && scan.state == MadScanState::Pending); }
@@ -54,6 +55,12 @@ protected:
     void AddFile(MadQuickCandidates &result, const wxString &path, int line);
 
 private:
+    const bool project;
+    bool indexing = false;
+    uint64_t indexVersion = 0;
+    std::map<wxString, MadSymbolRevision> revisions;
+    bool Current(const wxString &id);
+    MadQuickCandidates Project(const wxString &file, const wxString &filter);
     bool retry = false;
     bool scanning = false;
     uint64_t folderVersion = 0;

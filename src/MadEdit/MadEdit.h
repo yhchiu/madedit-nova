@@ -365,6 +365,7 @@ private:
 
     OnSelectionChangedPtr m_OnSelectionChanged;
     OnStatusChangedPtr    m_OnStatusChanged;
+    OnStatusChangedPtr    m_OnSaved = nullptr;
     OnToggleWindowPtr     m_OnToggleWindow;
     OnMouseRightUpPtr     m_OnMouseRightUp;
     OnActivatePtr         m_OnActivate;
@@ -930,6 +931,7 @@ public:
     {
         m_OnSelectionChanged=func;
     }
+    void SetOnSaved(OnStatusChangedPtr func) { m_OnSaved = func; }
     void SetOnStatusChanged(OnStatusChangedPtr func)
     {
         m_OnStatusChanged=func;

@@ -72,7 +72,7 @@ flowchart LR
 | 編號 | 工作單 | 直接前置 | 狀態 |
 | --- | --- | --- | --- |
 | 18 | [擷取符號並支援目前文件的 @ 導覽](issues/18-symbols.md) | 08 | 完成 |
-| 19 | [以工作區檔案清單建立定義及引用索引](issues/19-symbol-index.md) | 12、18 | 待辦 |
+| 19 | [以工作區檔案清單建立定義及引用索引](issues/19-symbol-index.md) | 12、18 | 完成 |
 | 20 | [Goto Definition 跳至符號定義](issues/20-goto-definition.md) | 19 | 待辦 |
 | 21 | [Goto References 列出並巡覽引用位置](issues/21-goto-references.md) | 19 | 待辦 |
 | 22 | [保存多個可編輯選區與主要游標](issues/22-selection-set.md) | 06 | 待辦 |

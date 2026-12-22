@@ -35,7 +35,7 @@
 #include "MadCommand.h"
 #include "MadNavigation.h"
 #include "MadSession.h"
-#include "MadWorkspace.h"
+#include "MadSymbolIndex.h"
 
 
 ////Dialog Style Start
@@ -271,6 +271,10 @@ public:
 private:
     MadTaskQueue m_Tasks;
     MadWorkspace m_Workspace;
+    MadSymbolIndex m_SymbolIndex;
+    void OnProjectSymbols(wxCommandEvent &event);
+    void OnCancelIndex(wxCommandEvent &event);
+    void OnUpdateIndex(wxUpdateUIEvent &event);
     MadSideBar *m_SideBar = nullptr;
     void OnDiffFiles(wxCommandEvent &event);
     void OnSideBar(wxCommandEvent &event);
@@ -292,6 +296,8 @@ private:
 public:
     MadSideBar *SideBar() { return m_SideBar; }
     std::unique_ptr<MadEdit> LoadPreview(wxWindow *parent, const wxString &path, wxString &status);
+    MadSymbolIndex &SymbolIndex() { return m_SymbolIndex; }
+    void RefreshSymbols() { m_SymbolIndex.Refresh(m_Tasks, *this); }
     MadWorkspace &Workspace() { return m_Workspace; }
     void OpenFolder(const wxString &root);
     void RestoreSession(wxString &reload);
@@ -518,7 +524,9 @@ enum { // menu id
     menuRefreshFolder,
     menuSideBar,
     menuFocusSideBar,
-    menuDiffFiles
+    menuDiffFiles,
+    menuProjectSymbols,
+    menuCancelIndex
 };
 
 extern MadEditFrame *g_MainFrame;

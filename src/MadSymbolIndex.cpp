@@ -1,0 +1,244 @@
+#include "MadSymbolIndex.h"
+#include "MadEditFrame.h"
+#include "MadEdit/MadEdit.h"
+#include <boost/crc.hpp>
+#include <filesystem>
+#include <fstream>
+#include <wx/filename.h>
+
+namespace
+{
+namespace fs = std::filesystem;
+constexpr size_t MiB = 1024 * 1024;
+constexpr size_t cacheBudget = 32 * MiB;
+
+bool Supported(const wxString &path)
+{
+    static const wxString extensions = " c cc cpp cxx h hh hpp hxx ";
+    return extensions.Contains(" " + wxFileName(path).GetExt().Lower() + " ");
+}
+
+bool Read(const wxString &path, size_t limit, std::string &bytes, MadDiskBaseline &stamp)
+{
+    const auto name = fs::u8path(path.utf8_string());
+    std::error_code error;
+    if (!fs::is_regular_file(fs::symlink_status(name, error))) return false;
+    const auto size = fs::file_size(name, error);
+    if (error || size > limit) return false;
+    std::ifstream stream(name, std::ios::binary);
+    bytes.resize(size);
+    if (!stream.read(bytes.data(), size) || stream.peek() != EOF) return false;
+    boost::crc_32_type hash;
+    hash.process_bytes(bytes.data(), bytes.size());
+    stamp = {size, 0, hash.checksum(), true};
+    return true;
+}
+
+bool Parse(MadSymbolFile &file, std::string_view bytes, size_t &remaining)
+{
+    auto symbols = MadSymbols::Cpp(bytes, file.encoding.utf8_string());
+    if (symbols.status != MadSymbols::Ok) return false;
+    file.cost = 512 + 8 * (file.path.size() + file.relative.size());
+    for (auto &symbol : symbols.entries)
+    {
+        file.cost += 384 + symbol.name.size() + symbol.scope.size() + symbol.context.size();
+        if (file.cost > remaining) return false;
+        auto &table = symbol.role == MadSymbolRole::Reference ? file.references : file.definitions;
+        table.push_back(std::move(symbol));
+    }
+    remaining -= file.cost;
+    for (auto *table : {&file.definitions, &file.references})
+        std::stable_sort(table->begin(), table->end(), [](const MadSymbol &a, const MadSymbol &b) {
+            return a.name < b.name;
+        });
+    return true;
+}
+
+bool Same(const MadDiskBaseline &left, const MadDiskBaseline &right)
+{
+    return left.valid && right.valid && left.size == right.size && left.checksum == right.checksum;
+}
+}
+
+long MadSymbolIndex::Limit(MadEditFrame &frame)
+{
+    return std::max(0L, std::min<long>({MadSymbols::MaxBytes,
+        frame.m_Config->ReadLong("/MadEdit/MaxSizeToLoad", 20000000),
+        frame.m_Config->ReadLong("/MadEdit/MaxTextFileSize", 10000000) - 1}));
+}
+
+bool MadSymbolFile::Current(MadEditFrame &frame, MadEdit *preview) const
+{
+    int page;
+    auto *editor = frame.GetEditByFileName(path, page);
+    if (editor && editor != preview)
+        return editor->Document().Id() == id && editor->Document().Version() == version &&
+               editor->GetEncodingName() == encoding && editor->GetEditMode() == emTextMode;
+    std::string bytes;
+    MadDiskBaseline stamp;
+    return !id && Read(path, MadSymbolIndex::Limit(frame), bytes, stamp) && Same(disk, stamp);
+}
+
+void MadSymbolIndex::Refresh(MadTaskQueue &tasks, MadEditFrame &frame, const wxString &saved)
+{
+    if (!saved.empty() && (!Supported(saved) || state == MadTaskStatus::Cancelled)) return;
+    const bool single = !saved.empty() && !Pending() && state == MadTaskStatus::Ok;
+    const auto &folder = frame.Workspace();
+    request.Cancel();
+    ++version;
+    if (folder.Root() != root)
+    {
+        disk.clear();
+        tabs.clear();
+        root = folder.Root();
+    }
+    scanning = folder.Scanning();
+    done = total = tabSkips = 0;
+    state = folder.Status();
+    if (scanning || root.empty()) return;
+
+    struct Batch
+    {
+        Files files;
+        std::vector<wxString> paths;
+        size_t skipped = 0;
+    };
+    auto batch = std::make_shared<Batch>();
+    if (single)
+    {
+        batch->files = disk;
+        batch->skipped = skipped;
+        if (!batch->files.erase(saved) && batch->skipped) --batch->skipped;
+        batch->paths.push_back(saved);
+    }
+    else
+        for (const auto &path : folder.Paths())
+            if (Supported(path)) batch->paths.push_back(path);
+    skipped = 0;
+    total = batch->paths.size();
+    if (!total) { disk.clear(); return; }
+    // Recheck content even when file size and timestamp are unchanged.
+    // Reuse immutable records for unmodified files. Publish one whole batch.
+    auto scan = [batch, previous = disk, prefix = folder.Absolute({}), limit = Limit(frame)]
+                (const MadTask &task) {
+        size_t count = 0, remaining = cacheBudget;
+        for (const auto &entry : batch->files) remaining -= entry.second->cost;
+        for (const auto &relative : batch->paths)
+        {
+            if (task.Cancelled()) return MadTaskStatus::Cancelled;
+            if (++count % 16 == 0) task.Progress(count);
+            auto file = std::make_shared<MadSymbolFile>();
+            file->relative = relative;
+            file->path = prefix + relative;
+#ifdef __WXMSW__
+            file->path.Replace("/", "\\");
+#endif
+            std::string bytes;
+            if (!limit || !Read(file->path, limit, bytes, file->disk))
+            {
+                ++batch->skipped;
+                continue;
+            }
+            auto old = previous.find(relative);
+            if (old != previous.end() && Same(file->disk, old->second->disk) && old->second->cost <= remaining)
+            {
+                batch->files[relative] = old->second;
+                remaining -= old->second->cost;
+            }
+            else if (Parse(*file, bytes, remaining)) batch->files[relative] = std::move(file);
+            else ++batch->skipped;
+        }
+        return MadTaskStatus::Ok;
+    };
+    auto result = tasks.Submit(request, 56 * MiB, std::move(scan),
+        [this, batch](MadTaskStatus status) {
+            if (status != MadTaskStatus::Ok) state = status;
+            disk.swap(batch->files);
+            skipped = batch->skipped;
+            ++version;
+        }, [this](size_t count) { done = count; ++version; });
+    if (result != MadTaskStatus::Ok)
+    {
+        state = result;
+        disk.clear();
+    }
+}
+
+void MadSymbolIndex::Cancel()
+{
+    request.Cancel();
+    disk.clear();
+    state = MadTaskStatus::Cancelled;
+    ++version;
+}
+
+wxString MadSymbolIndex::Status() const
+{
+    if (root.empty()) return {};
+    if (Pending()) return wxString::Format(_("Indexing C/C++ files (%zu/%zu). Results incomplete."), done, total);
+    if (state == MadTaskStatus::Cancelled) return _("Indexing cancelled. Refresh Folder to resume.");
+    if (state != MadTaskStatus::Ok) return _("Incomplete index. Refresh Folder to retry.");
+    if (skipped + tabSkips)
+        return wxString::Format(_("Skipped %zu binary, unreadable or oversized files."), skipped + tabSkips);
+    return {};
+}
+
+std::vector<MadSymbolHit> MadSymbolIndex::Lookup(MadEditFrame &frame, MadEdit *preview,
+                                                 const std::string &name, bool references)
+{
+    std::vector<MadSymbolHit> hits;
+    if (root.empty() || scanning) return hits;
+    const auto &folder = frame.Workspace();
+    const auto limit = Limit(frame);
+    size_t remaining = cacheBudget;
+    tabSkips = 0;
+    Files opened;
+    for (const auto &relative : folder.Paths())
+    {
+        if (!Supported(relative)) continue;
+        int page;
+        auto *editor = frame.GetEditByFileName(folder.Absolute(relative), page);
+        MadSymbolRevision rev;
+        if (editor && editor != preview)
+        {
+            auto old = tabs.find(relative);
+            if (old != tabs.end() && old->second->Current(frame, preview) &&
+                editor->GetFileSize() <= limit && old->second->cost <= remaining)
+            {
+                rev = old->second;
+                remaining -= rev->cost;
+            }
+            else if (editor->GetEditMode() == emTextMode && editor->IsTextFile() && limit)
+            {
+                MadDocumentSnapshot snapshot;
+                if (editor->ReadSnapshot(limit, snapshot) == MadReadResult::Success)
+                {
+                    auto file = std::make_shared<MadSymbolFile>();
+                    file->path = snapshot.path;
+                    file->relative = relative;
+                    file->id = snapshot.id;
+                    file->version = snapshot.version;
+                    file->encoding = snapshot.encoding;
+                    if (Parse(*file, {reinterpret_cast<const char *>(snapshot.bytes.data()), snapshot.bytes.size()},
+                              remaining)) rev = std::move(file);
+                }
+            }
+            if (!rev) { ++tabSkips; continue; }
+            opened[relative] = rev;
+        }
+        else if (!request.Pending())
+        {
+            auto found = disk.find(relative);
+            if (found != disk.end() && found->second->disk.size <= size_t(limit))
+                rev = found->second;
+        }
+        if (!rev) continue;
+        const auto &table = references ? rev->references : rev->definitions;
+        auto it = std::lower_bound(table.begin(), table.end(), name,
+            [](const MadSymbol &item, const std::string &key) { return item.name < key; });
+        for (; it != table.end() && (name.empty() || it->name == name); ++it)
+            hits.push_back({rev, &*it});
+    }
+    tabs.swap(opened);
+    return hits;
+}

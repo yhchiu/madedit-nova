@@ -5,6 +5,8 @@
 #include <wx/timer.h>
 #include <vector>
 
+bool MadQuickMatches(const wxString &candidate, const wxString &filter);
+
 struct MadQuickItem
 {
     wxString id;       // Stable and unique within this source.
@@ -27,6 +29,7 @@ public:
     // A provider may parse the input before returning the part to match.
     virtual MadQuickCandidates Query(const wxString &input) = 0;
     virtual void Preview(const wxString &) {} // Empty id clears the preview.
+    virtual bool Validate(const wxString &) { return true; }
     virtual void Confirm(const wxString &id) = 0;
     virtual void Cancel() {}
     virtual bool Pending() const { return false; }

@@ -933,6 +933,10 @@ BEGIN_EVENT_TABLE(MadEditFrame,wxFrame)
     EVT_MENU(menuOpenFolder, MadEditFrame::OnFolder)
     EVT_MENU(menuRefreshFolder, MadEditFrame::OnFolder)
     EVT_UPDATE_UI(menuRefreshFolder, MadEditFrame::OnUpdateFolder)
+    EVT_MENU(menuProjectSymbols, MadEditFrame::OnProjectSymbols)
+    EVT_MENU(menuCancelIndex, MadEditFrame::OnCancelIndex)
+    EVT_UPDATE_UI(menuCancelIndex, MadEditFrame::OnUpdateIndex)
+    EVT_UPDATE_UI(menuProjectSymbols, MadEditFrame::OnUpdateFolder)
     EVT_MENU(menuGotoAnything, MadEditFrame::OnGotoAnything)
     EVT_MENU(menuNavigateBack, MadEditFrame::OnHistory)
     EVT_MENU(menuNavigateForward, MadEditFrame::OnHistory)
@@ -1237,6 +1241,8 @@ CommandData CommandTable[]=
     { 0, 1, menuPreviousBookmark, wxT("menuPreviousBookmark"), _("Previous Bookmark"), wxT(""), wxITEM_NORMAL, -1, 0, _("Go to the previous bookmark")},
     { 0, 1, menuClearBookmarks, wxT("menuClearBookmarks"), _("Clear Bookmarks"), wxT(""), wxITEM_NORMAL, -1, 0, _("Clear all bookmarks in this document")},
     { 0, 1, menuGotoAnything, wxT("menuGotoAnything"), _("Goto Anything..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Find a file, :line, @symbol or #text")},
+    { 0, 1, menuProjectSymbols, wxT("menuProjectSymbols"), _("Goto Symbol in Project..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Find C/C++ symbols in the workspace")},
+    { 0, 1, menuCancelIndex, wxT("menuCancelIndex"), _("Cancel Symbol Indexing"), wxT(""), wxITEM_NORMAL, -1, 0, _("Stop indexing until the next folder refresh")},
     { 0, 1, menuNavigateBack, wxT("menuNavigateBack"), _("Navigate Back"), wxT(""), wxITEM_NORMAL, -1, 0, _("Return to the previous location")},
     { 0, 1, menuNavigateForward, wxT("menuNavigateForward"), _("Navigate Forward"), wxT(""), wxITEM_NORMAL, -1, 0, _("Return to the next location")},
     { 0,            1, menuGoToLine,               wxT("menuGoToLine"),               _("&Go To Line..."),                                  wxT("Ctrl-G"),       wxITEM_NORMAL,    -1,               0, _("Go to the specified line")},
@@ -2017,6 +2023,7 @@ void MadEditFrame::CreateGUIControls(void)
         .Left().BestSize(FromDIP(wxSize(260, 400))).Floatable(false).Hide());
     m_Workspace.Bind(wxEVT_MAD_WORKSPACE, [this](wxCommandEvent &event) {
         m_SideBar->UpdateFolder();
+        RefreshSymbols();
         event.Skip();
     });
     m_AuiManager.AddPane(m_InfoNotebook, wxBOTTOM, _("Information Window"));
@@ -2587,12 +2594,13 @@ void MadEditFrame::OpenFolder(const wxString &root)
 
 bool MadGotoSource::Changed() const
 {
-    return !scanning || folderVersion != frame.Workspace().Version();
+    return !scanning || folderVersion != frame.Workspace().Version() ||
+           (indexing && indexVersion != frame.SymbolIndex().Version());
 }
 
-MadGotoSource::MadGotoSource(MadEditFrame &owner)
+MadGotoSource::MadGotoSource(MadEditFrame &owner, bool inProject)
     : frame(owner), origin(g_ActiveMadEdit ? g_ActiveMadEdit->CaptureView() : MadViewState{}),
-      previousPage(g_PrevPageID)
+      project(inProject), previousPage(g_PrevPageID)
 {
     ++frame.m_PreviewDepth;
 }
@@ -2678,13 +2686,19 @@ MadQuickCandidates MadGotoSource::Search(const wxString &text)
 MadQuickCandidates MadGotoSource::Query(const wxString &input)
 {
     targets.clear();
+    revisions.clear();
+    indexing = false;
     status.clear();
     scanning = false;
     folderVersion = frame.Workspace().Version();
     std::set<wxString> opened;
+    if (project) return Project({}, input);
     if (input.StartsWith("#")) return Search(input.Mid(1));
     RestoreSearch();
     if (input.StartsWith("@")) return Symbols(input.Mid(1));
+    const auto separator = input.find('@');
+    if (separator != wxString::npos && !frame.Workspace().Root().empty())
+        return Project(input.Left(separator), input.Mid(separator + 1));
     const auto query = MadGotoQuery::Parse(input);
     MadQuickCandidates result{query.file, {}, 16};
     if (!query.valid) return result;
@@ -2797,7 +2811,7 @@ void MadGotoSource::Preview(const wxString &id)
     Restore();
     auto it = targets.find(id);
     retry = it != targets.end() && !it->second.path.empty() && folderVersion != frame.Workspace().Version();
-    if (retry || it == targets.end() || (id.StartsWith("symbol:") && !SymbolsCurrent())) return;
+    if (retry || it == targets.end() || !Current(id)) return;
     auto target = it->second;
     if (auto *editor = frame.FindDocument(target.id))
         saved = editor->CaptureView();
@@ -2827,7 +2841,9 @@ void MadGotoSource::Confirm(const wxString &id)
     Restore();
     auto it = targets.find(id);
     auto *editor = frame.FindDocument(origin.id);
-    if ((id.StartsWith("symbol:") && !SymbolsCurrent()) || it == targets.end() || (!it->second.path.empty() && folderVersion != frame.Workspace().Version()) || (savedMarks && (!editor || !scan.Current(editor->Document()))) ||
+    if (it == targets.end() || !Current(id) ||
+        (!it->second.path.empty() && folderVersion != frame.Workspace().Version()) ||
+        (savedMarks && (!editor || !scan.Current(editor->Document()))) ||
         !frame.Navigate(it->second))
     {
         RestoreSearch();
@@ -3445,6 +3461,17 @@ void MadEditFrame::OpenFile(const wxString &filename, bool mustExist, bool prese
                 if (g_SearchDialog && !event.closed && g_ActiveMadEdit == madedit)
                     g_SearchDialog->RequestUpdate();
             }
+        });
+        madedit->SetOnSaved([](MadEdit *editor) {
+            if (!g_MainFrame) return;
+            auto &folder = g_MainFrame->Workspace();
+            const auto path = editor->GetFileName();
+            if (folder.Root().empty() || !path.StartsWith(folder.Absolute({}))) return;
+            auto relative = path.Mid(folder.Absolute({}).size());
+            relative.Replace("\\", "/");
+            if (std::binary_search(folder.Paths().begin(), folder.Paths().end(), relative))
+                g_MainFrame->m_SymbolIndex.Refresh(g_MainFrame->m_Tasks, *g_MainFrame, relative);
+            else g_MainFrame->OpenFolder(folder.Root());
         });
         madedit->SetOnSelectionChanged(&OnEditSelectionChanged);
         madedit->SetOnStatusChanged(&OnEditStatusChanged);
