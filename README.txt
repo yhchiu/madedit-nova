@@ -360,3 +360,9 @@ Set WorkspaceExclude in the MadEdit section of madedit.cfg to a
 semicolon-separated list of file or directory name patterns. Defaults
 are .git;.svn;.hg;node_modules. Scans skip links and limit results to
 25,000 files or the 16 MiB scan budget, whichever comes first.
+
+The Side Bar shows files from the same list. Use View > Focus Side
+Bar to move to the tree. Use the arrow keys to browse it, Space to
+preview the selected file, Enter to open it and Esc to return to the
+editor. The read-only preview shows the first 50 lines, up to 256
+characters each. View > Side Bar toggles the pane.

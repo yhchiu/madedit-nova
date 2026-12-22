@@ -28,6 +28,7 @@
 #include "MadCommand.h"
 #include "MadQuickPanel.h"
 #include "MadGoto.h"
+#include "MadSideBar.h"
 #include "MadBookmarks.h"
 #include <set>
 #include "plugin.h"
@@ -923,6 +924,10 @@ BEGIN_EVENT_TABLE(MadEditFrame,wxFrame)
     EVT_UPDATE_UI(menuNavigateForward, MadEditFrame::OnUpdateHistory)
     EVT_MENU_RANGE(menuToggleBookmark, menuClearBookmarks, MadEditFrame::OnBookmark)
     EVT_UPDATE_UI_RANGE(menuToggleBookmark, menuClearBookmarks, MadEditFrame::OnUpdateBookmark)
+    EVT_MENU(menuSideBar, MadEditFrame::OnSideBar)
+    EVT_MENU(menuFocusSideBar, MadEditFrame::OnSideBar)
+    EVT_UPDATE_UI(menuSideBar, MadEditFrame::OnUpdateSideBar)
+    EVT_UPDATE_UI(menuFocusSideBar, MadEditFrame::OnUpdateSideBar)
     EVT_MENU(menuOpenFolder, MadEditFrame::OnFolder)
     EVT_MENU(menuRefreshFolder, MadEditFrame::OnFolder)
     EVT_UPDATE_UI(menuRefreshFolder, MadEditFrame::OnUpdateFolder)
@@ -1388,6 +1393,8 @@ CommandData CommandTable[]=
     { ecWrapByWindow, 1, menuWrapByWindow,      wxT("menuWrapByWindow"),      _("Wrap By &Window"),      wxT("Ctrl-W"),       wxITEM_CHECK,     wrapbywin_xpm_idx,  0,                         _("Wrap the lines by the window width")},
     { ecWrapByColumn, 1, menuWrapByColumn,      wxT("menuWrapByColumn"),      _("Wrap By Column"),       wxT("Ctrl-E"),       wxITEM_CHECK,     wrapbycol_xpm_idx,  0,                         _("Wrap the lines by the specified Max Columns")},
     { 0,              1, 0,                     0,                            0,                         0,                   wxITEM_SEPARATOR, -1,                 0,                         0},
+    { 0, 1, menuSideBar, wxT("menuSideBar"), _("Side Bar"), wxT(""), wxITEM_CHECK, -1, 0, _("Show or hide the folder tree")},
+    { 0, 1, menuFocusSideBar, wxT("menuFocusSideBar"), _("Focus Side Bar"), wxT(""), wxITEM_NORMAL, -1, 0, _("Move focus to the folder tree")},
     { 0,              1, menuDisplayLineNumber, wxT("menuDisplayLineNumber"), _("&Display Line Number"), wxT("Ctrl-Alt-D"),   wxITEM_CHECK,     -1,                 0,                         _("Display the Line Numbers")},
     { 0,              1, menuShowEndOfLine,     wxT("menuShowEndOfLine"),     _("Show End Of Line"),     wxT("Ctrl-Alt-L"),   wxITEM_CHECK,     -1,                 0,                         _("Show the sign of EndOfLine")},
     { 0,              1, menuShowTabChar,       wxT("menuShowTabChar"),       _("Show Tab Char"),        wxT("Ctrl-Alt-T"),   wxITEM_CHECK,     -1,                 0,                         _("Show the sign of Tab char")},
@@ -2002,6 +2009,13 @@ void MadEditFrame::CreateGUIControls(void)
     m_AuiManager.SetFlags(m_AuiManager.GetFlags() | wxAUI_MGR_ALLOW_ACTIVE_PANE);
     m_AuiManager.SetDockSizeConstraint(0.75, 0.75);
     m_AuiManager.AddPane(m_Notebook, wxCENTER);
+    m_SideBar = new MadSideBar(*this);
+    m_AuiManager.AddPane(m_SideBar, wxAuiPaneInfo().Name("workspace").Caption(_("Side Bar"))
+        .Left().BestSize(FromDIP(wxSize(260, 400))).Floatable(false).Hide());
+    m_Workspace.Bind(wxEVT_MAD_WORKSPACE, [this](wxCommandEvent &event) {
+        m_SideBar->UpdateFolder();
+        event.Skip();
+    });
     m_AuiManager.AddPane(m_InfoNotebook, wxBOTTOM, _("Information Window"));
     m_AuiManager.GetPane(m_InfoNotebook).Show(false).FloatingSize(nbsize);
     m_AuiManager.Update();
@@ -2460,6 +2474,22 @@ bool MadEditFrame::ExecuteCommand(const wxString &id)
     return false;
 }
 
+void MadEditFrame::OnUpdateSideBar(wxUpdateUIEvent &event)
+{
+    event.Enable(!m_Workspace.Root().empty());
+    if (event.GetId() == menuSideBar)
+        event.Check(m_SideBar && m_AuiManager.GetPane(m_SideBar).IsShown());
+}
+
+void MadEditFrame::OnSideBar(wxCommandEvent &event)
+{
+    const bool show = event.GetId() == menuFocusSideBar || event.IsChecked();
+    m_AuiManager.GetPane(m_SideBar).Show(show);
+    m_AuiManager.Update();
+    if (show) m_SideBar->FocusTree();
+    else if (g_ActiveMadEdit) g_ActiveMadEdit->SetFocus();
+}
+
 void MadEditFrame::OnUpdateFolder(wxUpdateUIEvent &event)
 {
     event.Enable(!m_Workspace.Root().empty());
@@ -2473,13 +2503,22 @@ void MadEditFrame::OnFolder(wxCommandEvent &event)
         return;
     }
     wxDirDialog dialog(this, _("Open Folder"), m_Workspace.Root(), wxDD_DIR_MUST_EXIST);
-    if (dialog.ShowModal() == wxID_OK) OpenFolder(dialog.GetPath());
+    if (dialog.ShowModal() == wxID_OK)
+    {
+        OpenFolder(dialog.GetPath());
+        ExecuteCommand("menuFocusSideBar");
+    }
 }
 
 void MadEditFrame::OpenFolder(const wxString &root)
 {
     auto dir = wxFileName::DirName(root);
     dir.Normalize(wxPATH_NORM_ABSOLUTE | wxPATH_NORM_DOTS);
+    if (m_Workspace.Root() != dir.GetPath())
+    {
+        m_AuiManager.GetPane(m_SideBar).Show();
+        m_AuiManager.Update();
+    }
     m_Workspace.Open(m_Tasks, dir.GetPath(), MadExclusions(
         m_Config->Read("/MadEdit/WorkspaceExclude", ".git;.svn;.hg;node_modules")));
 }
@@ -2659,6 +2698,34 @@ void MadGotoSource::Restore()
     g_PrevPageID = previousPage;
 }
 
+std::unique_ptr<MadEdit> MadEditFrame::LoadPreview(wxWindow *parent, const wxString &path, wxString &status)
+{
+    const auto budget = std::min(m_Config->ReadLong("/MadEdit/MaxTextFileSize", 10000000),
+                                 m_Config->ReadLong("/MadEdit/MaxSizeToLoad", 20000000));
+    const auto size = wxFileName::GetSize(path);
+    if (size == wxInvalidSize || !wxFile::Access(path, wxFile::read))
+    {
+        status = _("Cannot read file.");
+        return {};
+    }
+    if (budget <= 0 || size.GetValue() > static_cast<unsigned long long>(budget))
+    {
+        status = _("Too large to preview. Press Enter to open.");
+        return {};
+    }
+    // Avoid OpenFile, which updates recent files and may reuse an empty draft.
+    auto preview = std::make_unique<MadEdit>(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxWANTS_CHARS);
+    preview->Hide();
+    preview->SetStorePropertiesToGlobalConfig(false);
+    if (!preview->LoadFromFile(path, "") || !preview->IsTextFile())
+    {
+        status = _("Text preview unavailable. Press Enter to open.");
+        return {};
+    }
+    preview->SetReadOnly(true);
+    return preview;
+}
+
 void MadGotoSource::Preview(const wxString &id)
 {
     Restore();
@@ -2670,27 +2737,9 @@ void MadGotoSource::Preview(const wxString &id)
         saved = editor->CaptureView();
     else if (!target.path.empty())
     {
-        const auto budget = std::min(frame.m_Config->ReadLong("/MadEdit/MaxTextFileSize", 10000000),
-                                     frame.m_Config->ReadLong("/MadEdit/MaxSizeToLoad", 20000000));
-        const auto size = wxFileName::GetSize(target.path);
-        if (budget <= 0 || size == wxInvalidSize || size.GetValue() > static_cast<unsigned long long>(budget))
-        {
-            status = _("Too large to preview. Press Enter to open.");
-            return;
-        }
-        // Keep previews out of OpenFile, which updates recent files,
-        // remembers caret locations and may reuse an empty draft.
-        auto *preview = new MadEdit(frame.m_Notebook, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxWANTS_CHARS);
-        preview->SetStorePropertiesToGlobalConfig(false);
-        if (!preview->LoadFromFile(target.path, "") || !preview->IsTextFile())
-        {
-            preview->Destroy();
-            status = _("Text preview unavailable. Press Enter to open.");
-            return;
-        }
-        temporary = preview;
-        temporary->SetReadOnly(true);
-        target.id = preview->Document().Id();
+        temporary = frame.LoadPreview(frame.m_Notebook, target.path, status).release();
+        if (!temporary) return;
+        target.id = temporary->Document().Id();
         frame.m_Notebook->AddPage(temporary, wxFileName(target.path).GetFullName(), false);
     }
     if (!frame.Navigate(target, MadVisit::Preview)) status = _("Preview unavailable.");
@@ -2873,6 +2922,7 @@ void MadEditFrame::OnNotebookPageChanged(wxAuiNotebookEvent& event)
         g_ActiveMadEdit->SetFocus();
 
         wxString title=g_ActiveMadEdit->GetFileName();
+        if (!Previewing() && m_SideBar) m_SideBar->Reveal(title);
         if(title.IsEmpty())
         {
             title=m_Notebook->GetPageText(event.GetSelection());
@@ -3175,6 +3225,7 @@ bool MadEditFrame::Navigate(const MadViewState &target, MadVisit visit)
     g_CheckModTimeForReload = check;
     editor->Visit(target);
     if (visit == MadVisit::Confirm) m_History->Record(origin, editor->CaptureView());
+    if (visit != MadVisit::Preview) m_SideBar->Reveal(editor->GetFileName());
     if (visit != MadVisit::Preview) editor->SetFocus();
     return true;
 }
@@ -3360,6 +3411,8 @@ void MadEditFrame::OpenFile(const wxString &filename, bool mustExist, bool prese
         }
         else
         {
+            // The notebook activates a new page before its path is assigned.
+            m_SideBar->Reveal(madedit->GetFileName());
             // add filename, fontname, and encoding to recentlist
             m_RecentFiles->AddFileToHistory(filename);
 

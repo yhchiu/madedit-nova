@@ -4,6 +4,7 @@
 #include "MadEdit/MadEdit.h"
 #include "MadQuickPanel.h"
 #include "MadGoto.h"
+#include "MadSideBar.h"
 #include "MadSearchDialog.h"
 #include <wx/stopwatch.h>
 #include "MadBookmarks.h"
@@ -794,6 +795,88 @@ static void testWorkspace()
     CHECK(frame->ExecuteCommand("menuCloseAll"));
 }
 
+static wxTreeItemId child(wxTreeCtrl *tree, wxTreeItemId parent, const wxString &name)
+{
+    wxTreeItemIdValue cookie;
+    auto item = tree->GetFirstChild(parent, cookie);
+    while (item.IsOk() && tree->GetItemText(item) != name)
+        item = tree->GetNextChild(parent, cookie);
+    CHECK(item.IsOk());
+    return item;
+}
+
+static void sendKey(wxWindow *window, int code)
+{
+    wxKeyEvent key(wxEVT_KEY_DOWN);
+    key.m_keyCode = code;
+    window->ProcessWindowEvent(key);
+}
+
+static void testSideBar()
+{
+    auto *frame = g_MainFrame;
+    auto *bar = frame->SideBar();
+    const auto root = wxGetCwd() + "/tree";
+    CHECK(wxMkdir(root) && wxMkdir(root + "/src"));
+    for (auto name : {L"/同名.txt", L"/src/同名.txt", L"/added", L"/renamed", L"/skip.tmp"})
+        writeSample(root + name);
+    frame->OpenFolder(root);
+    waitFolder();
+    CHECK(frame->m_AuiManager.GetPane(bar).IsShown());
+    CHECK(frame->ExecuteCommand("menuFocusSideBar"));
+    auto *tree = wxDynamicCast(bar->FindWindow("WorkspaceTree"), wxTreeCtrl);
+    auto *preview = wxDynamicCast(bar->FindWindow("WorkspacePreview"), wxTextCtrl);
+    CHECK(tree && preview && !preview->IsEditable());
+    auto top = tree->GetRootItem();
+    CHECK(tree->GetChildrenCount(top, false) == 4);
+    auto dir = child(tree, top, "src");
+    CHECK(tree->ItemHasChildren(dir) && !tree->GetChildrenCount(dir, false));
+    tree->SetFocusedItem(dir);
+    sendKey(tree, WXK_RIGHT);
+    CHECK(tree->IsExpanded(dir));
+    sendKey(tree, WXK_LEFT);
+    CHECK(!tree->IsExpanded(dir));
+    sendKey(tree, WXK_RIGHT);
+    auto file = child(tree, dir, L"同名.txt");
+    tree->UnselectAll();
+    tree->SelectItem(file);
+    tree->SetFocusedItem(file);
+    sendKey(tree, WXK_SPACE);
+    CHECK(preview->IsShown() && preview->GetValue() == "one\ntwo\nthree");
+    CHECK(frame->OpenedFileCount() == 0);
+    sendKey(tree, WXK_RETURN);
+    CHECK(frame->OpenedFileCount() == 1);
+    auto *editor = g_ActiveMadEdit;
+    CHECK(editor->GetFileName() == root + L"/src/同名.txt");
+    editor->SetText(L"未儲存");
+    const auto version = editor->Document().Version();
+    CHECK(frame->ExecuteCommand("menuFocusSideBar"));
+    sendKey(tree, WXK_SPACE);
+    CHECK(preview->GetValue() == L"未儲存");
+    sendKey(tree, WXK_RETURN);
+    CHECK(g_ActiveMadEdit == editor && frame->OpenedFileCount() == 1);
+
+    tree->SelectItem(child(tree, top, L"同名.txt"));
+    CHECK(bar->SelectedFiles().size() == 2);
+    CHECK(frame->ExecuteCommand("menuRefreshFolder"));
+    waitFolder();
+    CHECK(tree->IsExpanded(child(tree, tree->GetRootItem(), "src")));
+    auto files = bar->SelectedFiles();
+    CHECK(files.size() == 2 && files[0] != files[1]);
+    CHECK(frame->ExecuteCommand("menuShowFindInFilesResults"));
+    const bool results = frame->m_AuiManager.GetPane(frame->m_InfoNotebook).IsShown();
+    CHECK(frame->ExecuteCommand("menuSideBar") && !frame->m_AuiManager.GetPane(bar).IsShown());
+    CHECK(frame->ExecuteCommand("menuSideBar") && frame->m_AuiManager.GetPane(bar).IsShown());
+    CHECK(results == frame->m_AuiManager.GetPane(frame->m_InfoNotebook).IsShown());
+    CHECK(frame->ExecuteCommand("menuShowFindInFilesResults"));
+    sendKey(tree, WXK_ESCAPE);
+    frame->OpenFile(root + "/added", true);
+    CHECK(bar->SelectedFiles() == std::vector<wxString>{root + "/added"});
+    CHECK(editor->IsModified() && editor->Document().Version() == version);
+    editor->Undo();
+    CHECK(!editor->IsModified() && frame->ExecuteCommand("menuCloseAll"));
+}
+
 static void testBookmarks()
 {
     auto line = [](wxFileOffset pos) { return int(pos / 3); };
@@ -1081,6 +1164,7 @@ public:
             testSearchScan();
             testLiveSearch();
             testWorkspace();
+            testSideBar();
         }
         catch (const std::exception &error)
         {

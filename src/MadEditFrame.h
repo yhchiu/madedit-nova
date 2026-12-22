@@ -44,6 +44,7 @@
 ////Dialog Style End
 
 
+class MadSideBar;
 class wxMadAuiNotebook;
 class wxAuiNotebookEvent;
 class MadEdit;
@@ -270,6 +271,9 @@ public:
 private:
     MadTaskQueue m_Tasks;
     MadWorkspace m_Workspace;
+    MadSideBar *m_SideBar = nullptr;
+    void OnSideBar(wxCommandEvent &event);
+    void OnUpdateSideBar(wxUpdateUIEvent &event);
     void OnFolder(wxCommandEvent &event);
     void OnUpdateFolder(wxUpdateUIEvent &event);
     std::unique_ptr<MadSessionStore> m_Session;
@@ -285,6 +289,8 @@ private:
     bool m_SublimeNavigation = false;
     bool m_PageClosing; // prevent from reentry of CloseFile(), OnNotebookPageClosing()
 public:
+    MadSideBar *SideBar() { return m_SideBar; }
+    std::unique_ptr<MadEdit> LoadPreview(wxWindow *parent, const wxString &path, wxString &status);
     MadWorkspace &Workspace() { return m_Workspace; }
     void OpenFolder(const wxString &root);
     void RestoreSession(wxString &reload);
@@ -508,7 +514,9 @@ enum { // menu id
     menuPreviousBookmark,
     menuClearBookmarks,
     menuOpenFolder,
-    menuRefreshFolder
+    menuRefreshFolder,
+    menuSideBar,
+    menuFocusSideBar
 };
 
 extern MadEditFrame *g_MainFrame;
