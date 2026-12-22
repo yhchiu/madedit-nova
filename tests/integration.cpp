@@ -863,6 +863,13 @@ static void testSideBar()
     CHECK(tree->IsExpanded(child(tree, tree->GetRootItem(), "src")));
     auto files = bar->SelectedFiles();
     CHECK(files.size() == 2 && files[0] != files[1]);
+    frame->OpenFile(root + "/renamed", true);
+    auto *book = wxDynamicCast(frame->FindWindow(MadEditFrame::ID_NOTEBOOK), wxAuiNotebook);
+    CHECK(book && book->GetPageCount() == 2);
+    book->Split(1, wxRIGHT);
+    auto *active = g_ActiveMadEdit;
+    auto groups = book->GetAllTabCtrls();
+    CHECK(groups.size() == 2 && groups[0]->GetPageCount() == 1 && groups[1]->GetPageCount() == 1);
     CHECK(frame->ExecuteCommand("menuShowFindInFilesResults"));
     const bool results = frame->m_AuiManager.GetPane(frame->m_InfoNotebook).IsShown();
     CHECK(frame->ExecuteCommand("menuSideBar") && !frame->m_AuiManager.GetPane(bar).IsShown());
@@ -870,6 +877,8 @@ static void testSideBar()
     CHECK(results == frame->m_AuiManager.GetPane(frame->m_InfoNotebook).IsShown());
     CHECK(frame->ExecuteCommand("menuShowFindInFilesResults"));
     sendKey(tree, WXK_ESCAPE);
+    CHECK(groups == book->GetAllTabCtrls() && groups[0]->GetPageCount() == 1 && groups[1]->GetPageCount() == 1);
+    CHECK(active == g_ActiveMadEdit && book->GetCurrentPage() == active);
     frame->OpenFile(root + "/added", true);
     CHECK(bar->SelectedFiles() == std::vector<wxString>{root + "/added"});
     CHECK(editor->IsModified() && editor->Document().Version() == version);
