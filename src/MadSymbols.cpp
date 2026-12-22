@@ -235,10 +235,11 @@ MadSymbols MadSymbols::Cpp(Text bytes, Text encoding)
             if (next == "{") bodies[i+1] = {Join(block.scope, Join(scope, name))};
             continue;
         }
-        if (!scope.empty() && !block.scope.empty() && !block.function)
+        const bool absolute = at(first-1) == "::";
+        if (!absolute && !scope.empty() && !block.scope.empty() && !block.function)
             scope = Join(block.scope, scope);
-        auto binding = scope.empty() ? MadScope::Lexical : MadScope::Explicit;
-        if (scope.empty()) scope = block.scope;
+        auto binding = absolute ? MadScope::Global : scope.empty() ? MadScope::Lexical : MadScope::Explicit;
+        if (!absolute && scope.empty()) scope = block.scope;
         if (scope.size() > 512) return {Limit, {}};
         auto role = Role::Reference;
         auto kind = Kind::Identifier;
@@ -307,14 +308,16 @@ MadSymbols MadSymbols::Cpp(Text bytes, Text encoding)
         size_t start = pos, end = pos + name.size();
         while (start && pos - start < 40 && text[start-1] != '\r' && text[start-1] != '\n') --start;
         while (end < text.size() && end - pos < 64 && text[end] != '\r' && text[end] != '\n') ++end;
-        size_t cost = 384 + name.size() + scope.size() + end - start;
+        const auto enclosing = role == Role::Reference && binding == MadScope::Explicit &&
+                               (member || block.function) ? block.scope : std::string();
+        size_t cost = 448 + name.size() + scope.size() + enclosing.size() + end - start;
         if (cost > remaining) return {Limit, {}};
         remaining -= cost;
         auto context = text.substr(start, end - start);
         std::replace(context.begin(), context.end(), char(0x80), '?');
         result.entries.push_back({std::string(name), scope, std::move(context),
                                   role, kind, binding, pos * width,
-                                  uint32_t(pos + name.size()) * width, token.line});
+                                  uint32_t(pos + name.size()) * width, token.line, enclosing});
     }
     return result;
 }

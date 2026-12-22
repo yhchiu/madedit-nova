@@ -166,12 +166,24 @@ int ScopeRank(const MadSymbol &use, const MadSymbol &decl)
         return -1;
     if (use.binding == MadScope::Unknown)
         return decl.scope.empty() ? -1 : 0;
+    if (use.binding == MadScope::Explicit && !use.enclosing.empty())
+    {
+        auto outer = use.enclosing;
+        for (;;)
+        {
+            if (outer + "::" + use.scope == decl.scope) return 1000 + int(outer.size());
+            const auto parent = outer.rfind("::");
+            if (parent == std::string::npos) break;
+            outer.resize(parent);
+        }
+    }
     if (use.scope == decl.scope) return 1000;
+    if (use.binding == MadScope::Global) return -1;
     if (use.binding == MadScope::Explicit)
     {
         const auto tail = "::" + use.scope;
         return !use.scope.empty() && decl.scope.size() > tail.size() &&
-               decl.scope.compare(decl.scope.size()-tail.size(), tail.size(), tail) == 0 ? 1 : -1;
+               decl.scope.compare(decl.scope.size()-tail.size(), tail.size(), tail) == 0 ? 0 : -1;
     }
     if (decl.scope.empty()) return 1;
     if (use.scope.find(decl.scope + "::") == 0) return int(decl.scope.size()) + 1;

@@ -1386,6 +1386,33 @@ static void testDefinition()
     CHECK(frame->ExecuteCommand("menuCloseAll"));
 }
 
+static void testQualifiedMethods()
+{
+    auto *frame = g_MainFrame;
+    const auto root = wxGetCwd() + "/scope";
+    CHECK(wxMkdir(root));
+    const auto globals = root + "/globals.hh";
+    const auto local = root + "/local.hxx";
+    const auto calls = root + "/calls.cpp";
+    writeSample(globals, "struct A { static int run() { return 1; } };");
+    writeSample(local, "namespace n { struct A { static int run() { return 2; } }; }");
+    const std::string code = "namespace n { void go(){ A::run(); ::A::run(); } }";
+    writeSample(calls, wxString::FromUTF8(code));
+    frame->OpenFolder(root);
+    frame->OpenFile(calls, true);
+    waitIndex();
+    auto *caller = g_ActiveMadEdit;
+    for (bool global : {false, true})
+    {
+        caller->SetCaretPosition(global ? code.rfind("run") : code.find("run"));
+        CHECK(frame->ExecuteCommand("menuGotoDefinition"));
+        CHECK(g_ActiveMadEdit->GetFileName() == (global ? globals : local));
+        CHECK(g_ActiveMadEdit->GetSyntaxTitle() == "C/C++");
+        CHECK(frame->ExecuteCommand("menuNavigateBack") && g_ActiveMadEdit == caller);
+    }
+    CHECK(frame->ExecuteCommand("menuCloseAll"));
+}
+
 static void testBookmarks()
 {
     auto line = [](wxFileOffset pos) { return int(pos / 3); };
@@ -1679,6 +1706,7 @@ public:
             testTreeDiff();
             testSymbolIndex();
             testDefinition();
+            testQualifiedMethods();
         }
         catch (const std::exception &error)
         {

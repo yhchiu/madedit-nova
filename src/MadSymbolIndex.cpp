@@ -41,7 +41,8 @@ bool Parse(MadSymbolFile &file, std::string_view bytes, size_t &remaining)
     file.cost = 512 + 8 * (file.path.size() + file.relative.size());
     for (auto &symbol : symbols.entries)
     {
-        file.cost += 384 + symbol.name.size() + symbol.scope.size() + symbol.context.size();
+        file.cost += 448 + symbol.name.size() + symbol.scope.size() + symbol.context.size() +
+                     symbol.enclosing.size();
         if (file.cost > remaining) return false;
         auto &table = symbol.role == MadSymbolRole::Reference ? file.references : file.definitions;
         table.push_back(std::move(symbol));

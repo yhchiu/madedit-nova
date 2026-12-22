@@ -8,7 +8,7 @@
 
 enum class MadSymbolRole { Definition, Declaration, Reference };
 enum class MadSymbolKind { Type, Method, Function, Identifier };
-enum class MadScope { Explicit, Lexical, Unknown };
+enum class MadScope { Explicit, Global, Lexical, Unknown };
 
 struct MadSymbol
 {
@@ -17,6 +17,8 @@ struct MadSymbol
     MadSymbolKind kind;
     MadScope binding;
     uint32_t begin, end, line; // Half-open original byte offsets, one-based line.
+
+    std::string enclosing; // Lexical context for a relative qualifier.
 
     std::string Qualified() const { return scope.empty() ? name : scope + "::" + name; }
 };
