@@ -46,9 +46,10 @@ private:
     DECLARE_EVENT_TABLE()
     wxTimer m_Timer{this};
     MadMatchScan m_Scan;
-    enum class Action { Highlight, Next, Previous, Count };
+    enum class Action { Highlight, Next, Previous, Count, FindAll };
     Action m_Action = Action::Highlight;
     void ClearResults();
+    bool CanFindAll() const;
     bool SearchText(Action action);
     wxStaticText *m_MatchStatus = nullptr;
     void ShowCount();
@@ -97,6 +98,7 @@ public:
 ////GUI Enum Control ID Start
 			ID_WXBUTTONCLOSE = 13,
 			ID_WXBUTTONREPLACE = 12,
+            ID_WXBUTTONFINDALL = 24,
 			ID_WXBUTTONCOUNT = 23,
 			ID_WXBUTTONFINDPREV = 11,
 			ID_WXBUTTONFINDNEXT = 10,

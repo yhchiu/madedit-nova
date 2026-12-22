@@ -52,6 +52,19 @@ MadSearchDialog::MadSearchDialog( wxWindow *parent, wxWindowID id, const wxStrin
     : wxDialog( parent, id, title, position, size, style)
 {
     CreateGUIControls();
+    auto *findAll = new wxButton(this, ID_WXBUTTONFINDALL, _("Find &All"),
+                                 wxDefaultPosition, WxButtonFindNext->GetSize());
+    findAll->SetToolTip(_("Select all matches for editing (Ctrl+Enter)"));
+    WxBoxSizer3->Insert(2, findAll, 0, wxALIGN_CENTER | wxALL, 2);
+    findAll->Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent &event) { event.Enable(CanFindAll()); });
+    findAll->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) { SearchText(Action::FindAll); });
+    Bind(wxEVT_CHAR_HOOK, [this](wxKeyEvent &event) {
+        const auto key = event.GetKeyCode();
+        if ((key == WXK_RETURN || key == WXK_NUMPAD_ENTER) && event.GetModifiers() == wxMOD_CONTROL)
+            SearchText(Action::FindAll);
+        else
+            event.Skip();
+    });
     m_MatchStatus = new wxStaticText(this, wxID_ANY, " ", wxDefaultPosition, wxDefaultSize, wxST_NO_AUTORESIZE);
     m_MatchStatus->SetName("SearchMatches");
     WxBoxSizer2->Insert(1, m_MatchStatus, 0, wxEXPAND | wxALL, 3);
@@ -75,6 +88,13 @@ MadSearchDialog::~MadSearchDialog()
 }
 
 extern MadEdit *g_ActiveMadEdit;
+
+bool MadSearchDialog::CanFindAll() const
+{
+    return IsShown() && g_MainFrame && g_ActiveMadEdit && g_ActiveMadEdit->GetEditMode() == emTextMode &&
+           g_ActiveMadEdit->IsTextFile() && !g_ActiveMadEdit->IsReadOnly() &&
+           !WxCheckBoxFindHex->GetValue() && !g_MainFrame->Previewing();
+}
 
 void MadSearchDialog::ClearResults()
 {
@@ -136,6 +156,7 @@ void MadSearchDialog::ShowCount()
 
 bool MadSearchDialog::SearchText(Action requested)
 {
+    if (requested == Action::FindAll && !CanFindAll()) return false;
     auto *editor = g_ActiveMadEdit;
     if (!editor || editor->GetEditMode() != emTextMode || !editor->IsTextFile() ||
         WxCheckBoxFindHex->GetValue()) return false;
@@ -166,6 +187,9 @@ bool MadSearchDialog::SearchText(Action requested)
     }
     if (!m_Scan.Current(editor->Document()) || !(query == m_Scan.query))
     {
+        // A pending Find All belongs only to the original query and version.
+        if (requested == Action::Highlight && m_Action == Action::FindAll)
+            m_Action = Action::Highlight;
         m_Scan = MadMatchScan(query);
         editor->SetTextMarks({});
     }
@@ -193,6 +217,24 @@ bool MadSearchDialog::SearchText(Action requested)
         return true;
     }
     if (action != Action::Highlight) m_RecentFindText->AddFileToHistory(query.text);
+    if (action == Action::FindAll && !matches->empty() && CanFindAll())
+    {
+        MadSelectionSet selections;
+        if (m_Scan.marks.current < matches->size()) selections.primary = m_Scan.marks.current;
+        selections.items.reserve(matches->size());
+        for (const auto &match : *matches)
+            selections.items.push_back({match, false});
+        if (!editor->SetSelections(std::move(selections)))
+        {
+            m_MatchStatus->SetLabel(_("Invalid search range"));
+            return true;
+        }
+        // Hiding clears the transient marks. The editor owns the confirmed ranges.
+        Show(false);
+        g_MainFrame->Raise();
+        editor->SetFocus();
+        return true;
+    }
     const bool previous = action == Action::Previous;
     const auto caret = editor->GetCaretPosition();
     const MadRegion active = editor->IsSelected() ?

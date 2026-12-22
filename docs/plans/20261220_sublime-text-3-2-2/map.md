@@ -77,7 +77,7 @@ flowchart LR
 | 21 | [Goto References 列出並巡覽引用位置](issues/21-goto-references.md) | 19 | 完成 |
 | 22 | [保存多個可編輯選區與主要游標](issues/22-selection-set.md) | 06 | 完成 |
 | 23 | [讓多處輸入、貼上及刪除共用一筆復原紀錄](issues/23-multi-edit.md) | 22 | 完成 |
-| 24 | [把全部搜尋結果轉成可編輯的多重選取](issues/24-find-all.md) | 10、23 | 待辦 |
+| 24 | [把全部搜尋結果轉成可編輯的多重選取](issues/24-find-all.md) | 10、23 | 完成 |
 
 ## 跨功能整合時機
 

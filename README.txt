@@ -134,6 +134,18 @@ Syntax files, Locale files and Settings:
   FontWidth.dat is Cache of Font-Width-Data, it can speed-up MadEdit a lot.
 
 
+Editing search matches
+----------------------
+Open Search with Ctrl+F in a writable text tab. Find All (Ctrl+Enter)
+selects all matches of the current search, including adjacent results.
+Zero-length matches become insertion points. The current match is primary,
+or the first match if you have not stepped through the results.
+
+Type, paste, press Delete or Backspace to edit every selection. Undo and
+Redo restore the entire batch and its selections. Press Esc to keep only
+the primary caret. If the text cannot be encoded, the batch is rejected.
+Column and Hex modes keep their existing editing commands.
+
 Hot Exit
 --------
 Open Tools > Options > General and enable Hot Exit to keep unsaved

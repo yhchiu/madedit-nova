@@ -47,6 +47,10 @@ check_dialog() {
     timeout 5 sh -c 'while xdotool search --onlyvisible --name "$1" >/dev/null; do sleep .1; done' sh "^$title$"
 }
 
+# One native GTK compose commit delivers both characters together.
+export GTK_IM_MODULE=gtk-im-context-simple
+printf '<Multi_key> <q> <q> : "輸入"\n' > "$HOME/.XCompose"
+printf '中 甲 中 中\n' > "$work/matches.txt"
 printf 'abc繁體中文\n' > "$work/first.txt"
 printf 'second\n' > "$work/分頁.txt"
 # Exercise the installed executable and resources when running under CTest.
@@ -126,6 +130,26 @@ xdotool key ctrl+s
 wait_window 'first[.]txt\]' >/dev/null
 printf 'Helloabc繁體中文\nhellox繁體中文\n' | cmp - "$work/first.txt"
 xdotool key --delay 100 ctrl+z ctrl+s
+
+# Find All turns three Chinese hits into editable ranges. A two-character
+# GTK composition should be a single transaction, including after redo.
+timeout 15 ./madedit "$work/matches.txt" >> "$log" 2>&1
+test "$(wait_window 'matches[.]txt')" = "$main"
+xdotool windowfocus --sync "$main" key --delay 100 ctrl+Home shift+Right ctrl+f
+dialog=$(wait_window '^Search$')
+xdotool windowfocus --sync "$dialog" key ctrl+Return
+timeout 5 sh -c 'while xdotool search --onlyvisible --name "^Search$" >/dev/null; do sleep .1; done'
+xdotool windowfocus --sync "$main" key --delay 120 Multi_key q q ctrl+s
+wait_window 'matches[.]txt\]' >/dev/null
+printf '輸入 甲 輸入 輸入\n' | cmp - "$work/matches.txt"
+xdotool key --delay 120 ctrl+z ctrl+s
+wait_window 'matches[.]txt\]' >/dev/null
+printf '中 甲 中 中\n' | cmp - "$work/matches.txt"
+xdotool key --delay 120 ctrl+shift+z Escape x ctrl+s
+wait_window 'matches[.]txt\]' >/dev/null
+printf '輸入x 甲 輸入 輸入\n' | cmp - "$work/matches.txt"
+xdotool key ctrl+F4
+test "$(wait_window 'first[.]txt')" = "$main"
 
 check_dialog Search ctrl+f
 check_dialog Replace ctrl+h

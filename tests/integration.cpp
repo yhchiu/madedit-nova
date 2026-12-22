@@ -1979,6 +1979,142 @@ static void testLiveSearch()
     CHECK(frame->ExecuteCommand("menuCloseAll"));
 }
 
+static void testFindAll()
+{
+    auto *frame = g_MainFrame;
+    frame->OpenFile("", false);
+    auto *editor = g_ActiveMadEdit;
+    editor->SetEncoding("UTF-8");
+    editor->SetRecordCaretMovements(true);
+    const auto text = [&] { wxString s; editor->GetText(s); return s; };
+    auto *dialog = g_SearchDialog;
+    auto *button = dialog->FindWindow(MadSearchDialog::ID_WXBUTTONFINDALL);
+    CHECK(button);
+    const auto show = [&](const wxString &query, bool regex = false) {
+        CHECK(frame->ExecuteCommand("menuFind"));
+        wxTheApp->Yield(true);
+        dialog->WxCheckBoxRegex->SetValue(regex);
+        dialog->WxCheckBoxWholeWord->SetValue(false);
+        dialog->WxCheckBoxCaseSensitive->SetValue(false);
+        dialog->WxCheckBoxSearchInSelection->SetValue(false);
+        dialog->WxCheckBoxFindHex->SetValue(false);
+        dialog->m_FindText->SetText(query);
+        CHECK(dialog->SearchText());
+    };
+    const auto findAll = [&] {
+        wxCommandEvent click(wxEVT_BUTTON, button->GetId());
+        click.SetEventObject(button);
+        CHECK(button->ProcessWindowEvent(click));
+    };
+    const auto wait = [](auto done) {
+        wxStopWatch timer;
+        while (!done() && timer.Time() < 5000)
+        {
+            wxMilliSleep(5);
+            wxTheApp->Yield(true);
+        }
+        CHECK(done());
+    };
+
+    const wxString original = L"中 甲 中 中";
+    editor->SetText(original);
+    editor->SetCaretPosition(0);
+    show(L"中");
+    CHECK(editor->TextMarks().ranges.size() == 3);
+    CHECK(frame->ExecuteCommand("menuFindNext") && frame->ExecuteCommand("menuFindNext"));
+    CHECK(editor->TextMarks().current == 1);
+    findAll();
+    CHECK(!dialog->IsShown() && editor->TextMarks().ranges.empty());
+    wxTheApp->Yield(true);
+    CHECK(wxWindow::FindFocus() == editor);
+    CHECK(editor->MultipleSelections() && editor->MultipleSelections()->items.size() == 3);
+    CHECK(editor->MultipleSelections()->primary == 1 && editor->GetCaretPosition() == 11);
+    wxKeyEvent input(wxEVT_CHAR);
+    input.m_uniChar = L'華';
+    CHECK(editor->ProcessWindowEvent(input));
+    CHECK(text() == L"華 甲 華 華");
+    CHECK(frame->ExecuteCommand("menuUndo") && text() == original);
+    CHECK(editor->MultipleSelections() && editor->MultipleSelections()->primary == 1);
+    size_t i = 0;
+    for (const auto begin : {0, 8, 12})
+    {
+        const auto &hit = editor->MultipleSelections()->items.at(i++);
+        CHECK(hit.Start() == begin && hit.Finish() == begin + 3);
+    }
+    CHECK(frame->ExecuteCommand("menuRedo") && text() == L"華 甲 華 華");
+    CHECK(editor->MultipleSelections() && editor->MultipleSelections()->items.size() == 3);
+    wxKeyEvent escape(wxEVT_KEY_DOWN);
+    escape.m_keyCode = WXK_ESCAPE;
+    CHECK(editor->ProcessWindowEvent(escape));
+    CHECK(!editor->IsSelected() && !editor->MultipleSelections() && editor->GetCaretPosition() == 11);
+
+    editor->SetText("aaab a ab");
+    show("a+|b", true);
+    CHECK(editor->TextMarks().ranges.size() == 5);
+    findAll();
+    CHECK(editor->MultipleSelections() && editor->MultipleSelections()->items.size() == 5);
+    editor->ProcessCommand('x');
+    CHECK(text() == "xx x xx");
+    editor->SetText("aa");
+    show("(?=a)|$", true);
+    CHECK(editor->TextMarks().ranges.size() == 3);
+    findAll();
+    CHECK(editor->MultipleSelections() && editor->MultipleSelections()->items.size() == 3);
+    editor->ProcessCommand('x');
+    CHECK(text() == "xaxax");
+    editor->Undo();
+    CHECK(text() == "aa" && editor->MultipleSelections()->items.size() == 3);
+
+    editor->SetText("ab Ab abc ab ab");
+    editor->SetCaretPosition(0, 12, 0);
+    show("missing");
+    findAll();
+    CHECK(dialog->IsShown() && editor->CaptureView().selection->reversed && !editor->MultipleSelections());
+    dialog->m_FindText->SetText("ab");
+    CHECK(dialog->SearchText() && editor->TextMarks().ranges.size() == 5);
+    editor->SetReadOnly(true);
+    findAll();
+    CHECK(dialog->IsShown() && editor->GetSelectionSize() == 12 && !editor->MultipleSelections());
+    editor->SetReadOnly(false);
+    // SetValue does not emit checkbox events. The click must recheck the
+    // options and range even if a cached scan is already complete.
+    dialog->WxCheckBoxCaseSensitive->SetValue(true);
+    dialog->WxCheckBoxWholeWord->SetValue(true);
+    dialog->WxCheckBoxSearchInSelection->SetValue(true);
+    dialog->UpdateSearchInSelection(true);
+    CHECK(dialog->SearchText() && editor->TextMarks().ranges.size() == 2);
+    dialog->WxEditFrom->ChangeValue("3");
+    dialog->WxEditTo->ChangeValue("15");
+    findAll();
+    CHECK(editor->MultipleSelections() && editor->MultipleSelections()->items.size() == 2);
+    editor->ProcessCommand('X');
+    CHECK(text() == "ab Ab abc X X");
+
+    editor->SetText(wxString('z', 70000));
+    editor->SetCaretPosition(1, 4, 1);
+    show("z");
+    findAll();
+    CHECK(dialog->Scan().state == MadScanState::Pending && !editor->MultipleSelections());
+    CHECK(editor->GetSelectionSize() == 3 && editor->CaptureView().selection->reversed);
+    dialog->Show(false);
+    CHECK(!editor->MultipleSelections() && editor->GetSelectionSize() == 3);
+    show("z");
+    findAll();
+    CHECK(dialog->Scan().state == MadScanState::Pending && !editor->MultipleSelections());
+    editor->SetText("zz");
+    wait([&] { return dialog->Scan().state == MadScanState::Complete; });
+    CHECK(editor->TextMarks().ranges.size() == 2 && !editor->MultipleSelections());
+    CHECK(dialog->Scan().Current(editor->Document()));
+    editor->SetText(wxString('z', 50000));
+    findAll();
+    CHECK(dialog->Scan().state == MadScanState::Pending && !editor->MultipleSelections());
+    wait([&] { return !dialog->IsShown(); });
+    CHECK(editor->MultipleSelections() && editor->MultipleSelections()->items.size() == 50000);
+    editor->SetRecordCaretMovements(false);
+    CHECK(editor->LoadFromFile(wxGetCwd() + "/sample.txt", "UTF-8"));
+    CHECK(frame->ExecuteCommand("menuCloseAll"));
+}
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -2003,6 +2139,7 @@ public:
             testBookmarks();
             testSearchScan();
             testLiveSearch();
+            testFindAll();
             testSymbols();
             testDiff();
             testWorkspace();
