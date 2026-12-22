@@ -29,6 +29,8 @@ OBJ  = ./Release/MadEditFrame.o \
        ./Release/MadTasks.o \
        ./Release/MadWorkspace.o \
        ./Release/MadSideBar.o \
+       ./Release/MadSymbols.o \
+       ./Release/MadSymbolNavigation.o \
        ./Release/MadDiff.o \
        ./Release/MadCompare.o \
        ./Release/MadSession.o \
@@ -161,6 +163,12 @@ $(BIN): $(OBJ)
 
 ./Release/MadSideBar.o: ../src/MadSideBar.cpp
 	$(CXX) -c ../src/MadSideBar.cpp -o ./Release/MadSideBar.o $(CXXFLAGS)
+
+./Release/MadSymbols.o: ../src/MadSymbols.cpp
+	$(CXX) -c ../src/MadSymbols.cpp -o ./Release/MadSymbols.o $(CXXFLAGS)
+
+./Release/MadSymbolNavigation.o: ../src/MadSymbolNavigation.cpp
+	$(CXX) -c ../src/MadSymbolNavigation.cpp -o ./Release/MadSymbolNavigation.o $(CXXFLAGS)
 
 ./Release/MadDiff.o: ../src/MadDiff.cpp
 	$(CXX) -c ../src/MadDiff.cpp -o ./Release/MadDiff.o $(CXXFLAGS)

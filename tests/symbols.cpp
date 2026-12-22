@@ -36,6 +36,12 @@ int main()
         auto sample = MadSymbols::Cpp(prefix + "void work() {}");
         CHECK(sample.entries.size() == 1 && sample.entries[0].begin == prefix.size() + 5);
     }
+    auto numeric = MadSymbols::Cpp(u8"int n = 1'000; int x = 0xA'B; char q = 'D';"
+                                   "void work(){ work(); work中(); 中文work(); }", "UTF-8");
+    CHECK(std::count_if(numeric.entries.begin(), numeric.entries.end(), [](const MadSymbol &item) {
+        return item.name == "work";
+    }) == 2);
+    for (const auto &symbol : numeric.entries) CHECK(symbol.name != "D");
     auto wide = MadSymbols::Cpp(std::string("\xff\xfe" "A\0(\0)\0", 8));
     CHECK(wide.entries.size() == 1 && wide.entries[0].begin == 2 && wide.entries[0].end == 4);
     CHECK(MadSymbols::Cpp(std::string("a\0b", 3)).status == MadSymbols::Binary);

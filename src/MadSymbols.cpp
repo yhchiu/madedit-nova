@@ -50,7 +50,7 @@ unsigned Normalize(std::string &text, Text encoding)
             for (unsigned j = 0; j < width; ++j)
                 value = value * 256 + (unsigned char)text[i + (big ? j : width - 1 - j)];
             if (!value) return 0;
-            text[i / width] = value < 128 ? char(value) : value == 0xfeff ? ' ' : '?';
+            text[i / width] = value < 128 ? char(value) : value == 0xfeff ? ' ' : char(0x80);
         }
         text.resize(text.size() / width);
         return width;
@@ -62,10 +62,10 @@ unsigned Normalize(std::string &text, Text encoding)
     {
         const unsigned char c = text[i];
         if (c < 128) continue;
-        text[i] = '?';
+        text[i] = char(0x80);
         if (!utf8 && i + 1 < text.size() && (unsigned char)text[i+1] >= 0x40 &&
             (encoding == "BIG5" || encoding == "GBK" || encoding == "SHIFT-JIS" || encoding.empty()))
-            text[++i] = '?';
+            text[++i] = char(0x80);
     }
     return 1;
 }
@@ -146,8 +146,21 @@ bool Lex(Text text, std::vector<Token> &tokens)
                 if (text[j] == '\r' || (text[j] == '\n' && text[j-1] != '\r')) ++line;
             continue;
         }
-        if (Word(c) || (c >= '0' && c <= '9'))
-            while (i < text.size() && (Word(text[i]) || (text[i] >= '0' && text[i] <= '9'))) ++i;
+        const auto digit = [](char value) { return value >= '0' && value <= '9'; };
+        if (Word(c) || digit(c) || c == char(0x80))
+        {
+            bool ascii = c != char(0x80);
+            while (i < text.size())
+            {
+                if (text[i] == char(0x80)) ascii = false;
+                else if (digit(c) && text[i] == '\'' && i+1 < text.size() &&
+                         (digit(text[i+1]) || Word(text[i+1]))) ++i;
+                else if (!Word(text[i]) && !digit(text[i])) break;
+                ++i;
+            }
+            // Unsupported names must not create partial ASCII matches.
+            if (!ascii) continue;
+        }
         else if (pair == "::" || pair == "->") ++i;
         if (i - start > 256) return false;
         if (c == '(') opens.push_back(tokens.size());
@@ -297,7 +310,9 @@ MadSymbols MadSymbols::Cpp(Text bytes, Text encoding)
         size_t cost = 384 + name.size() + scope.size() + end - start;
         if (cost > remaining) return {Limit, {}};
         remaining -= cost;
-        result.entries.push_back({std::string(name), scope, text.substr(start, end - start),
+        auto context = text.substr(start, end - start);
+        std::replace(context.begin(), context.end(), char(0x80), '?');
+        result.entries.push_back({std::string(name), scope, std::move(context),
                                   role, kind, binding, pos * width,
                                   uint32_t(pos + name.size()) * width, token.line});
     }
