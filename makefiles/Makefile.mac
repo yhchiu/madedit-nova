@@ -29,6 +29,7 @@ OBJ  = ./Release/MadEditFrame.o \
        ./Release/MadTasks.o \
        ./Release/MadWorkspace.o \
        ./Release/MadSideBar.o \
+       ./Release/MadDiff.o \
        ./Release/MadSession.o \
        ./Release/MadWordCountDialog.o \
        ./Release/MadHighlightingDialog.o \
@@ -159,6 +160,9 @@ $(BIN): $(OBJ)
 
 ./Release/MadSideBar.o: ../src/MadSideBar.cpp
 	$(CXX) -c ../src/MadSideBar.cpp -o ./Release/MadSideBar.o $(CXXFLAGS)
+
+./Release/MadDiff.o: ../src/MadDiff.cpp
+	$(CXX) -c ../src/MadDiff.cpp -o ./Release/MadDiff.o $(CXXFLAGS)
 
 ./Release/MadSession.o: ../src/MadSession.cpp
 	$(CXX) -c ../src/MadSession.cpp -o ./Release/MadSession.o $(CXXFLAGS)
