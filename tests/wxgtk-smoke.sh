@@ -32,8 +32,21 @@ trap cleanup EXIT
 trap 'exit 1' HUP INT TERM
 
 wait_window() {
-    timeout 15 xdotool search --sync --onlyvisible --limit 1 --name "$1" || {
-        echo "Timed out waiting for window matching $1" >&2
+    # A window can disappear while xdotool enumerates X11 attributes.
+    # Retry only that race, sharing the original deadline across attempts.
+    timeout 15 sh -c '
+        until window=$(xdotool search --sync --onlyvisible --limit 1 --name "$1" 2>"$2"); do
+            grep -q BadWindow "$2" || exit 1
+            sleep .1
+        done
+        printf "%s\n" "$window"
+    ' sh "$1" "$work/window-search.err" || {
+        if [ "$?" -eq 124 ]; then
+            echo "Timed out waiting for window matching $1" >&2
+        else
+            echo "Window search failed for $1" >&2
+        fi
+        cat "$work/window-search.err" >&2
         return 1
     }
 }
