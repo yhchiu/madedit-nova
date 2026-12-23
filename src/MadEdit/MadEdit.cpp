@@ -762,6 +762,7 @@ MadEdit::MadEdit(wxWindow* parent, wxWindowID id, const wxPoint& pos, const wxSi
         if (event.closed) return;
         if (event.reset) DropSelections();
         UpdateFields(event);
+        UpdateFolds(event);
         m_AddingSelection.reset();
         if (!m_TextMarks.ranges.empty()) SetTextMarks({});
         if (event.reset)
@@ -2992,6 +2993,7 @@ void MadEdit::RecountLineWidth(bool bForceRecount)
 
     if(bForceRecount)
     {
+        Unfold(true);
         m_Lines->RecountLineWidth();
 
         // update ValidPos
@@ -3032,6 +3034,7 @@ void MadEdit::RecountLineWidth(bool bForceRecount)
 
 void MadEdit::ReformatAll()
 {
+    Unfold(true);
     m_Lines->m_MaxLineWidth = 0;
 
     MadLineIterator first = m_Lines->m_LineList.begin();
@@ -3146,12 +3149,12 @@ void MadEdit::UpdateScrollBarPos()
 
 
         if(m_TopRow<0) m_TopRow=0;
-        else if(m_TopRow>=int(m_Lines->m_RowCount)) m_TopRow=int(m_Lines->m_RowCount-1);
+        else if(m_TopRow>=VisibleRow(m_Lines->m_RowCount)) m_TopRow=VisibleRow(m_Lines->m_RowCount)-1;
 
-        if(m_Lines->m_RowCount>1)
+        if(VisibleRow(m_Lines->m_RowCount)>1)
         {
             m_VScrollBar->Enable();
-            int ymax = int(m_Lines->m_RowCount) + m_PageRowCount-1;
+            int ymax = VisibleRow(m_Lines->m_RowCount) + m_PageRowCount-1;
             m_VScrollBar->SetScrollbar(m_TopRow, m_PageRowCount, ymax, m_PageRowCount, true);
         }
         else
@@ -7206,6 +7209,7 @@ void MadEdit::ProcessCommand(MadEditCommand command)
 
                 case ecUp:
                 case ecSelUp:
+                    if (SkipFold(-1)) break;
                     if(m_CaretPos.rowid > 0)
                     {
                         if(m_CaretPos.subrowid > 0)  // to prev subrow
@@ -7246,6 +7250,7 @@ void MadEdit::ProcessCommand(MadEditCommand command)
 
                 case ecDown:
                 case ecSelDown:
+                    if (SkipFold(1)) break;
                     if(m_CaretPos.rowid < int(m_Lines->m_RowCount - 1))   //to next line/row
                     {
                         MadLineIterator & lit = m_CaretPos.iter;
@@ -8977,6 +8982,7 @@ void MadEdit::OnMouseLeftDown(wxMouseEvent &evt)
             if(row >= int(m_Lines->m_RowCount))
                 row = int(m_Lines->m_RowCount - 1);
 
+            row = std::min(DocumentRow(row), int(m_Lines->m_RowCount - 1));
             m_CaretPos.rowid = row;
             m_CaretPos.lineid = GetLineByRow(m_CaretPos.iter, m_CaretPos.pos, row);
             m_CaretPos.subrowid = m_CaretPos.rowid - row;
@@ -9179,6 +9185,7 @@ void MadEdit::OnMouseMotion(wxMouseEvent &evt)
                     row = int(m_Lines->m_RowCount - 1);
             }
 
+            row = std::min(DocumentRow(row), int(m_Lines->m_RowCount - 1));
             m_CaretPos.rowid = row;
             m_CaretPos.lineid = GetLineByRow(m_CaretPos.iter, m_CaretPos.pos, row);
             m_CaretPos.subrowid = m_CaretPos.rowid - row;
@@ -9427,7 +9434,7 @@ void MadEdit::OnVScroll(wxScrollEvent &evt)
     if(m_EditMode!=emHexMode)
     {
         if(m_TopRow<0) m_TopRow=0;
-        else if(m_TopRow>=int(m_Lines->m_RowCount)) m_TopRow=int(m_Lines->m_RowCount-1);
+        else if(m_TopRow>=VisibleRow(m_Lines->m_RowCount)) m_TopRow=VisibleRow(m_Lines->m_RowCount)-1;
     }
     else
     {
@@ -9591,19 +9598,19 @@ void MadEdit::OnPaint(wxPaintEvent &evt)
             memdc.SetFont(*m_TextFont);
 
             // calculate rows to paint
-            int rowcount=(int)(m_Lines->m_RowCount-m_TopRow);
+            int rowcount=VisibleRow(m_Lines->m_RowCount)-m_TopRow;
             if(rowcount>(int)m_VisibleRowCount)
                 rowcount=(int)m_VisibleRowCount;
             const int lastrow = int(m_TopRow) + rowcount - 1;
 
-            if(m_RepaintAll)
+            if(m_RepaintAll || HasFolds())
             {
                 // update ValidPos
                 m_UpdateValidPos=-1;
 
                 MadLineIterator lit;
                 wxFileOffset tmppos;
-                int rowid=m_TopRow;
+                int rowid=DocumentRow(m_TopRow);
                 int lineid=GetLineByRow(lit, tmppos, rowid);
 
                 m_UpdateValidPos=0;
@@ -9611,7 +9618,9 @@ void MadEdit::OnPaint(wxPaintEvent &evt)
                 // update m_LineNumberAreaWidth
                 if(m_DisplayLineNumber)
                 {
-                    m_LineNumberAreaWidth=CalcLineNumberAreaWidth(lit, lineid, rowid, m_TopRow, rowcount);
+                    m_LineNumberAreaWidth = HasFolds() ?
+                        (int(wxString::Format("%d", GetLineCount()).size()) + 1) * m_TextFontMaxDigitWidth :
+                        CalcLineNumberAreaWidth(lit, lineid, rowid, m_TopRow, rowcount);
                 }
                 else
                 {
@@ -9626,7 +9635,8 @@ void MadEdit::OnPaint(wxPaintEvent &evt)
 
                 // paint rows
                 wxRect rect(0,0, m_ClientWidth,m_ClientHeight);
-                PaintTextLines(&memdc, rect, m_TopRow, rowcount, bgcolor);
+                if (HasFolds()) PaintFolded(memdc, rowcount, bgcolor);
+                else PaintTextLines(&memdc, rect, m_TopRow, rowcount, bgcolor);
 
                 m_RepaintAll = false;
                 m_RepaintSelection = false;
@@ -9680,7 +9690,7 @@ void MadEdit::OnPaint(wxPaintEvent &evt)
 
             int SpacingHeight=m_RowHeight-m_TextFontHeight;
 
-            if(m_MarkBracePair)
+            if(m_MarkBracePair && !HasFolds())
             {
                 const int minleft = m_LineNumberAreaWidth;
                 const int maxright = m_ClientWidth;
@@ -9745,8 +9755,8 @@ void MadEdit::OnPaint(wxPaintEvent &evt)
                 }
             }
 
-            if(m_MarkActiveLine && m_CaretPos.rowid >= m_TopRow
-                && m_CaretPos.rowid < m_TopRow + m_VisibleRowCount)
+            if(m_MarkActiveLine && VisibleRow(m_CaretPos.rowid) >= m_TopRow
+                && VisibleRow(m_CaretPos.rowid) < m_TopRow + m_VisibleRowCount)
             {
                 int x = m_LineNumberAreaWidth + m_LeftMarginWidth - 1 - m_DrawingXPos;
                 if(x <= m_LineNumberAreaWidth)
@@ -9757,7 +9767,7 @@ void MadEdit::OnPaint(wxPaintEvent &evt)
                     }
                 }
 
-                int y = (int)(m_CaretPos.rowid - m_TopRow) * (SpacingHeight + m_TextFontHeight) +
+                int y = (int)(VisibleRow(m_CaretPos.rowid) - m_TopRow) * (SpacingHeight + m_TextFontHeight) +
                     (SpacingHeight >> 1);
 
                 int w = m_ClientWidth - x;
@@ -9948,7 +9958,7 @@ WXLRESULT MadEdit::MSWWindowProc(WXUINT message, WXWPARAM wParam, WXLPARAM lPara
                     int row = y / m_RowHeight;
                     if(m_EditMode != emHexMode)
                     {
-                        if(row <= m_VisibleRowCount && (m_TopRow + row) < int(m_Lines->m_RowCount))
+                        if(row <= m_VisibleRowCount && DocumentRow(m_TopRow + row) < int(m_Lines->m_RowCount))
                             paint = true;
                     }
                     else
@@ -9963,7 +9973,7 @@ WXLRESULT MadEdit::MSWWindowProc(WXUINT message, WXWPARAM wParam, WXLPARAM lPara
                         wxRect rect(0,row * m_RowHeight, m_ClientWidth,m_RowHeight);
                         if(m_EditMode != emHexMode)
                         {
-                            PaintTextLines(&dc, rect, m_TopRow+row, 1, m_Syntax->GetAttributes(aeText)->bgcolor);
+                            PaintTextLines(&dc, rect, DocumentRow(m_TopRow+row), 1, m_Syntax->GetAttributes(aeText)->bgcolor);
                         }
                         else
                         {
@@ -10083,9 +10093,12 @@ void MadEdit::AppearCaret(bool middle)
 {
     if(m_EditMode != emHexMode)
     {
-        if(m_CaretPos.rowid < m_TopRow)
+        if (HasFolds() && DocumentRow(VisibleRow(m_CaretPos.rowid)) != m_CaretPos.rowid)
+            Unfold(true);
+        const int visible = VisibleRow(m_CaretPos.rowid);
+        if(visible < m_TopRow)
         {
-            m_TopRow = m_CaretPos.rowid;
+            m_TopRow = visible;
             if(middle)
             {
                 m_TopRow -= (m_CompleteRowCount/2);
@@ -10096,10 +10109,10 @@ void MadEdit::AppearCaret(bool middle)
         }
         else
         {
-            if(m_CaretPos.rowid >= (m_TopRow + m_CompleteRowCount))
+            if(visible >= (m_TopRow + m_CompleteRowCount))
             {
-                if(middle) m_TopRow = m_CaretPos.rowid - (m_CompleteRowCount/2);
-                else       m_TopRow = m_CaretPos.rowid - m_CompleteRowCount + 1;
+                if(middle) m_TopRow = visible - (m_CompleteRowCount/2);
+                else       m_TopRow = visible - m_CompleteRowCount + 1;
                 m_RepaintAll = true;
                 Refresh(false);
             }
@@ -10210,7 +10223,7 @@ void MadEdit::DisplayCaret(bool moveonly)
     if(m_EditMode!=emHexMode)
     {
         const int xpos=m_LineNumberAreaWidth + m_LeftMarginWidth + m_CaretPos.xpos - m_DrawingXPos;
-        const int ypos=(int)(m_CaretPos.rowid - m_TopRow) * m_RowHeight + ((m_RowHeight - m_TextFontHeight) >> 1);
+        const int ypos=(int)(VisibleRow(m_CaretPos.rowid) - m_TopRow) * m_RowHeight + ((m_RowHeight - m_TextFontHeight) >> 1);
 
         if(m_CaretPos.xpos + m_LeftMarginWidth > m_DrawingXPos &&
             xpos>=m_LineNumberAreaWidth && xpos<m_ClientWidth && ypos>=0 && ypos<m_ClientHeight)

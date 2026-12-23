@@ -540,7 +540,10 @@ enum { // menu id
     menuJoinLines,
     menuToggleComment,
     menuCompleteWord,
-    menuInsertSnippet
+    menuInsertSnippet,
+    menuFold,
+    menuUnfold,
+    menuUnfoldAll
 };
 
 extern MadEditFrame *g_MainFrame;

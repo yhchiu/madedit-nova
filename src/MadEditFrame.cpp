@@ -1190,6 +1190,9 @@ CommandData CommandTable[]=
     { 0, 1, menuToggleComment, wxT("menuToggleComment"), _("Toggle Line Comment"), wxT("Ctrl-/"), wxITEM_NORMAL, -1, 0, _("Toggle comments on the selected lines")},
     { 0, 1, menuCompleteWord, wxT("menuCompleteWord"), _("Complete Word..."), wxT("Ctrl-Space"), wxITEM_NORMAL, -1, 0, _("Complete the word from this document")},
     { 0, 1, menuInsertSnippet, wxT("menuInsertSnippet"), _("Insert Snippet..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Expand a template with editable fields")},
+    { 0, 1, menuFold, wxT("menuFold"), _("Fold Block"), wxT("Ctrl-Alt-["), wxITEM_NORMAL, -1, 0, _("Collapse selected lines or the indented block")},
+    { 0, 1, menuUnfold, wxT("menuUnfold"), _("Unfold Block"), wxT("Ctrl-Alt-]"), wxITEM_NORMAL, -1, 0, _("Reveal the current folded block")},
+    { 0, 1, menuUnfoldAll, wxT("menuUnfoldAll"), _("Unfold All"), wxT(""), wxITEM_NORMAL, -1, 0, _("Reveal all folded lines")},
     { ecSelectAll,      1, menuSelectAll,                wxT("menuSelectAll"),                _("Select &All"),                             wxT("Ctrl-A"),       wxITEM_NORMAL,    -1,                0,                     _("Select all data")},
     { 0,                1, 0,                            0,                                   0,                                            0,                   wxITEM_SEPARATOR, -1,                0,                     0},
 
@@ -1665,6 +1668,17 @@ MadEditFrame::MadEditFrame( wxWindow *parent, wxWindowID id, const wxString &tit
             pos == edit->GetCaretPosition() && !edit->IsSelected())
             edit->ExpandTemplate(from, source.choices.at(source.result), snippets);
     }, menuCompleteWord, menuInsertSnippet);
+
+    Bind(wxEVT_UPDATE_UI, [](wxUpdateUIEvent &event) {
+        auto *edit = g_ActiveMadEdit;
+        event.Enable(edit && edit->GetEditMode() == emTextMode && edit->IsTextFile() &&
+            (event.GetId() == menuFold ? !edit->MultipleSelections() : edit->HasFolds()));
+    }, menuFold, menuUnfoldAll);
+    Bind(wxEVT_MENU, [](wxCommandEvent &event) {
+        if (!g_ActiveMadEdit) return;
+        if (event.GetId() == menuFold) g_ActiveMadEdit->FoldBlock();
+        else g_ActiveMadEdit->Unfold(event.GetId() == menuUnfoldAll);
+    }, menuFold, menuUnfoldAll);
 
     m_NewFileCount=0;
     m_Config=wxConfigBase::Get(false);

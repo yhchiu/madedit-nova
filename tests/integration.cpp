@@ -2250,6 +2250,48 @@ static void testTemplates()
     CHECK(frame->ExecuteCommand("menuCloseAll"));
 }
 
+static void testFolds()
+{
+    auto *frame = g_MainFrame;
+    frame->OpenFile("", false);
+    auto &edit = *g_ActiveMadEdit;
+    edit.SetEncoding("UTF-8");
+    edit.SetRecordCaretMovements(false);
+    auto text = [&] { wxString s; edit.GetText(s); return s; };
+    const wxString original = L"first {\n  甲\n  乙\n}\nnext:\n  body\nend";
+    edit.SetText(original);
+    edit.SetCaretPosition(0);
+    const auto v = edit.Document().Version();
+    CHECK(frame->ExecuteCommand("menuFold"));
+    CHECK(edit.HasFolds() && edit.VisibleRow(3) == 1 && edit.DocumentRow(1) == 3);
+    edit.Update();
+    edit.ProcessCommand(ecDown);
+    CHECK(edit.GetCaretPosition() == edit.LineStart(3));
+    edit.ProcessCommand(ecUp);
+    CHECK(edit.GetCaretPosition() == 0);
+    edit.GoToLine(5);
+    CHECK(edit.FoldBlock() && edit.DocumentRow(3) == 6);
+    CHECK(text() == original && edit.Document().Version() == v);
+    edit.Unfold(false);
+    CHECK(edit.HasFolds() && edit.DocumentRow(3) == 5);
+    edit.GoToLine(2);
+    CHECK(!edit.HasFolds() && edit.GetCaretPosition() == edit.LineStart(1));
+    edit.SetCaretPosition(edit.LineStart(3), 0, edit.LineStart(3));
+    CHECK(edit.FoldBlock() && edit.DocumentRow(1) == 3);
+    edit.ProcessCommand('X');
+    CHECK(text() == "X" + original);
+    edit.Undo();
+    CHECK(text() == original);
+    CHECK(frame->ExecuteCommand("menuUnfoldAll") && !edit.HasFolds());
+    edit.GoToLine(1);
+    CHECK(edit.FoldBlock());
+    edit.SetEditMode(emColumnMode);
+    CHECK(!edit.HasFolds() && !lookup("menuFold").enabled);
+    edit.SetEditMode(emTextMode);
+    CHECK(edit.LoadFromFile(wxGetCwd() + "/sample.txt", "UTF-8"));
+    CHECK(frame->ExecuteCommand("menuCloseAll"));
+}
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -2277,6 +2319,7 @@ public:
             testFindAll();
             testSelectionLines();
             testTemplates();
+            testFolds();
             testSymbols();
             testDiff();
             testWorkspace();

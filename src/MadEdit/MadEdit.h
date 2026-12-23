@@ -194,6 +194,11 @@ public:
     void SelectOccurrence(bool skip);
     void SplitLines();
     void RemovePrimary();
+    bool FoldBlock();
+    bool HasFolds() const { return !m_Folds.empty(); }
+    void Unfold(bool all);
+    int VisibleRow(int row) const;
+    int DocumentRow(int visible) const;
     std::map<wxString, wxString> Completions(bool snippets, wxFileOffset &from);
     bool ExpandTemplate(wxFileOffset from, const wxString &pattern, bool snippet);
     void SetTextMarks(MadTextMarks marks);
@@ -233,6 +238,11 @@ private:
     size_t m_Field = 0;
     bool StepField(bool previous);
     void UpdateFields(const MadDocumentChange &event);
+    struct Fold { MadRegion bytes; int start, end; bool eof; };
+    vector<Fold> m_Folds;
+    void UpdateFolds(const MadDocumentChange &event);
+    bool SkipFold(int direction);
+    void PaintFolded(wxDC &dc, int rows, const wxColor &bg);
     void DropSelections();
     MadTextMarks m_TextMarks;
     std::vector<MadAnchor> m_GutterMarks;

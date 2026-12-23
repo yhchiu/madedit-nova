@@ -161,6 +161,16 @@ the closing parenthesis. Use distinct positive field numbers in braces.
 The optional $0 marks the final caret position.
 
 
+Folding
+-------
+Use Edit > Fold Block (Ctrl+Alt+[) at the top of an indented block, or
+select several lines to keep the first and hide the rest. A blue rule
+marks the collapsed block. Up and Down skip it. Unfold Block (Ctrl+Alt+])
+or Unfold All restores the hidden rows. Jumping into hidden text, editing
+it, changing wrap layout or switching modes can expand folds. Saving and
+printing still include every line.
+
+
 Editing search matches
 ----------------------
 Open Search with Ctrl+F in a writable text tab. Find All (Ctrl+Enter)

@@ -651,6 +651,7 @@ void MadEdit::SetEditMode(MadEditMode mode)
 {
     if(m_EditMode != mode && !m_SingleLineMode)
     {
+        Unfold(true);
         m_Fields.clear();
         CollapseSelections();
         bool selchange = false;
@@ -2088,6 +2089,7 @@ bool MadEdit::SetSelections(MadSelectionSet selections)
 {
     if (m_EditMode != emTextMode || m_SingleLineMode || !IsTextFile() ||
         !selections.Normalize() || !PrepareSelections(selections)) return false;
+    if (selections.items.size() > 1) Unfold(true);
     ApplySelections(std::make_shared<const MadSelectionSet>(std::move(selections)));
     return true;
 }
@@ -2120,6 +2122,175 @@ void MadEdit::CollapseSelections()
     if (!m_Selections) return;
     DropSelections();
     DoSelectionChanged();
+}
+
+// Physical row numbers stay in the document. Only the viewport and its
+// scrollbar use compact row numbers, so printing and saving see all lines.
+int MadEdit::VisibleRow(int row) const
+{
+    int hidden = 0;
+    for (const auto &fold : m_Folds)
+    {
+        if (row < fold.start) break;
+        if (row < fold.end) return fold.start - 1 - hidden;
+        hidden += fold.end - fold.start;
+    }
+    return row - hidden;
+}
+
+int MadEdit::DocumentRow(int visible) const
+{
+    for (const auto &fold : m_Folds)
+    {
+        if (visible < fold.start) break;
+        visible += fold.end - fold.start;
+    }
+    return visible;
+}
+
+bool MadEdit::FoldBlock()
+{
+    if (m_EditMode != emTextMode || m_Selections || m_SingleLineMode || !IsTextFile()) return false;
+    int header = m_CaretPos.lineid, last = header;
+    if (m_Selection)
+    {
+        GetSelectionLineId(header, last);
+        if (last > header && !m_SelectionEnd->linepos) --last;
+    }
+    if (last == header)
+    {
+        auto indent = [&](int i) {
+            wxString line;
+            GetLine(line, i, 4096);
+            int n = 0;
+            for (auto ch : line)
+            {
+                if (ch == ' ') ++n;
+                else if (ch == '\t') n += GetTabColumns() - n % GetTabColumns();
+                else return n;
+            }
+            return -1;
+        };
+        const int depth = indent(header);
+        if (depth < 0) return false;
+        for (int i = header + 1; i < GetLineCount() && i - header <= 10000; ++i)
+        {
+            const int next = indent(i);
+            if (next < 0) continue;
+            if (next <= depth) break;
+            last = i;
+        }
+    }
+    if (last <= header) return false;
+    Fold fold{};
+    MadLineIterator it;
+    fold.start = GetLineByLine(it, fold.bytes.begin, header + 1);
+    fold.eof = last + 1 == GetLineCount();
+    if (fold.eof)
+    {
+        fold.end = int(m_Lines->m_RowCount);
+        fold.bytes.end = GetFileSize();
+    }
+    else fold.end = GetLineByLine(it, fold.bytes.end, last + 1);
+    auto pos = LineStart(header);
+    SetSelections({{{{pos, pos}, false}}});
+    const int top = DocumentRow(m_TopRow);
+    // An outer selection supersedes any nested or intersecting folds.
+    m_Folds.erase(std::remove_if(m_Folds.begin(), m_Folds.end(), [&](const Fold &old) {
+        return old.start <= fold.end && old.end >= fold.start;
+    }), m_Folds.end());
+    m_Folds.insert(std::lower_bound(m_Folds.begin(), m_Folds.end(), fold.start,
+        [](const Fold &item, int start) { return item.start < start; }), fold);
+    m_TopRow = VisibleRow(top);
+    UpdateScrollBarPos();
+    m_RepaintAll = true;
+    Refresh(false);
+    return true;
+}
+
+void MadEdit::Unfold(bool all)
+{
+    if (m_Folds.empty()) return;
+    int top = DocumentRow(m_TopRow);
+    if (all) m_Folds.clear();
+    else
+    {
+        auto it = std::find_if(m_Folds.begin(), m_Folds.end(), [&](const Fold &fold) {
+            return fold.start > m_CaretPos.rowid;
+        });
+        m_Folds.erase(it == m_Folds.end() ? std::prev(it) : it);
+    }
+    m_TopRow = VisibleRow(top);
+    UpdateScrollBarPos();
+    m_RepaintAll = true;
+    Refresh(false);
+}
+
+void MadEdit::UpdateFolds(const MadDocumentChange &event)
+{
+    if (m_Folds.empty()) return;
+    if (event.reset) { Unfold(true); return; }
+    for (auto &fold : m_Folds)
+    {
+        for (const auto &edit : event.edits)
+        {
+            if (edit.position < fold.bytes.end && edit.position + edit.removed >= fold.bytes.begin)
+            {
+                Unfold(true);
+                return;
+            }
+            if (edit.position < fold.bytes.begin) fold.bytes.Apply(edit);
+        }
+        auto rowAt = [&](wxFileOffset pos) {
+            MadLineIterator it;
+            int row;
+            GetLineByPos(it, pos, row);
+            return row;
+        };
+        fold.start = rowAt(fold.bytes.begin);
+        fold.end = fold.eof ? int(m_Lines->m_RowCount) : rowAt(fold.bytes.end);
+        if (fold.start <= 0 || fold.end <= fold.start) { Unfold(true); return; }
+    }
+    UpdateScrollBarPos();
+    m_RepaintAll = true;
+    Refresh(false);
+}
+
+bool MadEdit::SkipFold(int direction)
+{
+    if (!HasFolds()) return false;
+    int target = DocumentRow(VisibleRow(m_CaretPos.rowid) + direction);
+    if (target == m_CaretPos.rowid + direction) return false;
+    if (target < 0 || target >= int(m_Lines->m_RowCount)) return true;
+    m_CaretPos.rowid = target;
+    m_CaretPos.lineid = GetLineByRow(m_CaretPos.iter, m_CaretPos.pos, target);
+    m_CaretPos.subrowid = m_CaretPos.rowid - target;
+    m_CaretPos.linepos = m_CaretPos.iter->m_RowIndices[m_CaretPos.subrowid].m_Start;
+    m_CaretPos.pos += m_CaretPos.linepos;
+    UpdateCaretByXPos(m_LastCaretXPos, m_CaretPos, m_ActiveRowUChars, m_ActiveRowWidths, m_CaretRowUCharPos);
+    AppearCaret();
+    UpdateScrollBarPos();
+    return true;
+}
+
+void MadEdit::PaintFolded(wxDC &dc, int rows, const wxColor &bg)
+{
+    for (int offset = 0; offset < rows;)
+    {
+        const int start = DocumentRow(m_TopRow + offset);
+        int count = 1;
+        while (offset + count < rows && DocumentRow(m_TopRow + offset + count) == start + count)
+            ++count;
+        wxRect rect(0, offset * m_RowHeight, m_ClientWidth, count * m_RowHeight);
+        PaintTextLines(&dc, rect, start, count, bg);
+        offset += count;
+        if (DocumentRow(m_TopRow + offset) > start + count)
+        {
+            const int y = offset * m_RowHeight - 2;
+            dc.SetPen(wxPen(wxColour(82, 142, 204), 2));
+            dc.DrawLine(1, y, m_ClientWidth, y);
+        }
+    }
 }
 
 std::map<wxString, wxString> MadEdit::Completions(bool snippets, wxFileOffset &from)
