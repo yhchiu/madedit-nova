@@ -33,6 +33,8 @@ madedit_SOURCES =	src/MadAboutDialog.cpp \
 	src/MadQuickPanel.h \
 	src/MadTasks.cpp \
 	src/MadTasks.h \
+	src/MadGit.cpp \
+	src/MadGit.h \
 	src/MadWorkspace.cpp \
 	src/MadWorkspace.h \
 	src/MadSideBar.cpp \
@@ -136,7 +138,7 @@ app_DATA = madedit.desktop
 EXTRA_DIST = m4/ChangeLog  $(pixmaps_DATA) $(app_DATA) $(TESTS) \
 	CMakeLists.txt cmake/mingw64.cmake scripts/build.sh \
 	tests/build-script.sh tests/wine-smoke.sh \
-	tests/symbols.cpp tests/diff.cpp tests/fuzzy-match.cpp tests/match-state.cpp tests/session.cpp tests/integration.cpp tests/integration.sh \
+	tests/git.cpp tests/git.sh tests/symbols.cpp tests/diff.cpp tests/fuzzy-match.cpp tests/match-state.cpp tests/session.cpp tests/integration.cpp tests/integration.sh \
 	tests/hot-exit.cpp tests/hot-exit.sh
 
 noinst_HEADERS =	description-pak \

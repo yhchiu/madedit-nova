@@ -61,6 +61,7 @@ add_library(madedit_core OBJECT
     src/MadPrintout.cpp
     src/MadQuickPanel.cpp
     src/MadTasks.cpp
+    src/MadGit.cpp
     src/MadWorkspace.cpp
     src/MadSideBar.cpp
     src/MadSymbolIndex.cpp
@@ -133,6 +134,12 @@ if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
         add_test(NAME wine-smoke COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/wine-smoke.sh")
         set_tests_properties(wine-smoke PROPERTIES SKIP_RETURN_CODE 77)
     elseif(NOT CMAKE_CROSSCOMPILING)
+        add_executable(git-tests tests/git.cpp src/MadGit.cpp)
+        target_compile_features(git-tests PRIVATE cxx_std_17)
+        target_include_directories(git-tests PRIVATE src)
+        add_dependencies(madedit git-tests)
+        add_test(NAME git COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/tests/git.sh" $<TARGET_FILE:git-tests>)
+        set_tests_properties(git PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 45)
         add_executable(symbol-tests tests/symbols.cpp src/MadSymbols.cpp)
         target_compile_features(symbol-tests PRIVATE cxx_std_17)
         target_include_directories(symbol-tests PRIVATE src)
