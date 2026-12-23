@@ -293,6 +293,11 @@ private:
     void OnUpdateHistory(wxUpdateUIEvent &event);
     int m_PreviewDepth = 0;
     bool m_SublimeNavigation = false;
+    struct MacroStep { int command; bool lineMenu; };
+    std::vector<MacroStep> m_Macro;
+    bool m_Recording = false, m_Playing = false;
+    bool CanUseMacro() const;
+    void RunMacro();
     bool m_PageClosing; // prevent from reentry of CloseFile(), OnNotebookPageClosing()
 public:
     MadSideBar *SideBar() { return m_SideBar; }
@@ -316,6 +321,7 @@ public:
     void ResetAcceleratorTable();
     std::vector<MadCommandInfo> ListCommands();
     bool ExecuteCommand(const wxString &id);
+    void RecordEditorStep(MadEdit *editor, int command, bool lineMenu = false);
     friend class MadGotoSource;
     void OnGotoAnything(wxCommandEvent &event);
     void OnCommandPalette(wxCommandEvent &event);
@@ -543,7 +549,9 @@ enum { // menu id
     menuInsertSnippet,
     menuFold,
     menuUnfold,
-    menuUnfoldAll
+    menuUnfoldAll,
+    menuRecordMacro,
+    menuReplayMacro
 };
 
 extern MadEditFrame *g_MainFrame;

@@ -1193,6 +1193,8 @@ CommandData CommandTable[]=
     { 0, 1, menuFold, wxT("menuFold"), _("Fold Block"), wxT("Ctrl-Alt-["), wxITEM_NORMAL, -1, 0, _("Collapse selected lines or the indented block")},
     { 0, 1, menuUnfold, wxT("menuUnfold"), _("Unfold Block"), wxT("Ctrl-Alt-]"), wxITEM_NORMAL, -1, 0, _("Reveal the current folded block")},
     { 0, 1, menuUnfoldAll, wxT("menuUnfoldAll"), _("Unfold All"), wxT(""), wxITEM_NORMAL, -1, 0, _("Reveal all folded lines")},
+    { 0, 1, menuRecordMacro, wxT("menuRecordMacro"), _("Record Macro"), wxT("Ctrl-Alt-M"), wxITEM_CHECK, -1, 0, _("Start or stop recording editor commands")},
+    { 0, 1, menuReplayMacro, wxT("menuReplayMacro"), _("Replay Macro"), wxT("Ctrl-Shift-Q"), wxITEM_NORMAL, -1, 0, _("Run the most recent recording")},
     { ecSelectAll,      1, menuSelectAll,                wxT("menuSelectAll"),                _("Select &All"),                             wxT("Ctrl-A"),       wxITEM_NORMAL,    -1,                0,                     _("Select all data")},
     { 0,                1, 0,                            0,                                   0,                                            0,                   wxITEM_SEPARATOR, -1,                0,                     0},
 
@@ -1620,9 +1622,10 @@ MadEditFrame::MadEditFrame( wxWindow *parent, wxWindowID id, const wxString &tit
         if (enabled && event.GetId() == menuSplitLines) enabled = edit->IsSelected() || edit->MultipleSelections();
         event.Enable(enabled);
     }, menuSelectNext, menuToggleComment);
-    Bind(wxEVT_MENU, [](wxCommandEvent &event) {
+    Bind(wxEVT_MENU, [this](wxCommandEvent &event) {
         auto *edit = g_ActiveMadEdit;
         if (!edit) return;
+        if (event.GetId() >= menuDuplicateLines) RecordEditorStep(edit, event.GetId(), true);
         switch (event.GetId())
         {
         case menuSelectNext: edit->SelectOccurrence(false); break;
@@ -1679,6 +1682,21 @@ MadEditFrame::MadEditFrame( wxWindow *parent, wxWindowID id, const wxString &tit
         if (event.GetId() == menuFold) g_ActiveMadEdit->FoldBlock();
         else g_ActiveMadEdit->Unfold(event.GetId() == menuUnfoldAll);
     }, menuFold, menuUnfoldAll);
+
+    Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent &event) {
+        event.Check(m_Recording);
+        event.Enable(m_Recording || CanUseMacro());
+    }, menuRecordMacro);
+    Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent &event) {
+        event.Enable(!m_Recording && CanUseMacro() && !m_Macro.empty());
+    }, menuReplayMacro);
+    Bind(wxEVT_MENU, [this](wxCommandEvent &) {
+        if (!m_Recording && !CanUseMacro()) return;
+        if (!m_Recording) m_Macro.clear();
+        m_Recording = !m_Recording;
+        SetStatusText(m_Recording ? _("Recording macro") : _("Macro recording stopped"));
+    }, menuRecordMacro);
+    Bind(wxEVT_MENU, [this](wxCommandEvent &) { RunMacro(); }, menuReplayMacro);
 
     m_NewFileCount=0;
     m_Config=wxConfigBase::Get(false);
@@ -2578,6 +2596,53 @@ bool MadEditFrame::ExecuteCommand(const wxString &id)
         return true;
     }
     return false;
+}
+
+bool MadEditFrame::CanUseMacro() const
+{
+    return !m_Playing && !Previewing() && CanEditSingleSelection() &&
+           g_ActiveMadEdit->GetEditMode() == emTextMode;
+}
+
+void MadEditFrame::RecordEditorStep(MadEdit *edit, int command, bool lineMenu)
+{
+    if (!m_Recording || edit != g_ActiveMadEdit || !CanUseMacro()) return;
+    // Record semantic commands only. Dialog input, file operations,
+    // clipboard data and application shortcuts never enter the recording.
+    if (lineMenu)
+    {
+        if (command < menuDuplicateLines || command > menuToggleComment) return;
+    }
+    else if (!((command >= ecCharFirst && command <= ecCharLast) ||
+               (command > ecCaretCommandFirst && command < ecSelCommandLast) ||
+               (command >= ecReturn && command <= ecBackSpace) ||
+               (command >= ecIncreaseIndent && command <= ecInvertCase) ||
+               command == ecDeleteLine || command == ecSelectAll)) return;
+    if (m_Macro.size() == 8192)
+    {
+        m_Recording = false;
+        SetStatusText(_("Macro limit reached. Recording stopped."));
+        return;
+    }
+    m_Macro.push_back({command, lineMenu});
+}
+
+void MadEditFrame::RunMacro()
+{
+    if (m_Recording || !CanUseMacro()) return;
+    auto *target = g_ActiveMadEdit;
+    m_Playing = true;
+    for (const auto &step : m_Macro)
+    {
+        if (target != g_ActiveMadEdit || target->IsReadOnly() ||
+            target->GetEditMode() != emTextMode || target->MultipleSelections()) break;
+        if (step.lineMenu)
+        {
+            if (!ExecuteCommand(MadKeyBindings::MenuIdToText(step.command))) break;
+        }
+        else target->ProcessCommand(step.command);
+    }
+    m_Playing = false;
 }
 
 void MadEditFrame::OnDiffFiles(wxCommandEvent &event)
@@ -4486,7 +4551,7 @@ void MadEditFrame::OnEditDeleteLine(wxCommandEvent& event)
 
 void MadEditFrame::OnEditSelectAll(wxCommandEvent& event)
 {
-    if(g_ActiveMadEdit) g_ActiveMadEdit->SelectAll();
+    if(g_ActiveMadEdit) g_ActiveMadEdit->ProcessCommand(ecSelectAll);
 }
 
 void MadEditFrame::OnEditInsertTabChar(wxCommandEvent& event)
@@ -4629,20 +4694,20 @@ void MadEditFrame::OnEditCopyAsHexStringWithSpace(wxCommandEvent& event)
 
 void MadEditFrame::OnEditIncIndent(wxCommandEvent& event)
 {
-    if(g_ActiveMadEdit) g_ActiveMadEdit->IncreaseDecreaseIndent(true);
+    if(g_ActiveMadEdit) g_ActiveMadEdit->ProcessCommand(ecIncreaseIndent);
 }
 void MadEditFrame::OnEditDecIndent(wxCommandEvent& event)
 {
-    if(g_ActiveMadEdit) g_ActiveMadEdit->IncreaseDecreaseIndent(false);
+    if(g_ActiveMadEdit) g_ActiveMadEdit->ProcessCommand(ecDecreaseIndent);
 }
 
 void MadEditFrame::OnEditComment(wxCommandEvent& event)
 {
-    if(g_ActiveMadEdit) g_ActiveMadEdit->CommentUncomment(true);
+    if(g_ActiveMadEdit) g_ActiveMadEdit->ProcessCommand(ecComment);
 }
 void MadEditFrame::OnEditUncomment(wxCommandEvent& event)
 {
-    if(g_ActiveMadEdit) g_ActiveMadEdit->CommentUncomment(false);
+    if(g_ActiveMadEdit) g_ActiveMadEdit->ProcessCommand(ecUncomment);
 }
 
 void MadEditFrame::OnEditWordWrapToNewLine(wxCommandEvent& event)
@@ -4656,17 +4721,17 @@ void MadEditFrame::OnEditNewLineToWordWrap(wxCommandEvent& event)
 
 void MadEditFrame::OnEditToUpperCase(wxCommandEvent& event)
 {
-    if(g_ActiveMadEdit) g_ActiveMadEdit->ToUpperCase();
+    if(g_ActiveMadEdit) g_ActiveMadEdit->ProcessCommand(ecToUpperCase);
 }
 
 void MadEditFrame::OnEditToLowerCase(wxCommandEvent& event)
 {
-    if(g_ActiveMadEdit) g_ActiveMadEdit->ToLowerCase();
+    if(g_ActiveMadEdit) g_ActiveMadEdit->ProcessCommand(ecToLowerCase);
 }
 
 void MadEditFrame::OnEditInvertCase(wxCommandEvent& event)
 {
-    if(g_ActiveMadEdit) g_ActiveMadEdit->InvertCase();
+    if(g_ActiveMadEdit) g_ActiveMadEdit->ProcessCommand(ecInvertCase);
 }
 
 void MadEditFrame::OnEditToHalfWidth(wxCommandEvent& event)

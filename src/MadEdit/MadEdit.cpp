@@ -7,6 +7,7 @@
 
 #include "MadEdit.h"
 #include "../MadBookmarks.h"
+#include "../MadEditFrame.h"
 #include "MadEncoding.h"
 #include "MadSyntax.h"
 #include "MadUndo.h"
@@ -6806,6 +6807,7 @@ void MadEdit::FindBracePairUnderCaretPos()
 
 void MadEdit::ProcessCommand(MadEditCommand command)
 {
+    if (g_MainFrame) g_MainFrame->RecordEditorStep(this, command);
     if ((command == ecTab || command == ecDecreaseIndent) && StepField(command == ecDecreaseIndent))
         return;
     if (m_Selections)

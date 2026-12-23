@@ -171,6 +171,17 @@ it, changing wrap layout or switching modes can expand folds. Saving and
 printing still include every line.
 
 
+Recording a macro
+-----------------
+Ctrl+Alt+M starts or stops recording. Ctrl+Shift+Q replays the latest
+recording in the active writable text tab with a single caret. Type text,
+move or select with the keyboard, delete, indent, change case or use line
+commands. Each change retains its normal undo behavior. The recording
+holds up to 8,192 steps in memory and is cleared on a new recording or
+exit. Mouse actions, dialogs, clipboard contents and file operations are
+excluded.
+
+
 Editing search matches
 ----------------------
 Open Search with Ctrl+F in a writable text tab. Find All (Ctrl+Enter)

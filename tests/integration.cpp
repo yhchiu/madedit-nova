@@ -2292,6 +2292,46 @@ static void testFolds()
     CHECK(frame->ExecuteCommand("menuCloseAll"));
 }
 
+static void testMacros()
+{
+    auto *frame = g_MainFrame;
+    frame->OpenFile("", false);
+    auto &edit = *g_ActiveMadEdit;
+    edit.SetEncoding("UTF-8");
+    edit.SetRecordCaretMovements(false);
+    auto text = [&] { wxString s; edit.GetText(s); return s; };
+    edit.SetText("ab");
+    edit.SetCaretPosition(0);
+    CHECK(frame->ExecuteCommand("menuRecordMacro"));
+    CHECK(!frame->ExecuteCommand("menuReplayMacro"));
+    edit.ProcessCommand(ecRight);
+    edit.ProcessCommand(ecDelete);
+    edit.ProcessCommand(L'好');
+    CHECK(frame->ExecuteCommand("menuDuplicateLines"));
+    CHECK(frame->ExecuteCommand("menuRecordMacro"));
+    CHECK(text().StartsWith(L"a好"));
+    CHECK(edit.LoadFromFile(wxGetCwd() + "/sample.txt", "UTF-8"));
+    frame->OpenFile("", false);
+    auto &other = *g_ActiveMadEdit;
+    other.SetEncoding("UTF-8");
+    other.SetText("cd");
+    other.SetCaretPosition(0);
+    other.SetInsertNewLineType(nltUNIX);
+    other.SetReadOnly(true);
+    CHECK(!frame->ExecuteCommand("menuReplayMacro") && other.GetFileSize() == 2);
+    other.SetReadOnly(false);
+    CHECK(frame->ExecuteCommand("menuReplayMacro"));
+    wxString result;
+    other.GetText(result);
+    CHECK(result == L"c好\nc好");
+    CHECK(frame->ExecuteCommand("menuRecordMacro"));
+    CHECK(frame->ExecuteCommand("menuRecordMacro"));
+    CHECK(!lookup("menuReplayMacro").enabled);
+    CHECK(other.LoadFromFile(wxGetCwd() + "/sample.txt", "UTF-8"));
+    CHECK(edit.LoadFromFile(wxGetCwd() + "/sample.txt", "UTF-8"));
+    CHECK(frame->ExecuteCommand("menuCloseAll"));
+}
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -2320,6 +2360,7 @@ public:
             testSelectionLines();
             testTemplates();
             testFolds();
+            testMacros();
             testSymbols();
             testDiff();
             testWorkspace();
