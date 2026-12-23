@@ -22,6 +22,12 @@ int main(int argc, char **argv)
         CHECK(Classify(status.Code("clean.txt")) == Kind::Clean);
         CHECK(Classify("AA") == Kind::Conflict && Classify("DD") == Kind::Conflict);
         CHECK(Classify(" D") == Kind::Deleted && Classify(" M") == Kind::Modified);
+        std::string bytes;
+        const auto path = std::string(argv[1]) + "/versions.txt";
+        CHECK(ReadBlob(path, Blob::Head, 64, bytes, {}) == Result::Ok && bytes == "before\nsame\n");
+        CHECK(ReadBlob(path, Blob::Index, 64, bytes, {}) == Result::Ok && bytes == "index\nsame\n");
+        CHECK(ReadBlob(path, Blob::Index, 2, bytes, {}) == Result::Limit && bytes.empty());
+        CHECK(ReadBlob(std::string(argv[1]) + "/新 file.txt", Blob::Head, 64, bytes, {}) == Result::Failed);
         return 0;
     }
     const std::string dir = std::string(argv[1]) + "/nested";

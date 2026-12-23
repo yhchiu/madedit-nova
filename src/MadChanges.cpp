@@ -42,9 +42,46 @@ wxString Summary(const MadGit::Status &report, const wxString &file)
 }
 }
 
+struct MadChanges::Comparison
+{
+    MadDocumentSnapshot snapshot{};
+    MadRevision::Input input;
+    MadRevision::Source source;
+    MadRevision::Result status = MadRevision::Result::Ok;
+    MadDiff diff{};
+    std::string baseline;
+
+    bool Current(MadEdit *edit) const
+    {
+        return edit && edit->Document().Id() == snapshot.id &&
+               edit->Document().Version() == snapshot.version &&
+               edit->GetFileName() == snapshot.path && edit->GetEncodingName() == snapshot.encoding &&
+               edit->IsTextFile() && edit->GetEditMode() == emTextMode;
+    }
+};
+
 MadChanges::MadChanges(MadEditFrame &owner, MadTaskQueue &queue)
     : frame(owner), tasks(queue), enabled(frame.m_Config->ReadBool("/MadEdit/GitStatus", true))
 {
+    incremental = frame.m_Config->ReadBool("/MadEdit/IncrementalDiff", true);
+    source = MadRevision::Source(std::clamp(frame.m_Config->ReadLong("/MadEdit/DiffBase", 0), 0L, 2L));
+    frame.Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent &event) {
+        event.Check(event.GetId() == menuIncrementalDiff ? incremental :
+                    incremental && event.GetId() - menuDiffDisk == int(source));
+    }, menuIncrementalDiff, menuDiffIndex);
+    frame.Bind(wxEVT_MENU, [this](wxCommandEvent &event) {
+        if (event.GetId() == menuIncrementalDiff) incremental = !incremental;
+        else
+        {
+            incremental = true;
+            source = MadRevision::Source(event.GetId() - menuDiffDisk);
+        }
+        frame.m_Config->Write("/MadEdit/IncrementalDiff", incremental);
+        frame.m_Config->Write("/MadEdit/DiffBase", long(source));
+        lastError.clear();
+        Edited();
+    }, menuIncrementalDiff, menuDiffIndex);
+    Bind(wxEVT_TIMER, [this](wxTimerEvent &) { Compare(); }, diffDelay.GetId());
     frame.Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent &event) {
         if (event.GetId() == menuGitStatus) event.Check(enabled);
         else event.Enable(enabled && (!CurrentFile().empty() || !frame.Workspace().Root().empty()));
@@ -60,6 +97,7 @@ MadChanges::MadChanges(MadEditFrame &owner, MadTaskQueue &queue)
     Bind(wxEVT_TIMER, [this](wxTimerEvent &) { Scan(); }, delay.GetId());
     Bind(wxEVT_TIMER, [this](wxTimerEvent &) {
         if (!delay.IsRunning() && !gitRequest.Pending()) Scan();
+        if (!diffDelay.IsRunning() && !diffRequest.Pending()) Compare();
     }, poll.GetId());
     poll.Start(3000);
 }
@@ -85,6 +123,8 @@ void MadChanges::ShowStatus(const wxString &text)
 void MadChanges::Stop()
 {
     poll.Stop();
+    diffDelay.Stop();
+    diffRequest.Cancel();
     delay.Stop();
     gitRequest.Cancel();
 }
@@ -92,6 +132,8 @@ void MadChanges::Stop()
 void MadChanges::Refresh()
 {
     if (frame.Previewing()) return;
+    if (comparison && !comparison->Current(g_ActiveMadEdit)) Edited();
+    else if (incremental) diffDelay.StartOnce(180);
     gitRequest.Cancel();
     delay.Stop();
     const auto path = CurrentFile();
@@ -124,4 +166,93 @@ void MadChanges::Scan()
             ShowStatus(result == MadTaskStatus::Ok ? Summary(reports->active, file) : _("Git status unavailable"));
         });
     if (state != MadTaskStatus::Ok) ShowStatus(_("Git status busy"));
+}
+
+void MadChanges::ClearDiff()
+{
+    if (comparison)
+    {
+        if (auto *edit = frame.FindDocument(comparison->snapshot.id)) edit->SetDiffMarks({});
+        comparison.reset();
+    }
+}
+
+void MadChanges::Edited()
+{
+    diffRequest.Cancel();
+    diffDelay.Stop();
+    ClearDiff();
+    if (incremental) diffDelay.StartOnce(180);
+}
+
+void MadChanges::DiffError(const wxString &text)
+{
+    ClearDiff();
+    if (text != lastError) frame.SetStatusText(text);
+    lastError = text;
+}
+
+void MadChanges::Compare()
+{
+    using namespace MadRevision;
+    auto *edit = g_ActiveMadEdit;
+    if (frame.Previewing()) return;
+    if (!incremental || !edit || edit->GetEditMode() != emTextMode || !edit->IsTextFile() ||
+        edit->GetFileName().empty())
+    {
+        ClearDiff();
+        return;
+    }
+    const auto limit = Limit(frame);
+    if (!limit || edit->GetFileSize() > wxFileOffset(limit))
+    {
+        DiffError(Error(Result::Limit, source));
+        return;
+    }
+    auto data = std::make_shared<Comparison>();
+    data->source = source;
+    data->input = {edit->GetFileName().utf8_string(), edit->GetEncodingName().Upper().utf8_string(), limit};
+    // Poll the baseline without copying the open document again when only
+    // the filesystem or Git index may have changed.
+    if (comparison && !comparison->Current(edit)) ClearDiff();
+    auto known = comparison;
+    if (!known && edit->ReadSnapshot(limit, data->snapshot) != MadReadResult::Success) return;
+    auto state = tasks.Submit(diffRequest, 36 * 1024 * 1024,
+        [data, known](const MadTask &task) {
+            const auto stop = [&] { return task.Cancelled(); };
+            data->status = data->input.Read(data->source, data->baseline, stop);
+            if (data->status != Result::Ok) return MadTaskStatus::Ok;
+            if (known && known->baseline == data->baseline) return MadTaskStatus::Ok;
+            if (known) data->snapshot = known->snapshot;
+            const auto &bytes = data->snapshot.bytes;
+            std::string_view current(bytes.empty() ? "" : reinterpret_cast<const char *>(bytes.data()), bytes.size());
+            if (!data->input.Valid(current)) { data->status = Result::Binary; return MadTaskStatus::Ok; }
+            auto base = std::string_view(data->baseline);
+            current.remove_prefix(data->input.Bom(current));
+            base.remove_prefix(data->input.Bom(base));
+            data->diff = MadCompareLines(base, current, stop, data->input.Format());
+            if (data->diff.status == MadDiffStatus::Limit) data->status = Result::Limit;
+            return MadTaskStatus::Ok;
+        },
+        [this, data, known](MadTaskStatus result) {
+            auto *edit = g_ActiveMadEdit;
+            if (frame.Previewing() || !(known ? known : data)->Current(edit) || source != data->source) return;
+            if (result != MadTaskStatus::Ok) { DiffError(_("Comparison failed.")); return; }
+            if (data->status != Result::Ok) { DiffError(Error(data->status, source)); return; }
+            if (known && !data->snapshot.id) return; // unchanged baseline
+            if (!lastError.empty() && frame.GetStatusBar()->GetStatusText() == lastError) frame.SetStatusText({});
+            lastError.clear();
+            comparison = data;
+            std::vector<MadDiffKind> marks;
+            for (const auto &block : data->diff.blocks)
+            {
+                if (block.kind == MadDiffKind::Equal) continue;
+                if (marks.empty()) marks.resize(edit->GetLineCount(), MadDiffKind::Equal);
+                size_t start = std::min<size_t>(block.right.first, marks.size() - 1);
+                auto count = std::max(1u, block.right.count);
+                std::fill_n(marks.begin() + start, std::min<size_t>(count, marks.size() - start), block.kind);
+            }
+            edit->SetDiffMarks(std::move(marks));
+        });
+    if (state != MadTaskStatus::Ok) diffDelay.StartOnce(500);
 }

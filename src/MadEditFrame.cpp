@@ -1466,6 +1466,10 @@ CommandData CommandTable[]=
     { ecWrapByWindow, 1, menuWrapByWindow,      wxT("menuWrapByWindow"),      _("Wrap By &Window"),      wxT("Ctrl-W"),       wxITEM_CHECK,     wrapbywin_xpm_idx,  0,                         _("Wrap the lines by the window width")},
     { ecWrapByColumn, 1, menuWrapByColumn,      wxT("menuWrapByColumn"),      _("Wrap By Column"),       wxT("Ctrl-E"),       wxITEM_CHECK,     wrapbycol_xpm_idx,  0,                         _("Wrap the lines by the specified Max Columns")},
     { 0,              1, 0,                     0,                            0,                         0,                   wxITEM_SEPARATOR, -1,                 0,                         0},
+    { 0, 1, menuIncrementalDiff, wxT("menuIncrementalDiff"), _("Incremental Diff"), wxT(""), wxITEM_CHECK, -1, 0, _("Show changes next to line numbers")},
+    { 0, 1, menuDiffDisk, wxT("menuDiffDisk"), _("Diff Against Disk"), wxT(""), wxITEM_CHECK, -1, 0, _("Compare edits to the saved file")},
+    { 0, 1, menuDiffHead, wxT("menuDiffHead"), _("Diff Against Git HEAD"), wxT(""), wxITEM_CHECK, -1, 0, _("Compare edits to the current commit")},
+    { 0, 1, menuDiffIndex, wxT("menuDiffIndex"), _("Diff Against Git Index"), wxT(""), wxITEM_CHECK, -1, 0, _("Compare edits to the staged file")},
     { 0, 1, menuSplitView, wxT("menuSplitView"), _("Split View"), wxT("Ctrl-Alt-2"), wxITEM_NORMAL, -1, 0, _("Show two views of the current document")},
     { 0, 1, menuOtherView, wxT("menuOtherView"), _("Focus Other View"), wxT("Ctrl-Alt-0"), wxITEM_NORMAL, -1, 0, _("Edit in the other view")},
     { 0, 1, menuSingleView, wxT("menuSingleView"), _("Single View"), wxT("Ctrl-Alt-1"), wxITEM_NORMAL, -1, 0, _("Keep only the active view")},
@@ -3726,6 +3730,8 @@ void MadEditFrame::OpenFile(const wxString &filename, bool mustExist, bool prese
             if (auto live = history.lock())
             {
                 live->OnChange(event, madedit->GetFileName());
+                if (g_MainFrame && !event.closed && g_ActiveMadEdit == madedit && g_MainFrame->Changes())
+                    g_MainFrame->Changes()->Edited();
                 if (g_SearchDialog && !event.closed && g_ActiveMadEdit == madedit)
                     g_SearchDialog->RequestUpdate();
             }

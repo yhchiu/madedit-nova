@@ -28,6 +28,7 @@
 #include "MadSyntax.h"
 #include "MadUndo.h"
 #include "MadMatches.h"
+#include "../MadDiff.h"
 #include "ucs4_t.h"
 
 
@@ -204,6 +205,8 @@ public:
     void SetTextMarks(MadTextMarks marks);
     const MadTextMarks &TextMarks() const { return m_TextMarks; }
     void SetGutterMarks(std::vector<MadAnchor> marks);
+    void SetDiffMarks(std::vector<MadDiffKind> marks);
+    const std::vector<MadDiffKind> &DiffMarks() const { return m_DiffMarks; }
     const std::vector<MadAnchor> &GutterMarks() const { return m_GutterMarks; }
     wxFileOffset LineStart(int line); // zero-based, skips BOM
     MadDocument &Document() { return m_Document; }
@@ -254,6 +257,7 @@ private:
     void DropSelections();
     MadTextMarks m_TextMarks;
     std::vector<MadAnchor> m_GutterMarks;
+    std::vector<MadDiffKind> m_DiffMarks;
     MadDocument m_Document;
     MadDiskBaseline m_Disk;
     bool m_UnsavedBase = false;

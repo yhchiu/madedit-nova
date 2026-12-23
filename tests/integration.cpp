@@ -2590,6 +2590,59 @@ static void testGitSidebar()
     waitIndex();
 }
 
+static void testIncrementalDiff()
+{
+    auto *frame = g_MainFrame;
+    const auto path = wxGetCwd() + "/changes.txt";
+    writeSample(path, L"\ufeff首行\nkeep\nremoved\nend\n");
+    frame->OpenFile(path, true);
+    auto *edit = g_ActiveMadEdit;
+    edit->SetRecordCaretMovements(false);
+    CHECK(frame->ExecuteCommand("menuSplitView"));
+    edit->SetText(L"\ufeffchanged\nkeep\nend\nnew\n");
+    using K = MadDiffKind;
+    auto marked = [&](size_t line, K kind) {
+        return edit->DiffMarks().size() > line && edit->DiffMarks()[line] == kind;
+    };
+    waitForUI([&] { return marked(0, K::Replace); });
+    CHECK(marked(1, K::Equal) && marked(2, K::Delete) && marked(3, K::Insert));
+    CHECK(frame->ExecuteCommand("menuOtherView") && marked(3, K::Insert));
+    CHECK(frame->ExecuteCommand("menuIncrementalDiff") && edit->DiffMarks().empty());
+    CHECK(frame->ExecuteCommand("menuDiffDisk"));
+    waitForUI([&] { return marked(2, K::Delete); });
+    CHECK(frame->ExecuteCommand("menuSave"));
+    waitForUI([&] { return edit->DiffMarks().empty(); });
+    CHECK(diskBytes(path).substr(0, 3) == "\xef\xbb\xbf");
+    writeSample(path, L"\ufeffchanged\nother\nend\nnew\n");
+    waitForUI([&] { return marked(1, K::Replace); });
+    edit->ProcessCommand('x');
+    CHECK(edit->DiffMarks().empty());
+    edit->Undo();
+    const auto limit = frame->m_Config->ReadLong("/MadEdit/MaxSizeToLoad", 20000000);
+    frame->m_Config->Write("/MadEdit/MaxSizeToLoad", 1L);
+    CHECK(frame->ExecuteCommand("menuDiffDisk"));
+    waitForUI([&] { return frame->GetStatusBar()->GetStatusText().Contains("limit"); });
+    CHECK(edit->DiffMarks().empty());
+    frame->m_Config->Write("/MadEdit/MaxSizeToLoad", limit);
+    CHECK(frame->ExecuteCommand("menuCloseAll"));
+
+    const auto git = wxGetCwd() + "/git-project/versions.txt";
+    if (!wxFileExists(git)) return;
+    frame->OpenFile(git, true);
+    edit = g_ActiveMadEdit;
+    CHECK(frame->ExecuteCommand("menuDiffHead"));
+    waitForUI([&] { return marked(0, K::Replace); });
+    edit->SetText("index\nsame\n");
+    CHECK(frame->ExecuteCommand("menuDiffIndex"));
+    CHECK(frame->ExecuteCommand("menuDiffHead"));
+    waitForUI([&] { return marked(0, K::Replace); });
+    edit->Undo();
+    CHECK(frame->ExecuteCommand("menuDiffIndex"));
+    waitForUI([&] { return marked(0, K::Replace); });
+    CHECK(frame->ExecuteCommand("menuDiffDisk"));
+    CHECK(frame->ExecuteCommand("menuCloseAll"));
+}
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -2633,6 +2686,7 @@ public:
             testSplitView();
             testGitStatus();
             testGitSidebar();
+            testIncrementalDiff();
         }
         catch (const std::exception &error)
         {

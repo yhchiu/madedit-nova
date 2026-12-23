@@ -14,6 +14,6 @@
 | 10 | [32 Git 儲存庫偵測](issues/32-git-repository.md) | 完成 |
 | 10 | [33 Git 狀態列](issues/33-git-status.md) | 完成 |
 | 10 | [34 側欄 Git 狀態](issues/34-git-sidebar.md) | 完成 |
-| 10 | [35 即時差異標記](issues/35-incremental-diff.md) | 待辦 |
+| 10 | [35 即時差異標記](issues/35-incremental-diff.md) | 完成 |
 | 10 | [36 差異導覽與還原](issues/36-diff-hunks.md) | 待辦 |
 | 10 | [37 版本比較](issues/37-git-compare.md) | 待辦 |

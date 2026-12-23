@@ -16,6 +16,9 @@ struct Repository
     std::string branch;
     bool detached = false;
 };
+enum class Blob { Head, Index };
+Result ReadBlob(const std::string &path, Blob revision, size_t limit, std::string &bytes, const Cancel &stop);
+
 
 enum class Kind { Clean, Added, Modified, Deleted, Untracked, Ignored, Conflict };
 Kind Classify(const std::string &code);

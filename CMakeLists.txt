@@ -63,6 +63,7 @@ add_library(madedit_core OBJECT
     src/MadTasks.cpp
     src/MadGit.cpp
     src/MadChanges.cpp
+    src/MadRevision.cpp
     src/MadWorkspace.cpp
     src/MadSideBar.cpp
     src/MadSymbolIndex.cpp

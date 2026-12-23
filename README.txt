@@ -464,6 +464,20 @@ runs every three seconds. Status reports are limited to 25,000 entries
 and 4 MiB of Git output. The editor works without Git.
 
 
+Incremental diff
+----------------
+View > Incremental Diff toggles change marks for the active text file.
+Use Diff Against Disk (the default), Diff Against Git HEAD or Diff Against
+Git Index to select a baseline. Enable line numbers to see green additions,
+blue edits and red deletion markers. Both views of a split tab show the
+same changes. The comparison includes line endings and skips the BOM.
+
+The editor waits briefly after typing and periodically rechecks the
+baseline. It compares up to 4 MiB and 100,000 lines per version, subject
+to the editor size limits. An unavailable revision never stands for an
+empty file.
+
+
 Source navigation
 -----------------
 Use @name in Goto Anything, Goto Symbol in Project, F12 for definitions

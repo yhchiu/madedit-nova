@@ -768,6 +768,7 @@ MadEdit::MadEdit(wxWindow* parent, wxWindowID id, const wxPoint& pos, const wxSi
         UpdateFields(event);
         UpdateFolds(event);
         if (IsSplit()) UpdateOtherView(event);
+        if (!m_DiffMarks.empty()) SetDiffMarks({});
         m_AddingSelection.reset();
         if (!m_TextMarks.ranges.empty()) SetTextMarks({});
         if (event.reset)
@@ -1941,6 +1942,26 @@ void MadEdit::PaintTextLines(wxDC *dc, const wxRect &rect, int toprow, int rowco
                 }
             }
 
+            if (!InPrinting() && m_EditMode == emTextMode && m_DisplayLineNumber &&
+                size_t(lineid - 1) < m_DiffMarks.size())
+            {
+                const auto kind = m_DiffMarks[lineid - 1];
+                // Keep the left edge free for bookmarks.
+                const int x = rect.GetLeft() + m_LineNumberAreaWidth;
+                if (kind == MadDiffKind::Delete && displaylinenumber)
+                {
+                    dc->SetPen(wxPen(wxColour(221, 72, 70), 2));
+                    dc->DrawLine(x - 5, row_top + 1, x + 2, row_top + 1);
+                    dc->DrawLine(x - 3, row_top + 3, x, row_top + 3);
+                }
+                else if (kind != MadDiffKind::Equal && kind != MadDiffKind::Delete)
+                {
+                    auto color = kind == MadDiffKind::Insert ? wxColour(32, 171, 96) : wxColour(47, 144, 236);
+                    dc->SetPen(wxPen(color, 3));
+                    dc->DrawLine(x, row_top, x, row_top + m_RowHeight);
+                }
+            }
+
             ++toprow;
 
             ++subrowid;
@@ -1980,6 +2001,15 @@ void MadEdit::SetTextMarks(MadTextMarks marks)
     m_TextMarks = std::move(marks);
     m_RepaintAll = true;
     Refresh(false);
+}
+
+void MadEdit::SetDiffMarks(std::vector<MadDiffKind> marks)
+{
+    if (m_DiffMarks == marks) return;
+    m_DiffMarks = std::move(marks);
+    m_RepaintAll = true;
+    Refresh(false);
+    if (IsSplit()) m_OtherPane->Refresh(false);
 }
 
 void MadEdit::SetGutterMarks(std::vector<MadAnchor> marks)

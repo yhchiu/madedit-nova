@@ -37,6 +37,8 @@ madedit_SOURCES =	src/MadAboutDialog.cpp \
 	src/MadGit.h \
 	src/MadChanges.cpp \
 	src/MadChanges.h \
+	src/MadRevision.cpp \
+	src/MadRevision.h \
 	src/MadWorkspace.cpp \
 	src/MadWorkspace.h \
 	src/MadSideBar.cpp \

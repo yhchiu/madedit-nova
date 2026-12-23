@@ -210,6 +210,16 @@ Result Discover(const std::string &directory, Repository &repo, const Cancel &st
     return Result::Ok;
 }
 
+Result ReadBlob(const std::string &path, Blob revision, size_t limit, std::string &bytes, const Cancel &stop)
+{
+    const auto name = fs::u8path(path);
+    // Resolve the literal filename from its containing directory. Do not
+    // invoke textconv, external diffs, smudge filters or lazy fetching.
+    const std::string spec = revision == Blob::Head ? "HEAD:./" : ":0:./";
+    return Run(name.parent_path().u8string(), {"--no-lazy-fetch", "cat-file", "blob",
+               spec + name.filename().u8string()}, bytes, limit, stop);
+}
+
 Kind Classify(const std::string &code)
 {
     if (code.empty()) return Kind::Clean;

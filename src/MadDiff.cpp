@@ -27,20 +27,32 @@ class Compare
     void Split(std::string_view input, std::vector<MadDiffLine> &lines)
     {
         uint32_t start = 0;
+        const auto step = limits.unit;
+        if ((step != 1 && step != 2 && step != 4) || input.size() % step)
+            throw MadDiffStatus::Limit;
+        auto unit = [&](size_t offset) -> uint32_t {
+            if (step == 1) return (unsigned char)input[offset];
+            uint32_t value = 0;
+            for (unsigned j = 0; j < step; ++j)
+                value = value * 256 + (unsigned char)input[offset + (limits.bigEndian ? j : step - 1 - j)];
+            return value;
+        };
         for (uint32_t i = 0; i < input.size();)
         {
             if (lines.size() >= limits.lines) throw MadDiffStatus::Limit;
             Check();
-            while (i < input.size() && input[i] != '\r' && input[i] != '\n')
+            while (i < input.size() && unit(i) != '\r' && unit(i) != '\n')
             {
-                ++i;
+                i += step;
                 if (!(i % 4096)) Check();
             }
             MadDiffLine line{start, i - start, MadEnding::None};
             if (i < input.size())
             {
-                if (input[i++] == '\n') line.ending = MadEnding::LF;
-                else if (i < input.size() && input[i] == '\n') { ++i; line.ending = MadEnding::CRLF; }
+                const auto ch = unit(i);
+                i += step;
+                if (ch == '\n') line.ending = MadEnding::LF;
+                else if (i < input.size() && unit(i) == '\n') { i += step; line.ending = MadEnding::CRLF; }
                 else line.ending = MadEnding::CR;
             }
             lines.push_back(line);

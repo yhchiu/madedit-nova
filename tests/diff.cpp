@@ -68,6 +68,26 @@ int main()
     const auto repeated = std::string(80000, '\n');
     check(repeated + "中", repeated + "文");
 
+    for (auto width : {2u, 4u})
+        for (bool big : {false, true})
+        {
+            MadDiffLimits format;
+            format.unit = width;
+            format.bigEndian = big;
+            auto encode = [&](std::u32string text) {
+                std::string bytes;
+                for (uint32_t c : text)
+                    for (unsigned i = 0; i < width; ++i)
+                        bytes += char(c >> (8 * (big ? width - 1 - i : i)));
+                return bytes;
+            };
+            // U+4E0A contains a byte equal to LF but is not a line break.
+            auto result = MadCompareLines(encode(U"上\r\n前"), encode(U"上\r\n後"), {}, format);
+            CHECK(result.status == MadDiffStatus::Complete && result.blocks.size() == 2);
+            CHECK(result.left[1].start == 3 * width && result.right.size() == 2);
+            CHECK(result.blocks[1].kind == MadDiffKind::Replace);
+        }
+
     std::mt19937 random(42);
     auto generate = [&] {
         std::string text;
