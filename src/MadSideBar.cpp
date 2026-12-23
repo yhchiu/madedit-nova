@@ -2,6 +2,10 @@
 #include "MadEditFrame.h"
 #include "MadEdit/MadEdit.h"
 #include <wx/sizer.h>
+#include <wx/dcmemory.h>
+#include <wx/filename.h>
+#include <wx/imaglist.h>
+#include <wx/settings.h>
 #include <wx/textctrl.h>
 #include <algorithm>
 
@@ -9,6 +13,15 @@ extern MadEdit *g_ActiveMadEdit;
 
 namespace
 {
+// Letters distinguish states even without colour. Order follows MadGit::Kind.
+const char badges[] = " AMD?i!";
+wxColour Colour(MadGit::Kind kind, bool dark)
+{
+    static const char *light[] = {"", "#177244", "#1757AB", "#A72D36", "#7A4A9C", "#6A7077", "#AB4908"};
+    static const char *night[] = {"", "#6BDA98", "#80B9FA", "#FF8E92", "#D6A3F7", "#A7AAB1", "#FFBC72"};
+    return wxColour((dark ? night : light)[int(kind)]);
+}
+
 struct Entry : wxTreeItemData
 {
     wxString path; // Directory keys end in '/' except the empty root.
@@ -47,6 +60,99 @@ MadSideBar::MadSideBar(MadEditFrame &owner)
     });
     tree->Bind(wxEVT_KEY_DOWN, &MadSideBar::Key, this);
     Bind(wxEVT_TIMER, [this](wxTimerEvent &) { if (g_MainFrame && IsShownOnScreen()) Preview(); }, delay.GetId());
+}
+
+bool MadSideBar::Missing(const wxString &key) const
+{
+    return std::binary_search(deleted.begin(), deleted.end(), key);
+}
+
+void MadSideBar::Decorate(const wxString &key, wxTreeItemId item)
+{
+    if (key.empty()) return;
+    auto kind = MadGit::Kind::Clean;
+    auto path = key;
+    while (!path.empty())
+    {
+        auto it = states.find(path);
+        if (it != states.end()) { kind = it->second; break; }
+        if (path.EndsWith("/")) path.RemoveLast();
+        const auto slash = path.rfind('/');
+        if (slash == wxString::npos) break;
+        path.resize(slash + 1);
+    }
+    const auto image = int(kind) - 1;
+    tree->SetItemImage(item, image);
+    tree->SetItemImage(item, image, wxTreeItemIcon_Selected);
+    tree->SetItemTextColour(item, image < 0 ? tree->GetForegroundColour() :
+        Colour(kind, tree->GetBackgroundColour().GetLuminance() < 0.45));
+}
+
+void MadSideBar::SetGit(const MadGit::Status &status)
+{
+    using namespace MadGit;
+    std::map<wxString, Kind> next;
+    std::vector<wxString> missing;
+    const auto &workspace = frame.Workspace();
+    if (status.result == Result::Ok && !root.empty() && root == workspace.Root())
+    {
+        auto base = wxFileName::DirName(root);
+        if (!base.MakeRelativeTo(wxString::FromUTF8(status.repo.root))) return;
+        auto prefix = base.GetPathWithSep(wxPATH_UNIX);
+        if (prefix == "./") prefix.clear();
+        MadExclusions excluded(frame.m_Config->Read("/MadEdit/WorkspaceExclude", ".git;.svn;.hg;node_modules"));
+        for (const auto &[name, code] : status.entries)
+        {
+            auto key = wxString::FromUTF8(name);
+            if (!key.StartsWith(prefix) || key.size() <= prefix.size()) continue;
+            key = key.Mid(prefix.size());
+            const auto kind = Classify(code);
+            next[key] = kind;
+            if (kind != Kind::Deleted || workspace.Scanning() || workspace.Status() != MadTaskStatus::Ok ||
+                std::binary_search(workspace.Paths().begin(), workspace.Paths().end(), key)) continue;
+            // A deleted path can be shown in the tree, but must never be
+            // published as an available workspace file or a search target.
+            bool hide = false;
+            for (auto &part : wxSplit(key, '/', '\0'))
+                if (excluded.Matches(part)) { hide = true; break; }
+            if (!hide) missing.push_back(key);
+        }
+    }
+    std::sort(missing.begin(), missing.end());
+    if (next == states && deleted == missing) return;
+    states.swap(next);
+    if (!states.empty() && !tree->GetImageList())
+    {
+        const int side = FromDIP(16);
+        auto *images = new wxImageList(side, side, false);
+        for (int i = 1; badges[i]; ++i)
+        {
+            wxBitmap bitmap(side, side);
+            wxMemoryDC dc(bitmap);
+            dc.SetBackground(wxBrush(tree->GetBackgroundColour()));
+            dc.Clear();
+            dc.SetPen(*wxTRANSPARENT_PEN);
+            dc.SetBrush(wxBrush(Colour(Kind(i), false)));
+            dc.DrawRoundedRectangle(0, 0, side, side, 3);
+            dc.SetFont(tree->GetFont().Bold().Smaller());
+            dc.SetTextForeground(*wxWHITE);
+            const wxString letter(badges[i]);
+            auto size = dc.GetTextExtent(letter);
+            dc.DrawText(letter, (side - size.x) / 2, (side - size.y) / 2);
+            dc.SelectObject(wxNullBitmap);
+            images->Add(bitmap);
+        }
+        tree->AssignImageList(images);
+    }
+    if (deleted != missing)
+    {
+        deleted.swap(missing);
+        UpdateFolder();
+        return;
+    }
+    tree->Freeze();
+    for (const auto &[key, item] : nodes) Decorate(key, item);
+    tree->Thaw();
 }
 
 void MadSideBar::FileMenu(wxMenu &menu)
@@ -102,6 +208,11 @@ void MadSideBar::Activate(wxTreeItemId item)
         tree->Toggle(item);
         return;
     }
+    if (Missing(key))
+    {
+        frame.SetStatusText(_("Deleted from the working tree"));
+        return;
+    }
     MadViewState target;
     target.path = frame.Workspace().Absolute(key);
     if (!frame.Navigate(target)) frame.SetStatusText(_("Cannot open the selected file."));
@@ -115,7 +226,7 @@ std::vector<wxString> MadSideBar::SelectedFiles() const
     for (auto item : items)
     {
         const auto path = Path(tree, item);
-        if (path.empty() || path.EndsWith("/")) return {};
+        if (path.empty() || path.EndsWith("/") || Missing(path)) return {};
         files.push_back(frame.Workspace().Absolute(path));
     }
     return files;
@@ -162,9 +273,12 @@ void MadSideBar::Populate(wxTreeItemId parent)
     const auto prefix = Path(tree, parent);
     const auto &paths = frame.Workspace().Paths();
     auto it = std::lower_bound(paths.begin(), paths.end(), prefix);
-    for (; it != paths.end() && it->StartsWith(prefix); ++it)
+    auto gone = std::lower_bound(deleted.begin(), deleted.end(), prefix);
+    while (it != paths.end() || gone != deleted.end())
     {
-        auto name = it->Mid(prefix.size());
+        const auto &path = gone == deleted.end() || (it != paths.end() && *it < *gone) ? *it++ : *gone++;
+        if (!path.StartsWith(prefix)) break;
+        auto name = path.Mid(prefix.size());
         const auto slash = name.find('/');
         const bool dir = slash != wxString::npos;
         if (dir) name = name.Left(slash);
@@ -172,6 +286,7 @@ void MadSideBar::Populate(wxTreeItemId parent)
         if (nodes.count(key)) continue;
         auto child = tree->AppendItem(parent, name, -1, -1, new Entry(key));
         nodes[key] = child;
+        if (!states.empty()) Decorate(key, child);
         if (dir) tree->SetItemHasChildren(child);
     }
 }
@@ -180,6 +295,7 @@ void MadSideBar::UpdateFolder()
 {
     const auto &folder = frame.Workspace();
     const bool same = root == folder.Root();
+    if (!same) { states.clear(); deleted.clear(); }
     const bool initial = !same || !tree->GetRootItem().IsOk() || !tree->ItemHasChildren(tree->GetRootItem());
     if (same && folder.Scanning()) return;
     updating = true;
@@ -202,7 +318,7 @@ void MadSideBar::UpdateFolder()
     else if (folder.Status() != MadTaskStatus::Ok) label = _("Cannot read folder");
     auto top = tree->AddRoot(label, -1, -1, new Entry(wxString()));
     nodes[{}] = top;
-    if (!folder.Scanning() && !folder.Paths().empty())
+    if (!folder.Scanning() && (!folder.Paths().empty() || !deleted.empty()))
     {
         tree->SetItemHasChildren(top);
         if (initial) tree->Expand(top);

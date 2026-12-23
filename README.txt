@@ -455,6 +455,10 @@ show the index and working tree, in that order. A dot means unchanged.
 Renames count as a deletion and an addition. Ignored paths and submodule
 changes are excluded from the total. Unsaved edits keep their tab star.
 
+The Side Bar marks added (A), modified (M), deleted (D), untracked (?),
+ignored (i) and conflicting (!) paths. Deleted files are shown for
+reference only. Opening a subfolder limits the tree to that folder.
+
 Use File > Refresh Git Status to check immediately. The automatic poll
 runs every three seconds. Status reports are limited to 25,000 entries
 and 4 MiB of Git output. The editor works without Git.

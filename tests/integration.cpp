@@ -2549,6 +2549,47 @@ static void testGitStatus()
     CHECK(frame->ExecuteCommand("menuCloseAll"));
 }
 
+static void testGitSidebar()
+{
+    auto *frame = g_MainFrame;
+    const auto root = wxGetCwd() + "/git-project";
+    if (!wxDirExists(root)) return;
+    auto *bar = frame->SideBar();
+    auto *tree = wxDynamicCast(bar->FindWindow("WorkspaceTree"), wxTreeCtrl);
+    auto top = [&] { return tree->GetRootItem(); };
+    auto image = [&](const wxString &name) { return tree->GetItemImage(child(tree, top(), name)); };
+    CHECK(tree && image("clean.txt") < 0);
+    CHECK(image("versions.txt") == 1 && image(L"新 file.txt") == 3);
+    CHECK(image("example.log") == 4 && image("conflict.txt") == 5);
+    auto nested = child(tree, top(), "nested");
+    tree->Expand(nested);
+    auto gone = child(tree, nested, "deleted.txt");
+    CHECK(tree->GetItemImage(gone) == 2 && tree->GetItemImage(child(tree, nested, "added.txt")) == 0);
+    tree->UnselectAll();
+    tree->SelectItem(gone);
+    tree->SetFocusedItem(gone);
+    sendKey(tree, WXK_RETURN);
+    CHECK(frame->OpenedFileCount() == 0 && bar->SelectedFiles().empty());
+    CHECK(!wxFileExists(root + "/nested/deleted.txt"));
+    tree->UnselectAll();
+    tree->SelectItem(child(tree, nested, "added.txt"));
+    CHECK(frame->ExecuteCommand("menuGitStatus"));
+    CHECK(image("versions.txt") < 0);
+    CHECK(bar->SelectedFiles() == std::vector<wxString>{root + "/nested/added.txt"});
+    CHECK(frame->ExecuteCommand("menuGitStatus"));
+    waitForUI([&] { return image("versions.txt") == 1; });
+    CHECK(tree->IsExpanded(child(tree, top(), "nested")));
+    const auto exclude = frame->m_Config->Read("/MadEdit/WorkspaceExclude", "");
+    frame->m_Config->Write("/MadEdit/WorkspaceExclude", ".git;deleted.txt");
+    frame->OpenFolder(root + "/nested");
+    waitFolder();
+    waitForUI([&] { return image("added.txt") == 0; });
+    CHECK(tree->GetChildrenCount(top(), false) == 1);
+    frame->m_Config->Write("/MadEdit/WorkspaceExclude", exclude);
+    frame->OpenFolder(root);
+    waitIndex();
+}
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -2591,6 +2632,7 @@ public:
             testWorkspaceMonitor();
             testSplitView();
             testGitStatus();
+            testGitSidebar();
         }
         catch (const std::exception &error)
         {

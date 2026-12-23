@@ -5,6 +5,7 @@
 #include <wx/timer.h>
 #include <wx/treectrl.h>
 #include <map>
+#include "MadGit.h"
 #include <vector>
 
 class MadEditFrame;
@@ -18,6 +19,10 @@ class MadSideBar final : public wxPanel
     wxString root;
     std::map<wxString, wxTreeItemId> nodes;
     bool updating = false;
+    std::map<wxString, MadGit::Kind> states;
+    std::vector<wxString> deleted;
+    bool Missing(const wxString &key) const;
+    void Decorate(const wxString &key, wxTreeItemId item);
 
     void Populate(wxTreeItemId parent);
     void Activate(wxTreeItemId item);
@@ -26,6 +31,7 @@ class MadSideBar final : public wxPanel
 public:
     explicit MadSideBar(MadEditFrame &owner);
     void UpdateFolder();
+    void SetGit(const MadGit::Status &status);
     void Reveal(const wxString &path);
     void FocusTree();
     void FileMenu(wxMenu &menu);

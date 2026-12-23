@@ -1,5 +1,6 @@
 #include "MadChanges.h"
 #include "MadEditFrame.h"
+#include "MadSideBar.h"
 #include "MadEdit/MadEdit.h"
 #include <wx/filename.h>
 
@@ -94,6 +95,7 @@ void MadChanges::Refresh()
     gitRequest.Cancel();
     delay.Stop();
     const auto path = CurrentFile();
+    if (!enabled) frame.SideBar()->SetGit({});
     if (!enabled || path != file || frame.Workspace().Root() != folder) ShowStatus({});
     file = path;
     folder = frame.Workspace().Root();
@@ -118,6 +120,7 @@ void MadChanges::Scan()
         },
         [this, reports](MadTaskStatus result) {
             if (frame.Previewing() || file != CurrentFile() || folder != frame.Workspace().Root()) return;
+            if (result == MadTaskStatus::Ok) frame.SideBar()->SetGit(reports->workspace);
             ShowStatus(result == MadTaskStatus::Ok ? Summary(reports->active, file) : _("Git status unavailable"));
         });
     if (state != MadTaskStatus::Ok) ShowStatus(_("Git status busy"));
