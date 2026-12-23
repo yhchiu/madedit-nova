@@ -8,6 +8,6 @@
 | 8 | [26 單字補全和程式碼片段](issues/26-completions.md) | 完成 |
 | 8 | [27 程式碼摺疊](issues/27-folds.md) | 完成 |
 | 8 | [28 巨集錄製與重播](issues/28-macros.md) | 完成 |
-| 9 | [29 多語言符號導覽](issues/29-languages.md) | 待辦 |
+| 9 | [29 多語言符號導覽](issues/29-languages.md) | 完成 |
 | 9 | [30 工作區切換與檔案監看](issues/30-workspace.md) | 待辦 |
 | 9 | [31 同檔多視圖](issues/31-views.md) | 待辦 |

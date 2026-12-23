@@ -41,6 +41,7 @@ class MadSymbolIndex
 
 public:
     static long Limit(MadEditFrame &frame);
+    static MadSymbols::Language LanguageFor(const wxString &path);
     void Refresh(MadTaskQueue &tasks, MadEditFrame &frame, const wxString &saved = {});
     void Cancel();
     bool Pending() const { return scanning || request.Pending(); }

@@ -2332,6 +2332,45 @@ static void testMacros()
     CHECK(frame->ExecuteCommand("menuCloseAll"));
 }
 
+static void testScriptNavigation()
+{
+    auto *frame = g_MainFrame;
+    const auto root = wxGetCwd() + "/scripts";
+    CHECK(wxMkdir(root));
+    writeSample(root + "/lib.cpp", "void compute() {}");
+    writeSample(root + "/lib.py", "def compute(v):\n    return v\n");
+    writeSample(root + "/call.py", "compute(1) # compute()\n");
+    writeSample(root + "/lib.ts", "export function compute(v: number) { return v; }\n");
+    writeSample(root + "/call.js", "compute(1); // compute()\n");
+    frame->OpenFolder(root);
+    waitIndex();
+    for (bool python : {true, false})
+    {
+        const auto caller = root + (python ? "/call.py" : "/call.js");
+        const auto target = root + (python ? "/lib.py" : "/lib.ts");
+        frame->OpenFile(caller, true);
+        auto *origin = g_ActiveMadEdit;
+        origin->SetCaretPosition(2);
+        MadGotoSource lookup(*frame, MadGotoSource::Mode::Definition);
+        auto items = lookup.Query({}).items;
+        CHECK(items.size() == 1 && items.front().subtitle.Contains(python ? "lib.py" : "lib.ts"));
+        lookup.Confirm(items[0].id);
+        auto *dest = g_ActiveMadEdit;
+        CHECK(dest != origin && dest->GetFileName() == target);
+        const auto pos = dest->GetCaretPosition();
+        MadGotoSource refs(*frame, MadGotoSource::Mode::References);
+        CHECK(refs.Query({}).items.size() == 1);
+        dest->SetCaretPosition(0);
+        dest->ProcessCommand(' ');
+        CHECK(frame->ExecuteCommand("menuNavigateBack") && g_ActiveMadEdit == origin);
+        origin->SetCaretPosition(1);
+        CHECK(frame->ExecuteCommand("menuGotoDefinition"));
+        CHECK(g_ActiveMadEdit == dest && dest->GetCaretPosition() == pos + 1);
+        dest->Undo();
+        CHECK(frame->ExecuteCommand("menuCloseAll"));
+    }
+}
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -2370,6 +2409,7 @@ public:
             testDefinition();
             testQualifiedMethods();
             testReferences();
+            testScriptNavigation();
         }
         catch (const std::exception &error)
         {

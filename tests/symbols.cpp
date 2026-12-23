@@ -9,6 +9,28 @@ int main()
 {
     using Role = MadSymbolRole;
     using Kind = MadSymbolKind;
+    for (bool py : {false, true})
+    {
+        const std::string source = py ?
+            u8"\ufeff# run()\r\nclass A:\n    def run(self):\n        self.run()\n"
+            "        \"\"\"run()\"\"\"\nclass B:\n    def run(self): pass\nrun()\n" :
+            "/* run() */ class A { run(): void { this.run(); } }\n"
+            "const str = `run()`; class B { run() {} } // run()\n"
+            "const f = (v) => run(v);";
+        using Lang = MadSymbols::Language;
+        auto parsed = MadSymbols::Parse(py ? Lang::Python : Lang::JavaScript, source, "UTF-8");
+        CHECK(parsed.status == MadSymbols::Ok);
+        std::vector<MadSymbol> calls;
+        for (const auto &entry : parsed.entries)
+        {
+            CHECK(source.substr(entry.begin, entry.end - entry.begin) == entry.name);
+            if (entry.name == "run") calls.push_back(entry);
+            if (entry.name == "f") CHECK(entry.kind == Kind::Function && entry.role == Role::Definition);
+        }
+        CHECK(calls.size() == 4 && calls[0].Qualified() == "A::run" && calls[0].role == Role::Definition);
+        CHECK(calls[1].binding == MadScope::Explicit && calls[1].scope == "A");
+        CHECK(calls[2].Qualified() == "B::run" && calls[3].scope.empty());
+    }
     const std::string code = u8"\ufeff/*中文*/ namespace demo {\r\n"
         "struct A { int run(int); }; class B { void run() {} };\r"
         "int A::run(\n int n) const {\n"

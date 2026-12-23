@@ -427,6 +427,16 @@ preview the selected file, Enter to open it and Esc to return to the
 editor. The read-only preview shows the first 50 lines, up to 256
 characters each. View > Side Bar toggles the pane.
 
+Source navigation
+-----------------
+Use @name in Goto Anything, Goto Symbol in Project, F12 for definitions
+and Shift+F12 for references. Indexing covers C/C++, Python and the
+JavaScript family including TypeScript. JS and TS can refer to one another.
+TypeScript uses the existing JavaScript color rules. Results are lexical
+candidates based on ASCII identifiers. Imports, dynamic receiver types,
+interpolated strings and complex expressions are not fully resolved.
+
+
 Diff Files
 ----------
 Run File > Diff Files or search for Diff Files in the Command Palette.

@@ -32,6 +32,8 @@ struct MadSymbols
     // A lexical C/C++ provider. Identifiers use the ASCII subset and source
     // positions never refer to the decoded display string.
     static MadSymbols Cpp(std::string_view bytes, std::string_view encoding = {});
+    enum class Language { Unsupported, Cxx, Python, JavaScript };
+    static MadSymbols Parse(Language language, std::string_view bytes, std::string_view encoding = {});
 };
 
 #endif

@@ -77,8 +77,10 @@ struct Token
 };
 
 // Match parentheses once so nested calls don't require repeated scans.
-bool Lex(Text text, std::vector<Token> &tokens)
+bool Lex(Text text, std::vector<Token> &tokens, MadSymbols::Language language = MadSymbols::Language::Cxx)
 {
+    const bool python = language == MadSymbols::Language::Python;
+    const bool js = language == MadSymbols::Language::JavaScript;
     std::vector<size_t> opens;
     uint32_t line = 1;
     for (size_t i = 0; i < text.size(); )
@@ -94,7 +96,7 @@ bool Lex(Text text, std::vector<Token> &tokens)
         }
         if (c == ' ' || c == '\t' || c == '\f' || c == '\v') continue;
         const auto pair = text.substr(start, 2);
-        if (pair == "//" || c == '#')
+        if ((!python && pair == "//") || (!js && c == '#'))
         {
             while (i < text.size())
             {
@@ -109,7 +111,7 @@ bool Lex(Text text, std::vector<Token> &tokens)
             continue;
         }
         // Recognize encoding prefixes before the identifier scanner.
-        if (c == 'L' || c == 'u' || c == 'U')
+        if (!python && !js && (c == 'L' || c == 'u' || c == 'U'))
         {
             size_t literal = i + (c == 'u' && i < text.size() && text[i] == '8');
             if (text.substr(literal, 2) == "R\"" || text.substr(literal, 1) == "\"" ||
@@ -119,14 +121,26 @@ bool Lex(Text text, std::vector<Token> &tokens)
                 continue;
             }
         }
-        if (pair == "/*" || pair == "R\"" || c == '"' || c == '\'')
+        const bool triple = python && (c == '"' || c == '\'') &&
+                            i + 1 < text.size() && text[i] == c && text[i + 1] == c;
+        const bool raw = !python && !js && pair == "R\"";
+        if ((!python && pair == "/*") || raw || c == '"' || c == '\'' || (js && c == '`'))
         {
-            if (pair == "/*")
+            if (triple)
+            {
+                i += 2;
+                while (i < text.size())
+                {
+                    if (text.substr(i, 3) == text.substr(start, 3)) { i += 3; break; }
+                    if (text[i++] == '\\' && i < text.size()) ++i;
+                }
+            }
+            else if (pair == "/*")
             {
                 const auto end = text.find("*/", i + 1);
                 i = end == Text::npos ? text.size() : end + 2;
             }
-            else if (pair == "R\"")
+            else if (raw)
             {
                 const auto open = text.find('(', i + 1);
                 if (open == Text::npos || open - i > 17) break;
@@ -161,7 +175,7 @@ bool Lex(Text text, std::vector<Token> &tokens)
             // Unsupported names must not create partial ASCII matches.
             if (!ascii) continue;
         }
-        else if (pair == "::" || pair == "->") ++i;
+        else if (pair == "::" || pair == "->" || (js && pair == "=>")) ++i;
         if (i - start > 256) return false;
         if (c == '(') opens.push_back(tokens.size());
         else if (c == ')' && !opens.empty())
@@ -177,6 +191,30 @@ bool Lex(Text text, std::vector<Token> &tokens)
 std::string Join(const std::string &outer, Text inner)
 {
     return outer.empty() ? std::string(inner) : outer + "::" + std::string(inner);
+}
+
+bool Append(MadSymbols &result, size_t &remaining, Text bytes, Text text, unsigned width,
+            const Token &token, const std::string &scope, Role role, Kind kind,
+            MadScope binding, const std::string &enclosing = {})
+{
+    const auto name = token.text;
+    const auto pos = token.offset;
+    size_t start = pos, end = pos + name.size();
+    while (start && pos - start < 40 && text[start-1] != '\r' && text[start-1] != '\n') --start;
+    while (end < text.size() && end - pos < 64 && text[end] != '\r' && text[end] != '\n') ++end;
+    // Trim incomplete multibyte sequences at the context boundaries.
+    if (pos - start == 40)
+        while (start < pos && text[start] == char(0x80)) ++start;
+    if (end - pos >= 64)
+        while (end > pos && text[end-1] == char(0x80)) --end;
+    size_t cost = 448 + name.size() + scope.size() + enclosing.size() + (end - start) * width;
+    if (cost > remaining) return false;
+    remaining -= cost;
+    std::string context(bytes.substr(start * width, (end - start) * width));
+    result.entries.push_back({std::string(name), scope, std::move(context),
+                              role, kind, binding, pos * width,
+                              uint32_t(pos + name.size()) * width, token.line, enclosing});
+    return true;
 }
 
 struct Block
@@ -304,24 +342,122 @@ MadSymbols MadSymbols::Cpp(Text bytes, Text encoding)
         }
         if (role != Role::Reference) binding = MadScope::Explicit;
         const auto &token = tokens[i];
-        const auto pos = token.offset;
-        size_t start = pos, end = pos + name.size();
-        while (start && pos - start < 40 && text[start-1] != '\r' && text[start-1] != '\n') --start;
-        while (end < text.size() && end - pos < 64 && text[end] != '\r' && text[end] != '\n') ++end;
         const auto enclosing = role == Role::Reference && binding == MadScope::Explicit &&
                                (member || block.function) ? block.scope : std::string();
-        // Trim incomplete multibyte sequences at the context boundaries.
-        if (pos - start == 40)
-            while (start < pos && text[start] == char(0x80)) ++start;
-        if (end - pos >= 64)
-            while (end > pos && text[end-1] == char(0x80)) --end;
-        size_t cost = 448 + name.size() + scope.size() + enclosing.size() + (end - start) * width;
-        if (cost > remaining) return {Limit, {}};
-        remaining -= cost;
-        std::string context(bytes.substr(start * width, (end - start) * width));
-        result.entries.push_back({std::string(name), scope, std::move(context),
-                                  role, kind, binding, pos * width,
-                                  uint32_t(pos + name.size()) * width, token.line, enclosing});
+        if (!Append(result, remaining, bytes, text, width, token, scope, role, kind, binding, enclosing))
+            return {Limit, {}};
+    }
+    return result;
+}
+
+MadSymbols MadSymbols::Parse(Language language, Text bytes, Text encoding)
+{
+    if (language == Language::Cxx) return Cpp(bytes, encoding);
+    if (language == Language::Unsupported) return {};
+    if (bytes.size() > MaxBytes) return {Limit, {}};
+    std::string text(bytes);
+    const auto width = Normalize(text, encoding);
+    if (!width) return {Binary, {}};
+    std::vector<Token> tokens;
+    if (!Lex(text, tokens, language)) return {Limit, {}};
+    const bool python = language == Language::Python;
+    auto at = [&](size_t i) { return i < tokens.size() ? tokens[i].text : Text{}; };
+    auto identifier = [&](size_t i) { return !at(i).empty() && Word(at(i)[0]); };
+    static const std::set<Text> common{"class","return","if","else","for","while","in",
+        "try","finally","break","continue","import","from","async","await","yield"};
+    static const std::set<Text> pyKeywords{"def","self","cls","pass","None","True","False",
+        "and","or","not","is","as","except","with","raise","lambda","elif","del"};
+    static const std::set<Text> jsKeywords{"function","var","let","const","new","export","default",
+        "interface","extends","implements","this","true","false","null","undefined","switch",
+        "case","throw","catch","typeof","public","private","static","type","void","as"};
+
+    MadSymbols result;
+    size_t remaining = 8 * 1024 * 1024;
+    // A class lasts until dedent in Python or its matching brace in JS/TS.
+    struct Class { std::string name; int depth; };
+    std::vector<Class> classes;
+    std::string pending;
+    int braces = 0, indent = 0;
+    uint32_t lastLine = 0;
+    for (size_t i = 0; i < tokens.size(); ++i)
+    {
+        const auto &token = tokens[i];
+        const auto name = token.text;
+        if (python && token.line != lastLine)
+        {
+            lastLine = token.line;
+            size_t pos = token.offset;
+            while (pos && text[pos-1] != '\r' && text[pos-1] != '\n') --pos;
+            if (!pos && bytes.substr(0, 3) == "\xef\xbb\xbf") pos = 3;
+            indent = 0;
+            for (; pos < token.offset && (text[pos] == ' ' || text[pos] == '\t'); ++pos)
+                indent += text[pos] == '\t' ? 8 - indent % 8 : 1;
+            while (!classes.empty() && indent <= classes.back().depth) classes.pop_back();
+        }
+        if (!python)
+        {
+            if (name == "{")
+            {
+                ++braces;
+                if (!pending.empty()) classes.push_back({pending, braces});
+                pending.clear();
+            }
+            if (name == "}")
+            {
+                if (!classes.empty() && classes.back().depth == braces) classes.pop_back();
+                if (braces) --braces;
+            }
+            if (name == ";") pending.clear();
+        }
+        if (!identifier(i) || common.count(name) || (python ? pyKeywords : jsKeywords).count(name)) continue;
+        const auto prev = at(i-1), next = at(i+1);
+        const bool type = prev == "class" || (!python && prev == "interface");
+        const bool property = prev == ".";
+        const bool method = !python && !classes.empty() && classes.back().depth == braces &&
+                            next == "(" && !property && prev != "=";
+        const bool function = python ? prev == "def" :
+            prev == "function" || (prev == "*" && at(i-2) == "function") || method;
+        const bool variable = python ? (!property && next == "=" && at(i+2) != "=" &&
+            (i == 0 || tokens[i-1].line != token.line)) :
+            (prev == "const" || prev == "let" || prev == "var" || prev == "type");
+        const bool defined = type || function || variable;
+        const bool arrow = !python && variable && next == "=" &&
+            (at(i+2) == "function" || at(i+2) == "async" || at(i+3) == "=>" ||
+             (at(i+2) == "(" && at(tokens[i+2].close + 1) == "=>"));
+        std::string scope = classes.empty() ? "" : classes.back().name;
+        auto binding = MadScope::Lexical;
+        if (property)
+        {
+            const auto owner = at(i-2);
+            if (owner == "self" || owner == "cls" || owner == "this")
+                binding = MadScope::Explicit;
+            else if (identifier(i-2) && owner.front() >= 'A' && owner.front() <= 'Z')
+            {
+                binding = MadScope::Explicit;
+                scope = std::string(owner);
+            }
+            else
+            {
+                binding = MadScope::Unknown;
+                scope.clear();
+            }
+        }
+        auto kind = Kind::Identifier;
+        if (type) kind = Kind::Type;
+        else if (function || arrow || next == "(")
+            kind = property || !scope.empty() ? Kind::Method : Kind::Function;
+        if (type)
+        {
+            const auto qualified = Join(scope, name);
+            if (qualified.size() > 512) return {Limit, {}};
+            if (python) classes.push_back({qualified, indent});
+            else pending = qualified;
+        }
+        if (!defined && !property && next == "(" && name.front() >= 'A' && name.front() <= 'Z')
+            kind = Kind::Identifier; // allow a class constructor or a function
+        if (!Append(result, remaining, bytes, text, width, token, scope,
+                    defined ? Role::Definition : Role::Reference, kind, binding))
+            return {Limit, {}};
     }
     return result;
 }

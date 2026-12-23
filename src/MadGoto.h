@@ -83,6 +83,7 @@ private:
     std::optional<MadSymbols> symbols;
     uint64_t symbolVersion = 0;
     wxString symbolEncoding;
+    MadSymbols::Language language = MadSymbols::Language::Unsupported;
     bool SymbolsCurrent() const;
     MadQuickCandidates Symbols(const wxString &filter);
 };

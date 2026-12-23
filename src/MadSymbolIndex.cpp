@@ -14,8 +14,7 @@ constexpr size_t cacheBudget = 32 * MiB;
 
 bool Supported(const wxString &path)
 {
-    static const wxString extensions = " c cc cpp cxx h hh hpp hxx ";
-    return extensions.Contains(" " + wxFileName(path).GetExt().Lower() + " ");
+    return MadSymbolIndex::LanguageFor(path) != MadSymbols::Language::Unsupported;
 }
 
 bool Read(const wxString &path, size_t limit, std::string &bytes, MadDiskBaseline &stamp)
@@ -60,7 +59,7 @@ wxString DiskEncoding(std::string &bytes)
 
 bool Parse(MadSymbolFile &file, std::string_view bytes, size_t &remaining)
 {
-    auto symbols = MadSymbols::Cpp(bytes, file.encoding.utf8_string());
+    auto symbols = MadSymbols::Parse(MadSymbolIndex::LanguageFor(file.path), bytes, file.encoding.utf8_string());
     if (symbols.status != MadSymbols::Ok) return false;
     file.cost = 512 + 8 * (file.path.size() + file.relative.size());
     for (auto &symbol : symbols.entries)
@@ -83,6 +82,17 @@ bool Same(const MadDiskBaseline &left, const MadDiskBaseline &right)
 {
     return left.valid && right.valid && left.size == right.size && left.checksum == right.checksum;
 }
+}
+
+MadSymbols::Language MadSymbolIndex::LanguageFor(const wxString &path)
+{
+    using Language = MadSymbols::Language;
+    const auto ext = wxFileName(path).GetExt().Lower();
+    if (ext == "py" || ext == "pyw" || ext == "python") return Language::Python;
+    if (ext == "js" || ext == "jsx" || ext == "mjs" || ext == "cjs" ||
+        ext == "ts" || ext == "tsx") return Language::JavaScript;
+    static const wxString extensions = " c cc cpp cxx h hh hpp hxx ";
+    return extensions.Contains(" " + ext + " ") ? Language::Cxx : Language::Unsupported;
 }
 
 long MadSymbolIndex::Limit(MadEditFrame &frame)
@@ -205,7 +215,7 @@ void MadSymbolIndex::Cancel()
 wxString MadSymbolIndex::Status() const
 {
     if (root.empty()) return {};
-    if (Pending()) return wxString::Format(_("Indexing C/C++ files (%zu/%zu). Results incomplete."), done, total);
+    if (Pending()) return wxString::Format(_("Indexing source files (%zu/%zu). Results incomplete."), done, total);
     if (state == MadTaskStatus::Cancelled) return _("Indexing cancelled. Refresh Folder to resume.");
     if (state != MadTaskStatus::Ok) return _("Incomplete index. Refresh Folder to retry.");
     if (skipped + tabSkips)

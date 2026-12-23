@@ -1263,7 +1263,7 @@ CommandData CommandTable[]=
     { 0, 1, menuGotoAnything, wxT("menuGotoAnything"), _("Goto Anything..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Find a file, :line, @symbol or #text")},
     { 0, 1, menuGotoDefinition, wxT("menuGotoDefinition"), _("Goto Definition"), wxT("F12"), wxITEM_NORMAL, -1, 0, _("Find the definition of the symbol at the caret")},
     { 0, 1, menuGotoReferences, wxT("menuGotoReferences"), _("Goto References"), wxT("Shift-F12"), wxITEM_NORMAL, -1, 0, _("Find references to the symbol at the caret")},
-    { 0, 1, menuProjectSymbols, wxT("menuProjectSymbols"), _("Goto Symbol in Project..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Find C/C++ symbols in the workspace")},
+    { 0, 1, menuProjectSymbols, wxT("menuProjectSymbols"), _("Goto Symbol in Project..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Find source symbols in the workspace")},
     { 0, 1, menuCancelIndex, wxT("menuCancelIndex"), _("Cancel Symbol Indexing"), wxT(""), wxITEM_NORMAL, -1, 0, _("Stop indexing until the next folder refresh")},
     { 0, 1, menuNavigateBack, wxT("menuNavigateBack"), _("Navigate Back"), wxT(""), wxITEM_NORMAL, -1, 0, _("Return to the previous location")},
     { 0, 1, menuNavigateForward, wxT("menuNavigateForward"), _("Navigate Forward"), wxT(""), wxITEM_NORMAL, -1, 0, _("Return to the next location")},

@@ -39,6 +39,7 @@ php	syntax_php.syn
 sh	syntax_sh.syn
 
 py	syntax_python.syn
+pyw	syntax_python.syn
 python	syntax_python.syn
 
 pl	syntax_perl.syn
@@ -62,6 +63,11 @@ diff	syntax_diff.syn
 patch	syntax_diff.syn
 
 js	syntax_javascript.syn
+jsx	syntax_javascript.syn
+mjs	syntax_javascript.syn
+cjs	syntax_javascript.syn
+ts	syntax_javascript.syn
+tsx	syntax_javascript.syn
 json	syntax_json.syn
 
 md	syntax_markdown.syn

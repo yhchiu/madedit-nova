@@ -6,6 +6,15 @@
 
 namespace
 {
+MadSymbols::Language SyntaxLanguage(MadEdit *editor)
+{
+    const auto title = editor->GetSyntaxTitle();
+    if (title == "C/C++") return MadSymbols::Language::Cxx;
+    if (title == "Python") return MadSymbols::Language::Python;
+    if (title == "JavaScript" || title == "TypeScript") return MadSymbols::Language::JavaScript;
+    return MadSymbols::Language::Unsupported;
+}
+
 wxString Label(const MadSymbol &symbol)
 {
     const auto kind = symbol.kind == MadSymbolKind::Type ? _("Type") :
@@ -22,7 +31,7 @@ bool MadGotoSource::SymbolsCurrent() const
     auto *editor = frame.FindDocument(origin.id);
     return editor && symbols && editor->GetFileName() == origin.path &&
            editor->Document().Version() == symbolVersion &&
-           editor->GetEncodingName() == symbolEncoding && editor->GetSyntaxTitle() == "C/C++" &&
+           editor->GetEncodingName() == symbolEncoding && SyntaxLanguage(editor) == language &&
            editor->IsTextFile() && editor->GetEditMode() == emTextMode;
 }
 
@@ -30,9 +39,9 @@ bool MadGotoSource::ReadSymbols()
 {
     auto *editor = frame.FindDocument(origin.id);
     if (!editor || !editor->IsTextFile() || editor->GetEditMode() != emTextMode ||
-        editor->GetSyntaxTitle() != "C/C++")
+        SyntaxLanguage(editor) == MadSymbols::Language::Unsupported)
     {
-        status = _("Symbols require C/C++ syntax in text mode.");
+        status = _("Symbols require C/C++, Python, JavaScript or TypeScript syntax in text mode.");
         return false;
     }
     if (!SymbolsCurrent())
@@ -46,12 +55,13 @@ bool MadGotoSource::ReadSymbols()
         }
         symbolVersion = snapshot.version;
         symbolEncoding = snapshot.encoding;
-        symbols = MadSymbols::Cpp({reinterpret_cast<const char *>(snapshot.bytes.data()), snapshot.bytes.size()},
+        language = SyntaxLanguage(editor);
+        symbols = MadSymbols::Parse(language, {reinterpret_cast<const char *>(snapshot.bytes.data()), snapshot.bytes.size()},
                                   snapshot.encoding.utf8_string());
     }
     if (symbols->status == MadSymbols::Binary) status = _("Binary content cannot be indexed.");
     else if (symbols->status == MadSymbols::Limit) status = _("Symbol scan limit reached.");
-    else if (symbols->entries.empty()) status = _("No recognizable C/C++ symbols.");
+    else if (symbols->entries.empty()) status = _("No recognizable symbols.");
     else return true;
     return false;
 }
@@ -60,7 +70,7 @@ MadQuickCandidates MadGotoSource::Symbols(const wxString &filter)
 {
     MadQuickCandidates result{filter};
     if (!ReadSymbols()) return result;
-    status = _("C/C++ lexical matches (ASCII identifiers).");
+    status = _("Source code lexical matches (ASCII identifiers).");
     for (const auto &symbol : symbols->entries)
     {
         const auto id = wxString::Format("symbol:%llu:%u", (unsigned long long)symbolVersion, symbol.begin);
@@ -227,6 +237,9 @@ std::optional<std::string> Resolve(const MadSymbol &use, const std::set<std::str
 std::vector<MadSymbolHit> MadGotoSource::Named(const std::string &name, bool references)
 {
     auto hits = frame.SymbolIndex().Lookup(frame, temporary, name, references);
+    hits.erase(std::remove_if(hits.begin(), hits.end(), [&](const auto &hit) {
+        return MadSymbolIndex::LanguageFor(hit.file->path) != language;
+    }), hits.end());
     // Include a standalone tab or untitled document outside the workspace.
     if (std::none_of(hits.begin(), hits.end(), [&](const auto &hit) { return hit.file->id == origin.id; }))
     {
@@ -258,7 +271,7 @@ MadQuickCandidates MadGotoSource::LookupSymbol(const wxString &filter)
     });
     if (at == symbols->entries.end())
     {
-        status = _("Place the caret on a C/C++ identifier.");
+        status = _("Place the caret on an identifier.");
         return result;
     }
 
@@ -343,10 +356,10 @@ void MadEditFrame::OnLookupSymbol(wxCommandEvent &event)
 {
     extern MadEdit *g_ActiveMadEdit;
     const bool references = event.GetId() == menuGotoReferences;
-    if (references && g_ActiveMadEdit && g_ActiveMadEdit->GetSyntaxTitle() != "C/C++" &&
+    if (references && g_ActiveMadEdit && SyntaxLanguage(g_ActiveMadEdit) == MadSymbols::Language::Unsupported &&
         g_ActiveMadEdit->GetEditMode() == emTextMode && g_ActiveMadEdit->IsTextFile())
     {
-        wxMessageDialog prompt(this, _("Reference lookup supports C/C++ only. Open text search?"),
+        wxMessageDialog prompt(this, _("Reference lookup is unavailable for this syntax. Open text search?"),
                                _("Goto References"), wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION);
         prompt.SetYesNoLabels(_("Find Text"), _("Cancel"));
         if (prompt.ShowModal() == wxID_YES) ExecuteCommand("menuFind");
