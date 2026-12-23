@@ -1173,6 +1173,7 @@ CommandData CommandTable[]=
     { 0, 1, menuRefreshFolder, wxT("menuRefreshFolder"), _("Refresh Folder"), wxT(""), wxITEM_NORMAL, -1, 0, _("Scan the folder again")},
     { 0, 1, menuGitStatus, wxT("menuGitStatus"), _("Git Status"), wxT(""), wxITEM_CHECK, -1, 0, _("Show repository status and file state")},
     { 0, 1, menuRefreshGit, wxT("menuRefreshGit"), _("Refresh Git Status"), wxT(""), wxITEM_NORMAL, -1, 0, _("Read the branch and local changes again")},
+    { 0, 1, menuCompareVersions, wxT("menuCompareVersions"), _("Compare Versions..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Compare buffer, disk, Git HEAD or staged content")},
     { 0, 1, menuDiffFiles, wxT("menuDiffFiles"), _("Diff Files..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Compare two files or open tabs")},
     { 0, 1, 0,                0,                       0,                      0,                   wxITEM_SEPARATOR, -1,                0,                        0},
     { 0, 1, menuSave,         wxT("menuSave"),         _("&Save File"),        wxT("Ctrl-S"),       wxITEM_NORMAL,    filesave_xpm_idx,  0,                        _("Save the file")},

@@ -1,4 +1,5 @@
 #include "MadChanges.h"
+#include "MadCompare.h"
 #include "MadEditFrame.h"
 #include "MadSideBar.h"
 #include "MadEdit/MadEdit.h"
@@ -149,6 +150,14 @@ MadChanges::MadChanges(MadEditFrame &owner, MadTaskQueue &queue)
         }
         Refresh();
     }, menuGitStatus, menuRefreshGit);
+    frame.Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent &event) {
+        auto *edit = g_ActiveMadEdit;
+        event.Enable(!frame.Previewing() && edit && !edit->GetFileName().empty() &&
+                     edit->IsTextFile() && edit->GetEditMode() == emTextMode);
+    }, menuCompareVersions);
+    frame.Bind(wxEVT_MENU, [this](wxCommandEvent &) {
+        if (g_ActiveMadEdit) MadCompareVersions(frame, tasks, g_ActiveMadEdit->CaptureView(), source);
+    }, menuCompareVersions);
     Bind(wxEVT_TIMER, [this](wxTimerEvent &) { Scan(); }, delay.GetId());
     Bind(wxEVT_TIMER, [this](wxTimerEvent &) {
         if (!delay.IsRunning() && !gitRequest.Pending()) Scan();

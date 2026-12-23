@@ -13,6 +13,7 @@
 #endif
 
 #include <wx/file.h>
+#include <wx/choice.h>
 #include <wx/modalhook.h>
 #include <wx/filename.h>
 #include <memory>
@@ -2735,6 +2736,87 @@ static void testChangeActions()
     CHECK(frame->ExecuteCommand("menuDiffDisk") && frame->ExecuteCommand("menuCloseAll"));
 }
 
+static void testVersionComparison()
+{
+    auto *frame = g_MainFrame;
+    const auto root = wxGetCwd() + "/git-project";
+    if (!wxDirExists(root)) return;
+    const auto path = root + "/versions.txt";
+    frame->OpenFile(path, true);
+    auto *edit = g_ActiveMadEdit;
+    edit->SetRecordCaretMovements(false);
+    edit->SetText("buffer\nsame\n");
+    edit->GoToLine(2);
+    const auto id = edit->Document().Id();
+    const auto version = edit->Document().Version();
+    struct Versions : wxModalDialogHook
+    {
+        std::function<void(wxDialog *, wxChoice *, wxChoice *)> run;
+        int seen = 0;
+        int Enter(wxDialog *dialog) override
+        {
+            if (dialog->GetTitle() != "Compare Versions") return wxID_CANCEL;
+            ++seen;
+            dialog->CallAfter([this, dialog] {
+                auto *left = wxDynamicCast(dialog->FindWindow("LeftVersion"), wxChoice);
+                auto *right = wxDynamicCast(dialog->FindWindow("RightVersion"), wxChoice);
+                CHECK(left && right && left->GetStringSelection() == "Disk" &&
+                      right->GetStringSelection() == "Current Buffer");
+                run(dialog, left, right);
+            });
+            return wxID_NONE;
+        }
+    } hook;
+    auto choose = [](wxChoice *control, const wxString &label) {
+        CHECK(control->SetStringSelection(label));
+        wxCommandEvent event(wxEVT_CHOICE, control->GetId());
+        event.SetEventObject(control);
+        control->ProcessWindowEvent(event);
+    };
+    hook.Register();
+    hook.run = [&](wxDialog *dialog, wxChoice *left, wxChoice *right) {
+        const wxString labels[] = {"Disk", "Git HEAD", "Git Index", "Current Buffer"};
+        const wxString expected[] = {"disk", "before", "index", "buffer"};
+        for (int i = 0; i < 3; ++i)
+            for (int j = i + 1; j < 4; ++j)
+            {
+                choose(left, labels[i]);
+                choose(right, labels[j]);
+                auto patch = comparison(dialog, "1 of 1");
+                CHECK(patch.Contains(expected[i] + "  [LF]") && patch.Contains(expected[j] + "  [LF]"));
+                CHECK(!wxWindow::FindWindowByLabel("Go to Left", dialog)->IsEnabled());
+                CHECK(wxWindow::FindWindowByLabel("Go to Right", dialog)->IsEnabled() == (j == 3));
+            }
+        choose(left, "Current Buffer");
+        CHECK(comparison(dialog, "different versions").empty());
+        choose(right, "Disk");
+        CHECK(comparison(dialog, "1 of 1").Contains("disk  [LF]"));
+        writeSample(path, "outside\nsame\n");
+        auto *status = dialog->FindWindow("DiffStatus");
+        waitForUI([&] { return status->GetLabel().Contains("Source changed"); });
+        click(dialog, "Recompare");
+        CHECK(comparison(dialog, "1 of 1").Contains("outside  [LF]"));
+        writeSample(path, "disk\nsame\n");
+        click(dialog, "Go to Left");
+    };
+    CHECK(frame->ExecuteCommand("menuCompareVersions") && hook.seen == 1);
+    CHECK(g_ActiveMadEdit == edit && edit->Document().Id() == id && edit->Document().Version() == version);
+    CHECK(edit->GetCaretPosition() == 0 && edit->IsModified() && diskBytes(path) == "disk\nsame\n");
+    edit->Undo();
+    CHECK(!edit->IsModified());
+    frame->OpenFile(root + L"/新 file.txt", true);
+    hook.run = [&](wxDialog *dialog, wxChoice *left, wxChoice *) {
+        choose(left, "Git HEAD");
+        CHECK(comparison(dialog, "Git HEAD version unavailable").empty());
+        choose(left, "Disk");
+        CHECK(comparison(dialog, "identical").empty());
+        dialog->EndModal(wxID_CANCEL);
+    };
+    CHECK(frame->ExecuteCommand("menuCompareVersions") && hook.seen == 2);
+    hook.Unregister();
+    CHECK(frame->ExecuteCommand("menuCloseAll") && !lookup("menuCompareVersions").enabled);
+}
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -2780,6 +2862,7 @@ public:
             testGitSidebar();
             testIncrementalDiff();
             testChangeActions();
+            testVersionComparison();
         }
         catch (const std::exception &error)
         {

@@ -484,6 +484,19 @@ to the editor size limits. An unavailable revision never stands for an
 empty file.
 
 
+Comparing versions
+------------------
+File > Compare Versions opens the diff viewer for a named text tab.
+Choose Disk, Git HEAD, Git Index or Current Buffer independently on
+either side. Git versions are raw blobs. All versions use the active
+file encoding. A missing revision is reported as unavailable.
+
+Use F7 or Shift+F7 in the viewer to move between changes. Go to Left
+or Go to Right returns to a line in the current buffer. Recompare reads
+the selected versions again. The comparison never saves or stages edits.
+File > Diff Files still compares two separate files or tabs.
+
+
 Source navigation
 -----------------
 Use @name in Goto Anything, Goto Symbol in Project, F12 for definitions

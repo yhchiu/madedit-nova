@@ -18,7 +18,8 @@ enum
     menuNextChange,
     menuPreviousChange,
     menuPreviewChange,
-    menuRevertChange
+    menuRevertChange,
+    menuCompareVersions
 };
 
 class MadChanges : public wxEvtHandler

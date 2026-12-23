@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <wx/sizer.h>
+#include <wx/choice.h>
 #include <wx/timer.h>
 
 namespace
@@ -136,11 +137,46 @@ struct Comparison
     }
 };
 
+using Revision = MadRevision::Source;
+struct VersionPair
+{
+    MadRevision::Input input;
+    Revision side[2];
+    wxString encoding;
+    std::string bytes[2];
+    MadRevision::Result status[2]{};
+
+    MadTaskStatus Read(const MadTask &task)
+    {
+        for (int i : {0, 1})
+        {
+            if (side[i] == Revision::Buffer) continue;
+            status[i] = input.Read(side[i], bytes[i], [&] { return task.Cancelled(); });
+            if (status[i] != MadRevision::Result::Ok) break;
+        }
+        return MadTaskStatus::Ok;
+    }
+
+    bool Unchanged(const MadTask &task) const
+    {
+        for (int i : {0, 1})
+        {
+            if (side[i] == Revision::Buffer) continue;
+            std::string now;
+            if (input.Read(side[i], now, [&] { return task.Cancelled(); }) != MadRevision::Result::Ok ||
+                now != bytes[i]) return false;
+        }
+        return true;
+    }
+};
+
 class DiffDialog final : public wxDialog
 {
     MadEditFrame &frame;
     MadTaskQueue &tasks;
     Source left, right;
+    wxChoice *choices[2]{};
+    std::shared_ptr<VersionPair> versions;
     MadRequest request;
     wxTimer watch{this};
     std::shared_ptr<Comparison> result;
@@ -160,6 +196,7 @@ class DiffDialog final : public wxDialog
         request.Cancel();
         watch.Stop();
         result.reset();
+        versions.reset();
         previous->Disable();
         next->Disable();
         jumpLeft->Disable();
@@ -169,10 +206,30 @@ class DiffDialog final : public wxDialog
 
     bool Current()
     {
-        if (left.Current(frame) && right.Current(frame)) return true;
+        if (versions)
+        {
+            auto *editor = frame.FindDocument(left.target.id);
+            if (editor && editor->GetFileName() == left.target.path &&
+                editor->GetEncodingName() == versions->encoding && editor->GetEditMode() == emTextMode &&
+                (versions->side[0] != Revision::Buffer || left.Current(frame)) &&
+                (versions->side[1] != Revision::Buffer || right.Current(frame))) return true;
+        }
+        else if (left.Current(frame) && right.Current(frame)) return true;
         Reset();
         Message(_("Source changed. Recompare to see the current text."));
         return false;
+    }
+
+    void CheckSources()
+    {
+        if (!Current() || !versions || request.Pending()) return;
+        tasks.Submit(request, 8 * 1024 * 1024, [pair = versions](const MadTask &task) {
+            return pair->Unchanged(task) ? MadTaskStatus::Ok : MadTaskStatus::Failed;
+        }, [this](MadTaskStatus status) {
+            if (status == MadTaskStatus::Ok) return;
+            Reset();
+            Message(_("Source changed. Recompare to see the current text."));
+        });
     }
 
     void Move(int direction)
@@ -204,17 +261,78 @@ class DiffDialog final : public wxDialog
         EndModal(wxID_OK);
     }
 
+    void LoadVersions(const std::shared_ptr<Comparison> &data)
+    {
+        auto *editor = frame.FindDocument(left.target.id);
+        if (!editor || editor->GetFileName() != left.target.path ||
+            !editor->IsTextFile() || editor->GetEditMode() != emTextMode)
+        {
+            Message(_("Text source unavailable."));
+            return;
+        }
+        auto pair = std::make_shared<VersionPair>();
+        pair->encoding = editor->GetEncodingName();
+        pair->input = {left.target.path.utf8_string(), pair->encoding.Upper().utf8_string(),
+                       MadRevision::Limit(frame)};
+        for (int i : {0, 1})
+        {
+            pair->side[i] = Revision(choices[i]->GetSelection());
+            if (pair->side[i] == Revision::Buffer)
+            {
+                auto error = (i ? right : left).Capture(frame, this, i ? data->b : data->a);
+                if (!error.empty()) { Message(error); return; }
+            }
+            sources[i]->SetLabelText(wxString(i ? "+++ " : "--- ") + MadRevision::Label(pair->side[i]) +
+                "  [" + pair->encoding + "]  " + left.target.path);
+        }
+        if (pair->side[0] == pair->side[1]) { Message(_("Choose two different versions.")); return; }
+        versions = pair;
+        Message(_("Comparing..."));
+        auto submitted = tasks.Submit(request, 16 * 1024 * 1024,
+            [pair](const MadTask &task) { return pair->Read(task); },
+            [this, pair, data](MadTaskStatus status) {
+                if (status != MadTaskStatus::Ok) { Message(_("Cannot load versions.")); return; }
+                if (!Current()) return;
+                for (int i : {0, 1})
+                {
+                    if (pair->side[i] == Revision::Buffer) continue;
+                    if (pair->status[i] != MadRevision::Result::Ok)
+                    {
+                        Message(MadRevision::Error(pair->status[i], pair->side[i]));
+                        return;
+                    }
+                    auto bytes = std::string_view(pair->bytes[i]);
+                    bytes.remove_prefix(pair->input.Bom(bytes));
+                    wxString text;
+                    if (!MadRevision::Decode(bytes, pair->encoding, text))
+                    {
+                        Message(_("Cannot decode this version in the current encoding."));
+                        return;
+                    }
+                    (i ? data->b : data->a) = text.utf8_string();
+                }
+                Calculate(data);
+            });
+        if (submitted != MadTaskStatus::Ok) Message(_("Comparison busy. Try again."));
+    }
+
     void Compare()
     {
         Reset();
         sources[0]->SetLabelText(left.target.path);
         sources[1]->SetLabelText(right.target.path);
         auto data = std::make_shared<Comparison>();
+        if (choices[0]) { LoadVersions(data); return; }
         auto error = left.Capture(frame, this, data->a);
         if (error.empty()) error = right.Capture(frame, this, data->b);
         if (!error.empty()) { Message(error); return; }
         sources[0]->SetLabelText("--- " + left.label);
         sources[1]->SetLabelText("+++ " + right.label);
+        Calculate(data);
+    }
+
+    void Calculate(const std::shared_ptr<Comparison> &data)
+    {
         Message(_("Comparing..."));
         auto done = [this, data](MadTaskStatus state) {
             if (state != MadTaskStatus::Ok)
@@ -233,8 +351,8 @@ class DiffDialog final : public wxDialog
             view->SetReadOnlyText(wxString::FromUTF8(result->text));
             previous->Enable();
             next->Enable();
-            jumpLeft->Enable();
-            jumpRight->Enable();
+            jumpLeft->Enable(!versions || versions->side[0] == Revision::Buffer);
+            jumpRight->Enable(!versions || versions->side[1] == Revision::Buffer);
             Move(0);
             view->SetFocus();
         };
@@ -245,8 +363,9 @@ class DiffDialog final : public wxDialog
 
 public:
     MadViewState destination;
-    DiffDialog(MadEditFrame &owner, MadTaskQueue &queue, const MadViewState &a, const MadViewState &b)
-        : wxDialog(&owner, wxID_ANY, _("Diff Files"), wxDefaultPosition, wxDefaultSize,
+    DiffDialog(MadEditFrame &owner, MadTaskQueue &queue, const MadViewState &a, const MadViewState &b,
+               std::optional<Revision> baseline = {})
+        : wxDialog(&owner, wxID_ANY, baseline ? _("Compare Versions") : _("Diff Files"), wxDefaultPosition, wxDefaultSize,
                     wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
           frame(owner), tasks(queue)
     {
@@ -255,6 +374,23 @@ public:
         auto *layout = new wxBoxSizer(wxVERTICAL);
         auto *buttons = new wxBoxSizer(wxHORIZONTAL);
         const int gap = FromDIP(6);
+        if (baseline)
+        {
+            auto *row = new wxBoxSizer(wxHORIZONTAL);
+            for (int i : {0, 1})
+            {
+                row->Add(new wxStaticText(this, wxID_ANY, i ? _("Right") : _("Left")),
+                         0, wxALIGN_CENTER_VERTICAL | wxLEFT | wxRIGHT, gap);
+                choices[i] = new wxChoice(this, wxID_ANY);
+                choices[i]->SetName(i ? "RightVersion" : "LeftVersion");
+                for (auto source : {Revision::Disk, Revision::Head, Revision::Index, Revision::Buffer})
+                    choices[i]->Append(MadRevision::Label(source));
+                choices[i]->SetSelection(int(i ? Revision::Buffer : *baseline));
+                choices[i]->Bind(wxEVT_CHOICE, [this](wxCommandEvent &) { Compare(); });
+                row->Add(choices[i], 1, wxRIGHT, gap);
+            }
+            layout->Add(row, 0, wxEXPAND | wxTOP, gap);
+        }
         for (auto &source : sources)
         {
             source = new wxStaticText(this, wxID_ANY, {}, wxDefaultPosition, wxDefaultSize,
@@ -291,7 +427,7 @@ public:
         SetMinSize(layout->GetMinSize());
         SetSize(FromDIP(wxSize(880, 560)));
         CentreOnParent();
-        Bind(wxEVT_TIMER, [this](wxTimerEvent &) { Current(); }, watch.GetId());
+        Bind(wxEVT_TIMER, [this](wxTimerEvent &) { CheckSources(); }, watch.GetId());
         Bind(wxEVT_CHAR_HOOK, [this](wxKeyEvent &event) {
             if (event.GetKeyCode() == WXK_ESCAPE) EndModal(wxID_CANCEL);
             else if (event.GetKeyCode() == WXK_F7) Move(event.ShiftDown() ? -1 : 1);
@@ -306,6 +442,14 @@ void MadCompareFiles(MadEditFrame &frame, MadTaskQueue &tasks,
                      const MadViewState &left, const MadViewState &right)
 {
     DiffDialog dialog(frame, tasks, left, right);
+    if (dialog.ShowModal() == wxID_OK && !frame.Navigate(dialog.destination))
+        frame.SetStatusText(_("The comparison source is no longer available."));
+}
+
+void MadCompareVersions(MadEditFrame &frame, MadTaskQueue &tasks,
+                        const MadViewState &target, MadRevision::Source baseline)
+{
+    DiffDialog dialog(frame, tasks, target, target, baseline);
     if (dialog.ShowModal() == wxID_OK && !frame.Navigate(dialog.destination))
         frame.SetStatusText(_("The comparison source is no longer available."));
 }
