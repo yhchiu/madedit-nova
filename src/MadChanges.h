@@ -14,7 +14,11 @@ enum
     menuIncrementalDiff,
     menuDiffDisk,
     menuDiffHead,
-    menuDiffIndex
+    menuDiffIndex,
+    menuNextChange,
+    menuPreviousChange,
+    menuPreviewChange,
+    menuRevertChange
 };
 
 class MadChanges : public wxEvtHandler
@@ -35,6 +39,9 @@ class MadChanges : public wxEvtHandler
     void Compare();
     void ClearDiff();
     void DiffError(const wxString &text);
+    MadRequest restoreRequest;
+    void ChangeAction(int command);
+    bool HasChange(bool atCaret) const;
     void Scan();
     void ShowStatus(const wxString &text);
 public:

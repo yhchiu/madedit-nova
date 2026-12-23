@@ -38,6 +38,21 @@ wxString Error(Result result, Source source)
     }
 }
 
+bool Decode(std::string_view bytes, const wxString &encoding, wxString &text)
+{
+    text.clear();
+    if (bytes.empty()) return true;
+    if (encoding.CmpNoCase("UTF-8") == 0)
+        text = wxString::FromUTF8(bytes.data(), bytes.size());
+    else
+    {
+        wxCSConv conversion(encoding);
+        if (!conversion.IsOk()) return false;
+        text = wxString(bytes.data(), conversion, bytes.size());
+    }
+    return !text.empty() && text.find(wxChar(0)) == wxString::npos;
+}
+
 MadDiffLimits Input::Format() const
 {
     MadDiffLimits limits;

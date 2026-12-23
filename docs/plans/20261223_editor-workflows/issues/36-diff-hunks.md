@@ -6,4 +6,6 @@
 
 ## 驗收
 
-- [ ] 測試新增、刪除、修改、換行、BOM、唯讀、來源過期與 Undo。
+- [x] 測試新增、刪除、修改、換行、BOM、唯讀、來源過期與 Undo。
+
+Linux wxgtk-integration 及 wxgtk-smoke 通過。驗證前後循環、唯讀預覽、三種基準還原、中文與混合換行、空文件、單步 Undo / Redo 及過期時拒絕操作。

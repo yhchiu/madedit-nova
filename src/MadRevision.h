@@ -15,6 +15,8 @@ enum class Result { Ok, Missing, Unavailable, Limit, Binary, Cancelled };
 size_t Limit(MadEditFrame &frame);
 wxString Label(Source source);
 wxString Error(Result result, Source source);
+// Decode display text on the UI thread, using the active file encoding.
+bool Decode(std::string_view bytes, const wxString &encoding, wxString &text);
 
 // Data captured before a worker starts. File comparisons never substitute
 // an open tab for an explicit disk or Git revision.

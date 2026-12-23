@@ -2643,6 +2643,98 @@ static void testIncrementalDiff()
     CHECK(frame->ExecuteCommand("menuCloseAll"));
 }
 
+static void testChangeActions()
+{
+    auto *frame = g_MainFrame;
+    auto path = wxGetCwd() + "/hunks.txt";
+    const wxString input = L"\ufeff舊\r\nkeep\nremoved\nend\n";
+    writeSample(path, input);
+    frame->OpenFile(path, true);
+    auto *edit = g_ActiveMadEdit;
+    edit->SetRecordCaretMovements(false);
+    auto contents = [&] { wxString text; edit->GetText(text, false); return text; };
+    auto line = [&] { return edit->GetLineByPos(edit->GetCaretPosition()); };
+    auto ready = [&] { return !edit->DiffMarks().empty(); };
+    auto revert = [&] {
+        waitForUI(ready);
+        auto version = edit->Document().Version();
+        CHECK(frame->ExecuteCommand("menuRevertChange"));
+        waitForUI([&] { return edit->Document().Version() != version; });
+    };
+    edit->SetText(L"\ufeffnew\nkeep\nend\nextra\n");
+    waitForUI(ready);
+    edit->SetCaretPosition(3);
+    CHECK(frame->ExecuteCommand("menuNextChange") && line() == 2);
+    CHECK(frame->ExecuteCommand("menuPreviousChange") && line() == 0);
+    CHECK(frame->ExecuteCommand("menuPreviousChange") && line() == 3);
+    CHECK(frame->ExecuteCommand("menuNextChange") && line() == 0);
+    edit->SetReadOnly(true);
+    CHECK(!lookup("menuRevertChange").enabled && lookup("menuPreviewChange").enabled);
+    edit->SetReadOnly(false);
+    struct Preview : wxModalDialogHook
+    {
+        bool seen = false;
+        int Enter(wxDialog *dialog) override
+        {
+            if (dialog->GetTitle() != "Preview Change") return wxID_CANCEL;
+            auto *original = dynamic_cast<MadEdit *>(dialog->FindWindow("OriginalLines"));
+            auto *edited = dynamic_cast<MadEdit *>(dialog->FindWindow("EditedLines"));
+            wxString a, b;
+            CHECK(original && original->IsReadOnly() && edited && edited->IsReadOnly());
+            original->GetText(a);
+            edited->GetText(b);
+            CHECK(a == L"舊\r\n" && b == "new\n");
+            seen = true;
+            return wxID_CANCEL;
+        }
+    } preview;
+    preview.Register();
+    CHECK(frame->ExecuteCommand("menuPreviewChange") && preview.seen);
+    preview.Unregister();
+    revert();
+    CHECK(contents() == L"\ufeff舊\r\nkeep\nend\nextra\n");
+    edit->Undo();
+    CHECK(contents() == L"\ufeffnew\nkeep\nend\nextra\n");
+    edit->Redo();
+    edit->GoToLine(3);
+    revert();
+    CHECK(contents() == input + "extra\n");
+    edit->GoToLine(5);
+    revert();
+    CHECK(contents() == input && diskBytes(path) == input.utf8_string());
+
+    edit->GoToLine(1);
+    edit->ProcessCommand('x');
+    waitForUI(ready);
+    auto unsaved = contents();
+    writeSample(path, "outside\n");
+    CHECK(frame->ExecuteCommand("menuRevertChange"));
+    waitForUI([&] { return frame->GetStatusBar()->GetStatusText().Contains("out of date"); });
+    CHECK(contents() == unsaved && diskBytes(path) == "outside\n");
+    CHECK(edit->LoadFromFile(path, "UTF-8"));
+    edit->SetText("");
+    revert();
+    CHECK(contents() == "outside\n");
+    CHECK(edit->LoadFromFile(path, "UTF-8"));
+    CHECK(frame->ExecuteCommand("menuCloseAll"));
+
+    auto git = wxGetCwd() + "/git-project/versions.txt";
+    if (!wxFileExists(git)) return;
+    frame->OpenFile(git, true);
+    edit = g_ActiveMadEdit;
+    edit->SetCaretPosition(0);
+    CHECK(frame->ExecuteCommand("menuDiffIndex"));
+    revert();
+    CHECK(contents() == "index\nsame\n" && diskBytes(git) == "disk\nsame\n");
+    CHECK(frame->ExecuteCommand("menuDiffHead"));
+    revert();
+    CHECK(contents() == "before\nsame\n");
+    edit->Undo();
+    edit->Undo();
+    CHECK(!edit->IsModified() && contents() == "disk\nsame\n");
+    CHECK(frame->ExecuteCommand("menuDiffDisk") && frame->ExecuteCommand("menuCloseAll"));
+}
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -2687,6 +2779,7 @@ public:
             testGitStatus();
             testGitSidebar();
             testIncrementalDiff();
+            testChangeActions();
         }
         catch (const std::exception &error)
         {

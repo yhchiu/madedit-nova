@@ -472,6 +472,12 @@ Git Index to select a baseline. Enable line numbers to see green additions,
 blue edits and red deletion markers. Both views of a split tab show the
 same changes. The comparison includes line endings and skips the BOM.
 
+F8 and Shift+F8 move to the next and previous change. Alt+F8 opens
+Preview Change for the block at the caret. Edit > Revert Change restores
+that block to the chosen baseline in a single undoable edit. The editor
+checks the baseline again before applying it. Reverting does not write
+to disk or update the Git index.
+
 The editor waits briefly after typing and periodically rechecks the
 baseline. It compares up to 4 MiB and 100,000 lines per version, subject
 to the editor size limits. An unavailable revision never stands for an

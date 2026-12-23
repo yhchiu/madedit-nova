@@ -2680,6 +2680,27 @@ void MadEdit::EditLines(Lines action)
     ApplySelections(undo->after);
 }
 
+bool MadEdit::RestoreChange(uint64_t version, MadRegion range, std::string_view original)
+{
+    if (IsReadOnly() || m_EditMode != emTextMode || !IsTextFile() || version != Document().Version() ||
+        range.begin < LineStart(0) || range.end < range.begin || range.end > GetFileSize() ||
+        (range.begin == range.end && original.empty())) return false;
+    const auto before = CurrentSelections();
+    // Restore the original bytes, including mixed line endings. Keep the
+    // BOM outside the edited span and create a single undo transaction.
+    vector<wxByte> bytes(original.begin(), original.end());
+    vector<wxByte *> data{bytes.data()};
+    vector<wxFileOffset> starts{range.begin}, ends{range.end}, lengths{wxFileOffset(bytes.size())};
+    MadDocument::Transaction transaction(m_Document);
+    m_Fields.clear();
+    auto *undo = OverwriteDataSingle(starts, ends, nullptr, &data, lengths);
+    undo->before = std::make_shared<const MadSelectionSet>(before);
+    undo->after = std::make_shared<const MadSelectionSet>(MadSelectionSet{{{{range.begin, range.begin}, false}}});
+    undo->m_CaretPosAfter = range.begin;
+    ApplySelections(undo->after);
+    return true;
+}
+
 MadViewState MadEdit::CaptureView()
 {
     MadViewState state;

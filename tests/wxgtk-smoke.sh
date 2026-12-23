@@ -100,6 +100,20 @@ xdotool key --delay 120 ctrl+alt+0 ctrl+z ctrl+alt+1 ctrl+s
 wait_window 'first[.]txt\]' >/dev/null
 printf 'Helloabc繁體中文\nhelloabc繁體中文\n' | cmp - "$work/first.txt"
 
+# A live change can be previewed and restored from disk without Git.
+xdotool key --delay 120 ctrl+Home x
+wait_window 'first[.]txt[*]' >/dev/null
+sleep 1
+check_dialog 'Preview Change' alt+F8
+xdotool windowfocus --sync "$main" key ctrl+shift+p
+xdotool windowfocus --sync "$(wait_window '^Command Palette$')"
+xdotool type --delay 45 'revert change'
+xdotool key Return
+sleep 1
+xdotool windowfocus --sync "$main" key ctrl+s
+wait_window 'first[.]txt\]' >/dev/null
+printf 'Helloabc繁體中文\nhelloabc繁體中文\n' | cmp - "$work/first.txt"
+
 # A second process should hand the Unicode path to the existing notebook.
 timeout 15 ./madedit "$work/分頁.txt" >> "$log" 2>&1
 test "$(wait_window '分頁[.]txt')" = "$main"
