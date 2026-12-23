@@ -2000,18 +2000,10 @@ bool MadEdit::CommitText(const wxString &text)
     return true;
 }
 
-bool MadEdit::EditSelections(const vector<ucs4_t> &text, MadEditCommand command)
+bool MadEdit::EncodeText(const vector<ucs4_t> &text, vector<wxByte> &bytes)
 {
-    if (!m_Selections || IsReadOnly() || m_EditMode != emTextMode) return false;
-    const auto before = m_Selections;
-    const auto version = Document().Version();
-    auto ranges = *before;
-    if (!PrepareSelections(ranges, command)) return false;
-    if (text.empty() && !ranges.Normalize()) return false;
-
     // Encode exactly once. UCStoBlock replaces unrepresentable characters
     // with U+XXXX, which would change the user's text without warning.
-    vector<wxByte> bytes;
     for (const auto c : text)
     {
         if (c < 0 || c > 0x10ffff || (c >= 0xd800 && c <= 0xdfff)) return false;
@@ -2025,6 +2017,21 @@ bool MadEdit::EditSelections(const vector<ucs4_t> &text, MadEditCommand command)
         }
         bytes.insert(bytes.end(), buffer, buffer + n);
     }
+    return true;
+}
+
+bool MadEdit::EditSelections(const vector<ucs4_t> &text, MadEditCommand command)
+{
+    if (!m_Selections || IsReadOnly() || m_EditMode != emTextMode) return false;
+    const auto before = m_Selections;
+    const auto version = Document().Version();
+    auto ranges = *before;
+    if (!PrepareSelections(ranges, command)) return false;
+    if (text.empty() && !ranges.Normalize()) return false;
+
+    vector<wxByte> bytes;
+    if (!EncodeText(text, bytes)) return false;
+
     // Bound expansion of large clipboard contents replicated across hits.
     long limit;
     m_Config->Read("/MadEdit/MaxSizeToLoad", &limit, 20 * 1000 * 1000);
@@ -2110,6 +2117,216 @@ void MadEdit::CollapseSelections()
     if (!m_Selections) return;
     DropSelections();
     DoSelectionChanged();
+}
+
+MadSelectionSet MadEdit::CurrentSelections()
+{
+    if (m_Selections) return *m_Selections;
+    auto selection = CaptureView().selection;
+    const auto caret = GetCaretPosition();
+    return {{selection.value_or(MadDirectedRegion{{caret, caret}, false})}};
+}
+
+void MadEdit::RemovePrimary()
+{
+    if (!m_Selections) return;
+    auto set = *m_Selections;
+    set.items.erase(set.items.begin() + set.primary);
+    set.primary = set.primary ? set.primary - 1 : set.items.size() - 1;
+    SetSelections(std::move(set));
+}
+
+void MadEdit::SelectOccurrence(bool skip)
+{
+    if (m_EditMode != emTextMode || !IsTextFile() || m_SingleLineMode) return;
+    if (!m_Selection)
+    {
+        if (!m_Selections) SelectWordFromCaretPos(nullptr, true);
+        return;
+    }
+    if (GetSelectionSize() > 1024 * 1024) return;
+    wxString word;
+    GetSelText(word);
+    if (word.empty()) return;
+    auto set = CurrentSelections();
+    // Search only the unoccupied gaps, wrapping once at EOF.
+    const auto first = LineStart(0);
+    for (size_t i = 0; i <= set.items.size(); ++i)
+    {
+        size_t gap = (set.primary + 1 + i) % (set.items.size() + 1);
+        MadCaretPos from{}, to{};
+        from.pos = gap ? set.items[gap - 1].range.end : first;
+        to.pos = gap == set.items.size() ? GetFileSize() : set.items[gap].range.begin;
+        if (to.pos - from.pos < GetSelectionSize()) continue;
+        auto locate = [this](MadCaretPos &pos) {
+            auto base = pos.pos;
+            int row;
+            GetLineByPos(pos.iter, base, row);
+            pos.linepos = pos.pos - base;
+        };
+        locate(from);
+        locate(to);
+        if (Search(from, to, word, false, true, false) != SR_YES) continue;
+        if (skip) set.items.erase(set.items.begin() + set.primary);
+        set.primary = set.items.size();
+        set.items.push_back({{from.pos, to.pos}, false});
+        SetSelections(std::move(set));
+        return;
+    }
+}
+
+void MadEdit::SplitLines()
+{
+    if (m_EditMode != emTextMode || !IsTextFile()) return;
+    const auto old = CurrentSelections();
+    MadSelectionSet result;
+    for (size_t i = 0; i < old.items.size(); ++i)
+    {
+        const auto item = old.items[i];
+        auto start = item.range.begin;
+        auto base = start;
+        int row;
+        MadLineIterator line;
+        GetLineByPos(line, base, row);
+        if (i == old.primary) result.primary = result.items.size();
+        do
+        {
+            auto end = base + line->m_Size - line->m_NewLineSize;
+            result.items.push_back({{start, std::min(end, item.range.end)}, item.reversed});
+            if (!line->m_NewLineSize) break;
+            start = base += line->m_Size;
+            ++line;
+        } while (start < item.range.end);
+        if (i == old.primary && !item.reversed) result.primary = result.items.size() - 1;
+    }
+    SetSelections(std::move(result));
+}
+
+void MadEdit::EditLines(Lines action)
+{
+    if (m_EditMode != emTextMode || !IsTextFile() || IsReadOnly() || m_Selections || m_SingleLineMode)
+        return;
+    int first = m_CaretPos.lineid, last = first;
+    if (m_Selection)
+    {
+        GetSelectionLineId(first, last);
+        if (first < last && !m_SelectionEnd->linepos) --last;
+    }
+    if (action == Lines::Comment)
+    {
+        if (!HasLineComment()) return;
+        bool add = false;
+        for (int i = first; i <= last; ++i)
+        {
+            wxString line;
+            GetLine(line, i);
+            line.Trim(false);
+            if (!line.empty() && !line.StartsWith(m_Syntax->m_LineComment.front())) { add = true; break; }
+        }
+        CommentUncomment(add);
+        return;
+    }
+
+    if (action == Lines::Up) --first;
+    if (action == Lines::Down || (action == Lines::Join && first == last)) ++last;
+    if (first < 0 || last >= GetLineCount()) return;
+    const auto start = LineStart(first);
+    const auto limit = last + 1 == GetLineCount() ? GetFileSize() : LineStart(last + 1);
+    if (limit - start > 16 * 1024 * 1024 || last - first > 100000) { wxBell(); return; }
+
+    // Move raw text between slots. Keep each slot's original delimiter,
+    // even if the final line has no terminator or the file uses mixed EOLs.
+    using Bytes = vector<wxByte>;
+    vector<Bytes> lines, endings;
+    MadLineIterator line;
+    wxFileOffset base;
+    GetLineByLine(line, base, first);
+    for (int i = first; i <= last; ++i, ++line)
+    {
+        const auto begin = line->m_RowIndices.front().m_Start;
+        const auto end = line->m_Size - line->m_NewLineSize;
+        lines.emplace_back(end - begin);
+        if (end > begin) line->Get(begin, lines.back().data(), lines.back().size());
+        endings.emplace_back(line->m_NewLineSize);
+        if (line->m_NewLineSize) line->Get(end, endings.back().data(), endings.back().size());
+    }
+    const auto original = CurrentSelections();
+    auto target = original;
+    auto &selection = target.items.front();
+    const int delta = action == Lines::Up ? -1 : action == Lines::Down ? 1 : 0;
+    auto destination = [&](wxFileOffset pos) {
+        const int i = GetLineByPos(pos);
+        auto column = pos - LineStart(i);
+        wxFileOffset offset = start;
+        for (int k = 0; k < i - first + delta; ++k)
+            offset += lines[k].size() + endings[k].size();
+        return offset + column;
+    };
+    if (delta)
+    {
+        if (delta < 0) std::rotate(lines.begin(), lines.begin() + 1, lines.end());
+        else std::rotate(lines.begin(), lines.end() - 1, lines.end());
+        selection.range = {destination(selection.range.begin), destination(selection.range.end)};
+    }
+    Bytes data;
+    auto append = [&](const Bytes &part) { data.insert(data.end(), part.begin(), part.end()); };
+    Bytes space, tab;
+    if (action == Lines::Join && (!EncodeText({' '}, space) || !EncodeText({'\t'}, tab))) return;
+    for (size_t i = 0; i < lines.size(); ++i)
+    {
+        auto &part = lines[i];
+        if (action == Lines::Join && i)
+        {
+            auto offset = part.begin();
+            while (offset != part.end())
+            {
+                if (size_t(part.end() - offset) >= space.size() &&
+                         std::equal(space.begin(), space.end(), offset)) offset += space.size();
+                else if (size_t(part.end() - offset) >= tab.size() &&
+                         std::equal(tab.begin(), tab.end(), offset)) offset += tab.size();
+                else break;
+            }
+            if (offset != part.end() && !data.empty() &&
+                (data.size() < space.size() || !std::equal(space.rbegin(), space.rend(), data.rbegin())))
+                append(space);
+            data.insert(data.end(), offset, part.end());
+        }
+        else append(part);
+        if (action != Lines::Join || i + 1 == lines.size()) append(endings[i]);
+    }
+    if (action == Lines::Duplicate)
+    {
+        Bytes duplicate;
+        duplicate.swap(data);
+        if (endings.back().empty())
+        {
+            vector<ucs4_t> newline;
+            TranslateText(wxT("\n"), 1, &newline, false);
+            if (!EncodeText(newline, data)) return;
+        }
+        const auto shift = limit - start + wxFileOffset(data.size());
+        selection.range.begin += shift;
+        selection.range.end += shift;
+        append(duplicate);
+    }
+    if (action == Lines::Join)
+    {
+        auto pos = start + wxFileOffset(lines.front().size());
+        selection = {{pos, pos}, false};
+    }
+    MadDocument::Transaction transaction(m_Document);
+    vector<wxFileOffset> starts{action == Lines::Duplicate ? limit : start}, ends{limit}, lengths{wxFileOffset(data.size())};
+    vector<wxByte *> parts{data.data()};
+    auto *undo = OverwriteDataSingle(starts, ends, nullptr, &parts, lengths);
+    if (!PrepareSelections(target))
+    {
+        auto pos = LineStart(action == Lines::Down ? first + 1 : first);
+        target = {{{{pos, pos}, false}}};
+    }
+    undo->before = std::make_shared<const MadSelectionSet>(original);
+    undo->after = std::make_shared<const MadSelectionSet>(std::move(target));
+    undo->m_CaretPosAfter = undo->after->items.front().Finish();
+    ApplySelections(undo->after);
 }
 
 MadViewState MadEdit::CaptureView()

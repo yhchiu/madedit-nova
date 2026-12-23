@@ -189,6 +189,11 @@ public:
     bool SetSelections(MadSelectionSet selections);
     MadSelections MultipleSelections() const { return m_Selections; }
     void CollapseSelections();
+    enum class Lines { Duplicate, Up, Down, Join, Comment };
+    void EditLines(Lines action);
+    void SelectOccurrence(bool skip);
+    void SplitLines();
+    void RemovePrimary();
     void SetTextMarks(MadTextMarks marks);
     const MadTextMarks &TextMarks() const { return m_TextMarks; }
     void SetGutterMarks(std::vector<MadAnchor> marks);
@@ -219,6 +224,9 @@ private:
     class InputClient;
     std::unique_ptr<InputClient> m_InputClient;
 #endif
+    MadSelectionSet CurrentSelections();
+    MadSelections m_AddingSelection;
+    bool EncodeText(const vector<ucs4_t> &text, vector<wxByte> &bytes);
     void DropSelections();
     MadTextMarks m_TextMarks;
     std::vector<MadAnchor> m_GutterMarks;
@@ -457,7 +465,7 @@ protected:
 
     // if(ws==NULL) SelectWord only;
     // else GetWord to ws;
-    void SelectWordFromCaretPos(wxString *ws);
+    void SelectWordFromCaretPos(wxString *ws, bool preferPrevious = false);
 
     bool PutTextToClipboard(const wxString &ws);
     bool PutColumnDataToClipboard(const wxString &ws, int linecount);

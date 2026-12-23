@@ -144,6 +144,12 @@ wait_window 'first[.]txt\]' >/dev/null
 printf 'Helloabc繁體中文\nhellox繁體中文\n' | cmp - "$work/first.txt"
 xdotool key --delay 100 ctrl+z ctrl+s
 
+# Add the next occurrence from a word, edit both and undo together.
+xdotool windowfocus --sync "$main" key --delay 120 ctrl+Home Right Right Right Right Right shift+Right shift+Right shift+Right ctrl+d q ctrl+s
+wait_window 'first[.]txt\]' >/dev/null
+printf 'Helloq繁體中文\nhelloq繁體中文\n' | cmp - "$work/first.txt"
+xdotool key --delay 120 ctrl+z Escape ctrl+s
+
 # Find All turns three Chinese hits into editable ranges. A two-character
 # GTK composition should be a single transaction, including after redo.
 timeout 15 ./madedit "$work/matches.txt" >> "$log" 2>&1

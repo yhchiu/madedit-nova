@@ -761,6 +761,7 @@ MadEdit::MadEdit(wxWindow* parent, wxWindowID id, const wxPoint& pos, const wxSi
     m_Document.Observe([this](const MadDocumentChange &event) {
         if (event.closed) return;
         if (event.reset) DropSelections();
+        m_AddingSelection.reset();
         if (!m_TextMarks.ranges.empty()) SetTextMarks({});
         if (event.reset)
             SetGutterMarks({});
@@ -3521,7 +3522,7 @@ wxFileOffset MadEdit::GetColumnSelection(wxString *ws)
     return selsize;
 }
 
-void MadEdit::SelectWordFromCaretPos(wxString *ws)
+void MadEdit::SelectWordFromCaretPos(wxString *ws, bool preferPrevious)
 {
     if(m_EditMode == emColumnMode && m_CaretPos.extraspaces)
         return;
@@ -3582,7 +3583,7 @@ void MadEdit::SelectWordFromCaretPos(wxString *ws)
                     type = GetUCharType(uc);
                     posidx = idx;
 
-                    if(ws != NULL
+                    if((ws != NULL || preferPrevious)
                         && ((type <= 3 && prevtype > 3) || (type <= 2 && prevtype > 2)))
                     {
                         --posidx;
@@ -3592,7 +3593,7 @@ void MadEdit::SelectWordFromCaretPos(wxString *ws)
                         break;
                     }
                 }
-                else if(ws != NULL)
+                else if(ws != NULL || preferPrevious)
                 {
                     prevtype = GetUCharType(uc);
                 }
@@ -8914,6 +8915,10 @@ void MadEdit::OnKeyDown(wxKeyEvent& evt)
 
 void MadEdit::OnMouseLeftDown(wxMouseEvent &evt)
 {
+    m_AddingSelection.reset();
+    if (evt.CmdDown() && !evt.ShiftDown() && !m_SingleLineMode &&
+        m_EditMode == emTextMode && IsTextFile())
+        m_AddingSelection = std::make_shared<const MadSelectionSet>(CurrentSelections());
     DropSelections();
     //wxTheApp->GetTopWindow()->SetTitle(wxString::Format(wxT("LDown")));
 
@@ -9046,6 +9051,24 @@ void MadEdit::OnMouseLeftUp(wxMouseEvent &evt)
         m_MouseLeftDown=false;
         EndUpdateSelection(true);
         ReleaseMouse();
+    }
+
+    if (m_AddingSelection)
+    {
+        auto set = *m_AddingSelection;
+        m_AddingSelection.reset();
+        const auto next = CurrentSelections().items.front();
+        auto old = std::find_if(set.items.begin(), set.items.end(), [&](const auto &item) {
+            return next.range.begin == next.range.end && item.range.begin <= next.range.begin &&
+                (next.range.begin < item.range.end || item.range.begin == next.range.begin);
+        });
+        if (old != set.items.end() && set.items.size() > 1)
+            set.items.erase(old);
+        else
+            set.items.push_back(next);
+        set.primary = set.items.size() - 1;
+        SetSelections(std::move(set));
+        return;
     }
 
     if(m_MouseSelectToCopy)

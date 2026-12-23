@@ -1179,6 +1179,15 @@ CommandData CommandTable[]=
                                                                                                                                                                  wxITEM_NORMAL,    -1,                0,                     _("Delete the selected lines")},
 
     { 0,                1, 0,                            0,                                   0,                                            0,                   wxITEM_SEPARATOR, -1,                0,                     0},
+    { 0, 1, menuSelectNext, wxT("menuSelectNext"), _("Add Next Occurrence"), wxT("Ctrl-D"), wxITEM_NORMAL, -1, 0, _("Select a word or add the next exact match")},
+    { 0, 1, menuSkipNext, wxT("menuSkipNext"), _("Skip Occurrence"), wxT("Ctrl-Alt-J"), wxITEM_NORMAL, -1, 0, _("Move the primary selection to the next match")},
+    { 0, 1, menuRemoveSelection, wxT("menuRemoveSelection"), _("Remove Primary Selection"), wxT(""), wxITEM_NORMAL, -1, 0, _("Remove the current selection from the set")},
+    { 0, 1, menuSplitLines, wxT("menuSplitLines"), _("Split Selection into Lines"), wxT(""), wxITEM_NORMAL, -1, 0, _("Select each logical line separately")},
+    { 0, 1, menuDuplicateLines, wxT("menuDuplicateLines"), _("Duplicate Lines"), wxT("Ctrl-Shift-D"), wxITEM_NORMAL, -1, 0, _("Copy the current line or selected lines below")},
+    { 0, 1, menuMoveLinesUp, wxT("menuMoveLinesUp"), _("Move Lines Up"), wxT(""), wxITEM_NORMAL, -1, 0, _("Move the current line or selection up")},
+    { 0, 1, menuMoveLinesDown, wxT("menuMoveLinesDown"), _("Move Lines Down"), wxT(""), wxITEM_NORMAL, -1, 0, _("Move the current line or selection down")},
+    { 0, 1, menuJoinLines, wxT("menuJoinLines"), _("Join Lines"), wxT("Ctrl-J"), wxITEM_NORMAL, -1, 0, _("Join selected lines or the following line")},
+    { 0, 1, menuToggleComment, wxT("menuToggleComment"), _("Toggle Line Comment"), wxT("Ctrl-/"), wxITEM_NORMAL, -1, 0, _("Toggle comments on the selected lines")},
     { ecSelectAll,      1, menuSelectAll,                wxT("menuSelectAll"),                _("Select &All"),                             wxT("Ctrl-A"),       wxITEM_NORMAL,    -1,                0,                     _("Select all data")},
     { 0,                1, 0,                            0,                                   0,                                            0,                   wxITEM_SEPARATOR, -1,                0,                     0},
 
@@ -1593,6 +1602,33 @@ MadEditFrame::MadEditFrame( wxWindow *parent, wxWindowID id, const wxString &tit
     SetIcon(wxIcon(wxT("appicon")));
 #endif
     */
+
+    Bind(wxEVT_UPDATE_UI, [](wxUpdateUIEvent &event) {
+        auto *edit = g_ActiveMadEdit;
+        bool enabled = edit && edit->GetEditMode() == emTextMode && edit->IsTextFile();
+        if (enabled && event.GetId() >= menuDuplicateLines)
+            enabled = !edit->IsReadOnly() && !edit->MultipleSelections() &&
+                      (event.GetId() != menuToggleComment || edit->HasLineComment());
+        if (enabled && event.GetId() == menuRemoveSelection) enabled = bool(edit->MultipleSelections());
+        if (enabled && event.GetId() == menuSplitLines) enabled = edit->IsSelected() || edit->MultipleSelections();
+        event.Enable(enabled);
+    }, menuSelectNext, menuToggleComment);
+    Bind(wxEVT_MENU, [](wxCommandEvent &event) {
+        auto *edit = g_ActiveMadEdit;
+        if (!edit) return;
+        switch (event.GetId())
+        {
+        case menuSelectNext: edit->SelectOccurrence(false); break;
+        case menuSkipNext: edit->SelectOccurrence(true); break;
+        case menuRemoveSelection: edit->RemovePrimary(); break;
+        case menuSplitLines: edit->SplitLines(); break;
+        case menuDuplicateLines: edit->EditLines(MadEdit::Lines::Duplicate); break;
+        case menuMoveLinesUp: edit->EditLines(MadEdit::Lines::Up); break;
+        case menuMoveLinesDown: edit->EditLines(MadEdit::Lines::Down); break;
+        case menuJoinLines: edit->EditLines(MadEdit::Lines::Join); break;
+        case menuToggleComment: edit->EditLines(MadEdit::Lines::Comment); break;
+        }
+    }, menuSelectNext, menuToggleComment);
 
     m_NewFileCount=0;
     m_Config=wxConfigBase::Get(false);
@@ -2387,6 +2423,10 @@ namespace
 const MadMenuOverrides navigationKeys = {
     {ShortCut(wxACCEL_ALT, '-'), menuNavigateBack},
     {ShortCut(wxACCEL_ALT | wxACCEL_SHIFT, '-'), menuNavigateForward},
+    {ShortCut(wxACCEL_CTRL | wxACCEL_SHIFT, 'L'), menuSplitLines},
+    {ShortCut(wxACCEL_CTRL | wxACCEL_SHIFT, WXK_UP), menuMoveLinesUp},
+    {ShortCut(wxACCEL_CTRL | wxACCEL_SHIFT, WXK_DOWN), menuMoveLinesDown},
+    {ShortCut(wxACCEL_CTRL, 'U'), menuRemoveSelection},
     {ShortCut(wxACCEL_CTRL, WXK_F2), menuToggleBookmark},
     {ShortCut(wxACCEL_NORMAL, WXK_F2), menuNextBookmark},
     {ShortCut(wxACCEL_SHIFT, WXK_F2), menuPreviousBookmark},

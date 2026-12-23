@@ -2145,6 +2145,60 @@ static void testFindAll()
     CHECK(frame->ExecuteCommand("menuCloseAll"));
 }
 
+static void testSelectionLines()
+{
+    auto *frame = g_MainFrame;
+    frame->OpenFile("", false);
+    auto &edit = *g_ActiveMadEdit;
+    edit.SetEncoding("UTF-8");
+    edit.SetRecordCaretMovements(false);
+    auto text = [&] { wxString s; edit.GetText(s); return s; };
+    edit.SetText("cat cat cat");
+    edit.SetCaretPosition(1);
+    CHECK(frame->ExecuteCommand("menuSelectNext") && edit.GetSelectionSize() == 3);
+    CHECK(frame->ExecuteCommand("menuSelectNext") && edit.MultipleSelections());
+    CHECK(frame->ExecuteCommand("menuSkipNext") && edit.GetSelectionBeginPos() == 8);
+    CHECK(!lookup("menuJoinLines").enabled);
+    edit.ProcessCommand('x');
+    CHECK(text() == "x cat x");
+    edit.Undo();
+    CHECK(frame->ExecuteCommand("menuSelectNext") && edit.MultipleSelections()->items.size() == 3);
+    CHECK(frame->ExecuteCommand("menuRemoveSelection") && edit.MultipleSelections()->items.size() == 2);
+    edit.SetText(L"甲\r\n乙\n丙");
+    edit.ToggleBOM();
+    CHECK(edit.SetSelections({{{{3, edit.GetFileSize()}, true}}}));
+    CHECK(frame->ExecuteCommand("menuSplitLines"));
+    CHECK(edit.MultipleSelections() && edit.MultipleSelections()->items.size() == 3);
+    CHECK(edit.MultipleSelections()->primary == 0);
+    edit.ProcessCommand('q');
+    CHECK(text() == "q\r\nq\nq");
+    edit.Undo();
+    edit.CollapseSelections();
+    edit.SetCaretPosition(edit.GetFileSize());
+    CHECK(frame->ExecuteCommand("menuMoveLinesUp"));
+    CHECK(text() == L"甲\r\n丙\n乙" && edit.GetCaretPosition() == 11);
+    CHECK(frame->ExecuteCommand("menuMoveLinesDown") && text() == L"甲\r\n乙\n丙");
+    edit.SetInsertNewLineType(nltDOS);
+    CHECK(frame->ExecuteCommand("menuDuplicateLines"));
+    CHECK(text() == L"甲\r\n乙\n丙\r\n丙");
+    edit.Undo();
+    edit.Redo();
+    CHECK(edit.GetCaretPosition() == edit.GetFileSize());
+    edit.Undo();
+    edit.SetCaretPosition(3);
+    CHECK(frame->ExecuteCommand("menuJoinLines") && text() == L"甲 乙\n丙");
+    edit.Undo();
+    CHECK(text() == L"甲\r\n乙\n丙" && edit.GetFileSize() == 15);
+    edit.SetSyntax("C/C++");
+    CHECK(frame->ExecuteCommand("menuToggleComment") && text().StartsWith("//"));
+    CHECK(frame->ExecuteCommand("menuToggleComment") && text() == L"甲\r\n乙\n丙");
+    edit.SetEditMode(emHexMode);
+    CHECK(!lookup("menuSelectNext").enabled && !lookup("menuMoveLinesUp").enabled);
+    edit.SetEditMode(emTextMode);
+    CHECK(edit.LoadFromFile(wxGetCwd() + "/sample.txt", "UTF-8"));
+    CHECK(frame->ExecuteCommand("menuCloseAll"));
+}
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -2170,6 +2224,7 @@ public:
             testSearchScan();
             testLiveSearch();
             testFindAll();
+            testSelectionLines();
             testSymbols();
             testDiff();
             testWorkspace();

@@ -134,6 +134,19 @@ Syntax files, Locale files and Settings:
   FontWidth.dat is Cache of Font-Width-Data, it can speed-up MadEdit a lot.
 
 
+Selecting and editing lines
+---------------------------
+Ctrl+D selects the current word, then adds the next exact match. Use
+Ctrl+Alt+J to skip a match, Ctrl+click to add or remove a caret, and
+Ctrl+drag to add a range. Esc keeps just the active caret. Split Selection
+into Lines creates one selection per logical line, excluding line endings.
+
+Duplicate Lines (Ctrl+Shift+D), Join Lines (Ctrl+J), Move Lines Up/Down
+and Toggle Line Comment (Ctrl+/) work on a line or a contiguous selection.
+Use Tools > Sublime Navigation Shortcuts to assign Ctrl+Shift+L to split,
+Ctrl+Shift+Up/Down to move and Ctrl+U to remove the primary selection.
+
+
 Editing search matches
 ----------------------
 Open Search with Ctrl+F in a writable text tab. Find All (Ctrl+Enter)

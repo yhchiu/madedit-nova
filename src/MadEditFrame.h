@@ -529,7 +529,16 @@ enum { // menu id
     menuProjectSymbols,
     menuCancelIndex,
     menuGotoDefinition,
-    menuGotoReferences
+    menuGotoReferences,
+    menuSelectNext,
+    menuSkipNext,
+    menuRemoveSelection,
+    menuSplitLines,
+    menuDuplicateLines,
+    menuMoveLinesUp,
+    menuMoveLinesDown,
+    menuJoinLines,
+    menuToggleComment
 };
 
 extern MadEditFrame *g_MainFrame;
