@@ -14,6 +14,7 @@ printf 'before\nsame\n' > versions.txt
 printf 'base\n' > conflict.txt
 printf 'gone\n' > nested/deleted.txt
 printf 'keep\n' > clean.txt
+printf 'versions.txt filter=fixture\n' > .gitattributes
 git add .
 git commit -qm initial
 git checkout -qb other
@@ -33,3 +34,6 @@ printf 'new\n' > '新 file.txt'
 mkdir ignored
 printf 'skip\n' > ignored/child.txt
 printf 'log\n' > example.log
+# Git may run a clean driver just to check a changed working-tree file.
+git config filter.fixture.clean 'tee filter-called'
+git config filter.fixture.required true

@@ -43,7 +43,7 @@ std::wstring Quote(const std::string &arg)
 
 // No shell, pager, optional index updates or interactive input. Bound both
 // elapsed time and output so cancelling a workspace also stops its process.
-Result Run(const std::string &directory, std::initializer_list<std::string> command,
+Result Run(const std::string &directory, const std::vector<std::string> &command,
            std::string &output, size_t limit, const Cancel &stop)
 {
     output.clear();
@@ -51,7 +51,7 @@ Result Run(const std::string &directory, std::initializer_list<std::string> comm
     const auto deadline = Clock::now() + std::chrono::seconds(8);
     std::vector<std::string> args{"git", "--no-pager", "--no-optional-locks",
         "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null", "-C", directory};
-    args.insert(args.end(), command);
+    args.insert(args.end(), command.begin(), command.end());
     output.reserve(limit);
     Result state = Result::Ok;
     char buffer[16384];
@@ -171,6 +171,34 @@ Result Run(const std::string &directory, std::initializer_list<std::string> comm
     return state;
 }
 
+Result ReadStatus(const std::string &root, std::string &bytes, const Cancel &stop)
+{
+    // Even a status query can invoke clean/process programs configured
+    // by the repository. Read names only and disable those drivers for
+    // this invocation, without editing any configuration or the index.
+    std::string keys;
+    auto result = Run(root, {"config", "--null", "--name-only", "--list"}, keys, 1024 * 1024, stop);
+    if (result != Result::Ok) return result;
+    std::vector<std::string> args;
+    for (size_t i = 0; i < keys.size();)
+    {
+        const auto end = keys.find('\0', i);
+        if (end == std::string::npos) return Result::Failed;
+        const auto key = keys.substr(i, end - i);
+        i = end + 1;
+        if (key.compare(0, 7, "filter.")) continue;
+        const auto field = key.rfind('.');
+        const auto name = key.substr(field + 1);
+        if (field < 7 || (name != "clean" && name != "process" && name != "required")) continue;
+        if (args.size() >= 512) return Result::Limit;
+        args.push_back("-c");
+        args.push_back(key + (name == "required" ? "=false" : "="));
+    }
+    args.insert(args.end(), {"status", "--porcelain=v1", "-z", "--no-renames",
+                             "--untracked-files=all", "--ignored=matching", "--ignore-submodules=all"});
+    return Run(root, args, bytes, 4 * 1024 * 1024, stop);
+}
+
 void TrimLine(std::string &s)
 {
     if (!s.empty() && s.back() == '\n') s.pop_back();
@@ -252,9 +280,7 @@ Status Inspect(const std::string &directory, const Cancel &stop, const Status *r
     if (status.result != Result::Ok) return status;
     if (reuse && status.repo.root == reuse->repo.root) return *reuse;
     std::string bytes;
-    status.result = Run(status.repo.root, {"status", "--porcelain=v1", "-z", "--no-renames",
-        "--untracked-files=all", "--ignored=matching", "--ignore-submodules=all"},
-        bytes, 4 * 1024 * 1024, stop);
+    status.result = ReadStatus(status.repo.root, bytes, stop);
     if (status.result != Result::Ok) return status;
     // -z keeps spaces, newlines and non-ASCII names intact. With renames
     // disabled each record contains exactly one path.

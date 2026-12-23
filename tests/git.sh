@@ -7,6 +7,8 @@ export HOME="$work" GIT_CONFIG_NOSYSTEM=1 LC_ALL=C.UTF-8
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE
 sh "$(dirname "$0")/git-fixture.sh" "$work/changes"
 "$1" "$work/changes" "$work" changes
+test ! -e "$work/changes/filter-called"
+test "$(git -C "$work/changes" config filter.fixture.required)" = true
 repo="$work/資料 & space"
 git init -q -b fresh "$repo"
 mkdir "$repo/nested"

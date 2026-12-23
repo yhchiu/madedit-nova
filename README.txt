@@ -454,6 +454,9 @@ paths and the active file's state. For tracked changes the two letters
 show the index and working tree, in that order. A dot means unchanged.
 Renames count as a deletion and an addition. Ignored paths and submodule
 changes are excluded from the total. Unsaved edits keep their tab star.
+The status query disables external Git clean and process filters. Files
+managed by those filters may show a different state from a terminal.
+Reading Git blobs requires Git with the --no-lazy-fetch option.
 
 The Side Bar marks added (A), modified (M), deleted (D), untracked (?),
 ignored (i) and conflicting (!) paths. Deleted files are shown for
