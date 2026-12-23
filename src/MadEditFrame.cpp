@@ -43,6 +43,8 @@
 #include <wx/fontenum.h>
 #include <wx/filename.h>
 #include <wx/fontdlg.h>
+#include <wx/panel.h>
+#include <wx/sizer.h>
 #include <wx/textdlg.h>
 #include <wx/msgdlg.h>
 #include <wx/dnd.h>
@@ -480,6 +482,21 @@ public:
 
 //---------------------------------------------------------------------------
 
+// A tab owns one editor, even when it displays two independent views.
+// Temporary Goto previews still occupy the page directly.
+class MadEditorPage : public wxPanel
+{
+public:
+    MadEdit *editor;
+    explicit MadEditorPage(wxWindow *book) : wxPanel(book, wxID_ANY)
+    {
+        SetSizer(new wxBoxSizer(wxHORIZONTAL));
+        editor = new MadEdit(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxWANTS_CHARS);
+        editor->SetMinSize(wxSize(0, 0));
+        GetSizer()->Add(editor, 1, wxEXPAND);
+    }
+};
+
 class wxMadAuiNotebook : public wxAuiNotebook
 {
 public:
@@ -495,6 +512,14 @@ public:
     }
 
     virtual ~wxMadAuiNotebook() {}
+
+    MadEdit *EditorAt(size_t index)
+    {
+        if (index >= GetPageCount()) return nullptr;
+        auto *page = GetPage(index);
+        if (auto *tab = dynamic_cast<MadEditorPage *>(page)) return tab->editor;
+        return static_cast<MadEdit *>(page);
+    }
 
     // Keep split groups in screen order and follow drag-reordered tabs.
     std::vector<size_t> GetPagesList()
@@ -519,7 +544,7 @@ public:
         int count = 0;
         for (size_t page : GetPagesList())
         {
-            const wxString name = static_cast<MadEdit*>(GetPage(page))->GetFileName();
+            const wxString name = EditorAt(page)->GetFileName();
             if (!name.empty())
             {
                 files += name + '|';
@@ -584,9 +609,15 @@ void OnReceiveMessage(const wxString& files)
         g_MainFrame->OpenFile(paths.GetNextToken(), false);
 }
 
+MadEdit *MadEditFrame::EditorAt(size_t index)
+{
+    return m_Notebook->EditorAt(index);
+}
+
 int GetIdByEdit(MadEdit *edit)
 {
-    return g_MainFrame->m_Notebook->GetPageIndex(edit);
+    auto *book = g_MainFrame->m_Notebook;
+    return book->GetPageIndex(edit->GetParent() == book ? edit : edit->GetParent());
 }
 
 // return true for name; false for title
@@ -608,7 +639,7 @@ void ApplySyntaxAttributes(MadSyntax *syn)
     int count=int(g_MainFrame->m_Notebook->GetPageCount());
     for(int id=0;id<count;id++)
     {
-        MadEdit *me=(MadEdit*)g_MainFrame->m_Notebook->GetPage(id);
+        MadEdit *me=g_MainFrame->m_Notebook->EditorAt(id);
         me->ApplySyntaxAttributes(syn, true);
     }
 }
@@ -1430,6 +1461,9 @@ CommandData CommandTable[]=
     { ecWrapByWindow, 1, menuWrapByWindow,      wxT("menuWrapByWindow"),      _("Wrap By &Window"),      wxT("Ctrl-W"),       wxITEM_CHECK,     wrapbywin_xpm_idx,  0,                         _("Wrap the lines by the window width")},
     { ecWrapByColumn, 1, menuWrapByColumn,      wxT("menuWrapByColumn"),      _("Wrap By Column"),       wxT("Ctrl-E"),       wxITEM_CHECK,     wrapbycol_xpm_idx,  0,                         _("Wrap the lines by the specified Max Columns")},
     { 0,              1, 0,                     0,                            0,                         0,                   wxITEM_SEPARATOR, -1,                 0,                         0},
+    { 0, 1, menuSplitView, wxT("menuSplitView"), _("Split View"), wxT("Ctrl-Alt-2"), wxITEM_NORMAL, -1, 0, _("Show two views of the current document")},
+    { 0, 1, menuOtherView, wxT("menuOtherView"), _("Focus Other View"), wxT("Ctrl-Alt-0"), wxITEM_NORMAL, -1, 0, _("Edit in the other view")},
+    { 0, 1, menuSingleView, wxT("menuSingleView"), _("Single View"), wxT("Ctrl-Alt-1"), wxITEM_NORMAL, -1, 0, _("Keep only the active view")},
     { 0, 1, menuSideBar, wxT("menuSideBar"), _("Side Bar"), wxT(""), wxITEM_CHECK, -1, 0, _("Show or hide the folder tree")},
     { 0, 1, menuFocusSideBar, wxT("menuFocusSideBar"), _("Focus Side Bar"), wxT(""), wxITEM_NORMAL, -1, 0, _("Move focus to the folder tree")},
     { 0,              1, menuDisplayLineNumber, wxT("menuDisplayLineNumber"), _("&Display Line Number"), wxT("Ctrl-Alt-D"),   wxITEM_CHECK,     -1,                 0,                         _("Display the Line Numbers")},
@@ -1703,6 +1737,18 @@ MadEditFrame::MadEditFrame( wxWindow *parent, wxWindowID id, const wxString &tit
         SetStatusText(m_Recording ? _("Recording macro") : _("Macro recording stopped"));
     }, menuRecordMacro);
     Bind(wxEVT_MENU, [this](wxCommandEvent &) { RunMacro(); }, menuReplayMacro);
+
+    Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent &event) {
+        auto *edit = g_ActiveMadEdit;
+        event.Enable(edit && !Previewing() && edit->GetEditMode() == emTextMode && edit->IsTextFile() &&
+                     (event.GetId() == menuSplitView ? !edit->IsSplit() : edit->IsSplit()));
+    }, menuSplitView, menuSingleView);
+    Bind(wxEVT_MENU, [](wxCommandEvent &event) {
+        if (!g_ActiveMadEdit) return;
+        if (event.GetId() == menuSplitView) g_ActiveMadEdit->SplitView();
+        else if (event.GetId() == menuOtherView) g_ActiveMadEdit->SwitchView();
+        else g_ActiveMadEdit->SingleView();
+    }, menuSplitView, menuSingleView);
 
     m_NewFileCount=0;
     m_Config=wxConfigBase::Get(false);
@@ -2287,7 +2333,7 @@ try
     size_t remaining = MadSession::MaxBytes;
     for (size_t page : pages)
     {
-        auto *editor = static_cast<MadEdit *>(m_Notebook->GetPage(page));
+        auto *editor = m_Notebook->EditorAt(page);
         if (!reload && !editor->IsModified() && !editor->GetFileName().empty()) continue;
         auto &tab = session.tabs.emplace_back();
         size_t budget = std::min(remaining, SessionBudget(m_Config, editor->GetEditMode()));
@@ -2467,7 +2513,7 @@ void MadEditFrame::SetPageFocus(int pageId)
     {
         m_Notebook->SetSelection(pageId);
 
-        MadEdit *cme=(MadEdit*)m_Notebook->GetPage(m_Notebook->GetSelection());
+        MadEdit *cme=m_Notebook->EditorAt(m_Notebook->GetSelection());
         if(cme!=g_ActiveMadEdit)
         {
             wxAuiNotebookEvent event(wxEVT_AUINOTEBOOK_PAGE_CHANGED, m_Notebook->GetId());
@@ -2485,7 +2531,7 @@ MadEdit *MadEditFrame::GetEditByFileName(const wxString &filename, int &id)
     wxString fn;
     for(id=0; id<count; id++)
     {
-        MadEdit *me=(MadEdit*)m_Notebook->GetPage(id);
+        MadEdit *me=m_Notebook->EditorAt(id);
         fn = me->GetFileName();
 #ifdef __WXMSW__
         if(fn.Lower()==filename.Lower())
@@ -2690,7 +2736,7 @@ void MadEditFrame::OnDiffFiles(wxCommandEvent &event)
             Source source;
             for (int index = 0; index < OpenedFileCount(); ++index)
             {
-                auto *editor = static_cast<MadEdit *>(m_Notebook->GetPage(index));
+                auto *editor = m_Notebook->EditorAt(index);
                 MadViewState target;
                 target.id = editor->Document().Id();
                 target.path = editor->GetFileName();
@@ -2918,7 +2964,7 @@ MadQuickCandidates MadGotoSource::Query(const wxString &input)
     const bool currentOnly = query.file.empty() && query.line;
     for (int index = 0; index < frame.OpenedFileCount(); ++index)
     {
-        auto *editor = static_cast<MadEdit *>(frame.m_Notebook->GetPage(index));
+        auto *editor = frame.m_Notebook->EditorAt(index);
         if (editor == temporary) continue;
         auto path = editor->GetFileName();
 #ifdef __WXMSW__
@@ -3194,7 +3240,7 @@ void MadEditFrame::OnNotebookPageChanging(wxAuiNotebookEvent& event)
 void MadEditFrame::OnNotebookPageChanged(wxAuiNotebookEvent& event)
 {
     m_Notebook->ConnectMouseClick();
-    g_ActiveMadEdit=static_cast<MadEdit*>(m_Notebook->GetCurrentPage());
+    g_ActiveMadEdit=m_Notebook->EditorAt(m_Notebook->GetSelection());
     if (g_SearchDialog && !Previewing()) g_SearchDialog->RequestUpdate();
 
     int now=event.GetSelection();
@@ -3273,7 +3319,7 @@ void MadEditFrame::UpdateAfterPageClose()
     }
     else
     {
-        MadEdit *madedit=(MadEdit*)m_Notebook->GetPage(m_Notebook->GetSelection());
+        MadEdit *madedit=m_Notebook->EditorAt(m_Notebook->GetSelection());
         if(g_ActiveMadEdit != madedit)
         {
             g_ActiveMadEdit=madedit;
@@ -3476,7 +3522,7 @@ void MadEditFrame::AddItemToFindInFilesResults(const wxString &text, size_t inde
 
     MadDocumentId draft = 0;
     if (pageid >= 0 && pageid < OpenedFileCount())
-        draft = static_cast<MadEdit *>(m_Notebook->GetPage(pageid))->Document().Id();
+        draft = m_Notebook->EditorAt(pageid)->Document().Id();
     m_FindInFilesResults->AppendItem(fileid, text, -1, -1, new CaretPosData(filename, draft, begpos, endpos));
 }
 
@@ -3487,7 +3533,7 @@ MadEdit *MadEditFrame::FindDocument(MadDocumentId id)
 {
     for (int i = 0; i < OpenedFileCount(); ++i)
     {
-        auto *editor = static_cast<MadEdit *>(m_Notebook->GetPage(i));
+        auto *editor = m_Notebook->EditorAt(i);
         if (editor->Document().Id() == id) return editor;
     }
     return nullptr;
@@ -3591,7 +3637,7 @@ void MadEditFrame::OpenFile(const wxString &filename, bool mustExist, bool prese
         int count=int(m_Notebook->GetPageCount());
         for(int id=0;id<count;id++)
         {
-            MadEdit *me=(MadEdit*)m_Notebook->GetPage(id);
+            MadEdit *me=m_Notebook->EditorAt(id);
 #ifdef __WXMSW__
             if(me->GetFileName().Lower()==filename.Lower())
 #else
@@ -3601,7 +3647,7 @@ void MadEditFrame::OpenFile(const wxString &filename, bool mustExist, bool prese
                 g_CheckModTimeForReload=false;
                 m_Notebook->SetSelection(id);
 
-                MadEdit *madedit=(MadEdit*)m_Notebook->GetPage(m_Notebook->GetSelection());
+                MadEdit *madedit=m_Notebook->EditorAt(m_Notebook->GetSelection());
                 if(madedit!=g_ActiveMadEdit)
                 {
                     wxAuiNotebookEvent event(wxEVT_AUINOTEBOOK_PAGE_CHANGED, m_Notebook->GetId());
@@ -3663,7 +3709,8 @@ void MadEditFrame::OpenFile(const wxString &filename, bool mustExist, bool prese
     else
     {
         // create a new MadEdit
-        madedit=new MadEdit(m_Notebook, wxID_ANY, wxDefaultPosition, wxDefaultSize, /*wxSIMPLE_BORDER|*/wxWANTS_CHARS);
+        auto *page = new MadEditorPage(m_Notebook);
+        madedit = page->editor;
         madedit->SetWindowStyleFlag(madedit->GetWindowStyleFlag() & ~wxTAB_TRAVERSAL);
         //madedit->SetDropTarget(new DnDFile());
         std::weak_ptr<MadHistory> history = m_History;
@@ -3695,7 +3742,7 @@ void MadEditFrame::OpenFile(const wxString &filename, bool mustExist, bool prese
 
         g_PrevPageID=m_Notebook->GetSelection();
 
-        m_Notebook->AddPage(madedit, title, true);
+        m_Notebook->AddPage(page, title, true);
         m_Notebook->SetSelection(m_Notebook->GetPageCount()-1);
     }
 
@@ -3780,7 +3827,7 @@ void MadEditFrame::CloseFile(int pageId)
 
 bool MadEditFrame::QueryCloseFile(int idx)
 {
-    MadEdit *madedit=(MadEdit*)m_Notebook->GetPage(idx);
+    MadEdit *madedit=m_Notebook->EditorAt(idx);
     if(madedit==NULL)
         return false;
 
@@ -3805,7 +3852,7 @@ bool MadEditFrame::QueryCloseAllFiles(bool exiting)
         if (result == MadSessionResult::Ok)
         {
             for (size_t i = 0; i < m_Notebook->GetPageCount(); ++i)
-                g_FileCaretPosManager.Add(static_cast<MadEdit *>(m_Notebook->GetPage(i)));
+                g_FileCaretPosManager.Add(m_Notebook->EditorAt(i));
             return true;
         }
         if (result != MadSessionResult::Disabled)
@@ -3817,7 +3864,7 @@ bool MadEditFrame::QueryCloseAllFiles(bool exiting)
     int selid=m_Notebook->GetSelection();
     if(selid==-1) return true;
 
-    MadEdit *madedit=(MadEdit*)m_Notebook->GetPage(selid);
+    MadEdit *madedit=m_Notebook->EditorAt(selid);
     wxString name;
     if(madedit->IsModified())
     {
@@ -3836,12 +3883,12 @@ bool MadEditFrame::QueryCloseAllFiles(bool exiting)
     {
         if(id!=selid)
         {
-            madedit=(MadEdit*)m_Notebook->GetPage(id);
+            madedit=m_Notebook->EditorAt(id);
             if(madedit->IsModified())
             {
                 m_Notebook->SetSelection(id);
 
-                MadEdit *cme=(MadEdit*)m_Notebook->GetPage(m_Notebook->GetSelection());
+                MadEdit *cme=m_Notebook->EditorAt(m_Notebook->GetSelection());
                 if(cme!=g_ActiveMadEdit)
                 {
                     wxAuiNotebookEvent event(wxEVT_AUINOTEBOOK_PAGE_CHANGED, m_Notebook->GetId());
@@ -4323,7 +4370,7 @@ void MadEditFrame::OnFileSaveAll(wxCommandEvent& event)
     int selid=m_Notebook->GetSelection();
     if(selid==-1) return; // no file was opened
 
-    MadEdit *madedit=(MadEdit*)m_Notebook->GetPage(selid);
+    MadEdit *madedit=m_Notebook->EditorAt(selid);
     wxString name;
     if(madedit->IsModified())
     {
@@ -4341,14 +4388,14 @@ void MadEditFrame::OnFileSaveAll(wxCommandEvent& event)
     {
         if(id!=selid)
         {
-            madedit=(MadEdit*)m_Notebook->GetPage(id);
+            madedit=m_Notebook->EditorAt(id);
             if(madedit->IsModified())
             {
                 if(madedit->GetFileName().IsEmpty())
                 {
                     m_Notebook->SetSelection(id);
 
-                    MadEdit *cme=(MadEdit*)m_Notebook->GetPage(m_Notebook->GetSelection());
+                    MadEdit *cme=m_Notebook->EditorAt(m_Notebook->GetSelection());
                     if(cme!=g_ActiveMadEdit)
                     {
                         wxAuiNotebookEvent event(wxEVT_AUINOTEBOOK_PAGE_CHANGED, m_Notebook->GetId());
@@ -5571,7 +5618,7 @@ void MadEditFrame::OnToolsOptions(wxCommandEvent& event)
         int count=int(m_Notebook->GetPageCount());
         for(int i=0;i<count;i++)
         {
-            MadEdit *madedit=(MadEdit*)m_Notebook->GetPage(i);
+            MadEdit *madedit=m_Notebook->EditorAt(i);
 
             madedit->SetRecordCaretMovements(rcm);
             madedit->SetInsertSpacesInsteadOfTab(isiot);
@@ -5815,7 +5862,7 @@ void MadEditFrame::OnWindowToggleWindow(wxCommandEvent& event)
         m_Notebook->AdvanceSelection(true);
     }
 
-    MadEdit *madedit=(MadEdit*)m_Notebook->GetPage(m_Notebook->GetSelection());
+    MadEdit *madedit=m_Notebook->EditorAt(m_Notebook->GetSelection());
     if(madedit!=g_ActiveMadEdit)
     {
         wxAuiNotebookEvent event(wxEVT_AUINOTEBOOK_PAGE_CHANGED, m_Notebook->GetId());
@@ -5837,7 +5884,7 @@ void MadEditFrame::OnWindowPreviousWindow(wxCommandEvent& event)
     g_CheckModTimeForReload=false;
     m_Notebook->AdvanceSelection(false);
 
-    MadEdit *madedit=(MadEdit*)m_Notebook->GetPage(m_Notebook->GetSelection());
+    MadEdit *madedit=m_Notebook->EditorAt(m_Notebook->GetSelection());
     if(madedit!=g_ActiveMadEdit)
     {
         wxAuiNotebookEvent event(wxEVT_AUINOTEBOOK_PAGE_CHANGED, m_Notebook->GetId());
@@ -5858,7 +5905,7 @@ void MadEditFrame::OnWindowNextWindow(wxCommandEvent& event)
     g_CheckModTimeForReload=false;
     m_Notebook->AdvanceSelection(true);
 
-    MadEdit *madedit=(MadEdit*)m_Notebook->GetPage(m_Notebook->GetSelection());
+    MadEdit *madedit=m_Notebook->EditorAt(m_Notebook->GetSelection());
     if(madedit!=g_ActiveMadEdit)
     {
         wxAuiNotebookEvent event(wxEVT_AUINOTEBOOK_PAGE_CHANGED, m_Notebook->GetId());

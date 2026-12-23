@@ -411,6 +411,18 @@ Boost: http://www.boost.org
 Open Clip Art Library: http://www.openclipart.org
 
 
+Two views of one document
+-------------------------
+Choose View > Split View (Ctrl+Alt+2) to see two locations in a text
+tab. Click either side to edit, or press Ctrl+Alt+0 to switch without
+moving the caret. Each side keeps its selections and scroll position.
+Edits, undo, redo, bookmarks, folding and saving use the same document.
+
+View > Single View (Ctrl+Alt+1) keeps the active side. Switching to
+Column or Hex mode also closes the split. Hot Exit restores the active
+position in one tab.
+
+
 Workspace
 ---------
 Choose File > Open Folder, then use Goto Anything to match relative

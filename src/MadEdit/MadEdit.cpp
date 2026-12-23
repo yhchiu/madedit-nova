@@ -14,6 +14,9 @@
 
 #include <wx/fileconf.h>
 #include <wx/gdicmn.h>
+#include <wx/dcbuffer.h>
+#include <wx/sizer.h>
+#include <array>
 #include <wx/image.h>
 #include <wx/dataobj.h>
 
@@ -764,6 +767,7 @@ MadEdit::MadEdit(wxWindow* parent, wxWindowID id, const wxPoint& pos, const wxSi
         if (event.reset) DropSelections();
         UpdateFields(event);
         UpdateFolds(event);
+        if (IsSplit()) UpdateOtherView(event);
         m_AddingSelection.reset();
         if (!m_TextMarks.ranges.empty()) SetTextMarks({});
         if (event.reset)
@@ -1528,7 +1532,7 @@ void MadEdit::PaintText(wxDC *dc, int x, int y, const ucs4_t *text, const int *w
 #endif
 }
 
-void MadEdit::PaintTextLines(wxDC *dc, const wxRect &rect, int toprow, int rowcount, const wxColor &bgcolor)
+void MadEdit::PaintTextLines(wxDC *dc, const wxRect &rect, int toprow, int rowcount, const wxColor &bgcolor, const MadViewState *other)
 {
     const int firstRow = toprow, rows = rowcount;
     MadLineIterator lineiter;
@@ -1572,9 +1576,10 @@ void MadEdit::PaintTextLines(wxDC *dc, const wxRect &rect, int toprow, int rowco
     const int maxright = rect.GetRight();
 
     const int ncount = m_LineNumberAreaWidth / m_TextFontMaxDigitWidth;
-    const int leftpos = minleft + m_LeftMarginWidth - m_DrawingXPos;
+    const int horizontal = other ? other->horizontal : m_DrawingXPos;
+    const int leftpos = minleft + m_LeftMarginWidth - horizontal;
 
-    bool bPaintSelection = m_Selection;
+    bool bPaintSelection = !other && m_Selection;
 
     if(bPaintSelection)
     {
@@ -1616,7 +1621,7 @@ void MadEdit::PaintTextLines(wxDC *dc, const wxRect &rect, int toprow, int rowco
             wxColor current_bgcolor = bgcolor;
 
             // paint left margin
-            int leftmarginwidth=m_LeftMarginWidth-m_DrawingXPos;
+            int leftmarginwidth=m_LeftMarginWidth-horizontal;
             if(leftmarginwidth>0)
             {
                 wxColor &c=m_Syntax->GetAttributes(aeText)->bgcolor;
@@ -1958,8 +1963,8 @@ void MadEdit::PaintTextLines(wxDC *dc, const wxRect &rect, int toprow, int rowco
 
         ++lineid;
     }
-    if (!InPrinting() && (m_Selections || !m_TextMarks.ranges.empty() || !m_GutterMarks.empty()))
-        PaintMarks(*dc, rect, firstRow, rows);
+    if (!InPrinting() && (other || m_Selections || !m_TextMarks.ranges.empty() || !m_GutterMarks.empty()))
+        PaintMarks(*dc, rect, firstRow, rows, other);
 }
 
 wxFileOffset MadEdit::LineStart(int line)
@@ -1986,7 +1991,7 @@ void MadEdit::SetGutterMarks(std::vector<MadAnchor> marks)
 
 // Draw after syntax and selection. Reuse the caret decoder once per
 // marked visual row so tabs and encoded byte widths follow the text.
-void MadEdit::PaintMarks(wxDC &dc, const wxRect &rect, int topRow, int rows)
+void MadEdit::PaintMarks(wxDC &dc, const wxRect &rect, int topRow, int rows, const MadViewState *other)
 {
     MadCaretPos row{};
     int first = topRow;
@@ -1997,7 +2002,8 @@ void MadEdit::PaintMarks(wxDC &dc, const wxRect &rect, int topRow, int rows)
     vector<int> widths;
     const auto &ranges = m_TextMarks.ranges;
     const int margin = rect.x + m_LineNumberAreaWidth;
-    const int left = margin + m_LeftMarginWidth - m_DrawingXPos;
+    const int left = margin + m_LeftMarginWidth - (other ? other->horizontal : m_DrawingXPos);
+    const auto &selections = other ? other->selections : m_Selections;
     for (int i = 0; i < rows; ++i)
     {
         const int y = rect.y + i * m_RowHeight;
@@ -2050,7 +2056,7 @@ void MadEdit::PaintMarks(wxDC &dc, const wxRect &rect, int topRow, int rows)
                 if (r.begin != r.end && r.end <= row.pos) continue;
                 const auto ordinal = size_t(hit - items.begin());
                 // The ordinary selection and system caret paint the primary.
-                if (selection && ordinal == m_Selections->primary) continue;
+                if (selection && !other && ordinal == selections->primary) continue;
                 const int start = advance(r.begin);
                 const int finish = std::max(start + (selection ? 2 : 3), advance(r.end));
                 const int a = std::max(margin + 1, start);
@@ -2068,8 +2074,14 @@ void MadEdit::PaintMarks(wxDC &dc, const wxRect &rect, int topRow, int rows)
                 if (current) dc.DrawLine(a, y + 1, b, y + 1);
             }
         };
-        if (m_Selections)
-            paint(m_Selections->items, [](MadDirectedRegion item) { return item.range; }, true);
+        if (selections)
+            paint(selections->items, [](MadDirectedRegion item) { return item.range; }, true);
+        else if (other)
+        {
+            const auto pos = other->caret.pos;
+            const std::array<MadRegion, 1> range{other->selection ? other->selection->range : MadRegion{pos, pos}};
+            paint(range, [](MadRegion item) { return item; }, true);
+        }
         paint(ranges, [](MadRegion r) { return r; }, false);
         if (lastRow)
         {
@@ -9326,6 +9338,147 @@ void MadEdit::OnKillFocus(wxFocusEvent &evt)
 }
 
 
+// Only the active side owns input, undo and file state. The other side
+// paints the same rows with its own byte anchors. Switching sides moves
+// the input window so commands, IME and clipboard always use the same tab.
+void MadEdit::SplitView()
+{
+    if (IsSplit() || m_SingleLineMode || m_EditMode != emTextMode || !IsTextFile()) return;
+    auto *layout = GetContainingSizer();
+    if (!layout) return;
+    m_OtherView = std::make_unique<MadViewState>(CaptureView());
+    m_OtherPane = new wxWindow(GetParent(), wxID_ANY);
+    m_OtherPane->SetName("OtherView");
+    m_OtherPane->SetCanFocus(false);
+    m_OtherPane->DisableFocusFromKeyboard();
+    m_OtherPane->SetMinSize(wxSize(0, 0));
+    m_OtherPane->SetBackgroundStyle(wxBG_STYLE_PAINT);
+    m_OtherPane->SetCursor(wxCursor(wxCURSOR_IBEAM));
+    m_OtherPane->Bind(wxEVT_PAINT, &MadEdit::PaintOtherView, this);
+    m_OtherPane->Bind(wxEVT_LEFT_DOWN, &MadEdit::ActivateOtherView, this);
+    m_OtherPane->Bind(wxEVT_MOUSEWHEEL, &MadEdit::ScrollOtherView, this);
+    m_OtherScroll = new wxScrollBar(m_OtherPane, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxSB_VERTICAL);
+    for (const auto &type : {wxEVT_SCROLL_TOP, wxEVT_SCROLL_BOTTOM, wxEVT_SCROLL_LINEUP,
+         wxEVT_SCROLL_LINEDOWN, wxEVT_SCROLL_PAGEUP, wxEVT_SCROLL_PAGEDOWN,
+         wxEVT_SCROLL_THUMBTRACK, wxEVT_SCROLL_THUMBRELEASE, wxEVT_SCROLL_CHANGED})
+        m_OtherScroll->Bind(type, &MadEdit::OnOtherScroll, this);
+    layout->Add(m_OtherPane, 1, wxEXPAND);
+    GetParent()->Layout();
+    SetFocus();
+}
+
+void MadEdit::SingleView()
+{
+    if (!IsSplit()) return;
+    GetContainingSizer()->Detach(m_OtherPane);
+    m_OtherPane->Destroy();
+    m_OtherPane = nullptr;
+    m_OtherScroll = nullptr;
+    m_OtherView.reset();
+    GetParent()->Layout();
+    SetFocus();
+}
+
+void MadEdit::SwitchView()
+{
+    if (!IsSplit() || HasCapture()) return;
+    auto target = CaptureView();
+    std::swap(target, *m_OtherView);
+    m_Fields.clear();
+    m_AutoCompleteRightChar = 0;
+    auto *layout = GetContainingSizer();
+    const bool left = layout->GetItem(size_t(0))->GetWindow() == this;
+    layout->Detach(this);
+    layout->Insert(left ? 1 : 0, this, 1, wxEXPAND);
+    GetParent()->Layout();
+    Visit(target);
+    m_OtherPane->Refresh(false);
+    SetFocus();
+}
+
+void MadEdit::ActivateOtherView(wxMouseEvent &event)
+{
+    if (!IsSplit() || HasCapture()) return;
+    SwitchView();
+    OnMouseLeftDown(event);
+    // The original event belongs to the inactive window. Native default
+    // handling would give that window focus after it moved to the other side.
+    event.Skip(false);
+}
+
+void MadEdit::ScrollOtherView(wxMouseEvent &event)
+{
+    if (!IsSplit()) return;
+    m_OtherView->top += event.GetWheelRotation() < 0 ? 3 : -3;
+    m_OtherPane->Refresh(false);
+}
+
+void MadEdit::OnOtherScroll(wxScrollEvent &event)
+{
+    if (!IsSplit()) return;
+    m_OtherView->top = event.GetPosition();
+    m_OtherPane->Refresh(false);
+}
+
+void MadEdit::UpdateOtherView(const MadDocumentChange &event)
+{
+    auto &view = *m_OtherView;
+    if (event.reset)
+    {
+        view = CaptureView();
+        return;
+    }
+    auto selections = view.selections ? std::make_shared<MadSelectionSet>(*view.selections) : nullptr;
+    for (const auto &change : event.edits)
+    {
+        view.caret.Apply(change);
+        if (view.selection) view.selection->range.Apply(change);
+        if (selections)
+            for (auto &item : selections->items)
+            {
+                auto &range = item.range;
+                if (range.begin == range.end)
+                {
+                    MadAnchor caret{range.begin};
+                    caret.Apply(change);
+                    range = {caret.pos, caret.pos};
+                }
+                else range.Apply(change);
+            }
+    }
+    if (selections)
+    {
+        selections->Normalize();
+        view.selections = selections;
+    }
+    m_OtherPane->Refresh(false);
+}
+
+void MadEdit::PaintOtherView(wxPaintEvent &event)
+{
+    auto *pane = static_cast<wxWindow *>(event.GetEventObject());
+    wxAutoBufferedPaintDC dc(pane);
+    if (pane != m_OtherPane || InPrinting() || m_EditMode != emTextMode || m_LoadingFile) return;
+    auto &view = *m_OtherView;
+    const int rows = VisibleRow(m_Lines->m_RowCount);
+    if (rows < 1 || m_RowHeight <= 0) return;
+    view.top = std::clamp(view.top, 0, rows - 1);
+    const auto size = pane->GetClientSize();
+    const int width = std::max(1, size.x - m_VSBWidth);
+    const int page = std::max(1, size.y / m_RowHeight);
+    m_OtherScroll->SetSize(width, 0, m_VSBWidth, size.y);
+    m_OtherScroll->SetScrollbar(view.top, page, rows + page - 1, page);
+    const int count = std::min(page + 1, rows - view.top);
+    const auto bg = m_Syntax->GetAttributes(aeText)->bgcolor;
+    dc.SetBackground(wxBrush(bg));
+    dc.Clear();
+    dc.SetFont(*m_TextFont);
+    if (HasFolds()) PaintFolded(dc, count, bg, &view);
+    else PaintTextLines(&dc, wxRect(0, 0, width, size.y), view.top, count, bg, &view);
+    dc.SetPen(wxPen(wxColour(115, 141, 166), 2));
+    dc.DrawLine(0, 0, 0, size.y);
+}
+
 void MadEdit::OnSize(wxSizeEvent &evt)
 {
     int w,h;
@@ -9607,6 +9760,7 @@ void MadEdit::OnPaint(wxPaintEvent &evt)
 
             if(m_RepaintAll || HasFolds())
             {
+                if (IsSplit()) m_OtherPane->Refresh(false);
                 // update ValidPos
                 m_UpdateValidPos=-1;
 
@@ -9620,7 +9774,7 @@ void MadEdit::OnPaint(wxPaintEvent &evt)
                 // update m_LineNumberAreaWidth
                 if(m_DisplayLineNumber)
                 {
-                    m_LineNumberAreaWidth = HasFolds() ?
+                    m_LineNumberAreaWidth = HasFolds() || IsSplit() ?
                         (int(wxString::Format("%d", GetLineCount()).size()) + 1) * m_TextFontMaxDigitWidth :
                         CalcLineNumberAreaWidth(lit, lineid, rowid, m_TopRow, rowcount);
                 }

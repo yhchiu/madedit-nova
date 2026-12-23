@@ -44,9 +44,11 @@ pid=$!
 main=$(timeout 45 xdotool search --sync --onlyvisible --limit 1 --name 'MadEdit - .*first[.]txt')
 xdotool windowfocus --sync "$main" key --delay 100 ctrl+Home
 xdotool type --delay 80 'hello'
-xdotool key --delay 100 ctrl+s alt+F4
+# Edit from both views. Switching back restores the first caret and a
+# single save must cover the edits at both ends of the line.
+xdotool key --delay 120 ctrl+Home ctrl+alt+2 End q ctrl+alt+0 x ctrl+alt+1 ctrl+s alt+F4
 timeout 15 tail --pid="$pid" -f /dev/null
 wait "$pid"
 pid=
-printf 'helloabc\r\n' | cmp - first.txt
+printf 'xhelloabcq\r\n' | cmp - first.txt
 test -s MadEdit.cfg

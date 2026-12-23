@@ -1361,7 +1361,8 @@ static void testSideBar()
     CHECK(frame->ExecuteCommand("menuShowFindInFilesResults"));
     sendKey(tree, WXK_ESCAPE);
     CHECK(groups == book->GetAllTabCtrls() && groups[0]->GetPageCount() == 1 && groups[1]->GetPageCount() == 1);
-    CHECK(active == g_ActiveMadEdit && book->GetCurrentPage() == active);
+    CHECK(active == g_ActiveMadEdit && book->GetCurrentPage() == active->GetParent() &&
+          frame->EditorAt(book->GetSelection()) == active);
     frame->OpenFile(root + "/added", true);
     CHECK(bar->SelectedFiles() == std::vector<wxString>{root + "/added"});
     CHECK(editor->IsModified() && editor->Document().Version() == version);
@@ -2448,6 +2449,65 @@ static void testWorkspaceMonitor()
     CHECK(frame->ExecuteCommand("menuCloseAll"));
 }
 
+static void testSplitView()
+{
+    auto *frame = g_MainFrame;
+    auto path = wxGetCwd() + "/views.txt";
+    const wxString sample = "alpha\r\nbeta\ngamma\n" + wxString('\n', 100);
+    writeSample(path, sample);
+    frame->OpenFile(path, true);
+    auto *edit = g_ActiveMadEdit;
+    edit->SetRecordCaretMovements(false);
+    const auto id = edit->Document().Id();
+    const auto version = edit->Document().Version();
+    auto text = [&] { wxString s; edit->GetText(s); return s; };
+    auto swap = [&] {
+        CHECK(frame->ExecuteCommand("menuOtherView"));
+        CHECK(frame->FindDocument(id) == edit && g_ActiveMadEdit == edit);
+    };
+    CHECK(!lookup("menuOtherView").enabled && frame->ExecuteCommand("menuSplitView"));
+    CHECK(edit->IsSplit() && !lookup("menuSplitView").enabled && frame->OpenedFileCount() == 1);
+    auto second = edit->CaptureView();
+    second.top = 50;
+    second.caret.pos = 70;
+    edit->Visit(second);
+    swap();
+    CHECK(edit->CaptureView().top == 0);
+    edit->SetCaretPosition(11, 7, 11);
+    swap();
+    CHECK(edit->CaptureView().top == 50 && edit->GetCaretPosition() == 70);
+    CHECK(version == edit->Document().Version() && !edit->IsModified());
+    edit->SetCaretPosition(0);
+    edit->ProcessCommand('A');
+    swap();
+    CHECK(edit->GetSelectionBeginPos() == 8 && edit->GetSelectionEndPos() == 12);
+    edit->ProcessCommand('B');
+    CHECK(text() == "Aalpha\r\nB\ngamma\n" + wxString('\n', 100));
+    swap();
+    CHECK(edit->GetCaretPosition() == 1 && !edit->IsSelected());
+    CHECK(frame->ExecuteCommand("menuUndo") && text() == "A" + sample);
+    CHECK(frame->ExecuteCommand("menuRedo") && frame->ExecuteCommand("menuSave"));
+    CHECK(!edit->IsModified() && diskBytes(path) == text().utf8_string());
+    CHECK(edit->SetSelections({{{{0, 1}, false}, {{2, 3}, true}}, 1}));
+    swap();
+    edit->GoToLine(3);
+    edit->ProcessCommand('X');
+    swap();
+    CHECK(edit->MultipleSelections() && edit->MultipleSelections()->primary == 1);
+    CHECK(frame->ExecuteCommand("menuSingleView") && !edit->IsSplit() && edit->IsModified());
+    edit->Undo();
+    CHECK(!edit->IsModified());
+    CHECK(frame->ExecuteCommand("menuSplitView"));
+    frame->OpenFile("", false);
+    CHECK(!g_ActiveMadEdit->IsSplit() && frame->OpenedFileCount() == 2);
+    frame->OpenFile(path, true);
+    CHECK(g_ActiveMadEdit == edit && edit->IsSplit() && frame->OpenedFileCount() == 2);
+    CHECK(frame->ExecuteCommand("menuHexMode") && !edit->IsSplit() && !lookup("menuSplitView").enabled);
+    CHECK(frame->ExecuteCommand("menuTextMode") && frame->ExecuteCommand("menuSplitView"));
+    CHECK(frame->ExecuteCommand("menuCloseAll") && frame->OpenedFileCount() == 0);
+    CHECK(!frame->FindDocument(id));
+}
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -2488,6 +2548,7 @@ public:
             testReferences();
             testScriptNavigation();
             testWorkspaceMonitor();
+            testSplitView();
         }
         catch (const std::exception &error)
         {

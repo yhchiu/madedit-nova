@@ -88,6 +88,18 @@ xdotool key --delay 100 alt+1 ctrl+s
 wait_window 'first[.]txt\]' >/dev/null
 printf 'Helloabc繁體中文\nhelloabc繁體中文\n' | cmp - "$work/first.txt"
 
+# The view that receives the click must also receive the next key. The
+# original side shares the edit and can undo it without another file tab.
+width=$(xdotool getwindowgeometry --shell "$main" | sed -n 's/^WIDTH=//p')
+xdotool key --delay 120 ctrl+Home ctrl+alt+2
+xdotool mousemove --window "$main" $((width * 3 / 4)) 180 click 1
+xdotool key --delay 120 ctrl+Home Down q ctrl+s
+wait_window 'first[.]txt\]' >/dev/null
+printf 'Helloabc繁體中文\nqhelloabc繁體中文\n' | cmp - "$work/first.txt"
+xdotool key --delay 120 ctrl+alt+0 ctrl+z ctrl+alt+1 ctrl+s
+wait_window 'first[.]txt\]' >/dev/null
+printf 'Helloabc繁體中文\nhelloabc繁體中文\n' | cmp - "$work/first.txt"
+
 # A second process should hand the Unicode path to the existing notebook.
 timeout 15 ./madedit "$work/分頁.txt" >> "$log" 2>&1
 test "$(wait_window '分頁[.]txt')" = "$main"

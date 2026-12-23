@@ -651,6 +651,7 @@ void MadEdit::SetEditMode(MadEditMode mode)
 {
     if(m_EditMode != mode && !m_SingleLineMode)
     {
+        if (IsSplit()) SingleView();
         Unfold(true);
         m_Fields.clear();
         CollapseSelections();
@@ -2273,18 +2274,19 @@ bool MadEdit::SkipFold(int direction)
     return true;
 }
 
-void MadEdit::PaintFolded(wxDC &dc, int rows, const wxColor &bg)
+void MadEdit::PaintFolded(wxDC &dc, int rows, const wxColor &bg, const MadViewState *other)
 {
+    const int top = other ? other->top : m_TopRow;
     for (int offset = 0; offset < rows;)
     {
-        const int start = DocumentRow(m_TopRow + offset);
+        const int start = DocumentRow(top + offset);
         int count = 1;
-        while (offset + count < rows && DocumentRow(m_TopRow + offset + count) == start + count)
+        while (offset + count < rows && DocumentRow(top + offset + count) == start + count)
             ++count;
         wxRect rect(0, offset * m_RowHeight, m_ClientWidth, count * m_RowHeight);
-        PaintTextLines(&dc, rect, start, count, bg);
+        PaintTextLines(&dc, rect, start, count, bg, other);
         offset += count;
-        if (DocumentRow(m_TopRow + offset) > start + count)
+        if (DocumentRow(top + offset) > start + count)
         {
             const int y = offset * m_RowHeight - 2;
             dc.SetPen(wxPen(wxColour(82, 142, 204), 2));

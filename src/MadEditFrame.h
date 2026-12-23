@@ -49,6 +49,7 @@ class MadSideBar;
 class wxMadAuiNotebook;
 class wxAuiNotebookEvent;
 class MadEdit;
+int GetIdByEdit(MadEdit *edit);
 
 class MadEditFrame : public wxFrame
 {
@@ -313,6 +314,7 @@ public:
     void RestoreSession(wxString &reload);
     bool ForgetDraft(MadEdit *editor);
     int OpenedFileCount();
+    MadEdit *EditorAt(size_t index);
     MadEdit *FindDocument(MadDocumentId id);
     bool Previewing() const { return m_PreviewDepth > 0; }
     bool Navigate(const MadViewState &target, MadVisit visit = MadVisit::Confirm);
@@ -557,7 +559,10 @@ enum { // menu id
     menuRecordMacro,
     menuReplayMacro,
     menuSwitchWorkspace,
-    menuWatchWorkspace
+    menuWatchWorkspace,
+    menuSplitView,
+    menuOtherView,
+    menuSingleView
 };
 
 extern MadEditFrame *g_MainFrame;

@@ -703,7 +703,7 @@ void MadFindInFilesDialog::FindReplaceInFiles(bool bReplace)
             // prepare madedit
             if(WxRadioButtonOpenedFiles->GetValue())
             {
-                madedit=(MadEdit*) ((wxAuiNotebook*)g_MainFrame->m_Notebook)->GetPage(i);
+                madedit=g_MainFrame->EditorAt(i);
             }
             else
             {
@@ -765,7 +765,7 @@ void MadFindInFilesDialog::FindReplaceInFiles(bool bReplace)
                 if(ok<0) break;
 
                 expr=madedit->GetFileName();
-                int id = ((wxAuiNotebook*)g_MainFrame->m_Notebook)->GetPageIndex(madedit);
+                int id = GetIdByEdit(madedit);
                 if(madedit->IsModified() && !expr.IsEmpty() && id<0)
                 {
                     madedit->SaveToFile(expr);
@@ -798,7 +798,7 @@ void MadFindInFilesDialog::FindReplaceInFiles(bool bReplace)
                 expr=madedit->GetFileName();
                 if(expr.IsEmpty())
                 {
-                    pid=((wxAuiNotebook*)g_MainFrame->m_Notebook)->GetPageIndex(madedit);
+                    pid=GetIdByEdit(madedit);
                     if(pid>=0)
                     {
                         expr=((wxAuiNotebook*)g_MainFrame->m_Notebook)->GetPageText(pid);

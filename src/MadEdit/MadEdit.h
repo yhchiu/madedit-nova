@@ -219,7 +219,15 @@ private:
     friend class MadMouseMotionTimer;
 
     friend class MadRegionTest;
-    void PaintMarks(wxDC &dc, const wxRect &rect, int topRow, int rows);
+    wxWindow *m_OtherPane = nullptr;
+    wxScrollBar *m_OtherScroll = nullptr;
+    std::unique_ptr<MadViewState> m_OtherView;
+    void PaintOtherView(wxPaintEvent &event);
+    void UpdateOtherView(const MadDocumentChange &event);
+    void ActivateOtherView(wxMouseEvent &event);
+    void ScrollOtherView(wxMouseEvent &event);
+    void OnOtherScroll(wxScrollEvent &event);
+    void PaintMarks(wxDC &dc, const wxRect &rect, int topRow, int rows, const MadViewState *other = nullptr);
     MadSelections m_Selections; // null for ordinary single selection and column/hex modes
     size_t ReformatBatch(MadLineIterator &first, MadLineIterator last);
     bool PrepareSelections(MadSelectionSet &selections, MadEditCommand command = ecNone,
@@ -242,7 +250,7 @@ private:
     vector<Fold> m_Folds;
     void UpdateFolds(const MadDocumentChange &event);
     bool SkipFold(int direction);
-    void PaintFolded(wxDC &dc, int rows, const wxColor &bg);
+    void PaintFolded(wxDC &dc, int rows, const wxColor &bg, const MadViewState *other = nullptr);
     void DropSelections();
     MadTextMarks m_TextMarks;
     std::vector<MadAnchor> m_GutterMarks;
@@ -453,7 +461,7 @@ protected:
     void UpdateSelectionPos();
 
     void PaintText(wxDC *dc, int x, int y, const ucs4_t *text, const int *width, int count, int minleft, int maxright);
-    void PaintTextLines(wxDC *dc, const wxRect &rect, int toprow, int rowcount, const wxColor &bgcolor);
+    void PaintTextLines(wxDC *dc, const wxRect &rect, int toprow, int rowcount, const wxColor &bgcolor, const MadViewState *other = nullptr);
 
     void PaintHexDigit(wxDC *dc, int x, int y, const ucs4_t *hexdigit, const int *width, int count);
     void PaintHexOffset(wxDC *dc, int x, int y, const ucs4_t *hexdigit, const int *width, int count);
@@ -853,6 +861,10 @@ public: // basic functions
     void Redo();
 
     MadViewState CaptureView();
+    bool IsSplit() const { return m_OtherPane != nullptr; }
+    void SplitView();
+    void SwitchView();
+    void SingleView();
     void Visit(const MadViewState &target);
     void GoToLine(int line);
     void SetCaretPosition(wxFileOffset pos, wxFileOffset selbeg=-1, wxFileOffset selend=-1);
