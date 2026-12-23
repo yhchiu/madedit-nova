@@ -1188,6 +1188,8 @@ CommandData CommandTable[]=
     { 0, 1, menuMoveLinesDown, wxT("menuMoveLinesDown"), _("Move Lines Down"), wxT(""), wxITEM_NORMAL, -1, 0, _("Move the current line or selection down")},
     { 0, 1, menuJoinLines, wxT("menuJoinLines"), _("Join Lines"), wxT("Ctrl-J"), wxITEM_NORMAL, -1, 0, _("Join selected lines or the following line")},
     { 0, 1, menuToggleComment, wxT("menuToggleComment"), _("Toggle Line Comment"), wxT("Ctrl-/"), wxITEM_NORMAL, -1, 0, _("Toggle comments on the selected lines")},
+    { 0, 1, menuCompleteWord, wxT("menuCompleteWord"), _("Complete Word..."), wxT("Ctrl-Space"), wxITEM_NORMAL, -1, 0, _("Complete the word from this document")},
+    { 0, 1, menuInsertSnippet, wxT("menuInsertSnippet"), _("Insert Snippet..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Expand a template with editable fields")},
     { ecSelectAll,      1, menuSelectAll,                wxT("menuSelectAll"),                _("Select &All"),                             wxT("Ctrl-A"),       wxITEM_NORMAL,    -1,                0,                     _("Select all data")},
     { 0,                1, 0,                            0,                                   0,                                            0,                   wxITEM_SEPARATOR, -1,                0,                     0},
 
@@ -1586,6 +1588,8 @@ void LoadDefaultSettings(wxConfigBase *m_Config)
 }
 
 
+static bool CanEditSingleSelection();
+
 MadEditFrame::MadEditFrame( wxWindow *parent, wxWindowID id, const wxString &title, const wxPoint &position, const wxSize& size, long style )
     : wxFrame( parent, id, title, position, size, style)
 {
@@ -1629,6 +1633,38 @@ MadEditFrame::MadEditFrame( wxWindow *parent, wxWindowID id, const wxString &tit
         case menuToggleComment: edit->EditLines(MadEdit::Lines::Comment); break;
         }
     }, menuSelectNext, menuToggleComment);
+
+    Bind(wxEVT_UPDATE_UI, [](wxUpdateUIEvent &event) {
+        event.Enable(CanEditSingleSelection() && g_ActiveMadEdit->GetEditMode() == emTextMode &&
+                     !g_ActiveMadEdit->IsSelected());
+    }, menuCompleteWord, menuInsertSnippet);
+    Bind(wxEVT_MENU, [this](wxCommandEvent &event) {
+        auto *edit = g_ActiveMadEdit;
+        if (!edit) return;
+        const bool snippets = event.GetId() == menuInsertSnippet;
+        struct Completions : MadQuickSource
+        {
+            std::map<wxString, wxString> choices;
+            wxString result;
+            MadQuickCandidates Query(const wxString &filter) override
+            {
+                MadQuickCandidates list{filter, {}};
+                for (const auto &item : choices)
+                    list.items.push_back({item.first, item.first, item.second.BeforeFirst('\n').Left(100), {}});
+                return list;
+            }
+            void Confirm(const wxString &id) override { result = id; }
+        } source;
+        auto version = edit->Document().Version();
+        auto pos = edit->GetCaretPosition();
+        wxFileOffset from;
+        source.choices = edit->Completions(snippets, from);
+        MadQuickPanel panel(this, snippets ? _("Insert Snippet") : _("Complete Word"), source);
+        panel.Run();
+        if (edit == g_ActiveMadEdit && !source.result.empty() && version == edit->Document().Version() &&
+            pos == edit->GetCaretPosition() && !edit->IsSelected())
+            edit->ExpandTemplate(from, source.choices.at(source.result), snippets);
+    }, menuCompleteWord, menuInsertSnippet);
 
     m_NewFileCount=0;
     m_Config=wxConfigBase::Get(false);

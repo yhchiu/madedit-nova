@@ -194,6 +194,8 @@ public:
     void SelectOccurrence(bool skip);
     void SplitLines();
     void RemovePrimary();
+    std::map<wxString, wxString> Completions(bool snippets, wxFileOffset &from);
+    bool ExpandTemplate(wxFileOffset from, const wxString &pattern, bool snippet);
     void SetTextMarks(MadTextMarks marks);
     const MadTextMarks &TextMarks() const { return m_TextMarks; }
     void SetGutterMarks(std::vector<MadAnchor> marks);
@@ -227,6 +229,10 @@ private:
     MadSelectionSet CurrentSelections();
     MadSelections m_AddingSelection;
     bool EncodeText(const vector<ucs4_t> &text, vector<wxByte> &bytes);
+    vector<MadRegion> m_Fields;
+    size_t m_Field = 0;
+    bool StepField(bool previous);
+    void UpdateFields(const MadDocumentChange &event);
     void DropSelections();
     MadTextMarks m_TextMarks;
     std::vector<MadAnchor> m_GutterMarks;

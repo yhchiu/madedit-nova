@@ -147,6 +147,20 @@ Use Tools > Sublime Navigation Shortcuts to assign Ctrl+Shift+L to split,
 Ctrl+Shift+Up/Down to move and Ctrl+U to remove the primary selection.
 
 
+Completions and snippets
+------------------------
+Ctrl+Space lists matching words near the caret in the current document.
+The scan checks up to 2,000 lines on either side and 256 Ki characters.
+Choose Edit > Insert Snippet to expand if, for, def or fn. A matching
+prefix before the caret is replaced. Tab and Shift+Tab visit fields,
+and Esc exits field navigation. Undo restores the original prefix.
+
+Add entries under [Snippets] in madedit.cfg to define or override a name.
+For example, log=print(${1:value})$0 selects value and finishes after
+the closing parenthesis. Use distinct positive field numbers in braces.
+The optional $0 marks the final caret position.
+
+
 Editing search matches
 ----------------------
 Open Search with Ctrl+F in a writable text tab. Find All (Ctrl+Enter)

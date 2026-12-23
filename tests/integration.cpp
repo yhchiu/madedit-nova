@@ -2199,6 +2199,57 @@ static void testSelectionLines()
     CHECK(frame->ExecuteCommand("menuCloseAll"));
 }
 
+static void testTemplates()
+{
+    auto *frame = g_MainFrame;
+    frame->OpenFile("", false);
+    auto &edit = *g_ActiveMadEdit;
+    edit.SetEncoding("UTF-8");
+    edit.SetRecordCaretMovements(false);
+    auto text = [&] { wxString s; edit.GetText(s); return s; };
+    edit.SetText("alpha alphabet alp");
+    edit.SetCaretPosition(edit.GetFileSize());
+    wxFileOffset from;
+    auto words = edit.Completions(false, from);
+    CHECK(from == 15 && words.size() == 2 && words.count("alpha"));
+    CHECK(edit.ExpandTemplate(from, words.at("alpha"), false) && text() == "alpha alphabet alpha");
+    edit.Undo();
+    CHECK(text() == "alpha alphabet alp");
+    edit.SetText("def");
+    edit.SetCaretPosition(3);
+    auto snippets = edit.Completions(true, from);
+    CHECK(from == 0 && snippets.size() == 1);
+    CHECK(!edit.ExpandTemplate(from, "${1:x}${1:y}", true) && text() == "def");
+    CHECK(edit.ExpandTemplate(from, snippets.at("def"), true));
+    auto selected = [&] { wxString s; edit.GetSelText(s); return s; };
+    CHECK(selected() == "name");
+    edit.ProcessCommand(L'甲');
+    edit.ProcessCommand('X');
+    edit.ProcessCommand('Y');
+    edit.ProcessCommand(ecTab);
+    CHECK(selected() == "args");
+    edit.ProcessCommand(ecDecreaseIndent);
+    CHECK(selected() == L"甲XY");
+    edit.ProcessCommand(ecTab);
+    edit.ProcessCommand(ecTab);
+    CHECK(selected() == "pass");
+    edit.ProcessCommand(ecTab);
+    CHECK(!edit.IsSelected() && edit.GetCaretPosition() == edit.GetFileSize());
+    edit.SetText("");
+    CHECK(edit.ExpandTemplate(0, "v=${1:val};$0", true));
+    wxKeyEvent esc(wxEVT_KEY_DOWN);
+    esc.m_keyCode = WXK_ESCAPE;
+    edit.ProcessWindowEvent(esc);
+    CHECK(!edit.IsSelected() && text() == "v=val;");
+    edit.Undo();
+    CHECK(text().empty());
+    edit.SetReadOnly(true);
+    CHECK(!edit.ExpandTemplate(0, "abc", true) && !lookup("menuInsertSnippet").enabled);
+    edit.SetReadOnly(false);
+    CHECK(edit.LoadFromFile(wxGetCwd() + "/sample.txt", "UTF-8"));
+    CHECK(frame->ExecuteCommand("menuCloseAll"));
+}
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -2225,6 +2276,7 @@ public:
             testLiveSearch();
             testFindAll();
             testSelectionLines();
+            testTemplates();
             testSymbols();
             testDiff();
             testWorkspace();

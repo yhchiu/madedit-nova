@@ -761,6 +761,7 @@ MadEdit::MadEdit(wxWindow* parent, wxWindowID id, const wxPoint& pos, const wxSi
     m_Document.Observe([this](const MadDocumentChange &event) {
         if (event.closed) return;
         if (event.reset) DropSelections();
+        UpdateFields(event);
         m_AddingSelection.reset();
         if (!m_TextMarks.ranges.empty()) SetTextMarks({});
         if (event.reset)
@@ -6802,6 +6803,8 @@ void MadEdit::FindBracePairUnderCaretPos()
 
 void MadEdit::ProcessCommand(MadEditCommand command)
 {
+    if ((command == ecTab || command == ecDecreaseIndent) && StepField(command == ecDecreaseIndent))
+        return;
     if (m_Selections)
     {
         if (command > ecCaretCommandFirst && command < ecSelCommandLast)
@@ -8861,6 +8864,12 @@ void MadEdit::OnChar(wxKeyEvent& evt)
 
 void MadEdit::OnKeyDown(wxKeyEvent& evt)
 {
+    if (!m_Fields.empty() && evt.GetKeyCode() == WXK_ESCAPE && !evt.HasAnyModifiers())
+    {
+        m_Fields.clear();
+        SetSelections({{{{m_CaretPos.pos, m_CaretPos.pos}, false}}});
+        return;
+    }
     if (m_Selections && evt.GetKeyCode() == WXK_ESCAPE && !evt.HasAnyModifiers())
     {
         CollapseSelections();
@@ -8915,6 +8924,7 @@ void MadEdit::OnKeyDown(wxKeyEvent& evt)
 
 void MadEdit::OnMouseLeftDown(wxMouseEvent &evt)
 {
+    m_Fields.clear();
     m_AddingSelection.reset();
     if (evt.CmdDown() && !evt.ShiftDown() && !m_SingleLineMode &&
         m_EditMode == emTextMode && IsTextFile())
