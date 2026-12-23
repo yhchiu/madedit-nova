@@ -27,6 +27,9 @@ OBJ  = ./Release/MadEditFrame.obj \
        ./Release/MadEditBasic.obj \
        ./Release/MadQuickPanel.obj \
        ./Release/MadTasks.obj \
+       ./Release/MadGit.obj \
+       ./Release/MadChanges.obj \
+       ./Release/MadRevision.obj \
        ./Release/MadWorkspace.obj \
        ./Release/MadSideBar.obj \
        ./Release/MadSymbols.obj \
@@ -159,6 +162,15 @@ $(BIN): $(OBJ)
 
 ./Release/MadTasks.obj: ../src/MadTasks.cpp
 	$(CPP) -c ../src/MadTasks.cpp -o ./Release/MadTasks.obj $(CXXFLAGS)
+
+./Release/MadGit.obj: ../src/MadGit.cpp
+	$(CPP) -c ../src/MadGit.cpp -o ./Release/MadGit.obj $(CXXFLAGS)
+
+./Release/MadChanges.obj: ../src/MadChanges.cpp
+	$(CPP) -c ../src/MadChanges.cpp -o ./Release/MadChanges.obj $(CXXFLAGS)
+
+./Release/MadRevision.obj: ../src/MadRevision.cpp
+	$(CPP) -c ../src/MadRevision.cpp -o ./Release/MadRevision.obj $(CXXFLAGS)
 
 ./Release/MadWorkspace.obj: ../src/MadWorkspace.cpp
 	$(CPP) -c ../src/MadWorkspace.cpp -o ./Release/MadWorkspace.obj $(CXXFLAGS)
