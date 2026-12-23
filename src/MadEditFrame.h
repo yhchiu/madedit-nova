@@ -45,6 +45,7 @@
 ////Dialog Style End
 
 
+class MadChanges;
 class MadSideBar;
 class wxMadAuiNotebook;
 class wxAuiNotebookEvent;
@@ -272,6 +273,7 @@ public:
 
 private:
     MadTaskQueue m_Tasks;
+    std::unique_ptr<MadChanges> m_Changes;
     MadWorkspace m_Workspace;
     wxFileHistory m_RecentWorkspaces{12};
     wxTimer m_FolderTimer{this};
@@ -310,6 +312,7 @@ public:
     MadSymbolIndex &SymbolIndex() { return m_SymbolIndex; }
     void RefreshSymbols() { m_SymbolIndex.Refresh(m_Tasks, *this); }
     MadWorkspace &Workspace() { return m_Workspace; }
+    MadChanges *Changes() { return m_Changes.get(); }
     void OpenFolder(const wxString &root);
     void RestoreSession(wxString &reload);
     bool ForgetDraft(MadEdit *editor);

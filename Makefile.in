@@ -68,6 +68,7 @@ am_madedit_OBJECTS = madedit-MadAboutDialog.$(OBJEXT) \
 	madedit-MadSearchDialog.$(OBJEXT) \
 	madedit-MadTasks.$(OBJEXT) \
 	madedit-MadGit.$(OBJEXT) \
+	madedit-MadChanges.$(OBJEXT) \
 	madedit-MadWorkspace.$(OBJEXT) \
 	madedit-MadSideBar.$(OBJEXT) \
 	madedit-MadSymbols.$(OBJEXT) \
@@ -334,6 +335,8 @@ madedit_SOURCES = src/MadAboutDialog.cpp \
 	src/MadTasks.h \
 	src/MadGit.cpp \
 	src/MadGit.h \
+	src/MadChanges.cpp \
+	src/MadChanges.h \
 	src/MadWorkspace.cpp \
 	src/MadWorkspace.h \
 	src/MadSideBar.cpp \
@@ -435,7 +438,7 @@ app_DATA = madedit.desktop
 EXTRA_DIST = m4/ChangeLog  $(pixmaps_DATA) $(app_DATA) $(TESTS) \
 	CMakeLists.txt cmake/mingw64.cmake scripts/build.sh \
 	tests/build-script.sh tests/wine-smoke.sh \
-	tests/git.cpp tests/git.sh tests/symbols.cpp tests/diff.cpp tests/fuzzy-match.cpp tests/match-state.cpp tests/session.cpp tests/integration.cpp tests/integration.sh \
+	tests/git.cpp tests/git.sh tests/git-fixture.sh tests/symbols.cpp tests/diff.cpp tests/fuzzy-match.cpp tests/match-state.cpp tests/session.cpp tests/integration.cpp tests/integration.sh \
 	tests/hot-exit.cpp tests/hot-exit.sh
 noinst_HEADERS = description-pak \
 	README.txt \
@@ -1157,6 +1160,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/madedit-MadQuickPanel.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/madedit-MadTasks.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/madedit-MadGit.Po@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/madedit-MadChanges.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/madedit-MadWorkspace.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/madedit-MadSideBar.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/madedit-MadSymbols.Po@am__quote@
@@ -1396,6 +1400,12 @@ madedit-MadGit.o: src/MadGit.cpp
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	source='src/MadGit.cpp' object='madedit-MadGit.o' libtool=no @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_CXXFLAGS) $(CXXFLAGS) -c -o madedit-MadGit.o `test -f 'src/MadGit.cpp' || echo '$(srcdir)/'`src/MadGit.cpp
+madedit-MadChanges.o: src/MadChanges.cpp
+@am__fastdepCXX_TRUE@	if $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_CXXFLAGS) $(CXXFLAGS) -MT madedit-MadChanges.o -MD -MP -MF "$(DEPDIR)/madedit-MadChanges.Tpo" -c -o madedit-MadChanges.o `test -f 'src/MadChanges.cpp' || echo '$(srcdir)/'`src/MadChanges.cpp; \
+@am__fastdepCXX_TRUE@	then mv -f "$(DEPDIR)/madedit-MadChanges.Tpo" "$(DEPDIR)/madedit-MadChanges.Po"; else rm -f "$(DEPDIR)/madedit-MadChanges.Tpo"; exit 1; fi
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	source='src/MadChanges.cpp' object='madedit-MadChanges.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_CXXFLAGS) $(CXXFLAGS) -c -o madedit-MadChanges.o `test -f 'src/MadChanges.cpp' || echo '$(srcdir)/'`src/MadChanges.cpp
 madedit-MadWorkspace.o: src/MadWorkspace.cpp
 @am__fastdepCXX_TRUE@	if $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_CXXFLAGS) $(CXXFLAGS) -MT madedit-MadWorkspace.o -MD -MP -MF "$(DEPDIR)/madedit-MadWorkspace.Tpo" -c -o madedit-MadWorkspace.o `test -f 'src/MadWorkspace.cpp' || echo '$(srcdir)/'`src/MadWorkspace.cpp; \
 @am__fastdepCXX_TRUE@	then mv -f "$(DEPDIR)/madedit-MadWorkspace.Tpo" "$(DEPDIR)/madedit-MadWorkspace.Po"; else rm -f "$(DEPDIR)/madedit-MadWorkspace.Tpo"; exit 1; fi
@@ -1465,6 +1475,12 @@ madedit-MadGit.obj: src/MadGit.cpp
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	source='src/MadGit.cpp' object='madedit-MadGit.obj' libtool=no @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_CXXFLAGS) $(CXXFLAGS) -c -o madedit-MadGit.obj `if test -f 'src/MadGit.cpp'; then $(CYGPATH_W) 'src/MadGit.cpp'; else $(CYGPATH_W) '$(srcdir)/src/MadGit.cpp'; fi`
+madedit-MadChanges.obj: src/MadChanges.cpp
+@am__fastdepCXX_TRUE@	if $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_CXXFLAGS) $(CXXFLAGS) -MT madedit-MadChanges.obj -MD -MP -MF "$(DEPDIR)/madedit-MadChanges.Tpo" -c -o madedit-MadChanges.obj `if test -f 'src/MadChanges.cpp'; then $(CYGPATH_W) 'src/MadChanges.cpp'; else $(CYGPATH_W) '$(srcdir)/src/MadChanges.cpp'; fi`; \
+@am__fastdepCXX_TRUE@	then mv -f "$(DEPDIR)/madedit-MadChanges.Tpo" "$(DEPDIR)/madedit-MadChanges.Po"; else rm -f "$(DEPDIR)/madedit-MadChanges.Tpo"; exit 1; fi
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	source='src/MadChanges.cpp' object='madedit-MadChanges.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_CXXFLAGS) $(CXXFLAGS) -c -o madedit-MadChanges.obj `if test -f 'src/MadChanges.cpp'; then $(CYGPATH_W) 'src/MadChanges.cpp'; else $(CYGPATH_W) '$(srcdir)/src/MadChanges.cpp'; fi`
 madedit-MadWorkspace.obj: src/MadWorkspace.cpp
 @am__fastdepCXX_TRUE@	if $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_CXXFLAGS) $(CXXFLAGS) -MT madedit-MadWorkspace.obj -MD -MP -MF "$(DEPDIR)/madedit-MadWorkspace.Tpo" -c -o madedit-MadWorkspace.obj `if test -f 'src/MadWorkspace.cpp'; then $(CYGPATH_W) 'src/MadWorkspace.cpp'; else $(CYGPATH_W) '$(srcdir)/src/MadWorkspace.cpp'; fi`; \
 @am__fastdepCXX_TRUE@	then mv -f "$(DEPDIR)/madedit-MadWorkspace.Tpo" "$(DEPDIR)/madedit-MadWorkspace.Po"; else rm -f "$(DEPDIR)/madedit-MadWorkspace.Tpo"; exit 1; fi

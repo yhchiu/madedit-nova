@@ -30,6 +30,7 @@
 #include "MadGoto.h"
 #include "MadSideBar.h"
 #include "MadCompare.h"
+#include "MadChanges.h"
 #include "MadBookmarks.h"
 #include <set>
 #include "plugin.h"
@@ -702,6 +703,8 @@ void OnEditSelectionChanged(MadEdit *madedit)
 
 void OnEditStatusChanged(MadEdit *madedit)
 {
+    if (g_MainFrame && g_MainFrame->Changes() && (!madedit || madedit == g_ActiveMadEdit))
+        g_MainFrame->Changes()->Refresh();
     if(madedit==NULL)
     {
         g_StatusBar->SetStatusText(wxEmptyString, 4);
@@ -1168,6 +1171,8 @@ CommandData CommandTable[]=
     { 0, 1, menuSwitchWorkspace, wxT("menuSwitchWorkspace"), _("Switch Workspace..."), wxT("Ctrl-Alt-P"), wxITEM_NORMAL, -1, 0, _("Choose a recent folder without closing tabs")},
     { 0, 1, menuWatchWorkspace, wxT("menuWatchWorkspace"), _("Watch Workspace"), wxT(""), wxITEM_CHECK, -1, 0, _("Monitor folder and file changes")},
     { 0, 1, menuRefreshFolder, wxT("menuRefreshFolder"), _("Refresh Folder"), wxT(""), wxITEM_NORMAL, -1, 0, _("Scan the folder again")},
+    { 0, 1, menuGitStatus, wxT("menuGitStatus"), _("Git Status"), wxT(""), wxITEM_CHECK, -1, 0, _("Show repository status and file state")},
+    { 0, 1, menuRefreshGit, wxT("menuRefreshGit"), _("Refresh Git Status"), wxT(""), wxITEM_NORMAL, -1, 0, _("Read the branch and local changes again")},
     { 0, 1, menuDiffFiles, wxT("menuDiffFiles"), _("Diff Files..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Compare two files or open tabs")},
     { 0, 1, 0,                0,                       0,                      0,                   wxITEM_SEPARATOR, -1,                0,                        0},
     { 0, 1, menuSave,         wxT("menuSave"),         _("&Save File"),        wxT("Ctrl-S"),       wxITEM_NORMAL,    filesave_xpm_idx,  0,                        _("Save the file")},
@@ -1781,6 +1786,7 @@ MadEditFrame::MadEditFrame( wxWindow *parent, wxWindowID id, const wxString &tit
 
     m_PageClosing=false;
     g_MainFrame=this;
+    m_Changes = std::make_unique<MadChanges>(*this, m_Tasks);
 }
 
 MadEditFrame::~MadEditFrame()
@@ -2189,6 +2195,7 @@ void MadEditFrame::CreateGUIControls(void)
         .Left().BestSize(FromDIP(wxSize(260, 400))).Floatable(false).Hide());
     m_Workspace.Bind(wxEVT_MAD_WORKSPACE, [this](wxCommandEvent &event) {
         m_SideBar->UpdateFolder();
+        if (m_Changes && !m_Workspace.Scanning()) m_Changes->Refresh();
         RefreshSymbols();
         event.Skip();
     });
@@ -2470,6 +2477,7 @@ void MadEditFrame::MadEditFrameClose(wxCloseEvent& event)
     delete g_PageSetupData;
 
     m_FolderTimer.Stop();
+    m_Changes->Stop();
     m_Tasks.Shutdown();
     m_AuiManager.UnInit();
     g_MainFrame = nullptr;
@@ -3724,6 +3732,7 @@ void MadEditFrame::OpenFile(const wxString &filename, bool mustExist, bool prese
         });
         madedit->SetOnSaved([](MadEdit *editor) {
             if (!g_MainFrame) return;
+            if (g_MainFrame->Changes()) g_MainFrame->Changes()->Refresh();
             auto &folder = g_MainFrame->Workspace();
             const auto path = editor->GetFileName();
             if (folder.Root().empty() || !path.StartsWith(folder.Absolute({}))) return;

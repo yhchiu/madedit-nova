@@ -2508,6 +2508,47 @@ static void testSplitView()
     CHECK(!frame->FindDocument(id));
 }
 
+static void waitForUI(const std::function<bool()> &ready)
+{
+    wxStopWatch timer;
+    while (!ready() && timer.Time() < 8000)
+    {
+        wxTheApp->Yield(true);
+        wxMilliSleep(10);
+    }
+    CHECK(ready());
+}
+
+static void testGitStatus()
+{
+    const auto root = wxGetCwd() + "/git-project";
+    if (!wxDirExists(root)) return;
+    auto *frame = g_MainFrame;
+    auto *bar = frame->GetStatusBar();
+    auto expect = [&](const wxString &value) {
+        waitForUI([&] { return bar->GetFieldsCount() == 8 && bar->GetStatusText(7).Contains(value); });
+    };
+    frame->OpenFolder(root);
+    waitIndex();
+    frame->OpenFile(root + "/versions.txt", true);
+    expect("feature  5  MM");
+    frame->OpenFile(root + "/conflict.txt", true);
+    frame->OpenFile(root + "/example.log", true);
+    expect("Ignored");
+    frame->OpenFile(root + "/clean.txt", true);
+    expect("Clean");
+    CHECK(frame->ExecuteCommand("menuGitStatus"));
+    CHECK(bar->GetFieldsCount() == 7 && !lookup("menuRefreshGit").enabled);
+    CHECK(frame->ExecuteCommand("menuGitStatus"));
+    expect("feature  5  Clean");
+    writeSample(root + "/external.txt");
+    expect("feature  6  Clean");
+    CHECK(wxRemoveFile(root + "/external.txt"));
+    CHECK(frame->ExecuteCommand("menuRefreshGit"));
+    expect("feature  5  Clean");
+    CHECK(frame->ExecuteCommand("menuCloseAll"));
+}
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -2549,6 +2590,7 @@ public:
             testScriptNavigation();
             testWorkspaceMonitor();
             testSplitView();
+            testGitStatus();
         }
         catch (const std::exception &error)
         {

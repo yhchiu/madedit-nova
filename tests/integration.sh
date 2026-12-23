@@ -10,5 +10,8 @@ export HOME="$work" XDG_CONFIG_HOME="$work/config" XDG_DATA_HOME="$work/data"
 export GDK_BACKEND=x11 LC_ALL=C.UTF-8
 cmake --install . --prefix "$work/app" >/dev/null
 cp ./madedit-integration "$work/app/"
+if command -v git >/dev/null; then
+    sh "$(dirname "$0")/git-fixture.sh" "$work/app/git-project"
+fi
 cd "$work/app"
 xvfb-run -a ./madedit-integration

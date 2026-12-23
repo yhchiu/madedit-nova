@@ -446,6 +446,20 @@ preview the selected file, Enter to open it and Esc to return to the
 editor. The read-only preview shows the first 50 lines, up to 256
 characters each. View > Side Bar toggles the pane.
 
+Git status
+----------
+File > Git Status enables background status checks using Git on PATH.
+The status bar shows the branch (or detached commit), number of changed
+paths and the active file's state. For tracked changes the two letters
+show the index and working tree, in that order. A dot means unchanged.
+Renames count as a deletion and an addition. Ignored paths and submodule
+changes are excluded from the total. Unsaved edits keep their tab star.
+
+Use File > Refresh Git Status to check immediately. The automatic poll
+runs every three seconds. Status reports are limited to 25,000 entries
+and 4 MiB of Git output. The editor works without Git.
+
+
 Source navigation
 -----------------
 Use @name in Goto Anything, Goto Symbol in Project, F12 for definitions

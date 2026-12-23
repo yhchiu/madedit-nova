@@ -2,6 +2,7 @@
 #define MAD_GIT_H
 
 #include <functional>
+#include <map>
 #include <string>
 
 namespace MadGit
@@ -16,7 +17,20 @@ struct Repository
     bool detached = false;
 };
 
+enum class Kind { Clean, Added, Modified, Deleted, Untracked, Ignored, Conflict };
+Kind Classify(const std::string &code);
+
+struct Status
+{
+    Repository repo;
+    Result result = Result::Outside;
+    std::map<std::string, std::string> entries; // Relative path to porcelain XY.
+    size_t changed = 0;
+    std::string Code(std::string relative) const;
+};
+
 // Run on a background worker. Never change the parent process directory.
 Result Discover(const std::string &directory, Repository &repo, const Cancel &stop = {});
+Status Inspect(const std::string &directory, const Cancel &stop = {}, const Status *reuse = nullptr);
 }
 #endif

@@ -209,4 +209,62 @@ Result Discover(const std::string &directory, Repository &repo, const Cancel &st
     repo = std::move(found);
     return Result::Ok;
 }
+
+Kind Classify(const std::string &code)
+{
+    if (code.empty()) return Kind::Clean;
+    if (code == "??") return Kind::Untracked;
+    if (code == "!!") return Kind::Ignored;
+    if (code == "AA" || code == "DD" || code.find('U') != std::string::npos) return Kind::Conflict;
+    if (code.find('D') != std::string::npos) return Kind::Deleted;
+    if (code.find('A') != std::string::npos) return Kind::Added;
+    return Kind::Modified;
+}
+
+std::string Status::Code(std::string relative) const
+{
+    while (!relative.empty())
+    {
+        auto it = entries.find(relative);
+        if (it != entries.end()) return it->second;
+        if (relative.back() == '/') relative.pop_back();
+        const auto slash = relative.rfind('/');
+        if (slash == std::string::npos) break;
+        relative.resize(slash + 1);
+    }
+    return {};
+}
+
+Status Inspect(const std::string &directory, const Cancel &stop, const Status *reuse)
+{
+    Status status;
+    status.result = Discover(directory, status.repo, stop);
+    if (status.result != Result::Ok) return status;
+    if (reuse && status.repo.root == reuse->repo.root) return *reuse;
+    std::string bytes;
+    status.result = Run(status.repo.root, {"status", "--porcelain=v1", "-z", "--no-renames",
+        "--untracked-files=all", "--ignored=matching", "--ignore-submodules=all"},
+        bytes, 4 * 1024 * 1024, stop);
+    if (status.result != Result::Ok) return status;
+    // -z keeps spaces, newlines and non-ASCII names intact. With renames
+    // disabled each record contains exactly one path.
+    for (size_t i = 0; i < bytes.size();)
+    {
+        const auto end = bytes.find('\0', i);
+        if (stop && stop()) status.result = Result::Cancelled;
+        else if (end == std::string::npos || end <= i + 3 || bytes[i + 2] != ' ') status.result = Result::Failed;
+        else if (status.entries.size() >= 25000) status.result = Result::Limit;
+        if (status.result != Result::Ok)
+        {
+            status.entries.clear();
+            status.changed = 0;
+            break;
+        }
+        const auto code = bytes.substr(i, 2);
+        if (code != "!!") ++status.changed;
+        status.entries.emplace(bytes.substr(i + 3, end - i - 3), code);
+        i = end + 1;
+    }
+    return status;
+}
 }
