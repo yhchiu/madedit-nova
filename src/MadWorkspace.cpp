@@ -41,6 +41,7 @@ struct Batch
 {
     wxMutex mutex;
     std::vector<wxString> paths;
+    std::map<wxString, std::pair<uintmax_t, int64_t>> stamps;
 };
 
 MadTaskStatus Scan(const MadTask &task, const fs::path &root,
@@ -79,6 +80,11 @@ MadTaskStatus Scan(const MadTask &task, const fs::path &root,
             }
             auto relative = wxString::FromUTF8(path.lexically_relative(root).generic_u8string());
             if (relative.empty()) continue;
+            const auto size = it->file_size(ec);
+            const auto time = it->last_write_time(ec);
+            // Stamps stay on the worker until completion, including when
+            // progressive path batches have already reached the sidebar.
+            batch.stamps.emplace(relative, std::make_pair(size, time.time_since_epoch().count()));
             {
                 wxMutexLocker lock(batch.mutex);
                 batch.paths.push_back(std::move(relative));
@@ -93,6 +99,9 @@ MadTaskStatus Scan(const MadTask &task, const fs::path &root,
 void MadWorkspace::Open(MadTaskQueue &tasks, const wxString &root, const MadExclusions &exclude)
 {
     m_Request.Cancel();
+    StopWatching();
+    m_Stamps.clear();
+    m_Exclude = exclude;
     m_Root = root;
     m_Paths.clear();
     auto batch = std::make_shared<Batch>();
@@ -108,14 +117,36 @@ void MadWorkspace::Open(MadTaskQueue &tasks, const wxString &root, const MadExcl
         [batch, exclude, folder = fs::u8path(root.utf8_string())](const MadTask &task) {
             return Scan(task, folder, exclude, *batch);
         },
-        [this, receive](MadTaskStatus result) {
+        [this, receive, batch](MadTaskStatus result) {
             receive();
+            m_Stamps.swap(batch->stamps);
             m_Status = result;
             std::sort(m_Paths.begin(), m_Paths.end());
             Notify();
         },
         [this, receive](size_t) { receive(); Notify(); });
     Notify();
+}
+
+void MadWorkspace::Poll(MadTaskQueue &tasks)
+{
+    if (m_Root.empty() || Scanning() || m_Watch.Pending()) return;
+    auto batch = std::make_shared<Batch>();
+    // Keep the last complete list available throughout a background scan.
+    // Open() invalidates even results already queued for the previous root.
+    tasks.Submit(m_Watch, budget,
+        [batch, exclude = m_Exclude, folder = fs::u8path(m_Root.utf8_string())](const MadTask &task) {
+            auto status = Scan(task, folder, exclude, *batch);
+            std::sort(batch->paths.begin(), batch->paths.end());
+            return status;
+        },
+        [this, batch](MadTaskStatus result) {
+            if (result == m_Status && m_Stamps == batch->stamps) return;
+            m_Status = result;
+            m_Stamps.swap(batch->stamps);
+            m_Paths.swap(batch->paths);
+            Notify();
+        });
 }
 
 void MadWorkspace::Notify()

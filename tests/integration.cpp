@@ -2371,6 +2371,83 @@ static void testScriptNavigation()
     }
 }
 
+static void testWorkspaceMonitor()
+{
+    auto *frame = g_MainFrame;
+    auto &workspace = frame->Workspace();
+    const auto root = wxGetCwd() + "/watched";
+    const auto other = wxGetCwd() + "/elsewhere";
+    CHECK(wxMkdir(root) && wxMkdir(other) && wxMkdir(root + "/.git"));
+    frame->OpenFile("", false);
+    auto *draft = g_ActiveMadEdit;
+    draft->ProcessCommand('a');
+    frame->OpenFolder(root);
+    waitIndex();
+    auto waitChange = [&](uint64_t before) {
+        wxStopWatch timer;
+        while (before == workspace.Version() && timer.Time() < 7000)
+        {
+            wxTheApp->Yield(true);
+            wxMilliSleep(10);
+        }
+        CHECK(before != workspace.Version());
+        waitIndex();
+    };
+    auto version = workspace.Version();
+    writeSample(root + "/.git/hidden.py", "def hidden(): pass");
+    writeSample(root + "/module.py", "def original(): pass");
+    writeSample(root + "/remove");
+    waitChange(version);
+    CHECK(workspace.Paths() == std::vector<wxString>({"module.py", "remove"}));
+    auto count = [&](const std::string &name) {
+        return frame->SymbolIndex().Lookup(*frame, nullptr, name).size();
+    };
+    CHECK(count("original") == 1 && count("hidden") == 0);
+    auto *tree = wxDynamicCast(frame->SideBar()->FindWindow("WorkspaceTree"), wxTreeCtrl);
+    CHECK(tree && child(tree, tree->GetRootItem(), "module.py").IsOk());
+
+    version = workspace.Version();
+    writeSample(root + "/module.py", "def modified_function(): pass");
+    waitChange(version);
+    CHECK(count("original") == 0 && count("modified_function") == 1);
+    CHECK(frame->ExecuteCommand("menuWatchWorkspace"));
+    version = workspace.Version();
+    CHECK(wxRemoveFile(root + "/remove"));
+    CHECK(wxRenameFile(root + "/module.py", root + "/renamed.py"));
+    CHECK(frame->ExecuteCommand("menuWatchWorkspace"));
+    waitChange(version);
+    CHECK(workspace.Paths() == std::vector<wxString>({"renamed.py"}));
+    CHECK(child(tree, tree->GetRootItem(), "renamed.py").IsOk());
+
+    MadTaskQueue queue;
+    workspace.Poll(queue);
+    frame->OpenFolder(other);
+    waitIndex();
+    CHECK(workspace.Paths().empty() && count("modified_function") == 0);
+    struct Switch : wxModalDialogHook
+    {
+        int Enter(wxDialog *dialog) override
+        {
+            if (dialog->GetTitle() != "Switch Workspace") return wxID_NO;
+            dialog->CallAfter([dialog] {
+                auto *input = wxDynamicCast(dialog->FindWindow("QuickPanelInput"), wxTextCtrl);
+                input->SetValue("watched");
+                wxCommandEvent event(wxEVT_TEXT_ENTER, input->GetId());
+                input->ProcessWindowEvent(event);
+            });
+            return wxID_NONE;
+        }
+    } hook;
+    hook.Register();
+    CHECK(frame->ExecuteCommand("menuSwitchWorkspace"));
+    hook.Unregister();
+    waitIndex();
+    CHECK(workspace.Root() == root && count("modified_function") == 1);
+    CHECK(g_ActiveMadEdit == draft && draft->IsModified() && draft->GetFileSize() == 1);
+    draft->Undo();
+    CHECK(frame->ExecuteCommand("menuCloseAll"));
+}
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -2410,6 +2487,7 @@ public:
             testQualifiedMethods();
             testReferences();
             testScriptNavigation();
+            testWorkspaceMonitor();
         }
         catch (const std::exception &error)
         {

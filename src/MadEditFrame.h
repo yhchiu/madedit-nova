@@ -30,6 +30,7 @@
 #include <wx/hashset.h>
 #include <wx/imaglist.h>
 #include <wx/treectrl.h>
+#include <wx/timer.h>
 
 #include <wx/aui/aui.h> // wxAUI
 #include "MadCommand.h"
@@ -271,6 +272,9 @@ public:
 private:
     MadTaskQueue m_Tasks;
     MadWorkspace m_Workspace;
+    wxFileHistory m_RecentWorkspaces{12};
+    wxTimer m_FolderTimer{this};
+    bool m_WatchWorkspace = true;
     MadSymbolIndex m_SymbolIndex;
     void OnLookupSymbol(wxCommandEvent &event);
     void OnProjectSymbols(wxCommandEvent &event);
@@ -551,7 +555,9 @@ enum { // menu id
     menuUnfold,
     menuUnfoldAll,
     menuRecordMacro,
-    menuReplayMacro
+    menuReplayMacro,
+    menuSwitchWorkspace,
+    menuWatchWorkspace
 };
 
 extern MadEditFrame *g_MainFrame;

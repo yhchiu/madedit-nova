@@ -2,6 +2,7 @@
 #define MAD_WORKSPACE_H
 
 #include "MadTasks.h"
+#include <map>
 
 class MadExclusions
 {
@@ -19,6 +20,9 @@ wxDECLARE_EVENT(wxEVT_MAD_WORKSPACE, wxCommandEvent);
 class MadWorkspace : public wxEvtHandler
 {
     MadRequest m_Request;
+    MadRequest m_Watch;
+    MadExclusions m_Exclude;
+    std::map<wxString, std::pair<uintmax_t, int64_t>> m_Stamps;
     wxString m_Root;
     std::vector<wxString> m_Paths;
     uint64_t m_Version = 0;
@@ -26,6 +30,8 @@ class MadWorkspace : public wxEvtHandler
     void Notify();
 public:
     void Open(MadTaskQueue &tasks, const wxString &root, const MadExclusions &exclude);
+    void Poll(MadTaskQueue &tasks);
+    void StopWatching() { m_Watch.Cancel(); }
     const wxString &Root() const { return m_Root; }
     const std::vector<wxString> &Paths() const { return m_Paths; }
     wxString Absolute(wxString relative) const;

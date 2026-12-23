@@ -415,7 +415,14 @@ Workspace
 ---------
 Choose File > Open Folder, then use Goto Anything to match relative
 paths and append :42 to go to a line. Esc discards the read-only
-preview. File > Refresh Folder updates the list after disk changes.
+preview. Ctrl+Alt+P (File > Switch Workspace) reopens one of the last
+12 folders, keeping all open tabs and unsaved changes.
+
+File > Watch Workspace checks paths, sizes and modification times every
+two seconds in the background. Changes refresh the Side Bar and symbol
+index. Open buffers keep their edits. Use File > Refresh Folder for an
+immediate rescan or when the size and timestamp have both been preserved.
+
 Set WorkspaceExclude in the MadEdit section of madedit.cfg to a
 semicolon-separated list of file or directory name patterns. Defaults
 are .git;.svn;.hg;node_modules. Scans skip links and limit results to

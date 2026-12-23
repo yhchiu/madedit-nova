@@ -931,6 +931,10 @@ BEGIN_EVENT_TABLE(MadEditFrame,wxFrame)
     EVT_UPDATE_UI(menuFocusSideBar, MadEditFrame::OnUpdateSideBar)
     EVT_MENU(menuDiffFiles, MadEditFrame::OnDiffFiles)
     EVT_MENU(menuOpenFolder, MadEditFrame::OnFolder)
+    EVT_MENU(menuSwitchWorkspace, MadEditFrame::OnFolder)
+    EVT_MENU(menuWatchWorkspace, MadEditFrame::OnFolder)
+    EVT_UPDATE_UI(menuSwitchWorkspace, MadEditFrame::OnUpdateFolder)
+    EVT_UPDATE_UI(menuWatchWorkspace, MadEditFrame::OnUpdateFolder)
     EVT_MENU(menuRefreshFolder, MadEditFrame::OnFolder)
     EVT_UPDATE_UI(menuRefreshFolder, MadEditFrame::OnUpdateFolder)
     EVT_MENU(menuGotoDefinition, MadEditFrame::OnLookupSymbol)
@@ -1130,6 +1134,8 @@ CommandData CommandTable[]=
     { 0, 1, menuNew,          wxT("menuNew"),          _("&New File"),         wxT("Ctrl-N"),       wxITEM_NORMAL,    new_xpm_idx,       0,                        _("Create a new file")},
     { 0, 1, menuOpen,         wxT("menuOpen"),         _("&Open File..."),     wxT("Ctrl-O"),       wxITEM_NORMAL,    fileopen_xpm_idx,  0,                        _("Open an existing file")},
     { 0, 1, menuOpenFolder, wxT("menuOpenFolder"), _("Open Folder..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Browse files in a folder")},
+    { 0, 1, menuSwitchWorkspace, wxT("menuSwitchWorkspace"), _("Switch Workspace..."), wxT("Ctrl-Alt-P"), wxITEM_NORMAL, -1, 0, _("Choose a recent folder without closing tabs")},
+    { 0, 1, menuWatchWorkspace, wxT("menuWatchWorkspace"), _("Watch Workspace"), wxT(""), wxITEM_CHECK, -1, 0, _("Monitor folder and file changes")},
     { 0, 1, menuRefreshFolder, wxT("menuRefreshFolder"), _("Refresh Folder"), wxT(""), wxITEM_NORMAL, -1, 0, _("Scan the folder again")},
     { 0, 1, menuDiffFiles, wxT("menuDiffFiles"), _("Diff Files..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Compare two files or open tabs")},
     { 0, 1, 0,                0,                       0,                      0,                   wxITEM_SEPARATOR, -1,                0,                        0},
@@ -2022,6 +2028,10 @@ void MadEditFrame::CreateGUIControls(void)
     m_RecentFiles->UseMenu(g_Menu_File_RecentFiles);
     m_Config->SetPath(wxT("/RecentFiles"));
     m_RecentFiles->Load(*m_Config);
+    m_Config->SetPath("/RecentWorkspaces");
+    m_RecentWorkspaces.Load(*m_Config);
+    m_WatchWorkspace = m_Config->ReadBool("/MadEdit/WatchWorkspace", true);
+    Bind(wxEVT_TIMER, [this](wxTimerEvent &) { m_Workspace.Poll(m_Tasks); }, m_FolderTimer.GetId());
 
     m_RecentEncodings=new wxFileHistory(9, menuRecentEncoding1);
     m_RecentEncodings->UseMenu(g_Menu_View_Encoding);
@@ -2360,6 +2370,9 @@ void MadEditFrame::MadEditFrameClose(wxCloseEvent& event)
 
     m_Config->SetPath(wxT("/RecentFiles"));
     m_RecentFiles->Save(*m_Config);
+    m_Config->SetPath("/RecentWorkspaces");
+    m_RecentWorkspaces.Save(*m_Config);
+    m_Config->Write("/MadEdit/WatchWorkspace", m_WatchWorkspace);
 
     m_Config->SetPath(wxT("/RecentEncodings"));
     m_RecentEncodings->Save(*m_Config);
@@ -2410,6 +2423,7 @@ void MadEditFrame::MadEditFrameClose(wxCloseEvent& event)
     //delete g_PrintData;
     delete g_PageSetupData;
 
+    m_FolderTimer.Stop();
     m_Tasks.Shutdown();
     m_AuiManager.UnInit();
     g_MainFrame = nullptr;
@@ -2722,11 +2736,46 @@ void MadEditFrame::OnSideBar(wxCommandEvent &event)
 
 void MadEditFrame::OnUpdateFolder(wxUpdateUIEvent &event)
 {
-    event.Enable(!m_Workspace.Root().empty());
+    if (event.GetId() == menuWatchWorkspace) event.Check(m_WatchWorkspace);
+    else if (event.GetId() == menuSwitchWorkspace) event.Enable(m_RecentWorkspaces.GetCount() != 0);
+    else event.Enable(!m_Workspace.Root().empty());
 }
 
 void MadEditFrame::OnFolder(wxCommandEvent &event)
 {
+    if (event.GetId() == menuWatchWorkspace)
+    {
+        m_WatchWorkspace = !m_WatchWorkspace;
+        m_FolderTimer.Stop();
+        m_Workspace.StopWatching();
+        if (m_WatchWorkspace && !m_Workspace.Root().empty()) m_FolderTimer.Start(2000);
+        return;
+    }
+    if (event.GetId() == menuSwitchWorkspace)
+    {
+        struct Recent : MadQuickSource
+        {
+            std::vector<MadQuickItem> items;
+            wxString selected;
+            MadQuickCandidates Query(const wxString &filter) override { return {filter, items}; }
+            void Confirm(const wxString &id) override { selected = id; }
+        } source;
+        for (size_t i = 0; i < m_RecentWorkspaces.GetCount(); ++i)
+        {
+            const auto path = m_RecentWorkspaces.GetHistoryFile(i);
+            source.items.push_back({path, path, path == m_Workspace.Root() ? _("Current workspace") : wxString(), {}});
+        }
+        MadQuickPanel panel(this, _("Switch Workspace"), source);
+        panel.Run();
+        if (source.selected.empty()) return;
+        if (!wxDirExists(source.selected))
+        {
+            SetStatusText(_("Workspace folder is unavailable"));
+            return;
+        }
+        OpenFolder(source.selected);
+        return;
+    }
     if (event.GetId() == menuRefreshFolder)
     {
         if (!m_Workspace.Root().empty()) OpenFolder(m_Workspace.Root());
@@ -2749,6 +2798,8 @@ void MadEditFrame::OpenFolder(const wxString &root)
         m_AuiManager.GetPane(m_SideBar).Show();
         m_AuiManager.Update();
     }
+    m_RecentWorkspaces.AddFileToHistory(dir.GetPath());
+    if (m_WatchWorkspace) m_FolderTimer.Start(2000);
     m_Workspace.Open(m_Tasks, dir.GetPath(), MadExclusions(
         m_Config->Read("/MadEdit/WorkspaceExclude", ".git;.svn;.hg;node_modules")));
 }
