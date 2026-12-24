@@ -17,3 +17,7 @@
 | 10 | [35 即時差異標記](issues/35-incremental-diff.md) | 完成 |
 | 10 | [36 差異導覽與還原](issues/36-diff-hunks.md) | 完成 |
 | 10 | [37 版本比較](issues/37-git-compare.md) | 完成 |
+| 11 | [38 文件縮圖導覽](issues/38-minimap.md) | 待辦 |
+| 11 | [39 完整深色主題](issues/39-dark-theme.md) | 待辦 |
+| 11 | [40 全螢幕](issues/40-fullscreen.md) | 待辦 |
+| 11 | [41 專注編輯模式](issues/41-focus-mode.md) | 待辦 |
