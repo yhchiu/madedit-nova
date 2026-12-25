@@ -6,6 +6,7 @@
 ///////////////////////////////////////////////////////////////////////////////
 
 #include "MadFindInFilesDialog.h"
+#include "MadUtils.h"
 #include "MadEditFrame.h"
 #include "MadReplaceDialog.h"
 #include "MadSearchDialog.h"
@@ -70,19 +71,7 @@ MadFindInFilesDialog::~MadFindInFilesDialog()
     delete m_RecentFindExclude;
 } 
 
-//static int gs_MinX=0;
-
-static void ResizeItem(wxBoxSizer* sizer, wxWindow *item, int ax, int ay)
-{
-    int x, y;
-    wxString str=item->GetLabel();
-    item->GetTextExtent(str, &x, &y);
-    item->SetSize(x+=ax, y+=ay);
-    sizer->SetItemMinSize(item, x, y);
-    
-    //wxPoint pos=item->GetPosition();
-    //if(pos.x + x > gs_MinX) gs_MinX = pos.x + x;
-}
+using MadDialog::ResizeItem;
 
 void MadFindInFilesDialog::CreateGUIControls(void)
 {

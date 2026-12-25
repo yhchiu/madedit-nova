@@ -85,6 +85,9 @@ memory to 1536 MiB per process.
 Check the script without compiling, then test built packages with
 Xvfb, xauth, xdotool and GNU coreutils. The Windows test also needs
 Wine on an x86-64 Linux host. CTest skips missing GUI test tools.
+The Debian 10 build runs the editor under both the host GTK and
+Buster's GTK 3.24.5. The latter uses a single Chinese character per
+Compose rule and disables OpenGL in Xvfb to isolate host drivers.
 
     ./tests/build-script.sh
     ctest --test-dir build/linux-debian10-x86_64 --output-on-failure

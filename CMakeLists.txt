@@ -148,6 +148,9 @@ if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
             add_test(NAME debian10-sysroot COMMAND python3 "${CMAKE_CURRENT_SOURCE_DIR}/tests/debian10-sysroot.py")
             add_test(NAME debian10-runtime COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/debian10-runtime.sh"
                      "${CMAKE_SYSROOT}" $<TARGET_FILE:madedit>)
+            add_test(NAME debian10-smoke COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/debian10-smoke.sh"
+                     "${CMAKE_SYSROOT}")
+            set_tests_properties(debian10-smoke PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 110)
         endif()
         add_executable(git-tests tests/git.cpp src/MadGit.cpp)
         target_compile_features(git-tests PRIVATE cxx_std_17)

@@ -10,6 +10,14 @@
 
 #include <wx/defs.h>
 
+class wxSizer;
+class wxWindow;
+
+namespace MadDialog
+{
+    void ResizeItem(wxSizer* sizer, wxWindow* item, int ax, int ay);
+}
+
 struct HtmlColor
 {
     const wxChar *name;

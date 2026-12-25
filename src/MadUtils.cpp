@@ -9,6 +9,12 @@
 #include <wx/app.h>
 #include <wx/gdicmn.h>
 #include <wx/colour.h>
+#include <wx/sizer.h>
+#include <wx/window.h>
+#ifdef __WXGTK__
+#include <wx/checkbox.h>
+#include <wx/radiobut.h>
+#endif
 #include <wx/string.h>
 #include <wx/filefn.h>
 #include <wx/filename.h>
@@ -17,6 +23,23 @@
 #include <wx/stdpaths.h>
 
 #include "MadUtils.h"
+
+void MadDialog::ResizeItem(wxSizer* sizer, wxWindow* item, int ax, int ay)
+{
+#ifdef __WXGTK__
+    // Fixed label padding can leave too little space for GTK's themed indicator.
+    if (wxDynamicCast(item, wxCheckBox) || wxDynamicCast(item, wxRadioButton))
+    {
+        item->SetInitialSize(wxDefaultSize);
+        sizer->SetItemMinSize(item, item->GetBestSize());
+        return;
+    }
+#endif
+    wxSize size = ax ? item->GetTextExtent(item->GetLabel()) : item->GetSize();
+    size += wxSize(ax, ay);
+    item->SetSize(size);
+    sizer->SetItemMinSize(item, size);
+}
 
 HtmlColor HtmlColorTable[]=
 {

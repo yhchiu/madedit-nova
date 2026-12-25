@@ -167,21 +167,7 @@ MadOptionsDialog::~MadOptionsDialog()
     delete WxPopupMenuPrintMark;
 }
 
-static void ResizeItem(wxSizer* sizer, wxWindow *item, int ax, int ay)
-{
-    int x, y;
-    if(ax!=0)
-    {
-        wxString str=item->GetLabel();
-        item->GetTextExtent(str, &x, &y);
-    }
-    else
-    {
-        item->GetSize(&x, &y);
-    }
-    item->SetSize(x+=ax, y+=ay);
-    sizer->SetItemMinSize(item, x, y);
-}
+using MadDialog::ResizeItem;
 
 inline void UpdateSize(wxSize &s1, const wxSize &s2)
 {

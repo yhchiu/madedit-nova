@@ -10,7 +10,7 @@ if [ "${1-}" != --in-xvfb ]; then
             exit 77
         fi
     done
-    exec xvfb-run -a timeout 90 "$0" --in-xvfb
+    exec xvfb-run -a timeout 90 "$0" --in-xvfb "$@"
 fi
 
 work=$(mktemp -d)
@@ -60,9 +60,11 @@ check_dialog() {
     timeout 5 sh -c 'while xdotool search --onlyvisible --name "$1" >/dev/null; do sleep .1; done' sh "^$title$"
 }
 
-# One native GTK compose commit delivers both characters together.
+# GTK 3.24.5 in Buster only accepts a single character per Compose rule.
+compose=輸入
+if [ "${2-}" = --single-compose ]; then compose=輸; fi
 export GTK_IM_MODULE=gtk-im-context-simple
-printf '<Multi_key> <q> <q> : "輸入"\n' > "$HOME/.XCompose"
+printf '<Multi_key> <q> <q> : "%s"\n' "$compose" > "$HOME/.XCompose"
 printf '中 甲 中 中\n' > "$work/matches.txt"
 printf 'abc繁體中文\n' > "$work/first.txt"
 printf 'second\n' > "$work/分頁.txt"
@@ -176,8 +178,8 @@ wait_window 'first[.]txt\]' >/dev/null
 printf 'Helloq繁體中文\nhelloq繁體中文\n' | cmp - "$work/first.txt"
 xdotool key --delay 120 ctrl+z Escape ctrl+s
 
-# Find All turns three Chinese hits into editable ranges. A two-character
-# GTK composition should be a single transaction, including after redo.
+# Find All turns three Chinese hits into editable ranges. The GTK
+# composition must be a single transaction, including after redo.
 timeout 15 ./madedit "$work/matches.txt" >> "$log" 2>&1
 test "$(wait_window 'matches[.]txt')" = "$main"
 xdotool windowfocus --sync "$main" key --delay 100 ctrl+Home shift+Right ctrl+f
@@ -186,13 +188,13 @@ xdotool windowfocus --sync "$dialog" key ctrl+Return
 timeout 5 sh -c 'while xdotool search --onlyvisible --name "^Search$" >/dev/null; do sleep .1; done'
 xdotool windowfocus --sync "$main" key --delay 120 Multi_key q q ctrl+s
 wait_window 'matches[.]txt\]' >/dev/null
-printf '輸入 甲 輸入 輸入\n' | cmp - "$work/matches.txt"
+printf '%s 甲 %s %s\n' "$compose" "$compose" "$compose" | cmp - "$work/matches.txt"
 xdotool key --delay 120 ctrl+z ctrl+s
 wait_window 'matches[.]txt\]' >/dev/null
 printf '中 甲 中 中\n' | cmp - "$work/matches.txt"
 xdotool key --delay 120 ctrl+shift+z Escape x ctrl+s
 wait_window 'matches[.]txt\]' >/dev/null
-printf '輸入x 甲 輸入 輸入\n' | cmp - "$work/matches.txt"
+printf '%sx 甲 %s %s\n' "$compose" "$compose" "$compose" | cmp - "$work/matches.txt"
 xdotool key ctrl+F4
 test "$(wait_window 'first[.]txt')" = "$main"
 
@@ -247,7 +249,7 @@ if [ -f syntax/syntax_markdown.syn ]; then
             yaml|yml) printf '%s\n' '鍵: "值#" # 註解' ;;
         esac > "$work/sample.$ext"
         timeout 15 ./madedit "$work/sample.$ext" >> "$log" 2>&1
-        test "$(wait_window "sample[.]$ext[]]")" = "$main"
+        test "$(wait_window "sample[.]${ext}[]]")" = "$main"
     done
 fi
 
