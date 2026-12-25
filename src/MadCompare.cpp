@@ -229,7 +229,7 @@ class DiffDialog final : public wxDialog
             if (status == MadTaskStatus::Ok) return;
             Reset();
             Message(_("Source changed. Recompare to see the current text."));
-        });
+        }, {}, MadTaskPriority::Normal);
     }
 
     void Move(int direction)
@@ -312,7 +312,7 @@ class DiffDialog final : public wxDialog
                     (i ? data->b : data->a) = text.utf8_string();
                 }
                 Calculate(data);
-            });
+            }, {}, MadTaskPriority::Interactive);
         if (submitted != MadTaskStatus::Ok) Message(_("Comparison busy. Try again."));
     }
 
@@ -357,7 +357,7 @@ class DiffDialog final : public wxDialog
             view->SetFocus();
         };
         const auto submitted = tasks.Submit(request, 48 * 1024 * 1024,
-            [data](const MadTask &task) { return data->Calculate(task); }, done);
+            [data](const MadTask &task) { return data->Calculate(task); }, done, {}, MadTaskPriority::Interactive);
         if (submitted != MadTaskStatus::Ok) done(submitted);
     }
 

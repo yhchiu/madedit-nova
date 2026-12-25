@@ -229,7 +229,7 @@ void MadChanges::Scan()
             if (frame.Previewing() || file != CurrentFile() || folder != frame.Workspace().Root()) return;
             if (result == MadTaskStatus::Ok) frame.SideBar()->SetGit(reports->workspace);
             ShowStatus(result == MadTaskStatus::Ok ? Summary(reports->active, file) : _("Git status unavailable"));
-        });
+        }, {}, MadTaskPriority::Background);
     if (state != MadTaskStatus::Ok) ShowStatus(_("Git status busy"));
 }
 
@@ -319,7 +319,7 @@ void MadChanges::Compare()
                 std::fill_n(marks.begin() + start, std::min<size_t>(count, marks.size() - start), block.kind);
             }
             edit->SetDiffMarks(std::move(marks));
-        });
+        }, {}, MadTaskPriority::Background);
     if (state != MadTaskStatus::Ok) diffDelay.StartOnce(500);
 }
 
@@ -424,6 +424,6 @@ void MadChanges::ChangeAction(int command)
             auto bytes = std::string_view(data->baseline).substr(original.begin, original.end - original.begin);
             if (!editor->RestoreChange(data->snapshot.version, edited, bytes))
                 frame.SetStatusText(_("Cannot revert this change."));
-        });
+        }, {}, MadTaskPriority::Interactive);
     if (submitted != MadTaskStatus::Ok) frame.SetStatusText(_("Comparison busy. Try again."));
 }

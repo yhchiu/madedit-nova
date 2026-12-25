@@ -196,7 +196,7 @@ void MadSymbolIndex::Refresh(MadTaskQueue &tasks, MadEditFrame &frame, const wxS
             disk.swap(batch->files);
             skipped = batch->skipped;
             ++version;
-        }, [this](size_t count) { done = count; ++version; });
+        }, [this](size_t count) { done = count; ++version; }, MadTaskPriority::Background);
     if (result != MadTaskStatus::Ok)
     {
         state = result;

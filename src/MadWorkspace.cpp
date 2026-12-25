@@ -124,7 +124,7 @@ void MadWorkspace::Open(MadTaskQueue &tasks, const wxString &root, const MadExcl
             std::sort(m_Paths.begin(), m_Paths.end());
             Notify();
         },
-        [this, receive](size_t) { receive(); Notify(); });
+        [this, receive](size_t) { receive(); Notify(); }, MadTaskPriority::Interactive);
     Notify();
 }
 
@@ -146,7 +146,7 @@ void MadWorkspace::Poll(MadTaskQueue &tasks)
             m_Stamps.swap(batch->stamps);
             m_Paths.swap(batch->paths);
             Notify();
-        });
+        }, {}, MadTaskPriority::Background);
 }
 
 void MadWorkspace::Notify()

@@ -201,6 +201,29 @@ static void testTasks()
     serial.Shutdown();
     wxTheApp->ProcessPendingEvents();
     CHECK(stopped && !ran && !bad && !queued.Pending() && !blocked.Pending());
+
+    using Priority = MadTaskPriority;
+    std::vector<int> order;
+    MadTaskQueue ordered(1, 5, 80);
+    MadRequest low, high, first, second;
+    auto record = [&](int id) { return [&, id](MadTaskStatus) { order.push_back(id); }; };
+    CHECK(ordered.Submit(blocked, 1, slow, record(0)) == MadTaskStatus::Ok);
+    CHECK(started.WaitTimeout(3000) == wxSEMA_NO_ERROR);
+    CHECK(ordered.Submit(low, 71, ok, stale, {}, Priority::Background) == MadTaskStatus::Limit);
+    CHECK(ordered.Submit(low, 70, ok, stale, {}, Priority::Background) == MadTaskStatus::Ok);
+    CHECK(ordered.Submit(queued, 1, ok, stale, {}, Priority::Background) == MadTaskStatus::Limit);
+    low.Cancel();
+    CHECK(ordered.Submit(low, 70, ok, record(4), {}, Priority::Background) == MadTaskStatus::Ok);
+    CHECK(ordered.Submit(first, 2, ok, record(2)) == MadTaskStatus::Ok);
+    CHECK(ordered.Submit(second, 2, ok, record(3)) == MadTaskStatus::Ok);
+    CHECK(ordered.Submit(high, 5, ok, record(1), {}, Priority::Interactive) == MadTaskStatus::Ok);
+    release.Post();
+    wait(low);
+    CHECK(!bad && order == std::vector<int>({0, 1, 2, 3, 4}));
+    CHECK(ordered.Submit(queued, 80, ok, record(5)) == MadTaskStatus::Ok);
+    wait(queued);
+    ordered.Shutdown();
+    CHECK(ordered.Submit(queued, 1, ok, stale) == MadTaskStatus::Cancelled);
 }
 
 static void testBindings()

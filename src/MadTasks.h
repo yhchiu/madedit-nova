@@ -10,6 +10,7 @@
 #include <memory>
 #include <vector>
 
+enum class MadTaskPriority { Background, Normal, Interactive };
 enum class MadTaskStatus { Ok, Cancelled, Limit, Failed };
 
 class MadTaskQueue;
@@ -52,6 +53,8 @@ class MadTaskQueue : private wxEvtHandler
     using State = MadRequest::State;
     class Worker;
     friend class MadTask;
+    friend class MadRequest;
+    void DropWaiting(const std::shared_ptr<State> &state);
     wxMutex m_Mutex;
     wxCondition m_Ready{m_Mutex};
     std::deque<std::shared_ptr<State>> m_Waiting;
@@ -68,7 +71,8 @@ public:
     MadTaskStatus Submit(MadRequest &request, size_t bytes,
                          std::function<MadTaskStatus(const MadTask &)> work,
                          std::function<void(MadTaskStatus)> done,
-                         std::function<void(size_t)> progress = {});
+                         std::function<void(size_t)> progress = {},
+                         MadTaskPriority priority = MadTaskPriority::Normal);
     void Shutdown();
 };
 #endif
