@@ -31,6 +31,7 @@ struct MadSymbolHit
 
 class MadSymbolIndex
 {
+    friend class MadCompletion;
     using Files = std::map<wxString, MadSymbolRevision>;
     struct Retry final : wxTimer
     {

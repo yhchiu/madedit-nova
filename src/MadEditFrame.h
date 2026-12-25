@@ -35,6 +35,7 @@
 #include <wx/aui/aui.h> // wxAUI
 #include "MadCommand.h"
 #include "MadShortcuts.h"
+#include "MadCompletion.h"
 #include "MadNavigation.h"
 #include "MadSession.h"
 #include "MadProject.h"
@@ -283,6 +284,7 @@ private:
     friend class MadSettings;
     MadSettings m_Settings;
     MadShortcuts m_Shortcuts{*this};
+    MadCompletion m_Completion{*this};
     MadProject m_Project;
     void RememberProject();
     void UseProject(MadProject project);
@@ -331,6 +333,7 @@ public:
     MadChanges *Changes() { return m_Changes.get(); }
     MadSettings &Settings() { return m_Settings; }
     MadShortcuts &Shortcuts() { return m_Shortcuts; }
+    MadCompletion &Completion() { return m_Completion; }
     void OpenFolder(const wxString &root);
     bool OpenProject(const wxString &file);
     const MadProject &Project() const { return m_Project; }

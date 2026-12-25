@@ -70,6 +70,7 @@ public:
     static bool Available(Feature feature)
     {
         return feature == Feature::WatchWorkspace || feature == Feature::BackgroundIndex ||
+               feature == Feature::LiveCompletion || feature == Feature::CrossFileCompletion ||
                feature == Feature::GitStatus || feature == Feature::IncrementalDiff;
     }
     Mode Selection() const { return mode; }

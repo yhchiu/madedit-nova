@@ -19,6 +19,8 @@ def regressions(base, current):
         failures.append('startup_ms')
     if current.get('shortcut_p95_ms', 0) >= 1:
         failures.append('shortcut_p95_ms')
+    if current.get('cached_completion_p95_ms', 0) >= 20:
+        failures.append('cached_completion_p95_ms')
     return failures
 
 
@@ -64,6 +66,8 @@ def main():
         assert not regressions(values, values)
         assert not regressions(values, dict(values, shortcut_p95_ms=0.99))
         assert regressions(values, dict(values, shortcut_p95_ms=1)) == ['shortcut_p95_ms']
+        assert not regressions(values, dict(values, cached_completion_p95_ms=19.99))
+        assert regressions(values, dict(values, cached_completion_p95_ms=20)) == ['cached_completion_p95_ms']
         for key in values:
             assert regressions(values, dict(values, **{key: 120})) == [key]
         return 0

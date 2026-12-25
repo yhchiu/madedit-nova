@@ -75,6 +75,7 @@ add_library(madedit_core OBJECT
     src/MadProject.cpp
     src/MadSettings.cpp
     src/MadShortcuts.cpp
+    src/MadCompletion.cpp
     src/MadWorkspace.cpp
     src/MadSideBar.cpp
     src/MadSymbolIndex.cpp

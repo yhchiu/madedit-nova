@@ -729,6 +729,7 @@ void OnEditSelectionChanged(MadEdit *madedit)
 
 void OnEditStatusChanged(MadEdit *madedit)
 {
+    if (g_MainFrame && madedit == g_ActiveMadEdit) g_MainFrame->Completion().Cancel();
     if (g_MainFrame && madedit) g_MainFrame->Settings().Update(*g_MainFrame, *madedit);
     if (g_MainFrame && g_MainFrame->Changes() && (!madedit || madedit == g_ActiveMadEdit))
         g_MainFrame->Changes()->Refresh();
@@ -1751,7 +1752,7 @@ MadEditFrame::MadEditFrame( wxWindow *parent, wxWindowID id, const wxString &tit
         auto version = edit->Document().Version();
         auto pos = edit->GetCaretPosition();
         wxFileOffset from;
-        source.choices = edit->Completions(snippets, from);
+        source.choices = snippets ? edit->Completions(true, from) : m_Completion.Query(*edit, from);
         MadQuickPanel panel(this, snippets ? _("Insert Snippet") : _("Complete Word"), source);
         panel.Run();
         if (edit == g_ActiveMadEdit && !source.result.empty() && version == edit->Document().Version() &&
@@ -2431,6 +2432,7 @@ bool MadEditFrame::ForgetDraft(MadEdit *editor)
 
 void MadEditFrame::MadEditFrameClose(wxCloseEvent& event)
 {
+    m_Completion.Cancel();
     m_Shortcuts.Cancel();
     // --> Don't use Close with a Frame,
     // use Destroy instead.
@@ -2856,6 +2858,7 @@ void MadEditFrame::OnSideBar(wxCommandEvent &event)
 
 void MadEditFrame::ApplyPerformance(MadPerformance options)
 {
+    m_Completion.Cancel();
     options.LoadLimits(*m_Config);
     const bool indexing = options.Enabled(MadFeature::BackgroundIndex);
     const bool limitsChanged = options.TextLimit(MadSymbols::MaxBytes) !=
@@ -3009,6 +3012,7 @@ bool MadEditFrame::OpenProject(const wxString &file)
 
 void MadEditFrame::UseProject(MadProject project)
 {
+    m_Completion.Cancel();
     m_Shortcuts.Cancel();
     const auto &path = project.file.empty() ? project.roots.front().path : project.file;
     const bool same = path == (m_Project.file.empty() ? m_Workspace.Root() : m_Project.file);
@@ -3425,6 +3429,7 @@ void MadEditFrame::ResetAcceleratorTable()
 
 void MadEditFrame::OnNotebookPageChanging(wxAuiNotebookEvent& event)
 {
+    m_Completion.Cancel();
     m_Shortcuts.Cancel();
 	g_PrevPageID = event.GetOldSelection();
 }
@@ -3918,6 +3923,7 @@ void MadEditFrame::OpenFile(const wxString &filename, bool mustExist, bool prese
             if (auto live = history.lock())
             {
                 live->OnChange(event, madedit->GetFileName());
+                if (g_MainFrame) g_MainFrame->Completion().Cancel();
                 if (g_MainFrame && event.closed) g_MainFrame->Settings().Forget(event.id);
                 if (g_MainFrame && !event.closed && g_ActiveMadEdit == madedit && g_MainFrame->Changes() &&
                     g_MainFrame->Performance().Enabled(MadFeature::IncrementalDiff))
@@ -3944,14 +3950,17 @@ void MadEditFrame::OpenFile(const wxString &filename, bool mustExist, bool prese
         madedit->SetOnMouseRightUp(&OnEditMouseRightUp);
 
         madedit->Bind(wxEVT_CHAR_HOOK, [this, madedit](wxKeyEvent &event) {
+            if (madedit == g_ActiveMadEdit && m_Completion.Handle(*madedit, event)) return;
             if (madedit != g_ActiveMadEdit || Previewing() || !m_Shortcuts.Handle(*madedit, event))
                 event.Skip();
         });
         madedit->Bind(wxEVT_KILL_FOCUS, [this](wxFocusEvent &event) {
+            m_Completion.Cancel();
             m_Shortcuts.Cancel();
             event.Skip();
         });
         madedit->Bind(wxEVT_LEFT_DOWN, [this](wxMouseEvent &event) {
+            m_Completion.Cancel();
             m_Shortcuts.Cancel();
             event.Skip();
         });

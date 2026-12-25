@@ -156,6 +156,16 @@ void Workloads()
         Check(store.Save(data) == MadSessionResult::Ok);
     });
 
+    auto &frame = *g_MainFrame;
+    frame.ToggleFeature(MadFeature::LiveCompletion);
+    wxFileOffset from;
+    Measure("cached_completion_p95_ms", [&] {
+        Check(!frame.Completion().Query(*edit, from, true).empty());
+        Check(frame.Completion().Cached());
+    }, 100, 95);
+    frame.ToggleFeature(MadFeature::LiveCompletion);
+    Check(!frame.Completion().Cached());
+
     // Force a last-rule hit with the maximum number of shared prefixes.
     auto &shortcuts = g_MainFrame->Shortcuts();
     wxString rules;

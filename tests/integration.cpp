@@ -3706,6 +3706,77 @@ static void testContextShortcuts()
     CHECK(frame->ExecuteCommand("menuCloseAll"));
 }
 
+static void testCompletions()
+{
+    using F = MadFeature;
+    auto &frame = *g_MainFrame;
+    auto &engine = frame.Completion();
+    auto root = wxGetCwd() + "/completion";
+    CHECK(wxMkdir(root));
+    writeSample(root + "/open.cpp", "void alphaOpen() {}");
+    writeSample(root + "/closed.cpp", "void alphaClosed() {}");
+    writeSample(root + "/main.cpp", "alphaLocal al");
+    frame.OpenFolder(root);
+    waitFolder();
+    frame.OpenFile(root + "/open.cpp", true);
+    auto &other = *g_ActiveMadEdit;
+    frame.OpenFile(root + "/main.cpp", true);
+    auto &edit = *g_ActiveMadEdit;
+    edit.SetCaretPosition(edit.GetFileSize());
+    wxFileOffset from;
+    MadPerformance settings;
+    for (bool live : {false, true})
+        for (bool cross : {false, true})
+        {
+            settings.Set(F::LiveCompletion, live);
+            settings.Set(F::CrossFileCompletion, cross);
+            frame.ApplyPerformance(settings);
+            CHECK(!engine.Pending() && !engine.Cached() && !engine.Visible());
+            auto manual = engine.Query(edit, from);
+            CHECK(from == 11 && manual.count("alphaLocal") && bool(manual.count("alphaOpen")) == cross);
+            CHECK(!manual.count("alphaClosed") && !frame.SymbolIndex().Pending());
+            CHECK(engine.Query(edit, from, true).empty() == !live);
+            engine.Typed(edit);
+            CHECK(engine.Pending() == live);
+        }
+    edit.ProcessCommand('p');
+    CHECK(!engine.Pending());
+    edit.Undo();
+    edit.SetCaretPosition(edit.GetFileSize());
+    engine.Typed(edit);
+    engine.Typed(edit);
+    CHECK(engine.Pending());
+    settings.Set(F::BackgroundIndex, true);
+    frame.ApplyPerformance(settings);
+    CHECK(!engine.Pending());
+    waitIndex();
+    auto indexed = engine.Query(edit, from);
+    CHECK(indexed.count("alphaClosed") && indexed.count("alphaOpen") && engine.Cached());
+    other.SetText("void alphaChanged() {}");
+    CHECK(!engine.Cached());
+    auto updated = engine.Query(edit, from);
+    CHECK(updated.count("alphaChanged") && !updated.count("alphaOpen"));
+    other.Undo();
+    settings.Set(F::BackgroundIndex, false);
+    frame.ApplyPerformance(settings);
+    CHECK(!engine.Query(edit, from).count("alphaClosed") && !frame.SymbolIndex().Pending());
+    engine.Typed(edit);
+    CHECK(engine.Pending() && frame.ExecuteCommand("menuHexMode"));
+    CHECK(!engine.Pending() && engine.Query(edit, from, true).empty());
+    CHECK(frame.ExecuteCommand("menuTextMode"));
+    edit.SetCaretPosition(edit.GetFileSize());
+    const long old = frame.m_Config->ReadLong("/MadEdit/MaxTextFileSize", 10000000);
+    frame.m_Config->Write("/MadEdit/MaxTextFileSize", long(edit.GetFileSize()));
+    frame.ApplyPerformance(settings);
+    engine.Typed(edit);
+    CHECK(!engine.Pending() && engine.Query(edit, from, true).empty());
+    CHECK(engine.Query(edit, from).count("alphaLocal") && !engine.Query(edit, from).count("alphaOpen"));
+    frame.m_Config->Write("/MadEdit/MaxTextFileSize", old);
+    frame.ApplyPerformance(MadPerformance());
+    CHECK(!engine.Cached() && lookup("menuCompleteWord").enabled);
+    CHECK(frame.ExecuteCommand("menuCloseAll"));
+}
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -3770,6 +3841,7 @@ public:
             testWorkspaceSearch();
             testEditingSettings();
             testContextShortcuts();
+            testCompletions();
         }
         catch (const std::exception &error)
         {

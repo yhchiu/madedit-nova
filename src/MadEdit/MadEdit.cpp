@@ -8905,6 +8905,8 @@ void MadEdit::OnChar(wxKeyEvent& evt)
     else if(ucs4>=0x100 || (!evt.HasModifiers() && ucs4 >= ecCharFirst))
     {
         ProcessCommand(ucs4);
+        if (g_MainFrame && g_MainFrame->Performance().Enabled(MadFeature::LiveCompletion))
+            g_MainFrame->Completion().Typed(*this);
     }
     else
     {

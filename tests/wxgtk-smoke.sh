@@ -437,3 +437,23 @@ timeout 10 tail --pid="$pid" -f /dev/null
 wait "$pid"
 pid=
 printf 'int run();\nint test(){ return run(); }\nint xrun(){ return 1; }\n' | cmp - "$HOME/test.cpp"
+
+# The popup leaves input focus with the editor, including Compose input.
+printf 'alpha alphabet\n' > "$HOME/complete.txt"
+mkdir -p "$HOME/.madedit"
+printf '[MadEdit]\nLiveCompletion=1\n' > "$HOME/.madedit/madedit.cfg"
+cp "$work/.XCompose" "$HOME/.XCompose"
+./madedit "$HOME/complete.txt" >> "$log" 2>&1 &
+pid=$!
+main=$(wait_window 'MadEdit - .*complete[.]txt')
+xdotool windowfocus --sync "$main" key --delay 60 ctrl+End a l
+sleep .5
+xdotool key --delay 70 Down Tab space a l
+sleep .5
+xdotool key --delay 90 Escape space Multi_key q q ctrl+s
+wait_window 'complete[.]txt\]' >/dev/null
+printf 'alpha alphabet\nalphabet al %s' "$compose" | cmp - "$HOME/complete.txt"
+xdotool windowfocus --sync "$main" key --delay 100 alt+f x
+timeout 10 tail --pid="$pid" -f /dev/null
+wait "$pid"
+pid=

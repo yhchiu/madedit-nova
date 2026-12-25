@@ -218,6 +218,10 @@ public:
 
 private:
     friend class MadSyntax;
+    friend class MadCompletion;
+    wxString CompletionPrefix(wxFileOffset &from);
+    void CollectWords(const wxString &prefix, size_t budget, int radius,
+                      std::map<wxString, wxString> &choices);
     friend class MadSyntaxTest;
     friend class MadMinimap;
     friend class MadEncoding;

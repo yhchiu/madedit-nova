@@ -74,6 +74,7 @@ am_madedit_OBJECTS = madedit-MadAboutDialog.$(OBJEXT) \
 	madedit-MadProject.$(OBJEXT) \
 	madedit-MadSettings.$(OBJEXT) \
 	madedit-MadShortcuts.$(OBJEXT) \
+	madedit-MadCompletion.$(OBJEXT) \
 	madedit-MadWorkspace.$(OBJEXT) \
 	madedit-MadSideBar.$(OBJEXT) \
 	madedit-MadSymbols.$(OBJEXT) \
@@ -349,11 +350,13 @@ madedit_SOURCES = src/MadAboutDialog.cpp \
 	src/MadProject.cpp \
 	src/MadSettings.cpp \
 	src/MadShortcuts.cpp \
+	src/MadCompletion.cpp \
 	src/MadWorkspace.cpp \
 	src/MadPerformance.h \
 	src/MadProject.h \
 	src/MadSettings.h \
 	src/MadShortcuts.h \
+	src/MadCompletion.h \
 	src/MadWorkspace.h \
 	src/MadSideBar.cpp \
 	src/MadSideBar.h \
@@ -1182,6 +1185,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/madedit-MadProject.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/madedit-MadSettings.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/madedit-MadShortcuts.Po@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/madedit-MadCompletion.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/madedit-MadWorkspace.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/madedit-MadSideBar.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/madedit-MadSymbols.Po@am__quote@
@@ -1457,6 +1461,12 @@ madedit-MadShortcuts.o: src/MadShortcuts.cpp
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	source='src/MadShortcuts.cpp' object='madedit-MadShortcuts.o' libtool=no @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_CXXFLAGS) $(CXXFLAGS) -c -o madedit-MadShortcuts.o `test -f 'src/MadShortcuts.cpp' || echo '$(srcdir)/'`src/MadShortcuts.cpp
+madedit-MadCompletion.o: src/MadCompletion.cpp
+@am__fastdepCXX_TRUE@	if $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_CXXFLAGS) $(CXXFLAGS) -MT madedit-MadCompletion.o -MD -MP -MF "$(DEPDIR)/madedit-MadCompletion.Tpo" -c -o madedit-MadCompletion.o `test -f 'src/MadCompletion.cpp' || echo '$(srcdir)/'`src/MadCompletion.cpp; \
+@am__fastdepCXX_TRUE@	then mv -f "$(DEPDIR)/madedit-MadCompletion.Tpo" "$(DEPDIR)/madedit-MadCompletion.Po"; else rm -f "$(DEPDIR)/madedit-MadCompletion.Tpo"; exit 1; fi
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	source='src/MadCompletion.cpp' object='madedit-MadCompletion.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_CXXFLAGS) $(CXXFLAGS) -c -o madedit-MadCompletion.o `test -f 'src/MadCompletion.cpp' || echo '$(srcdir)/'`src/MadCompletion.cpp
 madedit-MadWorkspace.o: src/MadWorkspace.cpp
 @am__fastdepCXX_TRUE@	if $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_CXXFLAGS) $(CXXFLAGS) -MT madedit-MadWorkspace.o -MD -MP -MF "$(DEPDIR)/madedit-MadWorkspace.Tpo" -c -o madedit-MadWorkspace.o `test -f 'src/MadWorkspace.cpp' || echo '$(srcdir)/'`src/MadWorkspace.cpp; \
 @am__fastdepCXX_TRUE@	then mv -f "$(DEPDIR)/madedit-MadWorkspace.Tpo" "$(DEPDIR)/madedit-MadWorkspace.Po"; else rm -f "$(DEPDIR)/madedit-MadWorkspace.Tpo"; exit 1; fi
@@ -1562,6 +1572,12 @@ madedit-MadShortcuts.obj: src/MadShortcuts.cpp
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	source='src/MadShortcuts.cpp' object='madedit-MadShortcuts.obj' libtool=no @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_CXXFLAGS) $(CXXFLAGS) -c -o madedit-MadShortcuts.obj `if test -f 'src/MadShortcuts.cpp'; then $(CYGPATH_W) 'src/MadShortcuts.cpp'; else $(CYGPATH_W) '$(srcdir)/src/MadShortcuts.cpp'; fi`
+madedit-MadCompletion.obj: src/MadCompletion.cpp
+@am__fastdepCXX_TRUE@	if $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_CXXFLAGS) $(CXXFLAGS) -MT madedit-MadCompletion.obj -MD -MP -MF "$(DEPDIR)/madedit-MadCompletion.Tpo" -c -o madedit-MadCompletion.obj `if test -f 'src/MadCompletion.cpp'; then $(CYGPATH_W) 'src/MadCompletion.cpp'; else $(CYGPATH_W) '$(srcdir)/src/MadCompletion.cpp'; fi`; \
+@am__fastdepCXX_TRUE@	then mv -f "$(DEPDIR)/madedit-MadCompletion.Tpo" "$(DEPDIR)/madedit-MadCompletion.Po"; else rm -f "$(DEPDIR)/madedit-MadCompletion.Tpo"; exit 1; fi
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	source='src/MadCompletion.cpp' object='madedit-MadCompletion.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_CXXFLAGS) $(CXXFLAGS) -c -o madedit-MadCompletion.obj `if test -f 'src/MadCompletion.cpp'; then $(CYGPATH_W) 'src/MadCompletion.cpp'; else $(CYGPATH_W) '$(srcdir)/src/MadCompletion.cpp'; fi`
 madedit-MadWorkspace.obj: src/MadWorkspace.cpp
 @am__fastdepCXX_TRUE@	if $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_CXXFLAGS) $(CXXFLAGS) -MT madedit-MadWorkspace.obj -MD -MP -MF "$(DEPDIR)/madedit-MadWorkspace.Tpo" -c -o madedit-MadWorkspace.obj `if test -f 'src/MadWorkspace.cpp'; then $(CYGPATH_W) 'src/MadWorkspace.cpp'; else $(CYGPATH_W) '$(srcdir)/src/MadWorkspace.cpp'; fi`; \
 @am__fastdepCXX_TRUE@	then mv -f "$(DEPDIR)/madedit-MadWorkspace.Tpo" "$(DEPDIR)/madedit-MadWorkspace.Po"; else rm -f "$(DEPDIR)/madedit-MadWorkspace.Tpo"; exit 1; fi

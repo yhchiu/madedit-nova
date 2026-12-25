@@ -2295,11 +2295,9 @@ void MadEdit::PaintFolded(wxDC &dc, int rows, const wxColor &bg, const MadViewSt
     }
 }
 
-std::map<wxString, wxString> MadEdit::Completions(bool snippets, wxFileOffset &from)
+wxString MadEdit::CompletionPrefix(wxFileOffset &from)
 {
     from = GetCaretPosition();
-    std::map<wxString, wxString> choices;
-    if (m_EditMode != emTextMode || m_Selections || m_Selection || IsReadOnly()) return choices;
     auto wordChar = [](wxUniChar ch) { return ch == '_' || wxIsalnum(ch) || ch.GetValue() >= 128; };
     wxString prefix;
     for (int i = m_CaretRowUCharPos; i > 0 && prefix.size() < 128; --i)
@@ -2309,6 +2307,15 @@ std::map<wxString, wxString> MadEdit::Completions(bool snippets, wxFileOffset &f
         prefix.Prepend(wxString(wxUniChar(unit.first)));
         from -= unit.second;
     }
+    return prefix;
+}
+
+std::map<wxString, wxString> MadEdit::Completions(bool snippets, wxFileOffset &from)
+{
+    from = GetCaretPosition();
+    std::map<wxString, wxString> choices;
+    if (m_EditMode != emTextMode || m_Selections || m_Selection || IsReadOnly()) return choices;
+    const auto prefix = CompletionPrefix(from);
     if (snippets)
     {
         choices = {{"if", "if (${1:condition}) {\n\t${2:body}\n}$0"},
@@ -2336,8 +2343,15 @@ std::map<wxString, wxString> MadEdit::Completions(bool snippets, wxFileOffset &f
         }
         return choices;
     }
+    CollectWords(prefix, 256 * 1024, 2000, choices);
+    return choices;
+}
+
+void MadEdit::CollectWords(const wxString &prefix, size_t budget, int radius,
+                           std::map<wxString, wxString> &choices)
+{
+    auto wordChar = [](wxUniChar ch) { return ch == '_' || wxIsalnum(ch) || ch.GetValue() >= 128; };
     // Inspect a bounded window around the caret, including unsaved edits.
-    size_t budget = 256 * 1024;
     auto scan = [&](int line) {
         if (line < 0 || line >= GetLineCount() || !budget) return;
         wxString content;
@@ -2356,13 +2370,12 @@ std::map<wxString, wxString> MadEdit::Completions(bool snippets, wxFileOffset &f
         if (complete) accept();
     };
     scan(m_CaretPos.lineid);
-    for (int i = 1; i <= 2000 && budget && choices.size() < 1000; ++i)
+    for (int i = 1; i <= radius && budget && choices.size() < 1000; ++i)
     {
         scan(m_CaretPos.lineid - i);
         scan(m_CaretPos.lineid + i);
         if (i > m_CaretPos.lineid && i + m_CaretPos.lineid >= GetLineCount()) break;
     }
-    return choices;
 }
 
 bool MadEdit::ExpandTemplate(wxFileOffset from, const wxString &pattern, bool snippet)

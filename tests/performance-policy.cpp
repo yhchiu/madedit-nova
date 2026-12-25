@@ -36,7 +36,9 @@ int main()
         CHECK(p.Enabled(F::BackgroundIndex) == (mode != M::Light));
         CHECK(p.Enabled(F::WatchWorkspace) == (mode != M::Light));
         CHECK(p.Enabled(F::GitStatus) == (mode == M::Developer || mode == M::Custom));
-        CHECK(!p.Selected(F::PythonPlugins) && !p.Enabled(F::LiveCompletion));
+        CHECK(!p.Selected(F::PythonPlugins));
+        CHECK(p.Enabled(F::LiveCompletion) == p.Enabled(F::GitStatus));
+        CHECK(p.Enabled(F::CrossFileCompletion) == p.Enabled(F::GitStatus));
         p.Save(config);
         CHECK(MadPerformance::Load(config).Selection() == mode);
     }

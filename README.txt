@@ -222,6 +222,21 @@ Choose Edit > Insert Snippet to expand if, for, def or fn. A matching
 prefix before the caret is replaced. Tab and Shift+Tab visit fields,
 and Esc exits field navigation. Undo restores the original prefix.
 
+Live completion and Cross-file completion are independent settings in
+Tools > Options > Performance. Both start off. Live completion waits
+180 ms after typing at least two word characters. Up and Down select
+a suggestion. Tab or Enter accepts it and Esc cancels. Typing continues
+in the editor. The live scan uses up to 16 Ki characters nearby.
+
+Cross-file completion adds matching words from up to eight open tabs
+with the same syntax (4 Ki characters per tab among the first 64 tabs).
+When background indexing is enabled and ready, a workspace file also
+gets same-language definitions from up to 512 indexed files. The query
+skips open files in the disk index and never starts a scan. Above 64
+open tabs only buffer candidates are used. Ctrl+Space works independently
+of live completion. At the configured size threshold or above 4 MiB,
+manual completion stays local and automatic suggestions pause.
+
 Add entries under [Snippets] in madedit.cfg to define or override a name.
 For example, log=print(${1:value})$0 selects value and finishes after
 the closing parenthesis. Use distinct positive field numbers in braces.
@@ -522,8 +537,8 @@ Performance
 Tools > Options > Performance starts in Lightweight mode on new
 installations. All ten options are off. Standard enables workspace
 monitoring and background symbol indexing. Developer adds automatic
-Git status and incremental diff and selects the future completion and
-folding options. Changing an individual setting switches to Custom.
+Git status, incremental diff, live and cross-file completion and selects
+the future folding option. Changing an individual setting switches to Custom.
 Choose OK to apply the changes. Future features only store preferences.
 No preset enables Python plugins, periodic recovery or syntax coloring
 in the minimap.
