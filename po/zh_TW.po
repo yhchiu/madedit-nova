@@ -3948,3 +3948,67 @@ msgstr "第 %d 行"
 #: src/MadShortcuts.cpp
 msgid "Could not save context shortcuts."
 msgstr "無法儲存情境快捷鍵。"
+
+#: src/MadEditFrame.cpp
+msgid "Save Macro..."
+msgstr "儲存巨集…"
+
+#: src/MadEditFrame.cpp
+msgid "Save the last recording under a name"
+msgstr "為上次錄製的巨集命名並儲存"
+
+#: src/MadEditFrame.cpp
+msgid "Run Saved Macro..."
+msgstr "執行已儲存的巨集…"
+
+#: src/MadEditFrame.cpp
+msgid "Choose a saved macro to run"
+msgstr "選擇已儲存的巨集並執行"
+
+#: src/MadEditFrame.cpp
+msgid "Delete Saved Macro..."
+msgstr "刪除已儲存的巨集…"
+
+#: src/MadEditFrame.cpp
+msgid "Remove a saved macro"
+msgstr "移除已儲存的巨集"
+
+#: src/MadEditFrame.cpp
+msgid "Macro name (letters, numbers, spaces, - or _)"
+msgstr "巨集名稱（字母、數字、空格、- 或 _）"
+
+#: src/MadEditFrame.cpp
+msgid "Save Macro"
+msgstr "儲存巨集"
+
+#: src/MadEditFrame.cpp
+msgid "Replace this saved macro?"
+msgstr "要取代這個已儲存的巨集嗎？"
+
+#: src/MadEditFrame.cpp
+msgid "Invalid macro name or recording."
+msgstr "巨集名稱或錄製內容無效。"
+
+#: src/MadEditFrame.cpp
+msgid "No saved macros."
+msgstr "沒有已儲存的巨集。"
+
+#: src/MadEditFrame.cpp
+msgid "Delete Saved Macro"
+msgstr "刪除已儲存的巨集"
+
+#: src/MadEditFrame.cpp
+msgid "Run Saved Macro"
+msgstr "執行已儲存的巨集"
+
+#: src/MadEditFrame.cpp
+msgid "Choose a saved macro"
+msgstr "選擇已儲存的巨集"
+
+#: src/MadEditFrame.cpp
+msgid "Delete this saved macro?"
+msgstr "要刪除這個已儲存的巨集嗎？"
+
+#: src/MadEditFrame.cpp
+msgid "Cannot run this macro. Check the commands and the active document."
+msgstr "無法執行此巨集。請檢查指令和目前文件。"

@@ -457,3 +457,39 @@ xdotool windowfocus --sync "$main" key --delay 100 alt+f x
 timeout 10 tail --pid="$pid" -f /dev/null
 wait "$pid"
 pid=
+
+# A recording survives a real process restart only when explicitly saved.
+printf 'z' > "$HOME/macro.txt"
+printf '[MadEdit]\nLiveCompletion=0\n' > "$HOME/.madedit/madedit.cfg"
+./madedit "$HOME/macro.txt" >> "$log" 2>&1 &
+pid=$!
+main=$(wait_window 'MadEdit - .*macro[.]txt')
+xdotool windowfocus --sync "$main" key --delay 120 ctrl+Home ctrl+alt+m a b ctrl+alt+m ctrl+shift+p
+xdotool windowfocus --sync "$(wait_window '^Command Palette$')" type --delay 40 'save macro'
+xdotool key Return
+xdotool windowfocus --sync "$(wait_window '^Save Macro$')" type 'demo'
+xdotool key Return
+timeout 5 sh -c 'while xdotool search --onlyvisible --name "^(Save Macro|Run Saved Macro)$" >/dev/null; do sleep .1; done'
+xdotool windowfocus --sync "$main" key --delay 120 ctrl+s
+wait_window 'macro[.]txt\]' >/dev/null
+xdotool key --delay 100 alt+f x
+timeout 10 tail --pid="$pid" -f /dev/null
+wait "$pid"
+pid=
+printf 'abz' | cmp - "$HOME/macro.txt"
+grep -q '^demo=v1 U+61 U+62' "$HOME/.madedit/madedit.cfg"
+./madedit "$HOME/macro.txt" >> "$log" 2>&1 &
+pid=$!
+main=$(wait_window 'MadEdit - .*macro[.]txt')
+xdotool windowfocus --sync "$main" key --delay 120 ctrl+End ctrl+shift+p
+xdotool windowfocus --sync "$(wait_window '^Command Palette$')" type --delay 40 'run saved macro'
+xdotool key Return
+xdotool windowfocus --sync "$(wait_window '^Run Saved Macro$')" key Return
+timeout 5 sh -c 'while xdotool search --onlyvisible --name "^(Save Macro|Run Saved Macro)$" >/dev/null; do sleep .1; done'
+xdotool windowfocus --sync "$main" key --delay 120 ctrl+s
+wait_window 'macro[.]txt\]' >/dev/null
+xdotool key --delay 100 alt+f x
+timeout 10 tail --pid="$pid" -f /dev/null
+wait "$pid"
+pid=
+printf 'abzab' | cmp - "$HOME/macro.txt"

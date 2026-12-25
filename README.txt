@@ -239,8 +239,21 @@ manual completion stays local and automatic suggestions pause.
 
 Add entries under [Snippets] in madedit.cfg to define or override a name.
 For example, log=print(${1:value})$0 selects value and finishes after
-the closing parenthesis. Use distinct positive field numbers in braces.
-The optional $0 marks the final caret position.
+the closing parenthesis. Give each field a positive number. Use ${1}
+again after a separator to link another occurrence to field 1. Editing
+the selected occurrences changes them together in a single undo step.
+Use Tab and Shift+Tab to move between groups. The optional $0 marks the
+final caret position. A template accepts up to 256 field occurrences.
+
+A syntax group overrides the matching global names. Use the syntax
+title, escaping % as %25 and / as %2F (for example C%2FC++).
+
+    [Snippets/Python]
+    trace=print("${1:value}", ${1})$0
+
+Available variables are ${TM_FILENAME}, ${TM_FILENAME_BASE},
+${TM_DIRECTORY}, ${TM_LINE_NUMBER}, ${TM_LANGUAGE} and ${CURRENT_YEAR}.
+Variables insert literal text. Snippets cannot evaluate code.
 
 
 Folding
@@ -262,6 +275,15 @@ commands. Each change retains its normal undo behavior. The recording
 holds up to 8,192 steps in memory and is cleared on a new recording or
 exit. Mouse actions, dialogs, clipboard contents and file operations are
 excluded.
+
+
+Edit > Save Macro stores the last recording in the user configuration
+under [Macros]. Use Run Saved Macro to choose one to replay or Delete
+Saved Macro to remove it. Names can contain up to 64 letters, digits,
+spaces, hyphens or underscores. Only explicitly saved recordings persist.
+Saving also stores typed characters, so avoid recording sensitive text.
+MadEdit checks the entire recording against the supported editing commands
+before playback. Project files cannot supply or start a recording.
 
 
 Editing search matches

@@ -319,6 +319,8 @@ private:
     bool m_Recording = false, m_Playing = false;
     bool CanUseMacro() const;
     void RunMacro();
+    void OnNamedMacro(wxCommandEvent &event);
+    static bool Recordable(int command, bool lineMenu);
     bool m_PageClosing; // prevent from reentry of CloseFile(), OnNotebookPageClosing()
 public:
     MadSideBar *SideBar() { return m_SideBar; }
@@ -357,6 +359,8 @@ public:
     static const CommandData *FindCommandById(const wxString &id);
     bool ExecuteCommand(const wxString &id);
     void RecordEditorStep(MadEdit *editor, int command, bool lineMenu = false);
+    bool SaveMacro(const wxString &name);
+    bool LoadMacro(const wxString &name);
     friend class MadGotoSource;
     void OnGotoAnything(wxCommandEvent &event);
     void OnCommandPalette(wxCommandEvent &event);
@@ -598,7 +602,10 @@ enum { // menu id
     menuSaveProjectAs,
     menuAddProjectFolder,
     menuEditingSettings,
-    menuContextShortcuts
+    menuContextShortcuts,
+    menuSaveMacro,
+    menuRunSavedMacro,
+    menuDeleteMacro
 };
 
 extern MadEditFrame *g_MainFrame;

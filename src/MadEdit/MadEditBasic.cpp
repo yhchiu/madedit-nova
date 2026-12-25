@@ -7,6 +7,7 @@
 
 #include "MadEdit.h"
 #include "../MadNavigation.h"
+#include "../MadSettings.h"
 #include "../MadSession.h"
 #include <boost/crc.hpp>
 
@@ -2323,15 +2324,20 @@ std::map<wxString, wxString> MadEdit::Completions(bool snippets, wxFileOffset &f
                    {"def", "def ${1:name}(${2:args}):\n\t${3:pass}$0"},
                    {"fn", "function ${1:name}(${2:args}) {\n\t${3:body}\n}$0"}};
         const auto path = m_Config->GetPath();
-        m_Config->SetPath("/Snippets");
-        wxString key;
-        long index;
-        for (bool ok = m_Config->GetFirstEntry(key, index); ok; ok = m_Config->GetNextEntry(key, index))
-        {
-            wxString value;
-            if (m_Config->Read(key, &value) && !value.empty() && value.size() <= 65536)
-                choices[key] = value;
-        }
+        auto read = [&](const wxString &group) {
+            if (!m_Config->HasGroup(group)) return;
+            m_Config->SetPath(group);
+            wxString key;
+            long index;
+            for (bool ok = m_Config->GetFirstEntry(key, index); ok; ok = m_Config->GetNextEntry(key, index))
+            {
+                wxString value;
+                if (m_Config->Read(key, &value) && !value.empty() && value.size() <= 65536)
+                    choices[key] = value;
+            }
+        };
+        read("/Snippets");
+        read("/Snippets/" + MadSettings::SyntaxKey(GetSyntaxTitle()));
         m_Config->SetPath(path);
         if (!prefix.empty())
         {
@@ -2391,7 +2397,8 @@ bool MadEdit::ExpandTemplate(wxFileOffset from, const wxString &pattern, bool sn
         TranslateText(value.c_str(), value.size(), &chars, false);
         return EncodeText(chars, data);
     };
-    std::map<long, MadRegion> fields;
+    std::map<long, MadSelectionSet> fields;
+    size_t fieldCount = 0;
     wxFileOffset finish = -1;
     size_t cursor = 0;
     while (cursor < pattern.size())
@@ -2414,30 +2421,59 @@ bool MadEdit::ExpandTemplate(wxFileOffset from, const wxString &pattern, bool sn
             const auto close = pattern.find('}', ++cursor);
             if (close == wxString::npos) return false;
             const auto field = pattern.Mid(cursor, close - cursor);
-            long order;
-            if (!field.BeforeFirst(':').ToLong(&order) || order <= 0 || fields.count(order)) return false;
-            const auto start = position();
-            if (!emit(field.AfterFirst(':'))) return false;
-            fields[order] = {start, position()};
+            wxString value;
+            if (field == "TM_FILENAME") value = wxFileName(GetFileName()).GetFullName();
+            else if (field == "TM_FILENAME_BASE") value = wxFileName(GetFileName()).GetName();
+            else if (field == "TM_DIRECTORY") value = wxFileName(GetFileName()).GetPath();
+            else if (field == "TM_LINE_NUMBER") value = wxString::Format("%d", m_CaretPos.lineid + 1);
+            else if (field == "TM_LANGUAGE") value = GetSyntaxTitle();
+            else if (field == "CURRENT_YEAR") value = wxDateTime::Now().Format("%Y");
+            else
+            {
+                long order;
+                if (!field.BeforeFirst(':').ToLong(&order) || order <= 0 || ++fieldCount > 256) return false;
+                auto &group = fields[order];
+                const auto start = position();
+                if (group.items.empty())
+                {
+                    if (!emit(field.AfterFirst(':'))) return false;
+                }
+                else
+                {
+                    // A reference repeats the first value in the file encoding.
+                    // Only the first occurrence can define a default.
+                    if (field.Contains(":")) return false;
+                    const auto first = group.items.front().range;
+                    const auto length = size_t(first.end - first.begin);
+                    if (data.size() + length > 1024 * 1024 || group.items.back().range.end == start) return false;
+                    const auto offset = size_t(first.begin - from);
+                    const auto old = data.size();
+                    data.resize(old + length);
+                    std::copy_n(data.begin() + offset, length, data.begin() + old);
+                }
+                group.items.push_back({{start, position()}, false});
+            }
+            if (!value.empty() && !emit(value)) return false;
+            if (data.size() > 1024 * 1024) return false;
             cursor = close + 1;
         }
         else if (!emit("$")) return false;
     }
-    if (data.empty()) return false;
+    if (data.empty() || data.size() > 1024 * 1024) return false;
     m_Fields.clear();
     vector<wxFileOffset> starts{from}, ends{end}, lengths{wxFileOffset(data.size())};
     vector<wxByte *> parts{data.data()};
     const auto before = CurrentSelections();
     auto *undo = OverwriteDataSingle(starts, ends, nullptr, &parts, lengths);
-    for (const auto &field : fields) m_Fields.push_back(field.second);
+    for (auto &field : fields) m_Fields.push_back(std::move(field.second));
     if (finish < 0) finish = position();
-    m_Fields.push_back({finish, finish});
+    m_Fields.push_back({{{{finish, finish}, false}}});
     m_Field = 0;
-    const auto first = m_Fields.front();
-    if (m_Fields.size() == 1) m_Fields.clear();
     undo->before = std::make_shared<const MadSelectionSet>(before);
-    undo->after = std::make_shared<const MadSelectionSet>(MadSelectionSet{{{first, false}}});
-    undo->m_CaretPosAfter = first.end;
+    undo->after = std::make_shared<const MadSelectionSet>(m_Fields.front());
+    if (m_Fields.size() == 1) m_Fields.clear();
+    undo->m_CaretPosAfter = undo->after->items.front().Finish();
+    if (undo->after->items.size() > 1) Unfold(true);
     ApplySelections(undo->after);
     return true;
 }
@@ -2448,39 +2484,42 @@ void MadEdit::UpdateFields(const MadDocumentChange &event)
     if (m_Fields.empty()) return;
     for (const auto &change : event.edits)
     {
-        auto &field = m_Fields[m_Field];
-        if (change.position < field.begin || change.position + change.removed > field.end)
+        auto &active = m_Fields[m_Field].items;
+        auto field = std::find_if(active.begin(), active.end(), [&](const auto &item) {
+            return change.position >= item.range.begin && change.position + change.removed <= item.range.end;
+        });
+        if (field == active.end())
         {
             m_Fields.clear();
-            break;
+            return;
         }
         const auto delta = change.inserted - change.removed;
-        for (auto &next : m_Fields)
-        {
-            if (&next != &field && next.begin >= field.end)
-            {
-                next.begin += delta;
-                next.end += delta;
-            }
-        }
-        field.end += delta;
+        for (auto &group : m_Fields)
+            for (auto &next : group.items)
+                if (&next != &*field && next.range.begin >= field->range.end)
+                {
+                    next.range.begin += delta;
+                    next.range.end += delta;
+                }
+        field->range.end += delta;
     }
 }
 
 bool MadEdit::StepField(bool previous)
 {
     if (m_Fields.empty()) return false;
-    const auto current = m_Fields[m_Field];
-    if (m_Selections || GetCaretPosition() < current.begin || GetCaretPosition() > current.end)
+    const auto &current = m_Fields[m_Field].items;
+    if ((m_Selections ? m_Selections->items.size() : 1) != current.size() ||
+        GetCaretPosition() < current.front().range.begin || GetCaretPosition() > current.front().range.end)
     {
         m_Fields.clear();
         return false;
     }
     if (!previous) ++m_Field;
     else if (m_Field) --m_Field;
-    const auto next = m_Fields[m_Field];
+    auto next = m_Fields[m_Field];
     if (m_Field + 1 == m_Fields.size()) m_Fields.clear();
-    return SetSelections({{{next, false}}});
+    return SetSelections(std::move(next));
 }
 
 MadSelectionSet MadEdit::CurrentSelections()

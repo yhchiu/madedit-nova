@@ -48,6 +48,8 @@
 #include <wx/panel.h>
 #include <wx/sizer.h>
 #include <wx/textdlg.h>
+#include <wx/choicdlg.h>
+#include <wx/tokenzr.h>
 #include <wx/msgdlg.h>
 #include <wx/dnd.h>
 #include <wx/printdlg.h>
@@ -1278,6 +1280,9 @@ CommandData CommandTable[]=
     { 0, 1, menuUnfoldAll, wxT("menuUnfoldAll"), _("Unfold All"), wxT(""), wxITEM_NORMAL, -1, 0, _("Reveal all folded lines")},
     { 0, 1, menuRecordMacro, wxT("menuRecordMacro"), _("Record Macro"), wxT("Ctrl-Alt-M"), wxITEM_CHECK, -1, 0, _("Start or stop recording editor commands")},
     { 0, 1, menuReplayMacro, wxT("menuReplayMacro"), _("Replay Macro"), wxT("Ctrl-Shift-Q"), wxITEM_NORMAL, -1, 0, _("Run the most recent recording")},
+    { 0, 1, menuSaveMacro, wxT("menuSaveMacro"), _("Save Macro..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Save the last recording under a name")},
+    { 0, 1, menuRunSavedMacro, wxT("menuRunSavedMacro"), _("Run Saved Macro..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Choose a saved macro to run")},
+    { 0, 1, menuDeleteMacro, wxT("menuDeleteMacro"), _("Delete Saved Macro..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Remove a saved macro")},
     { ecSelectAll,      1, menuSelectAll,                wxT("menuSelectAll"),                _("Select &All"),                             wxT("Ctrl-A"),       wxITEM_NORMAL,    -1,                0,                     _("Select all data")},
     { 0,                1, 0,                            0,                                   0,                                            0,                   wxITEM_SEPARATOR, -1,                0,                     0},
 
@@ -1785,6 +1790,12 @@ MadEditFrame::MadEditFrame( wxWindow *parent, wxWindowID id, const wxString &tit
         SetStatusText(m_Recording ? _("Recording macro") : _("Macro recording stopped"));
     }, menuRecordMacro);
     Bind(wxEVT_MENU, [this](wxCommandEvent &) { RunMacro(); }, menuReplayMacro);
+    Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent &event) {
+        event.Enable(!m_Playing && !m_Recording &&
+            (event.GetId() == menuSaveMacro ? !m_Macro.empty() :
+             event.GetId() == menuDeleteMacro || CanUseMacro()));
+    }, menuSaveMacro, menuDeleteMacro);
+    Bind(wxEVT_MENU, &MadEditFrame::OnNamedMacro, this, menuSaveMacro, menuDeleteMacro);
 
     Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent &event) {
         auto *edit = g_ActiveMadEdit;
@@ -2739,20 +2750,119 @@ bool MadEditFrame::CanUseMacro() const
            g_ActiveMadEdit->GetEditMode() == emTextMode;
 }
 
+namespace
+{
+bool ValidMacroName(const wxString &name)
+{
+    if (name.empty() || name.size() > 64 || name[0] == ' ' || name.Last() == ' ') return false;
+    for (auto c : name)
+        if (!wxIsalnum(c) && c != ' ' && c != '-' && c != '_') return false;
+    return true;
+}
+}
+
+bool MadEditFrame::Recordable(int command, bool lineMenu)
+{
+    // Persistence and recording share a positive list. Never dispatch an
+    // arbitrary menu name or numeric command obtained from a config file.
+    if (lineMenu) return command >= menuDuplicateLines && command <= menuToggleComment;
+    return (command >= ecCharFirst && command <= ecCharLast && !(command >= 0xd800 && command <= 0xdfff)) ||
+           (command > ecCaretCommandFirst && command < ecCaretCommandLast) ||
+           (command > ecSelCommandFirst && command < ecSelCommandLast) ||
+           (command >= ecReturn && command <= ecBackSpace) ||
+           (command >= ecIncreaseIndent && command <= ecInvertCase) ||
+           command == ecDeleteLine || command == ecSelectAll;
+}
+
+bool MadEditFrame::SaveMacro(const wxString &name)
+{
+    if (!ValidMacroName(name) || m_Recording || m_Playing || m_Macro.empty()) return false;
+    wxString data = "v1";
+    for (const auto &step : m_Macro)
+    {
+        const auto token = step.lineMenu ? MadKeyBindings::MenuIdToText(step.command) :
+            step.command <= ecCharLast ? wxString::Format("U+%X", unsigned(step.command)) :
+                                          MadKeyBindings::CommandToText(step.command);
+        if (token.empty()) return false;
+        data += " " + token;
+    }
+    return m_Config->Write("/Macros/" + name, data);
+}
+
+bool MadEditFrame::LoadMacro(const wxString &name)
+{
+    wxString data;
+    if (!ValidMacroName(name) || m_Recording || m_Playing || !m_Config->Read("/Macros/" + name, &data) ||
+        data.size() > 512 * 1024 || !data.StartsWith("v1 ")) return false;
+    std::vector<MacroStep> steps;
+    wxStringTokenizer tokens(data.Mid(3), " ");
+    while (tokens.HasMoreTokens())
+    {
+        const auto token = tokens.GetNextToken();
+        const bool menu = token.StartsWith("menu");
+        int command;
+        if (token.StartsWith("U+"))
+        {
+            long code;
+            if (!token.Mid(2).ToLong(&code, 16) || code < ecCharFirst || code > ecCharLast ||
+                wxString::Format("U+%X", unsigned(code)) != token) return false;
+            command = int(code);
+        }
+        else command = menu ? MadKeyBindings::TextToMenuId(token) : MadKeyBindings::TextToCommand(token);
+        if (!Recordable(command, menu) || steps.size() == 8192) return false;
+        steps.push_back({command, menu});
+    }
+    if (steps.empty()) return false;
+    m_Macro.swap(steps);
+    return true;
+}
+
+void MadEditFrame::OnNamedMacro(wxCommandEvent &event)
+{
+    if (m_Recording || m_Playing) return;
+    if (event.GetId() == menuSaveMacro)
+    {
+        const auto name = wxGetTextFromUser(_("Macro name (letters, numbers, spaces, - or _)"),
+                                            _("Save Macro"), {}, this);
+        if (name.empty()) return;
+        if (ValidMacroName(name) && m_Config->HasEntry("/Macros/" + name) &&
+            wxMessageBox(_("Replace this saved macro?"), _("Save Macro"), wxYES_NO | wxNO_DEFAULT, this) != wxYES)
+            return;
+        if (!SaveMacro(name)) wxMessageBox(_("Invalid macro name or recording."), _("Save Macro"),
+                                           wxOK | wxICON_WARNING, this);
+        return;
+    }
+    wxArrayString names;
+    if (m_Config->HasGroup("/Macros"))
+    {
+        const auto path = m_Config->GetPath();
+        m_Config->SetPath("/Macros");
+        long cookie;
+        wxString name;
+        for (bool more = m_Config->GetFirstEntry(name, cookie); more; more = m_Config->GetNextEntry(name, cookie))
+            if (ValidMacroName(name)) names.Add(name);
+        m_Config->SetPath(path);
+    }
+    if (names.empty()) { SetStatusText(_("No saved macros.")); return; }
+    names.Sort();
+    const bool remove = event.GetId() == menuDeleteMacro;
+    const auto title = remove ? _("Delete Saved Macro") : _("Run Saved Macro");
+    wxSingleChoiceDialog dialog(this, _("Choose a saved macro"), title, names);
+    if (dialog.ShowModal() != wxID_OK) return;
+    const auto name = dialog.GetStringSelection();
+    if (remove)
+    {
+        if (wxMessageBox(_("Delete this saved macro?"), title, wxYES_NO | wxNO_DEFAULT, this) == wxYES)
+            m_Config->DeleteEntry("/Macros/" + name);
+    }
+    else if (CanUseMacro() && LoadMacro(name)) RunMacro();
+    else wxMessageBox(_("Cannot run this macro. Check the commands and the active document."),
+                      title, wxOK | wxICON_WARNING, this);
+}
+
 void MadEditFrame::RecordEditorStep(MadEdit *edit, int command, bool lineMenu)
 {
-    if (!m_Recording || edit != g_ActiveMadEdit || !CanUseMacro()) return;
-    // Record semantic commands only. Dialog input, file operations,
-    // clipboard data and application shortcuts never enter the recording.
-    if (lineMenu)
-    {
-        if (command < menuDuplicateLines || command > menuToggleComment) return;
-    }
-    else if (!((command >= ecCharFirst && command <= ecCharLast) ||
-               (command > ecCaretCommandFirst && command < ecSelCommandLast) ||
-               (command >= ecReturn && command <= ecBackSpace) ||
-               (command >= ecIncreaseIndent && command <= ecInvertCase) ||
-               command == ecDeleteLine || command == ecSelectAll)) return;
+    if (!m_Recording || edit != g_ActiveMadEdit || !CanUseMacro() || !Recordable(command, lineMenu)) return;
     if (m_Macro.size() == 8192)
     {
         m_Recording = false;

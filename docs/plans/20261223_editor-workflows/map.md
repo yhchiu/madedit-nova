@@ -42,7 +42,7 @@
 | 14 | [51 語言、專案和文件設定](issues/51-settings-sources.md) | 完成 |
 | 14 | [52 連續按鍵與情境快捷鍵](issues/52-key-context.md) | 完成 |
 | 15 | [53 即時與跨檔補全](issues/53-completion-index.md) | 完成 |
-| 15 | [54 片段與巨集保存](issues/54-templates-macros.md) | 待辦 |
+| 15 | [54 片段與巨集保存](issues/54-templates-macros.md) | 完成 |
 | 15 | [55 可選的自動摺疊分析](issues/55-fold-analysis.md) | 待辦 |
 | 16 | [56 多群組與配置還原](issues/56-view-groups.md) | 待辦 |
 | 16 | [57 定期異常救援](issues/57-periodic-recovery.md) | 待辦 |

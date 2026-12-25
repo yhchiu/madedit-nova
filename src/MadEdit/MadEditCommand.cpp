@@ -149,6 +149,12 @@ wxString MadKeyBindings::CommandToText(MadEditCommand cmd)
     return wxEmptyString;
 }
 
+MadEditCommand MadKeyBindings::TextToCommand(const wxString &text)
+{
+    auto it = ms_TextCommandMap->find(text);
+    return it == ms_TextCommandMap->end() ? ecNone : it->second;
+}
+
 wxString MadKeyBindings::MenuIdToText(int menuid)
 {
     MadCommandTextMap::iterator textit;

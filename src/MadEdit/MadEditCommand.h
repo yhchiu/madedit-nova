@@ -231,6 +231,7 @@ public:
     static void FreeCommandTextMap();
 
     static wxString CommandToText(MadEditCommand cmd);
+    static MadEditCommand TextToCommand(const wxString &text);
     static wxString MenuIdToText(int menuid);
     static int TextToMenuId(const wxString &text);
 

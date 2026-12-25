@@ -3777,6 +3777,81 @@ static void testCompletions()
     CHECK(frame.ExecuteCommand("menuCloseAll"));
 }
 
+static void testSavedEditing()
+{
+    auto &frame = *g_MainFrame;
+    auto &config = *frame.m_Config;
+    const auto file = wxGetCwd() + "/snippet.cpp";
+    writeSample(file, "prefix\nlog");
+    frame.OpenFile(file, true);
+    auto &edit = *g_ActiveMadEdit;
+    edit.SetRecordCaretMovements(false);
+    edit.SetCaretPosition(edit.GetFileSize());
+    wxFileOffset from;
+    const wxString local = "${TM_FILENAME_BASE} ${TM_LANGUAGE} ${TM_LINE_NUMBER} ${1:name} = ${1}; ${2:end}$0";
+    config.Write("/Snippets/log", "old");
+    config.Write("/Snippets/C%2FC++/log", local);
+    CHECK(edit.Completions(true, from).at("log") == local && from == 7);
+    edit.SetSyntax("Python");
+    CHECK(edit.Completions(true, from).at("log") == "old");
+    edit.SetSyntax("C/C++");
+    auto text = [&] { wxString s; edit.GetText(s); return s; };
+    CHECK(!edit.ExpandTemplate(from, "${UNSUPPORTED}", true));
+    CHECK(!edit.ExpandTemplate(from, "${1:a} ${1:other}", true));
+    CHECK(edit.ExpandTemplate(from, local, true));
+    CHECK(text() == "prefix\nsnippet C/C++ 2 name = name; end");
+    CHECK(edit.MultipleSelections() && edit.MultipleSelections()->items.size() == 2);
+    edit.ProcessCommand(L'乙');
+    edit.ProcessCommand('x');
+    CHECK(text() == L"prefix\nsnippet C/C++ 2 乙x = 乙x; end");
+    edit.ProcessCommand(ecTab);
+    wxString selected;
+    edit.GetSelText(selected);
+    CHECK(!edit.MultipleSelections() && selected == "end");
+    edit.ProcessCommand(ecDecreaseIndent);
+    CHECK(edit.MultipleSelections() && edit.MultipleSelections()->items.size() == 2);
+    edit.ProcessCommand('b');
+    edit.ProcessCommand(ecTab);
+    edit.ProcessCommand(ecTab);
+    CHECK(!edit.IsSelected() && edit.GetCaretPosition() == edit.GetFileSize());
+    CHECK(text() == "prefix\nsnippet C/C++ 2 b = b; end");
+    edit.Undo();
+    CHECK(text() == L"prefix\nsnippet C/C++ 2 乙x = 乙x; end");
+    edit.Undo();
+    edit.Undo();
+    edit.Undo();
+    CHECK(text() == "prefix\nlog");
+    config.DeleteEntry("/Snippets/log");
+    config.DeleteEntry("/Snippets/C%2FC++/log");
+    edit.SetCaretPosition(0);
+    CHECK(frame.ExecuteCommand("menuRecordMacro"));
+    edit.ProcessCommand(ecRight);
+    edit.ProcessCommand(ecDelete);
+    edit.ProcessCommand(L'好');
+    CHECK(frame.ExecuteCommand("menuDuplicateLines"));
+    CHECK(frame.ExecuteCommand("menuRecordMacro"));
+    CHECK(lookup("menuSaveMacro").enabled && !frame.SaveMacro("../other"));
+    CHECK(frame.SaveMacro("Test 1"));
+    CHECK(config.Read("/Macros/Test 1", "") == "v1 ecRight ecDelete U+597D menuDuplicateLines");
+    CHECK(frame.ExecuteCommand("menuRecordMacro") && frame.ExecuteCommand("menuRecordMacro"));
+    CHECK(!lookup("menuReplayMacro").enabled);
+    const auto previous = text();
+    for (const auto &invalid : {"v1 ecRight menuSave", "v1 U+41 ecPaste", "v1 U+D800",
+                                "v1 ecUnknown", "v2 ecLeft", "v1 U+800001", "v1 menuRunSavedMacro"})
+    {
+        config.Write("/Macros/invalid", invalid);
+        CHECK(!frame.LoadMacro("invalid") && !lookup("menuReplayMacro").enabled);
+    }
+    CHECK(frame.LoadMacro("Test 1") && text() == previous);
+    CHECK(!frame.LoadMacro("invalid") && lookup("menuReplayMacro").enabled);
+    CHECK(edit.LoadFromFile(file, "UTF-8"));
+    edit.SetCaretPosition(0);
+    CHECK(frame.ExecuteCommand("menuReplayMacro") && text().StartsWith(L"p好efix\np好efix"));
+    config.DeleteGroup("/Macros");
+    CHECK(edit.LoadFromFile(file, "UTF-8"));
+    CHECK(frame.ExecuteCommand("menuCloseAll"));
+}
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -3842,6 +3917,7 @@ public:
             testEditingSettings();
             testContextShortcuts();
             testCompletions();
+            testSavedEditing();
         }
         catch (const std::exception &error)
         {

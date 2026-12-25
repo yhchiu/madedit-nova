@@ -252,7 +252,7 @@ private:
     MadSelectionSet CurrentSelections();
     MadSelections m_AddingSelection;
     bool EncodeText(const vector<ucs4_t> &text, vector<wxByte> &bytes);
-    vector<MadRegion> m_Fields;
+    vector<MadSelectionSet> m_Fields;
     size_t m_Field = 0;
     bool StepField(bool previous);
     void UpdateFields(const MadDocumentChange &event);

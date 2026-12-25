@@ -21,6 +21,7 @@ public:
         Resolved Resolve() const;
     };
     static const char *Key(size_t field);
+    static wxString SyntaxKey(wxString name);
     static bool Parse(const wxString &text, size_t field, long &value);
     void Load(wxConfigBase &config);
     void ReloadUser(MadEditFrame &frame);
