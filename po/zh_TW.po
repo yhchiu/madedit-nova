@@ -3680,3 +3680,119 @@ msgstr "增量差異比對（Incremental Diff）"
 #: src/MadOptionsDialog.cpp
 msgid "Python plugins"
 msgstr "Python 外掛"
+
+#: src/MadEditFrame.cpp
+msgid "Open Project..."
+msgstr "開啟專案..."
+
+#: src/MadEditFrame.cpp
+msgid "Save Project As..."
+msgstr "專案另存新檔..."
+
+#: src/MadEditFrame.cpp
+msgid "Add Folder to Project..."
+msgstr "新增資料夾到專案..."
+
+#: src/MadEditFrame.cpp
+msgid "Open a MadEdit project"
+msgstr "開啟 MadEdit 專案"
+
+#: src/MadEditFrame.cpp
+msgid "Save the workspace folders as a project"
+msgstr "將工作區的資料夾儲存為專案"
+
+#: src/MadEditFrame.cpp
+msgid "Add a folder and save the project"
+msgstr "新增資料夾並儲存專案"
+
+#: src/MadEditFrame.cpp
+msgid "Open Project"
+msgstr "開啟專案"
+
+#: src/MadEditFrame.cpp
+msgid "Save Project As"
+msgstr "專案另存新檔"
+
+#: src/MadEditFrame.cpp
+msgid "Add Folder to Project"
+msgstr "新增資料夾到專案"
+
+#: src/MadEditFrame.cpp
+msgid "MadEdit projects (*.mad-project)|*.mad-project"
+msgstr "MadEdit 專案 (*.mad-project)|*.mad-project"
+
+#: src/MadEditFrame.cpp
+msgid "Cannot add this folder. Check for duplicates and the project limit."
+msgstr "無法新增此資料夾。請檢查是否重複或超過專案上限。"
+
+#: src/MadEditFrame.cpp
+msgid "Cannot save the project."
+msgstr "無法儲存專案。"
+
+#: src/MadEditFrame.cpp
+msgid "Invalid or unreadable MadEdit project."
+msgstr "MadEdit 專案格式錯誤或無法讀取。"
+
+#: src/MadEditFrame.cpp
+msgid "No project folders are available."
+msgstr "專案內沒有可用的資料夾。"
+
+#: src/MadSideBar.cpp
+msgid " (unavailable)"
+msgstr "（無法使用）"
+
+#: src/MadFindInFilesDialog.cpp
+msgid "Current workspace (search only)"
+msgstr "目前工作區（僅搜尋）"
+
+#: src/MadFindInFilesDialog.cpp
+msgid "Open a workspace and wait for the file list to finish."
+msgstr "請開啟工作區並等候檔案清單載入完成。"
+
+#: src/MadFindInFilesDialog.cpp
+msgid "Cannot read the workspace."
+msgstr "無法讀取工作區。"
+
+#: src/MadFindInFilesDialog.cpp
+msgid "Enter a search expression."
+msgstr "請輸入搜尋內容。"
+
+#: src/MadFindInFilesDialog.cpp
+msgid "Invalid hex string."
+msgstr "十六進位字串無效。"
+
+#: src/MadFindInFilesDialog.cpp
+msgid "Workspace search cancelled."
+msgstr "已取消工作區搜尋。"
+
+#: src/MadFindInFilesDialog.cpp
+msgid "Workspace changed. Run the search again."
+msgstr "工作區已變更，請重新搜尋。"
+
+#: src/MadFindInFilesDialog.cpp
+msgid "Search source changed. Run the search again."
+msgstr "搜尋來源已變更，請重新搜尋。"
+
+#: src/MadEditFrame.cpp
+msgid "The search result is stale. Run the search again."
+msgstr "搜尋結果已過期，請重新搜尋。"
+
+#: src/MadFindInFilesDialog.cpp
+msgid "Workspace result limit reached. Narrow the search."
+msgstr "已達工作區結果上限，請縮小搜尋範圍。"
+
+#: src/MadFindInFilesDialog.cpp
+msgid "%zu results. Skipped %zu oversized, binary or unreadable files."
+msgstr "共 %zu 筆結果。已略過 %zu 個過大、二進位或無法讀取的檔案。"
+
+#: src/MadFindInFilesDialog.cpp
+msgid " Incomplete workspace file list."
+msgstr " 工作區檔案清單不完整。"
+
+#: src/MadFindInFilesDialog.cpp
+msgid "Searching the current workspace..."
+msgstr "正在搜尋目前工作區..."
+
+#: src/MadFindInFilesDialog.cpp
+msgid "Searching file %zu of %zu"
+msgstr "正在搜尋第 %zu 個檔案，共 %zu 個"

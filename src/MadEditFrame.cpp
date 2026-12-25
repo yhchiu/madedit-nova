@@ -415,6 +415,7 @@ class CaretPosData: public wxTreeItemData
 public:
     wxString filename;
     MadDocumentId draft;
+    std::shared_ptr<const MadSearchRevision> revision;
     wxFileOffset bpos, epos;
     CaretPosData(const wxString &fn, MadDocumentId pid, const wxFileOffset &b, wxFileOffset &e)
         : filename(fn), draft(pid), bpos(b), epos(e) {}
@@ -3621,18 +3622,21 @@ void MadEditFrame::OnFindInFilesResultsDClick(wxMouseEvent& event)
 {
     int flags;
     auto item = m_FindInFilesResults->HitTest(event.GetPosition(), flags);
-    auto *data = item.IsOk() ? static_cast<CaretPosData *>(m_FindInFilesResults->GetItemData(item)) : nullptr;
-    if (!data)
-    {
-        event.Skip();
-        return;
-    }
+    if (!item.IsOk() || !m_FindInFilesResults->GetItemData(item)) event.Skip();
+    else if (!GoToFindResult(item)) SetStatusText(_("The search result is stale. Run the search again."));
+}
+
+bool MadEditFrame::GoToFindResult(wxTreeItemId item)
+{
+    if (!item.IsOk()) return false;
+    auto *data = static_cast<CaretPosData *>(m_FindInFilesResults->GetItemData(item));
+    if (!data || (data->revision && !data->revision->Current(*this))) return false;
     MadViewState target;
     target.id = data->draft;
     if (!target.id) target.path = data->filename;
     target.caret.pos = data->epos;
     target.selection = MadDirectedRegion{{data->bpos, data->epos}, false};
-    if (!Navigate(target)) SetStatusText(_("The search result is no longer available."));
+    return Navigate(target, MadVisit::Confirm, data->revision ? data->revision->encoding : wxString());
 }
 
 void MadEditFrame::ResetFindInFilesResults()
@@ -3641,13 +3645,16 @@ void MadEditFrame::ResetFindInFilesResults()
     m_FindInFilesResults->AddRoot(wxT("Root"));
 }
 
-void MadEditFrame::AddItemToFindInFilesResults(const wxString &text, size_t index, const wxString &filename, int pageid, const wxFileOffset &begpos, wxFileOffset &endpos)
+void MadEditFrame::AddItemToFindInFilesResults(const wxString &text, size_t index, const wxString &filename, int pageid, const wxFileOffset &begpos, wxFileOffset &endpos,
+                                            std::shared_ptr<const MadSearchRevision> revision)
 {
     static wxTreeItemId fileid;
 
     if(index==0)
     {
-        if(m_FindInFilesResults->GetChildrenCount(m_FindInFilesResults->GetRootItem(), false)==0)
+        if (revision) // Workspace keys arrive in sorted order.
+            fileid = m_FindInFilesResults->AppendItem(m_FindInFilesResults->GetRootItem(), revision->key);
+        else if(m_FindInFilesResults->GetChildrenCount(m_FindInFilesResults->GetRootItem(), false)==0)
         {
             fileid = m_FindInFilesResults->AppendItem(m_FindInFilesResults->GetRootItem(), filename);
         }
@@ -3686,7 +3693,9 @@ void MadEditFrame::AddItemToFindInFilesResults(const wxString &text, size_t inde
     MadDocumentId draft = 0;
     if (pageid >= 0 && pageid < OpenedFileCount())
         draft = m_Notebook->EditorAt(pageid)->Document().Id();
-    m_FindInFilesResults->AppendItem(fileid, text, -1, -1, new CaretPosData(filename, draft, begpos, endpos));
+    auto *data = new CaretPosData(filename, draft, begpos, endpos);
+    data->revision = std::move(revision);
+    m_FindInFilesResults->AppendItem(fileid, text, -1, -1, data);
 }
 
 
@@ -3707,7 +3716,7 @@ int MadEditFrame::OpenedFileCount()
     return (int)m_Notebook->GetPageCount();
 }
 
-bool MadEditFrame::Navigate(const MadViewState &target, MadVisit visit)
+bool MadEditFrame::Navigate(const MadViewState &target, MadVisit visit, const wxString &encoding)
 {
     const auto origin = g_ActiveMadEdit ? g_ActiveMadEdit->CaptureView() : MadViewState{};
     auto *editor = FindDocument(target.id);
@@ -3718,7 +3727,7 @@ bool MadEditFrame::Navigate(const MadViewState &target, MadVisit visit)
         if (!editor && visit != MadVisit::Preview && wxFileExists(target.path) &&
             wxFile::Access(target.path, wxFile::read))
         {
-            OpenFile(target.path, true, true);
+            OpenFile(target.path, true, true, encoding);
             editor = GetEditByFileName(target.path, index);
         }
     }
@@ -3785,7 +3794,7 @@ void MadEditFrame::OnHistory(wxCommandEvent &event)
         SetStatusText(_("The navigation target is no longer available."));
 }
 
-void MadEditFrame::OpenFile(const wxString &filename, bool mustExist, bool preserveDraft)
+void MadEditFrame::OpenFile(const wxString &filename, bool mustExist, bool preserveDraft, const wxString &encoding)
 {
     wxString title;
     if(filename.IsEmpty())
@@ -3918,6 +3927,7 @@ void MadEditFrame::OpenFile(const wxString &filename, bool mustExist, bool prese
         wxFileOffset pos;
         int fs;
         pos = g_FileCaretPosManager.GetRestoreData(filename, enc, fn, fs);
+        if (!encoding.empty()) enc = encoding;
 
         if(!fn.IsEmpty() && fs > 0)
         {

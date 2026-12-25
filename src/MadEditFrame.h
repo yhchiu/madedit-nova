@@ -47,6 +47,7 @@
 ////Dialog Style End
 
 
+struct MadSearchRevision;
 class MadChanges;
 class MadDisplay;
 class MadSideBar;
@@ -335,8 +336,8 @@ public:
     MadEdit *FindDocument(MadDocumentId id);
     bool Previewing() const { return m_PreviewDepth > 0; }
     bool InFocusMode() const;
-    bool Navigate(const MadViewState &target, MadVisit visit = MadVisit::Confirm);
-    void OpenFile(const wxString &filename, bool mustExist, bool preserveDraft = false); // if filename is empty, open a new file
+    bool Navigate(const MadViewState &target, MadVisit visit = MadVisit::Confirm, const wxString &encoding = {});
+    void OpenFile(const wxString &filename, bool mustExist, bool preserveDraft = false, const wxString &encoding = {}); // if filename is empty, open a new file
     void CloseFile(int pageId);
     void CloseAllFiles(bool force);
     void MadEditFrameKeyDown(wxKeyEvent& event);
@@ -377,7 +378,9 @@ protected:
 
 public:
     void ResetFindInFilesResults();
-    void AddItemToFindInFilesResults(const wxString &text, size_t index, const wxString &filename, int pageid, const wxFileOffset &begpos, wxFileOffset &endpos);
+    bool GoToFindResult(wxTreeItemId item);
+    void AddItemToFindInFilesResults(const wxString &text, size_t index, const wxString &filename, int pageid, const wxFileOffset &begpos, wxFileOffset &endpos,
+                                  std::shared_ptr<const MadSearchRevision> revision = {});
 
 };
 

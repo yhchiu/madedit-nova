@@ -5,6 +5,7 @@
 #include "MadQuickPanel.h"
 #include "MadOptionsDialog.h"
 #include <wx/scrolwin.h>
+#include "MadFindInFilesDialog.h"
 #include "MadChanges.h"
 #include "MadGoto.h"
 #include "MadSideBar.h"
@@ -3353,6 +3354,121 @@ static void testMultipleRoots()
     frame->ApplyPerformance(options);
 }
 
+static void testWorkspaceSearch()
+{
+    auto *frame = g_MainFrame;
+    const auto base = wxGetCwd() + "/workspace-search";
+    auto project = base + "/search.mad-project";
+    const auto a = base + "/a/one.txt", b = base + "/b/one.txt";
+    CHECK(wxMkdir(base) && wxMkdir(base + "/a") && wxMkdir(base + "/b"));
+    CHECK(wxMkdir(base + "/a/generated") && wxMkdir(base + "/a/excluded"));
+    writeSample(project, "[Folders]\nleft=a\nright=b\n[Project]\nExclude=generated;*.bak\n");
+    writeSample(a, "saved");
+    writeSample(b, L"\ufeff目標 needle\n");
+    writeSample(base + "/a/generated/ignored.txt", "needle");
+    writeSample(base + "/a/excluded/ignored.txt", "needle");
+    writeSample(base + "/b/ignored.bak", "needle");
+    writeSample(base + "/b/big.txt", wxString('x', 20000) + "needle");
+    writeSample(base + "/b/split.dat", wxString('x', 16383) + "needle");
+    wxFile legacy(base + "/b/legacy.big5", wxFile::write);
+    CHECK(legacy.Write(L"繁體中文目標", wxCSConv("BIG5")) && legacy.Close());
+    CHECK(frame->OpenProject(project));
+    waitFolder();
+    frame->OpenFile(a, true);
+    auto *editor = g_ActiveMadEdit;
+    editor->SetText("unsaved needle needle");
+    CHECK(frame->ExecuteCommand("menuFindInFiles"));
+    wxTheApp->Yield(true);
+    auto *dialog = g_FindInFilesDialog;
+    auto *tree = frame->m_FindInFilesResults;
+    CHECK(dialog && dialog->WxRadioButtonWorkspace->IsEnabled());
+    dialog->WxRadioButtonWorkspace->SetValue(true);
+    dialog->UpdateSource();
+    CHECK(!dialog->WxCheckBoxEnableReplace->IsEnabled() && !dialog->WxComboBoxDir->IsEnabled());
+    dialog->WxCheckBoxFindHex->SetValue(false);
+    dialog->WxCheckBoxListFirstOnly->SetValue(false);
+    dialog->WxCheckBoxRegex->SetValue(false);
+    dialog->WxComboBoxFilter->SetValue("*.txt");
+    dialog->WxComboBoxExclude->SetValue("excluded");
+    dialog->m_FindText->SetText("needle");
+    auto go = [](size_t, size_t) { return true; };
+    auto group = [&](const wxString &key) { return child(tree, tree->GetRootItem(), key); };
+    auto result = [&](const wxString &key) {
+        wxTreeItemIdValue cookie;
+        auto item = tree->GetFirstChild(group(key), cookie);
+        CHECK(item.IsOk());
+        return item;
+    };
+    const auto old = frame->m_Config->ReadLong("/MadEdit/MaxSizeToLoad", 20000000);
+    frame->m_Config->Write("/MadEdit/MaxSizeToLoad", 20000L);
+    frame->ApplyPerformance(frame->Performance());
+    dialog->FindReplaceInFiles(false);
+    CHECK(tree->GetChildrenCount(tree->GetRootItem(), false) == 2);
+    CHECK(dialog->WxRadioButtonWorkspace->GetValue());
+    dialog->FindReplaceInFiles(true);
+    CHECK(diskBytes(a) == "saved" && editor->IsModified());
+    CHECK(dialog->SearchWorkspace(go).StartsWith("3 results. Skipped 1"));
+    CHECK(tree->GetChildrenCount(tree->GetRootItem(), false) == 2);
+    CHECK(tree->GetChildrenCount(group("left/one.txt"), false) == 2);
+    CHECK(frame->GoToFindResult(result("left/one.txt")) && g_ActiveMadEdit == editor);
+    CHECK(editor->GetSelectionSize() == 6 && diskBytes(a) == "saved");
+    editor->ProcessCommand('x');
+    CHECK(!frame->GoToFindResult(result("left/one.txt")));
+    editor->Undo();
+    writeSample(b, L"\ufeff目標 nooooo\n");
+    CHECK(!frame->GoToFindResult(result("right/one.txt")));
+    writeSample(b, L"\ufeff目標 needle\n");
+    frame->m_Config->Write("/MadEdit/MaxSizeToLoad", old);
+    frame->ApplyPerformance(frame->Performance());
+    dialog->WxCheckBoxListFirstOnly->SetValue(true);
+    CHECK(dialog->SearchWorkspace(go).StartsWith("3 results."));
+    CHECK(tree->GetChildrenCount(group("left/one.txt"), false) == 1);
+    CHECK(frame->GoToFindResult(result("right/one.txt")));
+    CHECK(g_ActiveMadEdit->GetFileName() == b && g_ActiveMadEdit->GetSelectionSize() == 6);
+    dialog->WxComboBoxFilter->SetValue("*.big5");
+    dialog->WxComboBoxEncoding->SetValue("BIG5");
+    dialog->m_FindText->SetText(L"目標");
+    CHECK(dialog->SearchWorkspace(go).StartsWith("1 results."));
+    CHECK(frame->GoToFindResult(result("right/legacy.big5")));
+    CHECK(g_ActiveMadEdit->GetSelectionSize() == 4);
+    dialog->WxComboBoxEncoding->SetSelection(0);
+    dialog->WxComboBoxFilter->SetValue("*.dat");
+    dialog->m_FindText->SetText("6e 65 65 64 6c 65");
+    dialog->WxCheckBoxFindHex->SetValue(true);
+    CHECK(dialog->SearchWorkspace(go).StartsWith("1 results."));
+    dialog->WxCheckBoxFindHex->SetValue(false);
+    dialog->WxCheckBoxListFirstOnly->SetValue(false);
+    dialog->m_FindText->SetText("x");
+    CHECK(dialog->SearchWorkspace(go).Contains("limit"));
+    auto count = tree->GetChildrenCount(group("right/split.dat"), false);
+    CHECK(count > 0 && count < 10000); // Long previews exhaust the byte budget first.
+    wxString lines;
+    for (int i = 0; i < 10001; ++i) lines += "x\n";
+    writeSample(base + "/b/split.dat", lines);
+    CHECK(dialog->SearchWorkspace(go).Contains("limit"));
+    CHECK(tree->GetChildrenCount(group("right/split.dat"), false) == 10000);
+    dialog->WxCheckBoxRegex->SetValue(true);
+    dialog->m_FindText->SetText("[");
+    CHECK(dialog->SearchWorkspace(go).Contains("Invalid regular expression"));
+    dialog->WxCheckBoxRegex->SetValue(false);
+    dialog->m_FindText->SetText("needle");
+    int calls = 0;
+    CHECK(dialog->SearchWorkspace([&](size_t, size_t) { return ++calls < 3; }).Contains("cancelled"));
+    CHECK(tree->GetChildrenCount(tree->GetRootItem(), false) == 0);
+    CHECK(dialog->SearchWorkspace([&](size_t, size_t) {
+        frame->OpenFolder(base + "/b");
+        return true;
+    }).Contains("changed"));
+    waitFolder();
+    dialog->WxRadioButtonDir->SetValue(true);
+    dialog->UpdateSource();
+    CHECK(dialog->WxComboBoxDir->IsEnabled() && dialog->WxCheckBoxEnableReplace->IsEnabled());
+    dialog->WxRadioButtonOpenedFiles->SetValue(true);
+    dialog->Show(false);
+    editor->Undo();
+    CHECK(frame->ExecuteCommand("menuCloseAll"));
+}
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -3414,6 +3530,7 @@ public:
             testPerformanceOptions();
             testProjects();
             testMultipleRoots();
+            testWorkspaceSearch();
         }
         catch (const std::exception &error)
         {

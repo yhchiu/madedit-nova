@@ -12,6 +12,9 @@
 #include "MadSearchDialog.h"
 #include "MadEdit/MadEdit.h"
 
+#include <wx/stopwatch.h>
+#include <wx/wupdlock.h>
+#include <filesystem>
 #include <wx/progdlg.h>
 #include <wx/dir.h>
 #include <wx/tokenzr.h>
@@ -151,6 +154,10 @@ void MadFindInFilesDialog::CreateGUIControls(void)
 	WxRadioButtonOpenedFiles = new wxRadioButton(this, ID_WXRADIOBUTTONOPENEDFILES, _("Opened Files in Editor"), wxPoint(164, 2), wxSize(190, 20), 0, wxDefaultValidator, _("WxRadioButtonOpenedFiles"));
 	WxRadioButtonOpenedFiles->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
 	WxBoxSizer3->Add(WxRadioButtonOpenedFiles,0,wxALIGN_LEFT | wxALL,2);
+    WxRadioButtonWorkspace = new wxRadioButton(this, wxID_ANY, _("Current workspace (search only)"));
+    WxRadioButtonWorkspace->SetName("CurrentWorkspace");
+    WxBoxSizer3->Add(WxRadioButtonWorkspace, 0, wxLEFT | wxRIGHT | wxBOTTOM, 2);
+    Bind(wxEVT_RADIOBUTTON, [this](wxCommandEvent &event) { UpdateSource(); event.Skip(); });
 
 	WxFlexGridSizer1 = new wxFlexGridSizer(0, 4, 0, 0);
 	WxBoxSizer3->Add(WxFlexGridSizer1, 0, wxALIGN_LEFT | wxALL, 0);
@@ -504,6 +511,11 @@ void MadFindInFilesDialog::MadFindInFilesDialogActivate(wxActivateEvent& event)
 
         m_Config->Read(wxT("/MadEdit/FindDir"), &bb, false);
         WxRadioButtonDir->SetValue(bb);
+        const bool available = !g_MainFrame->Workspace().Identity().empty();
+        WxRadioButtonWorkspace->Enable(available);
+        if (m_Config->ReadBool("/MadEdit/FindWorkspace", false))
+            (available ? WxRadioButtonWorkspace : WxRadioButtonOpenedFiles)->SetValue(true);
+        UpdateSource();
 
         m_Config->Read(wxT("/MadEdit/FindSubDir"), &bb, true);
         WxCheckBoxSubDir->SetValue(bb);
@@ -517,6 +529,7 @@ void MadFindInFilesDialog::MadFindInFilesDialogActivate(wxActivateEvent& event)
         m_Config->Write(wxT("/MadEdit/FindListFileOnly"), WxCheckBoxListFirstOnly->GetValue());
         m_Config->Write(wxT("/MadEdit/FindOpenedFiles"), WxRadioButtonOpenedFiles->GetValue());
         m_Config->Write(wxT("/MadEdit/FindDir"), WxRadioButtonDir->GetValue());
+        m_Config->Write("/MadEdit/FindWorkspace", WxRadioButtonWorkspace->GetValue());
         m_Config->Write(wxT("/MadEdit/FindSubDir"), WxCheckBoxSubDir->GetValue());
     }
 
@@ -565,8 +578,196 @@ public:
     }
 };
 
+void MadFindInFilesDialog::UpdateSource()
+{
+    const bool workspace = WxRadioButtonWorkspace->GetValue();
+    WxCheckBoxEnableReplace->Enable(!workspace);
+    if (workspace)
+    {
+        WxCheckBoxEnableReplace->SetValue(false);
+        WxButtonReplace->Disable();
+    }
+    WxComboBoxDir->Enable(!workspace);
+    WxButtonDir->Enable(!workspace);
+    WxButtonActiveDir->Enable(!workspace);
+    WxCheckBoxSubDir->Enable(!workspace);
+}
+
+bool MadSearchRevision::Current(MadEditFrame &frame) const
+{
+    if (frame.Workspace().Version() != workspace) return false;
+    int page;
+    auto *edit = frame.GetEditByFileName(path, page);
+    if (document)
+        return edit && edit->Document().Id() == document && edit->Document().Version() == version &&
+               edit->GetEncodingName() == encoding;
+    if (!edit) return disk.Matches(path);
+    const auto &loaded = edit->DiskBaseline();
+    return !edit->IsModified() && edit->GetEncodingName() == encoding && loaded.valid &&
+           loaded.size == disk.size && loaded.checksum == disk.checksum;
+}
+
+wxString MadFindInFilesDialog::SearchWorkspace(const std::function<bool(size_t, size_t)> &progress)
+{
+    auto &frame = *g_MainFrame;
+    const auto &workspace = frame.Workspace();
+    frame.ResetFindInFilesResults();
+    if (workspace.Identity().empty() || workspace.Scanning())
+        return _("Open a workspace and wait for the file list to finish.");
+    if (workspace.Status() == MadTaskStatus::Failed) return _("Cannot read the workspace.");
+    const auto generation = workspace.Version();
+    const auto total = workspace.Paths().size();
+    const bool hex = WxCheckBoxFindHex->GetValue();
+    const bool first = WxCheckBoxListFirstOnly->GetValue();
+    wxString text;
+    m_FindText->GetText(text);
+    if (text.empty()) return _("Enter a search expression.");
+    std::vector<wxByte> pattern;
+    if (hex && (!m_FindText->StringToHex(text, pattern) || pattern.empty())) return _("Invalid hex string.");
+    MadQuery query{text, WxCheckBoxRegex->GetValue(), WxCheckBoxCaseSensitive->GetValue(),
+                   WxCheckBoxWholeWord->GetValue()};
+    const MadExclusions include(WxComboBoxFilter->GetValue()), exclude(WxComboBoxExclude->GetValue());
+    auto encoding = WxComboBoxEncoding->GetValue();
+    if (encoding == WxComboBoxEncoding->GetString(0)) encoding.clear();
+    if (frame.InFocusMode()) frame.ExecuteCommand("menuFocusMode");
+    frame.m_AuiManager.GetPane(frame.m_InfoNotebook).Show();
+    frame.m_AuiManager.Update();
+
+    // The editor's decoder and search iterators are UI-thread only. Reuse one
+    // hidden editor, dispatch progress between slices and recheck identities
+    // after each dispatch before touching an open tab or workspace entry.
+    const auto limit = frame.Performance().TextLimit(4 * 1024 * 1024);
+    constexpr size_t MaxHits = 10000;
+    size_t remaining = 16 * 1024 * 1024, hits = 0, skipped = 0;
+    std::unique_ptr<MadEdit> scratch;
+    auto abort = [&](const wxString &reason) {
+        frame.ResetFindInFilesResults();
+        return reason;
+    };
+    for (size_t i = 0; i < total; ++i)
+    {
+        if (!progress(i, total)) return abort(_("Workspace search cancelled."));
+        if (workspace.Version() != generation) return abort(_("Workspace changed. Run the search again."));
+        const auto key = workspace.Paths()[i];
+        const auto local = workspace.Roots().front().name.empty() ? key : key.AfterFirst('/');
+        if (!include.Empty() && !include.Matches(local.AfterLast('/'))) continue;
+        if (!exclude.Empty())
+        {
+            bool hidden = false;
+            for (const auto &part : wxSplit(local, '/', '\0'))
+                if (exclude.Matches(part)) { hidden = true; break; }
+            if (hidden) continue;
+        }
+        const auto path = workspace.Absolute(key);
+        int page;
+        auto *edit = frame.GetEditByFileName(path, page);
+        const bool open = edit != nullptr;
+        if (!open)
+        {
+            namespace fs = std::filesystem;
+            std::error_code error;
+            const auto name = fs::u8path(path.utf8_string());
+            if (!limit || !fs::is_regular_file(fs::symlink_status(name, error)) ||
+                fs::file_size(name, error) > uintmax_t(limit) || error) { ++skipped; continue; }
+            if (!scratch)
+            {
+                scratch = std::make_unique<MadEdit>(this, wxID_ANY, wxPoint(-1024, -1024));
+                scratch->Hide();
+                scratch->StopRepaint();
+                scratch->SetStorePropertiesToGlobalConfig(false);
+                scratch->SetWordWrapMode(wwmNoWrap);
+            }
+            edit = scratch.get();
+            wxLogNull quiet;
+            if (!edit->LoadFromFile(path, encoding) || !edit->DiskBaseline().valid) { ++skipped; continue; }
+        }
+        if (!limit || edit->GetFileSize() > limit ||
+            (!hex && (!edit->IsTextFile() || edit->GetEditMode() == emHexMode))) { ++skipped; continue; }
+
+        auto revision = std::make_shared<MadSearchRevision>();
+        revision->workspace = generation;
+        revision->path = path;
+        revision->key = key;
+        revision->encoding = edit->GetEncodingName();
+        if (open)
+        {
+            revision->document = edit->Document().Id();
+            revision->version = edit->Document().Version();
+        }
+        else revision->disk = edit->DiskBaseline();
+        MadMatchScan scan(query);
+        size_t count = 0;
+        const auto size = edit->GetFileSize();
+        do
+        {
+            if (!progress(i, total)) return abort(_("Workspace search cancelled."));
+            if (workspace.Version() != generation || (open && !revision->Current(frame)) ||
+                (!open && frame.GetEditByFileName(path, page)))
+                return abort(_("Search source changed. Run the search again."));
+            constexpr wxFileOffset slice = 16384;
+            if (hex)
+            {
+                // Extend the read range only enough to finish starts inside this slice.
+                const auto end = std::min<wxFileOffset>(size, scan.next + slice + pattern.size() - 1);
+                std::vector<wxFileOffset> starts, ends;
+                if (edit->FindHexAll(text, first, &starts, &ends, scan.next, end) < 0)
+                    return abort(_("Invalid hex string."));
+                for (size_t n = 0; n < starts.size(); ++n) scan.marks.ranges.push_back({starts[n], ends[n]});
+                scan.next += slice;
+                if (!ends.empty()) scan.next = std::max(scan.next, ends.back());
+                if (end >= size || scan.next >= size) scan.state = MadScanState::Complete;
+            }
+            else edit->FindTextAll(scan, slice);
+            if (scan.state == MadScanState::Invalid) return abort(_("Invalid regular expression."));
+            if (scan.state == MadScanState::Stale) return abort(_("Search source changed. Run the search again."));
+            if (scan.marks.ranges.empty()) continue;
+            wxWindowUpdateLocker lock(frame.m_FindInFilesResults);
+            for (auto range : scan.marks.ranges)
+            {
+                wxString label;
+                if (edit->IsTextFile())
+                {
+                    const int line = edit->GetLineByPos(range.begin);
+                    wxString sample;
+                    edit->GetLine(sample, line, 256);
+                    label = wxString::Format(_("Line(%d): "), line + 1) + sample;
+                }
+                else label = wxString::Format(_("Offset(%s): "), wxLongLong(range.begin).ToString().c_str()) +
+                             _("Binary file matches");
+                const auto cost = 512 + 4 * (label.size() + path.size() + key.size());
+                if (hits >= MaxHits || cost > remaining) return _("Workspace result limit reached. Narrow the search.");
+                remaining -= cost;
+                ++hits;
+                frame.AddItemToFindInFilesResults(label, count++, path, -1, range.begin, range.end, revision);
+                if (first) break;
+            }
+            scan.marks.ranges.clear();
+        } while (scan.state == MadScanState::Pending && !(first && count));
+    }
+    auto result = wxString::Format(_("%zu results. Skipped %zu oversized, binary or unreadable files."), hits, skipped);
+    if (workspace.Status() != MadTaskStatus::Ok || !workspace.Missing().empty())
+        result += _(" Incomplete workspace file list.");
+    return result;
+}
+
 void MadFindInFilesDialog::FindReplaceInFiles(bool bReplace)
 {
+    if (WxRadioButtonWorkspace->GetValue())
+    {
+        if (bReplace) return;
+        wxProgressDialog dialog(GetTitle(), _("Searching the current workspace..."), 1000, this,
+                                wxPD_CAN_ABORT | wxPD_AUTO_HIDE | wxPD_APP_MODAL);
+        wxStopWatch timer;
+        const auto result = SearchWorkspace([&](size_t file, size_t total) {
+            if (timer.Time() < 100) return true;
+            timer.Start();
+            return dialog.Update(int(1000 * file / total),
+                                 wxString::Format(_("Searching file %zu of %zu"), file + 1, total));
+        });
+        dialog.Update(1000);
+        g_MainFrame->SetStatusText(result);
+        return;
+    }
     //wxLogNull nolog;
 
 #ifdef SHOW_RESULT_COUNT

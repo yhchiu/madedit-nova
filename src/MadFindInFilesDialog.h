@@ -33,6 +33,8 @@
 
 #include <wx/docview.h>
 #include <wx/fileconf.h>
+#include "MadEdit/MadDocument.h"
+#include <memory>
 
 //Compatibility for 2.4 code
 #ifndef wxCLOSE_BOX
@@ -48,6 +50,16 @@
 ////Dialog Style End
 
 class MadEdit;
+
+class MadEditFrame;
+struct MadSearchRevision
+{
+    wxString key, path, encoding;
+    uint64_t workspace = 0, version = 0;
+    MadDocumentId document = 0;
+    MadDiskBaseline disk;
+    bool Current(MadEditFrame &frame) const;
+};
 
 class MadFindInFilesDialog : public wxDialog
 {
@@ -78,6 +90,7 @@ class MadFindInFilesDialog : public wxDialog
 		wxComboBox *WxComboBoxDir;
 		wxRadioButton *WxRadioButtonDir;
 		wxFlexGridSizer *WxFlexGridSizer1;
+        wxRadioButton *WxRadioButtonWorkspace;
 		wxRadioButton *WxRadioButtonOpenedFiles;
 		wxBoxSizer *WxBoxSizer3;
 		wxStaticLine *WxStaticLine1;
@@ -155,6 +168,8 @@ class MadFindInFilesDialog : public wxDialog
 		void WxBitmapButtonRecentReplaceTextClick(wxCommandEvent& event);
 		void OnRecentFindText(wxCommandEvent& event);
 		void OnRecentReplaceText(wxCommandEvent& event);
+        void UpdateSource();
+        wxString SearchWorkspace(const std::function<bool(size_t, size_t)> &progress);
 		void FindReplaceInFiles(bool bReplace);//false: find; true: replace
 	public:
 		void MadFindInFilesDialogClose(wxCloseEvent& event);

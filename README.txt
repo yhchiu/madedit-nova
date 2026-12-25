@@ -562,6 +562,25 @@ preview the selected file, Enter to open it and Esc to return to the
 editor. The read-only preview shows the first 50 lines, up to 256
 characters each. View > Side Bar toggles the pane.
 
+Search the workspace
+--------------------
+In Search > Find/Replace in Files (Ctrl+Shift+F), choose Current
+workspace. This read-only source searches the collected file list
+across all roots. File filters apply to filenames. Exclude filters
+can also match directory names. Workspace exclusions always apply.
+The other sources still support replacement.
+
+Open tabs take precedence over saved files. For other files, use
+automatic encoding detection or select an encoding. The result tree
+shows the folder label and path. Double-click a match to visit it.
+Repeat the search after changing the workspace, document or disk file.
+
+Text search skips binary and hex views. Hex search accepts byte patterns.
+Both skip files above 4 MiB or at the configured large-file threshold.
+The search stops at 10,000 matches or a 16 MiB result budget. Cancel
+clears partial results. The status bar reports skips and limits.
+
+
 Git status
 ----------
 File > Git Status enables background status checks using Git on PATH.
