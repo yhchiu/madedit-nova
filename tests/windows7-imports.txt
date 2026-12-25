@@ -1,0 +1,231 @@
+# Direct imports reviewed for the Windows 7 SP1 x64 desktop release.
+# Check additions against Windows 7 SP1 x64 exports (WinExports) or the
+# Windows 7 SDK x64 import libraries (GdiPlus.lib for GDI+).
+# Optional APIs on newer systems must be resolved at runtime with a fallback.
+# Library names are case-insensitive. Export names are case-sensitive.
+
+advapi32.dll
+    AdjustTokenPrivileges GetUserNameW LookupPrivilegeValueW OpenProcessToken RegCloseKey
+    RegCreateKeyExW RegDeleteKeyExW RegDeleteValueW RegEnumKeyW RegEnumValueW RegOpenKeyExW
+    RegQueryInfoKeyW RegQueryValueExW RegSetValueExW
+
+comctl32.dll
+    CreateUpDownControl DefSubclassProc ImageList_Add ImageList_AddMasked
+    ImageList_BeginDrag ImageList_Copy ImageList_Create ImageList_Destroy
+    ImageList_DragEnter ImageList_DragLeave ImageList_DragMove ImageList_Draw
+    ImageList_DrawEx ImageList_EndDrag ImageList_GetIcon ImageList_GetIconSize
+    ImageList_GetImageCount ImageList_GetImageInfo ImageList_Remove ImageList_Replace
+    ImageList_ReplaceIcon ImageList_SetBkColor ImageList_SetDragCursorImage
+    InitCommonControls RemoveWindowSubclass SetWindowSubclass
+
+comdlg32.dll
+    ChooseColorW ChooseFontW CommDlgExtendedError GetOpenFileNameW GetSaveFileNameW
+    PageSetupDlgW PrintDlgExW PrintDlgW
+
+gdi32.dll
+    AddFontResourceExW Arc BitBlt CloseEnhMetaFile CombineRgn CopyEnhMetaFileW CreateBitmap
+    CreateBitmapIndirect CreateCompatibleBitmap CreateCompatibleDC CreateDCW
+    CreateDIBSection CreateDIBitmap CreateEnhMetaFileW CreateFontIndirectW CreateHatchBrush
+    CreateICW CreatePalette CreatePatternBrush CreatePen CreatePolygonRgn CreateRectRgn
+    CreateRectRgnIndirect CreateSolidBrush DPtoLP DeleteDC DeleteEnhMetaFile DeleteObject
+    Ellipse EndDoc EndPage EnumFontFamiliesExW EqualRgn ExcludeClipRect ExtCreatePen
+    ExtCreateRegion ExtFloodFill ExtSelectClipRgn ExtTextOutW GdiFlush GetBkColor
+    GetCharABCWidthsW GetClipBox GetDIBColorTable GetDIBits GetDeviceCaps
+    GetEnhMetaFileHeader GetEnhMetaFileW GetGraphicsMode GetLayout GetMetaFileBitsEx
+    GetNearestPaletteIndex GetObjectType GetObjectW GetOutlineTextMetricsW GetPaletteEntries
+    GetPixel GetRegionData GetRgnBox GetStockObject GetSystemPaletteEntries
+    GetTextExtentExPointW GetTextExtentPoint32W GetTextMetricsW GetViewportExtEx
+    GetWinMetaFileBits GetWindowExtEx GetWorldTransform LPtoDP LineTo MaskBlt
+    ModifyWorldTransform MoveToEx OffsetRgn Pie PlayEnhMetaFile PolyBezier PolyPolygon
+    Polygon Polyline PtInRegion RealizePalette RectInRegion Rectangle RoundRect
+    ScaleWindowExtEx SelectClipRgn SelectObject SelectPalette SetAbortProc SetBkColor
+    SetBkMode SetBrushOrgEx SetDIBColorTable SetGraphicsMode SetLayout SetMapMode
+    SetMetaFileBitsEx SetPixel SetPixelV SetPolyFillMode SetROP2 SetStretchBltMode
+    SetTextColor SetViewportExtEx SetWinMetaFileBits SetWindowExtEx SetWindowOrgEx
+    SetWorldTransform StartDocW StartPage StretchBlt StretchDIBits
+
+gdiplus.dll
+    GdipAddPathArc GdipAddPathBezier GdipAddPathEllipse GdipAddPathLine GdipAddPathPath
+    GdipAddPathRectangle GdipAlloc GdipBitmapLockBits GdipBitmapUnlockBits
+    GdipCloneBitmapArea GdipCloneBitmapAreaI GdipCloneBrush GdipCloneFontFamily
+    GdipCloneImage GdipCloneMatrix GdipClonePath GdipCloneStringFormat GdipClosePathFigure
+    GdipCreateBitmapFromHBITMAP GdipCreateBitmapFromHICON GdipCreateBitmapFromScan0
+    GdipCreateFont GdipCreateFontFamilyFromName GdipCreateFromHDC GdipCreateFromHWND
+    GdipCreateHatchBrush GdipCreateLineBrush GdipCreateMatrix GdipCreatePath
+    GdipCreatePathGradientFromPath GdipCreatePen1 GdipCreateRegion GdipCreateRegionHrgn
+    GdipCreateRegionPath GdipCreateSolidFill GdipCreateTexture GdipDeleteBrush
+    GdipDeleteFont GdipDeleteFontFamily GdipDeleteGraphics GdipDeleteMatrix GdipDeletePath
+    GdipDeletePen GdipDeletePrivateFontCollection GdipDeleteRegion GdipDeleteStringFormat
+    GdipDisposeImage GdipDrawImageRect GdipDrawImageRectRectI GdipDrawLines GdipDrawPath
+    GdipDrawRectangle GdipDrawString GdipFillPath GdipFillPolygon GdipFillRectangle GdipFree
+    GdipGetCellAscent GdipGetCellDescent GdipGetDC GdipGetDpiX GdipGetDpiY GdipGetEmHeight
+    GdipGetFamily GdipGetFamilyName GdipGetFontCollectionFamilyCount
+    GdipGetFontCollectionFamilyList GdipGetFontSize GdipGetFontStyle
+    GdipGetImageGraphicsContext GdipGetImageHeight GdipGetImagePixelFormat GdipGetImageWidth
+    GdipGetLineSpacing GdipGetMatrixElements GdipGetPathLastPoint GdipGetPathWorldBounds
+    GdipGetPenWidth GdipGetPointCount GdipGetRegionBounds GdipGetRegionHRgn
+    GdipGetStringFormatFlags GdipGetVisibleClipBounds GdipGetWorldTransform GdipInvertMatrix
+    GdipIsMatrixEqual GdipIsMatrixIdentity GdipIsMatrixInvertible GdipIsVisiblePathPoint
+    GdipMeasureCharacterRanges GdipMeasureString GdipMultiplyLineTransform
+    GdipMultiplyMatrix GdipMultiplyWorldTransform GdipNewPrivateFontCollection
+    GdipPrivateAddFontFile GdipReleaseDC GdipResetClip GdipRestoreGraphics GdipRotateMatrix
+    GdipRotateWorldTransform GdipSaveGraphics GdipScaleMatrix GdipScaleWorldTransform
+    GdipSetClipRect GdipSetClipRegion GdipSetCompositingMode GdipSetInterpolationMode
+    GdipSetLinePresetBlend GdipSetLineWrapMode GdipSetMatrixElements GdipSetPageScale
+    GdipSetPathFillMode GdipSetPathGradientCenterColor GdipSetPathGradientCenterPoint
+    GdipSetPathGradientPresetBlend GdipSetPathGradientSurroundColorsWithCount
+    GdipSetPathGradientTransform GdipSetPenBrushFill GdipSetPenDashArray GdipSetPenDashStyle
+    GdipSetPenLineCap197819 GdipSetPenLineJoin GdipSetPixelOffsetMode GdipSetSmoothingMode
+    GdipSetStringFormatFlags GdipSetStringFormatMeasurableCharacterRanges
+    GdipSetTextRenderingHint GdipSetWorldTransform GdipStartPathFigure
+    GdipStringFormatGetGenericTypographic GdipTransformMatrixPoints GdipTransformPath
+    GdipTranslateMatrix GdipTranslateWorldTransform GdipVectorTransformMatrixPoints
+    GdiplusShutdown GdiplusStartup
+
+imm32.dll
+    ImmGetCompositionStringW ImmGetContext ImmReleaseContext
+
+kernel32.dll
+    AttachConsole CloseHandle CompareStringEx CopyFileW CreateDirectoryW CreateEventA
+    CreateEventW CreateFileW CreateHardLinkW CreateMutexW CreatePipe CreateProcessW
+    CreateSemaphoreA CreateSemaphoreW CreateThread CreateToolhelp32Snapshot
+    DeleteCriticalSection DeleteFileW DuplicateHandle EnterCriticalSection
+    EnumResourceNamesW ExpandEnvironmentStringsW FileTimeToSystemTime FindClose
+    FindFirstFileW FindFirstVolumeW FindNextFileW FindNextVolumeW FindResourceW
+    FindVolumeClose FlsAlloc FlsFree FlsGetValue FlsSetValue FormatMessageA FormatMessageW
+    FreeConsole FreeLibrary GetACP GetCPInfo GetCommandLineW GetComputerNameW
+    GetConsoleScreenBufferInfo GetCurrentProcess GetCurrentProcessId GetCurrentThread
+    GetCurrentThreadId GetDiskFreeSpaceExW GetDriveTypeW GetEnvironmentVariableW
+    GetExitCodeProcess GetExitCodeThread GetFileAttributesW GetFileInformationByHandle
+    GetFileSize GetFileSizeEx GetFileTime GetFileType GetFullPathNameW GetHandleInformation
+    GetLastError GetLocaleInfoEx GetLocaleInfoW GetLogicalDriveStringsW GetLongPathNameW
+    GetModuleFileNameW GetModuleHandleA GetModuleHandleExW GetModuleHandleW
+    GetNativeSystemInfo GetProcAddress GetProcessAffinityMask GetProcessTimes GetProductInfo
+    GetShortPathNameW GetStartupInfoA GetStdHandle GetSystemInfo GetSystemPowerStatus
+    GetSystemTimeAdjustment GetSystemTimeAsFileTime GetTempFileNameW GetTempPathW
+    GetThreadContext GetThreadLocale GetThreadPriority GetThreadTimes GetTickCount
+    GetUserDefaultLocaleName GetUserPreferredUILanguages GetVersionExW GetVolumeInformationW
+    GetWindowsDirectoryW GlobalAlloc GlobalFree GlobalHandle GlobalLock GlobalMemoryStatusEx
+    GlobalSize GlobalUnlock InitializeCriticalSection IsBadReadPtr IsBadStringPtrA
+    IsDBCSLeadByteEx IsDebuggerPresent IsValidCodePage LeaveCriticalSection LoadLibraryW
+    LoadResource LocalFree LockResource MoveFileExW MulDiv MultiByteToWideChar OpenProcess
+    OutputDebugStringA OutputDebugStringW PeekNamedPipe Process32FirstW Process32NextW
+    QueryPerformanceCounter QueryPerformanceFrequency RaiseException ReadFile ReleaseMutex
+    ReleaseSemaphore RemoveDirectoryW ResetEvent ResumeThread RtlCaptureContext
+    RtlLookupFunctionEntry RtlUnwindEx RtlVirtualUnwind SearchPathW SetCurrentDirectoryW
+    SetEndOfFile SetErrorMode SetEvent SetFileAttributesW SetFilePointer SetFileTime
+    SetHandleInformation SetLastError SetNamedPipeHandleState SetProcessAffinityMask
+    SetSystemTime SetThreadContext SetThreadExecutionState SetThreadPreferredUILanguages
+    SetThreadPriority SetUnhandledExceptionFilter SizeofResource Sleep SuspendThread
+    TerminateProcess TerminateThread TlsAlloc TlsFree TlsGetValue TlsSetValue
+    TryEnterCriticalSection VirtualProtect VirtualQuery WaitForMultipleObjects
+    WaitForSingleObject WideCharToMultiByte WriteConsoleW WriteFile __C_specific_handler
+
+msimg32.dll
+    AlphaBlend GradientFill
+
+msvcrt.dll
+    ___lc_codepage_func ___mb_cur_max_func __getmainargs __initenv __iob_func __set_app_type
+    __setusermatherr _acmdln _amsg_exit _assert _beginthreadex _cexit _chdrive _close
+    _commit _commode _ctime64 _endthreadex _environ _errno _fdopen _filelengthi64 _fileno
+    _findclose _fmode _fstat64 _get_osfhandle _getdrive _gmtime64 _initterm _ismbblead
+    _localtime64 _lock _lseeki64 _mktime64 _onexit _open_osfhandle _putws _read _setjmp
+    _strdup _strnicmp _strtoi64 _strtoui64 _telli64 _time64 _timezone _tzset _unlock
+    _vscprintf _vsnprintf _waccess _wchdir _wchmod _wcsdup _wfindfirst64 _wfindnext64
+    _wfopen _wfullpath _wgetcwd _wgetenv _wmkdir _wopen _wperror _wputenv _wremove _wrename
+    _write _wrmdir _wstat64 _wtoi _wtol _wutime64 abort atof atoi bsearch calloc clearerr
+    clock difftime exit fclose feof ferror fflush fgetpos fgets fgetwc fopen fprintf fputc
+    fputs fputwc fputws fread free freopen fseek fsetpos ftell fwprintf fwrite getc getenv
+    getwc isalnum isalpha isspace iswalnum iswalpha iswctype iswdigit iswlower iswprint
+    iswpunct iswspace iswupper iswxdigit isxdigit localeconv log10 longjmp malloc memchr
+    memcmp memcpy memmove memset printf putc putwc qsort realloc remove setlocale setvbuf
+    signal strcat strchr strcmp strcoll strcpy strerror strftime strlen strncat strncmp
+    strncpy strpbrk strrchr strspn strstr strtol strtoul strxfrm tan tolower toupper
+    towlower towupper ungetc ungetwc vfprintf wcscat wcschr wcscmp wcscoll wcscpy wcsftime
+    wcslen wcsncpy wcspbrk wcsspn wcsstr wcstol wcstoul wcsxfrm
+
+ole32.dll
+    CoCreateInstance CoInitializeEx CoLockObjectExternal CoTaskMemAlloc CoTaskMemFree
+    CoUninitialize CreateStreamOnHGlobal OleFlushClipboard OleGetClipboard OleInitialize
+    OleIsCurrentClipboard OleSetClipboard OleUninitialize PropVariantClear RegisterDragDrop
+    ReleaseStgMedium RevokeDragDrop StgCreateDocfile
+
+oleacc.dll
+    CreateStdAccessibleObject LresultFromObject
+
+oleaut32.dll
+    SafeArrayCreate SafeArrayDestroy SafeArrayGetDim SafeArrayGetLBound SafeArrayGetUBound
+    SafeArrayGetVartype SafeArrayLock SafeArrayUnlock SysAllocString SysFreeString
+    SysStringLen SystemTimeToVariantTime VarBstrFromCy VariantClear VariantInit
+    VariantTimeToSystemTime
+
+shell32.dll
+    CommandLineToArgvW DragAcceptFiles DragFinish DragQueryFileW DragQueryPoint
+    ExtractIconExW ExtractIconW SHBrowseForFolderW SHChangeNotify
+    SHCreateItemFromParsingName SHDefExtractIconW SHFileOperationW SHGetFileInfoW
+    SHGetFolderPathW SHGetMalloc SHGetPathFromIDListW SHGetStockIconInfo
+    SetCurrentProcessExplicitAppUserModelID ShellExecuteExW
+
+shlwapi.dll
+    AssocQueryStringW PathMatchSpecW SHAutoComplete StrCmpLogicalW
+
+user32.dll
+    AdjustWindowRectEx AnimateWindow AppendMenuW BeginDeferWindowPos BeginPaint
+    BringWindowToTop CallNextHookEx CallWindowProcW ChangeDisplaySettingsExW CheckMenuItem
+    CheckMenuRadioItem ChildWindowFromPoint ChildWindowFromPointEx ClientToScreen
+    CloseClipboard CloseGestureInfoHandle CopyAcceleratorTableW CopyRect
+    CreateAcceleratorTableW CreateCaret CreateDialogIndirectParamW CreateDialogParamW
+    CreateIconFromResourceEx CreateIconIndirect CreateMenu CreatePopupMenu CreateWindowExW
+    DdeClientTransaction DdeConnect DdeCreateDataHandle DdeCreateStringHandleW DdeDisconnect
+    DdeFreeDataHandle DdeFreeStringHandle DdeGetData DdeGetLastError DdeInitializeW
+    DdeNameService DdePostAdvise DdeQueryStringW DdeUninitialize DefFrameProcW
+    DefMDIChildProcW DefWindowProcW DeferWindowPos DestroyAcceleratorTable DestroyCaret
+    DestroyCursor DestroyIcon DestroyMenu DestroyWindow DispatchMessageW DrawEdge
+    DrawFocusRect DrawFrameControl DrawIconEx DrawMenuBar DrawStateW DrawTextW
+    EmptyClipboard EnableMenuItem EnableScrollBar EnableWindow EndDeferWindowPos EndDialog
+    EndPaint EnumChildWindows EnumClipboardFormats EnumDisplayMonitors EnumDisplaySettingsW
+    EnumWindows ExitWindowsEx FillRect FindWindowExA FindWindowExW FindWindowW FlashWindowEx
+    FrameRect GetActiveWindow GetAncestor GetAsyncKeyState GetCapture GetCaretBlinkTime
+    GetCaretPos GetClassInfoW GetClassLongPtrW GetClassNameW GetClientRect
+    GetClipboardFormatNameW GetComboBoxInfo GetCursorPos GetDC GetDesktopWindow
+    GetDialogBaseUnits GetDlgItem GetDoubleClickTime GetFocus GetForegroundWindow
+    GetGestureInfo GetGuiResources GetIconInfo GetKeyState GetMenuBarInfo GetMenuItemCount
+    GetMenuItemID GetMenuItemInfoW GetMenuState GetMessageExtraInfo GetMessagePos
+    GetMessageTime GetMonitorInfoW GetParent GetProcessDefaultLayout GetPropW
+    GetScrollBarInfo GetScrollInfo GetSubMenu GetSysColor GetSystemMenu GetSystemMetrics
+    GetThreadDesktop GetTouchInputInfo GetUpdateRect GetUpdateRgn GetUserObjectInformationW
+    GetWindow GetWindowDC GetWindowLongPtrW GetWindowLongW GetWindowPlacement GetWindowRect
+    GetWindowTextLengthW GetWindowTextW GetWindowThreadProcessId HideCaret InflateRect
+    InsertMenuItemW InsertMenuW InvalidateRect IsChild IsClipboardFormatAvailable
+    IsDialogMessageW IsIconic IsMenu IsRectEmpty IsWindow IsWindowEnabled IsWindowVisible
+    IsZoomed KillTimer LoadAcceleratorsW LoadBitmapW LoadCursorFromFileW LoadCursorW
+    LoadIconW LoadImageW MapVirtualKeyW MapWindowPoints MessageBeep MessageBoxW ModifyMenuW
+    MonitorFromPoint MonitorFromRect MonitorFromWindow MoveWindow MsgWaitForMultipleObjects
+    NotifyWinEvent OffsetRect OpenClipboard PeekMessageW PostMessageW PostQuitMessage
+    PostThreadMessageW PtInRect RedrawWindow RegisterClassW RegisterClipboardFormatW
+    RegisterHotKey RegisterTouchWindow RegisterWindowMessageW ReleaseCapture ReleaseDC
+    RemoveMenu ScreenToClient ScrollWindow SendMessageW SetCapture SetCaretBlinkTime
+    SetCaretPos SetClassLongPtrW SetCursor SetCursorPos SetFocus SetForegroundWindow
+    SetGestureConfig SetLayeredWindowAttributes SetMenu SetMenuInfo SetMenuItemInfoW
+    SetParent SetPropW SetRect SetRectEmpty SetScrollInfo SetTimer SetWinEventHook
+    SetWindowLongPtrW SetWindowLongW SetWindowPlacement SetWindowPos SetWindowRgn
+    SetWindowTextW SetWindowsHookExW ShowCaret ShowCursor ShowWindow
+    ShutdownBlockReasonCreate ShutdownBlockReasonDestroy SystemParametersInfoW
+    TabbedTextOutW TrackMouseEvent TrackPopupMenu TranslateAcceleratorW TranslateMDISysAccel
+    TranslateMessage UnhookWinEvent UnhookWindowsHookEx UnionRect UnregisterClassW
+    UnregisterHotKey UnregisterTouchWindow UpdateLayeredWindow UpdateWindow ValidateRect
+    ValidateRgn VkKeyScanW WaitForInputIdle WindowFromDC WindowFromPoint keybd_event
+
+uxtheme.dll
+    BeginBufferedPaint CloseThemeData DrawThemeBackground DrawThemeBackgroundEx
+    DrawThemeParentBackground DrawThemeTextEx EndBufferedPaint GetBufferedPaintBits
+    GetBufferedPaintTargetRect GetThemeBackgroundContentRect GetThemeBackgroundExtent
+    GetThemeColor GetThemeFont GetThemeInt GetThemeMargins GetThemePartSize GetThemeSysColor
+    GetThemeSysFont GetThemeTextExtent IsAppThemed IsThemeActive
+    IsThemeBackgroundPartiallyTransparent IsThemePartDefined OpenThemeData SetWindowTheme
+
+version.dll
+    GetFileVersionInfoSizeW GetFileVersionInfoW VerQueryValueW
+
+winspool.drv
+    ClosePrinter DocumentPropertiesW GetPrinterW OpenPrinterW

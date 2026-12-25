@@ -9,11 +9,17 @@ if [ "${1-}" != --in-xvfb ]; then
     done
     for wine in wine64 wine /usr/lib/wine/wine64; do
         if command -v "$wine" >/dev/null; then
-            exec xvfb-run -a timeout 120 "$0" --in-xvfb "$wine"
+            exec xvfb-run -a timeout 120 "$0" --in-xvfb "$wine" "${1:-win7}"
         fi
     done
     exit 77
 fi
+
+case "$3" in
+    win7) expected=6.1.7601 ;;
+    win8) expected=6.2.9200 ;;
+    *) exit 2 ;;
+esac
 
 # Use the build filesystem because a fresh Wine prefix can be large.
 work=$(mktemp -d "$PWD/wine-test.XXXXXXXX")
@@ -40,6 +46,9 @@ printf '[MadEdit]\r\nDarkTheme=1\r\nMinimap=1\r\n' > MadEdit.cfg
 # Initialize the prefix before searching for windows. Wine's setup dialog
 # can disappear while xdotool is enumerating the X11 window tree.
 "$2" wineboot.exe -i >wine.log 2>&1
+"$2" winecfg.exe -v "$3" >>wine.log 2>&1
+"$2" cmd.exe /c ver >>wine.log 2>&1
+grep -Fq "$expected" wine.log
 "$2" ./MadEdit.exe first.txt >>wine.log 2>&1 &
 pid=$!
 main=$(timeout 45 xdotool search --sync --onlyvisible --limit 1 --name 'MadEdit - .*first[.]txt')

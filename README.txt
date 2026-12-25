@@ -16,13 +16,17 @@ GTK 3.24 and an X11 desktop. Other distributions need compatible GTK,
 GLib, X11, font and image libraries. The package links wxWidgets,
 libstdc++ and libgcc statically. It does not need a compiler at runtime.
 
+The Windows x64 package supports Windows 7 SP1 and Windows Server 2012
+with a graphical desktop (Server with a GUI) as the minimum client
+and server releases. Server Core and 32-bit Windows are outside scope.
+
 Building desktop packages on Linux
 ----------------------------------
 Run scripts/build.sh from a checkout with Bash, CMake 3.22 or later,
 Ninja, curl, file and flock. On an x86-64 Linux host the Linux target
 also needs Python 3.8 or later, dpkg-deb, pkg-config and GNU binutils.
 Windows x64 needs Boost headers including Xpressive and the
-x86_64-w64-mingw32 GCC, G++, windres and strip tools. On Debian the
+x86_64-w64-mingw32 GCC, G++, windres, strip and objdump tools. On Debian the
 packages for these two targets are
 
     cmake ninja-build curl file util-linux python3 dpkg binutils pkg-config
@@ -55,6 +59,12 @@ Other Linux architectures use the host's C++17 compiler, Boost headers
 and GTK 3 development files. Direct native CMake and Autotools builds
 also use the host libraries and may require a newer system at runtime.
 The Windows build links wxWidgets and the MinGW runtime statically.
+It sets the executable's OS and GUI subsystem versions to 6.1 and
+checks its direct imports against tests/windows7-imports.txt before
+installation. Verify new imports against the Windows 7 SP1 x64 API
+before adding them to the list. Load optional newer APIs dynamically
+and provide a fallback when they are absent.
+
 macOS packages are not signed for distribution or notarized.
 
 For macOS on Linux, supply OSXCross with a macOS SDK you are authorized
@@ -88,6 +98,9 @@ Wine on an x86-64 Linux host. CTest skips missing GUI test tools.
 The Debian 10 build runs the editor under both the host GTK and
 Buster's GTK 3.24.5. The latter uses a single Chinese character per
 Compose rule and disables OpenGL in Xvfb to isolate host drivers.
+The Windows tests select Wine's Windows 7 SP1 (NT 6.1) and Windows 8
+(NT 6.2) modes. Also test on native Windows 7 SP1 and Server 2012
+with a GUI before release. Wine can expose newer APIs in both modes.
 
     ./tests/build-script.sh
     ctest --test-dir build/linux-debian10-x86_64 --output-on-failure

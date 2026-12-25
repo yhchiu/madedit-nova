@@ -91,7 +91,7 @@ build_target() (
             fi
             ;;
         windows)
-            require x86_64-w64-mingw32-{gcc,g++,windres,strip}
+            require x86_64-w64-mingw32-{gcc,g++,windres,strip,objdump}
             system=Windows
             cpu=x86_64
             options+=("-DCMAKE_TOOLCHAIN_FILE=$root/cmake/mingw64.cmake")
@@ -136,6 +136,8 @@ build_target() (
     "${runner[@]}" "$cmake" --build "$dir" --target madedit -j1
     if [[ -n $sysroot ]]; then
         "$root/tests/debian10-runtime.sh" "$sysroot" "$dir/$program"
+    elif [[ $target == windows ]]; then
+        "$root/tests/windows7-runtime.sh" "$dir/$program"
     fi
     if [[ $target == macos ]]; then
         "$cmake" --install "$dir" --prefix "$out"

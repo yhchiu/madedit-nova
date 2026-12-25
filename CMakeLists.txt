@@ -114,7 +114,14 @@ if(WIN32)
     target_sources(madedit PRIVATE src/MadEditApp.rc)
     target_include_directories(madedit PRIVATE src)
     if(MINGW)
-        target_link_options(madedit PRIVATE -static)
+        # Restrict application code to the Windows 7 API. wxWidgets probes
+        # optional newer APIs at runtime and needs its own header defaults.
+        target_compile_definitions(madedit_core PUBLIC WINVER=0x0601 _WIN32_WINNT=0x0601)
+        target_compile_options(madedit_core PUBLIC
+            "$<$<COMPILE_LANGUAGE:CXX>:-ffile-prefix-map=${CMAKE_SOURCE_DIR}=.>")
+        target_link_options(madedit PRIVATE -static
+            "LINKER:--major-os-version,6,--minor-os-version,1"
+            "LINKER:--major-subsystem-version,6,--minor-subsystem-version,1")
     endif()
 endif()
 if(WIN32 OR APPLE)
@@ -141,8 +148,11 @@ endforeach()
 if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
     enable_testing()
     if(MINGW)
-        add_test(NAME wine-smoke COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/wine-smoke.sh")
-        set_tests_properties(wine-smoke PROPERTIES SKIP_RETURN_CODE 77)
+        add_test(NAME windows7-runtime COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/windows7-runtime.sh"
+                 $<TARGET_FILE:madedit>)
+        add_test(NAME wine-smoke COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/wine-smoke.sh" win7)
+        add_test(NAME wine-nt62-smoke COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/wine-smoke.sh" win8)
+        set_tests_properties(wine-smoke wine-nt62-smoke PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 140)
     elseif(NOT CMAKE_CROSSCOMPILING)
         if(MADEDIT_DEBIAN10)
             add_test(NAME debian10-sysroot COMMAND python3 "${CMAKE_CURRENT_SOURCE_DIR}/tests/debian10-sysroot.py")

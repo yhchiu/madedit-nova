@@ -8,6 +8,7 @@ work=$(mktemp -d "$root/build/script-test.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/scripts" "$work/bin" "$work/tests"
 cp "$root/scripts/build.sh" "$work/scripts/"
+cp "$root/tests/windows7-runtime.sh" "$root/tests/windows7-imports.txt" "$work/tests/"
 cd "$work"
 export PATH="$work/bin:$PATH" WX_SOURCE_DIR="$work/wx" TRACE="$work/trace"
 unset JOBS OSXCROSS_CMAKE MACOS_ARCH BOOST_INCLUDE_DIR
@@ -35,6 +36,10 @@ echo "$*" >> "$TRACE"
 [[ $(ps -o ni= -p $$) -ge 15 ]]
 case "$1" in
     -S)
+        if [[ $* == *-DMADEDIT_TARGET=Windows* ]]; then
+            [[ $* == *"-DCMAKE_TOOLCHAIN_FILE=$PWD/cmake/mingw64.cmake"* ]]
+            exit
+        fi
         [[ $* == *-DMADEDIT_TARGET=Linux* ]]
         if [[ $(uname -m) == x86_64 ]]; then
             [[ $* == *"-DCMAKE_SYSROOT=$PWD/build/deps/buster"* ]]
@@ -80,3 +85,44 @@ if [[ $(uname -m) == x86_64 ]]; then
     expect_status 31 env BUILD_EXIT=0 scripts/build.sh linux
     [[ $(wc -l < "$TRACE") -eq 4 ]]
 fi
+
+# Exercise both binutils import formats without requiring a Windows toolchain.
+for tool in gcc g++ windres strip; do
+    ln -s /bin/false "bin/x86_64-w64-mingw32-$tool"
+done
+cat >bin/x86_64-w64-mingw32-objdump <<'STUB'
+#!/usr/bin/env bash
+[[ $1 == -p && $2 == "$PWD/build/windows-x86_64/MadEdit.exe" ]] || exit 99
+cat "$2"
+STUB
+chmod +x bin/x86_64-w64-mingw32-objdump
+mkdir -p build/windows-x86_64
+exe=$PWD/build/windows-x86_64/MadEdit.exe
+cat >image <<'IMAGE'
+MadEdit.exe: file format pei-x86-64
+MajorOSystemVersion 6
+MinorOSystemVersion 1
+MajorSubsystemVersion 6
+MinorSubsystemVersion 1
+Subsystem 00000002 (Windows GUI)
+DLL Name: KERNEL32.dll
+    vma: Ordinal Hint Member-Name Bound-To
+    008830e0 <none> 0001 GetLastError
+
+DLL Name: USER32.dll
+    vma: Hint/Ord Member-Name Bound-To
+    008830e8 12 MessageBoxW
+
+IMAGE
+cp image "$exe"
+expect_status 0 tests/windows7-runtime.sh "$exe"
+sed 's/MinorSubsystemVersion 1/MinorSubsystemVersion 2/' image >"$exe"
+expect_status 1 tests/windows7-runtime.sh "$exe"
+sed 's/USER32.dll/unknown.dll/' image >"$exe"
+expect_status 1 tests/windows7-runtime.sh "$exe"
+sed 's/<none>/0002/' image >"$exe"
+expect_status 1 tests/windows7-runtime.sh "$exe"
+sed 's/GetLastError/GetSystemTimePreciseAsFileTime/' image >"$exe"
+expect_status 1 env BUILD_EXIT=0 scripts/build.sh windows
+grep -q 'unreviewed import kernel32.dll!GetSystemTimePreciseAsFileTime' output
+! grep -q -- '--install' "$TRACE"
