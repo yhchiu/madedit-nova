@@ -40,7 +40,7 @@
 | 13 | [49 多根目錄、監看與增量索引](issues/49-multiple-roots.md) | 完成 |
 | 13 | [50 工作區搜尋與排除](issues/50-workspace-search.md) | 完成 |
 | 14 | [51 語言、專案和文件設定](issues/51-settings-sources.md) | 完成 |
-| 14 | [52 連續按鍵與情境快捷鍵](issues/52-key-context.md) | 待辦 |
+| 14 | [52 連續按鍵與情境快捷鍵](issues/52-key-context.md) | 完成 |
 | 15 | [53 即時與跨檔補全](issues/53-completion-index.md) | 待辦 |
 | 15 | [54 片段與巨集保存](issues/54-templates-macros.md) | 待辦 |
 | 15 | [55 可選的自動摺疊分析](issues/55-fold-analysis.md) | 待辦 |

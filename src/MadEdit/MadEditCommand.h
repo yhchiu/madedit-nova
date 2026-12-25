@@ -323,6 +323,10 @@ public:
 
     // Overrides affect dispatch and labels only. Options and persistence
     // always use GetKeys() to access the underlying user configuration.
+    bool Assigned(MadEditShortCut shortcut) const
+    {
+        return m_Overrides.count(shortcut) || m_ShortCutMap->find(shortcut) != m_ShortCutMap->end();
+    }
     void SetMenuOverrides(const MadMenuOverrides &overrides) { m_Overrides = overrides; }
     wxArrayString EffectiveKeys(int menuid, MadEditCommand editcmd);
 

@@ -34,6 +34,7 @@
 
 #include <wx/aui/aui.h> // wxAUI
 #include "MadCommand.h"
+#include "MadShortcuts.h"
 #include "MadNavigation.h"
 #include "MadSession.h"
 #include "MadProject.h"
@@ -281,6 +282,7 @@ private:
     std::unique_ptr<MadDisplay> m_Display;
     friend class MadSettings;
     MadSettings m_Settings;
+    MadShortcuts m_Shortcuts{*this};
     MadProject m_Project;
     void RememberProject();
     void UseProject(MadProject project);
@@ -328,6 +330,7 @@ public:
     MadWorkspace &Workspace() { return m_Workspace; }
     MadChanges *Changes() { return m_Changes.get(); }
     MadSettings &Settings() { return m_Settings; }
+    MadShortcuts &Shortcuts() { return m_Shortcuts; }
     void OpenFolder(const wxString &root);
     bool OpenProject(const wxString &file);
     const MadProject &Project() const { return m_Project; }
@@ -348,6 +351,7 @@ public:
     MadEdit *GetEditByFileName(const wxString &filename, int &id);
     void ResetAcceleratorTable();
     std::vector<MadCommandInfo> ListCommands();
+    static const CommandData *FindCommandById(const wxString &id);
     bool ExecuteCommand(const wxString &id);
     void RecordEditorStep(MadEdit *editor, int command, bool lineMenu = false);
     friend class MadGotoSource;
@@ -590,7 +594,8 @@ enum { // menu id
     menuOpenProject,
     menuSaveProjectAs,
     menuAddProjectFolder,
-    menuEditingSettings
+    menuEditingSettings,
+    menuContextShortcuts
 };
 
 extern MadEditFrame *g_MainFrame;

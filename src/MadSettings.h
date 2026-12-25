@@ -26,6 +26,11 @@ public:
     void ReloadUser(MadEditFrame &frame);
     void Update(MadEditFrame &frame, MadEdit &editor, bool force = false);
     void WorkspaceChanged(MadEditFrame &frame);
+    bool IsMember(MadDocumentId id) const
+    {
+        auto doc = documents.find(id);
+        return doc != documents.end() && doc->second.member;
+    }
     void Forget(MadDocumentId id) { documents.erase(id); }
     Layers Get(MadEditFrame &frame, MadEdit &editor) const;
     bool Commit(MadEditFrame &frame, MadEdit &editor, const Layers &layers);

@@ -1532,6 +1532,7 @@ CommandData CommandTable[]=
 
     // Tools
     { 0, 0, 0, 0, _("&Tools"), 0, wxITEM_NORMAL, 0, &g_Menu_Tools, 0},
+    { 0, 1, menuContextShortcuts, wxT("menuContextShortcuts"), _("Context Shortcuts..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Set shortcuts and two-key sequences for editing contexts")},
     { 0, 1, menuEditingSettings, wxT("menuEditingSettings"), _("Editing Settings..."), wxT(""), wxITEM_NORMAL, -1, 0, _("View and override settings by language, project or document")},
     { 0,               1, menuOptions,            wxT("menuOptions"),            _("&Options..."),                                   wxT(""),       wxITEM_NORMAL,    -1, 0,                                _("Change the configuration")},
     { 0, 1, menuCommandPalette, wxT("menuCommandPalette"), _("Command &Palette..."), wxT("Ctrl-Shift-P"), wxITEM_NORMAL, -1, 0, _("Find and run a command")},
@@ -1836,6 +1837,11 @@ MadEditFrame::MadEditFrame( wxWindow *parent, wxWindowID id, const wxString &tit
     Bind(wxEVT_MENU, [this](wxCommandEvent &) {
         if (g_ActiveMadEdit && !Previewing()) m_Settings.Show(*this, *g_ActiveMadEdit);
     }, menuEditingSettings);
+    Bind(wxEVT_MENU, [this](wxCommandEvent &) { m_Shortcuts.Show(); }, menuContextShortcuts);
+    Bind(wxEVT_ACTIVATE, [this](wxActivateEvent &event) {
+        if (!event.GetActive()) m_Shortcuts.Cancel();
+        event.Skip();
+    });
     m_Display = std::make_unique<MadDisplay>(*this);
 }
 
@@ -2425,6 +2431,7 @@ bool MadEditFrame::ForgetDraft(MadEdit *editor)
 
 void MadEditFrame::MadEditFrameClose(wxCloseEvent& event)
 {
+    m_Shortcuts.Cancel();
     // --> Don't use Close with a Frame,
     // use Destroy instead.
 
@@ -2687,33 +2694,41 @@ std::vector<MadCommandInfo> MadEditFrame::ListCommands()
         result.push_back({id, original, title,
                           MadEdit::ms_KeyBindings.EffectiveKeys(cd->menu_id, cd->command),
                           CommandEnabled(*this, *cd, checked)});
+        m_Shortcuts.AppendKeys(id, result.back().keys);
     }
     return result;
 }
 
+const CommandData *MadEditFrame::FindCommandById(const wxString &id)
+{
+    static const auto commands = [] {
+        std::map<wxString, const CommandData *> index;
+        for (auto *cd = CommandTable; cd->command >= 0; ++cd)
+        {
+            const auto name = CommandId(*cd);
+            if (!name.empty()) index.emplace(name, cd);
+        }
+        return index;
+    }();
+    auto found = commands.find(id);
+    return found == commands.end() ? nullptr : found->second;
+}
+
 bool MadEditFrame::ExecuteCommand(const wxString &id)
 {
-    if(id.empty())
-        return false;
-    for(auto *cd = CommandTable; cd->command >= 0; ++cd)
+    const auto *cd = FindCommandById(id);
+    bool checked;
+    if (!cd || !CommandEnabled(*this, *cd, checked)) return false;
+    if (cd->menu_id)
     {
-        if(CommandId(*cd) != id)
-            continue;
-        bool checked;
-        if(!CommandEnabled(*this, *cd, checked))
-            return false;
-        if(cd->menu_id)
-        {
-            wxCommandEvent event(wxEVT_MENU, cd->menu_id);
-            event.SetEventObject(this);
-            if(cd->kind == wxITEM_CHECK)
-                event.SetInt(!checked);
-            return ProcessWindowEvent(event);
-        }
-        g_ActiveMadEdit->ProcessCommand(cd->command);
-        return true;
+        wxCommandEvent event(wxEVT_MENU, cd->menu_id);
+        event.SetEventObject(this);
+        if (cd->kind == wxITEM_CHECK)
+            event.SetInt(!checked);
+        return ProcessWindowEvent(event);
     }
-    return false;
+    g_ActiveMadEdit->ProcessCommand(cd->command);
+    return true;
 }
 
 bool MadEditFrame::CanUseMacro() const
@@ -2994,6 +3009,7 @@ bool MadEditFrame::OpenProject(const wxString &file)
 
 void MadEditFrame::UseProject(MadProject project)
 {
+    m_Shortcuts.Cancel();
     const auto &path = project.file.empty() ? project.roots.front().path : project.file;
     const bool same = path == (m_Project.file.empty() ? m_Workspace.Root() : m_Project.file);
     if (!same) RememberProject();
@@ -3383,6 +3399,7 @@ void MadEditFrame::SetSublimeNavigation(bool enabled)
 
 void MadEditFrame::ResetAcceleratorTable()
 {
+    m_Shortcuts.Reload();
     for(auto *cd = CommandTable; cd->menu_level >= 0; ++cd)
     {
         if(!cd->menu_id || cd->menu_ptr)
@@ -3408,6 +3425,7 @@ void MadEditFrame::ResetAcceleratorTable()
 
 void MadEditFrame::OnNotebookPageChanging(wxAuiNotebookEvent& event)
 {
+    m_Shortcuts.Cancel();
 	g_PrevPageID = event.GetOldSelection();
 }
 
@@ -3925,6 +3943,18 @@ void MadEditFrame::OpenFile(const wxString &filename, bool mustExist, bool prese
         madedit->SetOnToggleWindow(&OnEditToggleWindow);
         madedit->SetOnMouseRightUp(&OnEditMouseRightUp);
 
+        madedit->Bind(wxEVT_CHAR_HOOK, [this, madedit](wxKeyEvent &event) {
+            if (madedit != g_ActiveMadEdit || Previewing() || !m_Shortcuts.Handle(*madedit, event))
+                event.Skip();
+        });
+        madedit->Bind(wxEVT_KILL_FOCUS, [this](wxFocusEvent &event) {
+            m_Shortcuts.Cancel();
+            event.Skip();
+        });
+        madedit->Bind(wxEVT_LEFT_DOWN, [this](wxMouseEvent &event) {
+            m_Shortcuts.Cancel();
+            event.Skip();
+        });
         madedit->Bind(wxEVT_KEY_DOWN, &MadEditFrame::MadEditFrameKeyDown, this);
 
         g_PrevPageID=m_Notebook->GetSelection();

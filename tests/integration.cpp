@@ -3573,6 +3573,139 @@ static void testEditingSettings()
     CHECK(frame->ExecuteCommand("menuCloseAll"));
 }
 
+static void testContextShortcuts()
+{
+    auto *frame = g_MainFrame;
+    auto &shortcuts = frame->Shortcuts();
+    const auto base = wxGetCwd() + "/shortcut-project";
+    CHECK(wxMkdir(base) && wxMkdir(base + "/src"));
+    const auto path = base + "/src/example.cpp";
+    writeSample(path, "abc\ndef\n");
+    writeSample(base + "/test.mad-project", "[Folders]\napp=src\n");
+    frame->OpenFile(path, true);
+    auto *edit = g_ActiveMadEdit;
+    auto key = [&](int code, bool ctrl = true, bool alt = false) {
+        wxKeyEvent event(wxEVT_CHAR_HOOK);
+        event.SetEventObject(edit);
+        event.m_keyCode = code;
+        event.SetControlDown(ctrl);
+        event.SetAltDown(alt);
+        return edit->ProcessWindowEvent(event);
+    };
+    auto begin = [&] { CHECK(key('K') && shortcuts.Pending()); };
+    const wxString rules =
+        "text | Ctrl-K Ctrl-H | menuHexMode\n"
+        "hex | Ctrl-K Ctrl-H | menuTextMode\n"
+        "split | Ctrl-K Ctrl-V | menuOtherView\n"
+        "text,selection | Ctrl-K Ctrl-D | menuDuplicateLines\n"
+        "syntax=Python | Ctrl-9 | menuColumnMode\n"
+        "project | Ctrl-K Ctrl-P | menuColumnMode\n"
+        "column | Ctrl-K Ctrl-H | menuTextMode";
+    CHECK(!key('K') && !shortcuts.Pending());
+    struct RulesDialog : wxModalDialogHook
+    {
+        wxString text;
+        int Enter(wxDialog *dialog) override
+        {
+            CHECK(dialog->GetTitle() == "Context Shortcuts");
+            auto *control = wxDynamicCast(dialog->FindWindow("ShortcutRules"), wxTextCtrl);
+            CHECK(control);
+            if (control->GetValue() == text)
+            {
+                control->Clear();
+                return wxID_CANCEL;
+            }
+            CHECK(control->GetValue().empty());
+            control->SetValue(text);
+            return wxID_OK;
+        }
+    } hook;
+    hook.text = rules;
+    hook.Register();
+    CHECK(frame->ExecuteCommand("menuContextShortcuts"));
+    frame->ResetAcceleratorTable();
+    CHECK(frame->ExecuteCommand("menuContextShortcuts"));
+    hook.Unregister();
+    CHECK(lookup("menuHexMode").keys.Index("Ctrl-K Ctrl-H [text]") != wxNOT_FOUND);
+    CHECK(shortcuts.Save(rules + "\nany | Ctrl-K | menuTextMode").Contains("line 1"));
+    CHECK(shortcuts.Save(rules + "\ntext | Ctrl-K Ctrl-H | menuColumnMode").Contains("line 1"));
+    for (const auto &bad : {"any | Ctrl-S | menuHexMode", "any | Ctrl-K | unknown",
+                            "any | Ctrl-K F8 | menuTextMode", "any | A | menuHexMode",
+                            "text,hex | Ctrl-K | menuTextMode", "any | Ctrl-K Ctrl-Shift-U | menuCopy",
+                            "any | Ctrl-Alt-K | menuTextMode", "unknown | Ctrl-9 | menuHexMode"})
+        CHECK(!shortcuts.Save(bad).empty());
+    CHECK(frame->m_Config->Read("/ContextShortcuts/Bindings", "") == rules);
+    begin();
+    CHECK(key(WXK_ESCAPE, false) && !shortcuts.Pending());
+    begin();
+    CHECK(!key(WXK_F8, false) && !shortcuts.Pending());
+    CHECK(lookup("menuNextChange").keys.Index("F8") != wxNOT_FOUND);
+    begin();
+    CHECK(!key('A', true, true) && !shortcuts.Pending());
+    begin();
+    CHECK(!key('A', false) && !shortcuts.Pending());
+    begin();
+    wxFocusEvent lost(wxEVT_KILL_FOCUS);
+    lost.SetEventObject(edit);
+    edit->ProcessWindowEvent(lost);
+    CHECK(!shortcuts.Pending() && !key('H'));
+    begin();
+    waitForUI([&] { return !shortcuts.Pending(); });
+    CHECK(!key('H') && edit->GetEditMode() == emTextMode);
+    begin();
+    CHECK(!key('P') && edit->GetEditMode() == emTextMode);
+    CHECK(frame->OpenProject(base + "/test.mad-project"));
+    begin();
+    CHECK(key('P') && edit->GetEditMode() == emColumnMode);
+    begin();
+    CHECK(key('H') && edit->GetEditMode() == emTextMode);
+    CHECK(!key('9'));
+    edit->SetSyntax("Python");
+    CHECK(key('9') && edit->GetEditMode() == emColumnMode);
+    begin();
+    CHECK(key('H') && edit->GetEditMode() == emTextMode);
+    begin();
+    CHECK(key('H') && edit->GetEditMode() == emHexMode);
+    begin();
+    CHECK(key('H') && edit->GetEditMode() == emTextMode);
+    edit->SetCaretPosition(0);
+    begin();
+    CHECK(!key('D'));
+    edit->SetCaretPosition(3, 0, 3);
+    edit->SetReadOnly(true);
+    begin();
+    CHECK(key('D') && !edit->IsModified());
+    edit->SetReadOnly(false);
+    begin();
+    CHECK(key('D') && edit->IsModified());
+    edit->Undo();
+    edit->SetCaretPosition(0);
+    CHECK(frame->ExecuteCommand("menuSplitView"));
+    edit->SetCaretPosition(4);
+    begin();
+    CHECK(key('V') && edit->GetCaretPosition() == 0);
+    begin();
+    edit->SwitchView();
+    CHECK(!shortcuts.Pending() && edit->GetCaretPosition() == 4);
+    begin();
+    edit->SetSyntax("C/C++");
+    CHECK(!key('H') && !shortcuts.Pending());
+    begin();
+    frame->ResetAcceleratorTable();
+    CHECK(!shortcuts.Pending());
+    // A newly assigned personal shortcut takes priority over an older rule.
+    MadEdit::ms_KeyBindings.Add(ShortCut(wxACCEL_CTRL, 'K'), true, menuContextShortcuts, true);
+    frame->ResetAcceleratorTable();
+    CHECK(!key('K') && !shortcuts.Pending());
+    CHECK(frame->m_Config->Read("/ContextShortcuts/Bindings", "") == rules);
+    MadEdit::ms_KeyBindings.RemoveByMenuId(menuContextShortcuts);
+    frame->ResetAcceleratorTable();
+    begin();
+    CHECK(shortcuts.Save("").empty() && !shortcuts.Pending());
+    CHECK(!frame->m_Config->HasEntry("/ContextShortcuts/Bindings") && !key('K'));
+    CHECK(frame->ExecuteCommand("menuCloseAll"));
+}
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -3636,6 +3769,7 @@ public:
             testMultipleRoots();
             testWorkspaceSearch();
             testEditingSettings();
+            testContextShortcuts();
         }
         catch (const std::exception &error)
         {

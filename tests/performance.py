@@ -17,6 +17,8 @@ def regressions(base, current):
     failures = [key for key, delta in LIMITS.items() if current[key] - base[key] >= delta]
     if current['startup_ms'] >= 1.05 * base['startup_ms']:
         failures.append('startup_ms')
+    if current.get('shortcut_p95_ms', 0) >= 1:
+        failures.append('shortcut_p95_ms')
     return failures
 
 
@@ -60,6 +62,8 @@ def main():
     if args.self_test:
         values = dict.fromkeys(list(LIMITS) + ['startup_ms'], 100)
         assert not regressions(values, values)
+        assert not regressions(values, dict(values, shortcut_p95_ms=0.99))
+        assert regressions(values, dict(values, shortcut_p95_ms=1)) == ['shortcut_p95_ms']
         for key in values:
             assert regressions(values, dict(values, **{key: 120})) == [key]
         return 0

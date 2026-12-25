@@ -155,6 +155,20 @@ void Workloads()
         ++tab.document.version;
         Check(store.Save(data) == MadSessionResult::Ok);
     });
+
+    // Force a last-rule hit with the maximum number of shared prefixes.
+    auto &shortcuts = g_MainFrame->Shortcuts();
+    wxString rules;
+    for (int i = 0; i < 255; ++i)
+        rules += wxString::Format("syntax=fixture%d | Ctrl-K Ctrl-D | menuDuplicateLines\n", i);
+    rules += "syntax=" + edit->GetSyntaxTitle() + " | Ctrl-K Ctrl-D | menuDuplicateLines";
+    Check(shortcuts.Save(rules).empty());
+    Measure("shortcut_p95_ms", [&] {
+        auto id = shortcuts.Lookup(*edit, ShortCut(wxACCEL_CTRL, 'K'), ShortCut(wxACCEL_CTRL, 'D'));
+        const auto *command = id ? MadEditFrame::FindCommandById(*id) : nullptr;
+        Check(command && command->menu_id == menuDuplicateLines);
+    }, 1000, 95);
+    Check(shortcuts.Save("").empty());
 }
 }
 

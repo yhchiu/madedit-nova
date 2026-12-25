@@ -182,6 +182,38 @@ Use Tools > Sublime Navigation Shortcuts to assign Ctrl+Shift+L to split,
 Ctrl+Shift+Up/Down to move and Ctrl+U to remove the primary selection.
 
 
+Context shortcuts
+-----------------
+Tools > Context Shortcuts lets you add personal shortcuts to the editor.
+No rules are active by default. Choose a command and use Insert command
+ID to place its stable name at the caret. Enter one rule per line.
+
+    text | Ctrl-K Ctrl-D | menuDuplicateLines
+    hex | Ctrl-K Ctrl-D | menuTextMode
+    text,selection,syntax=Python | Ctrl-9 | menuToggleComment
+    split | Ctrl-K Ctrl-V | menuOtherView
+
+Use any for all editor contexts, or combine conditions with commas.
+Choose at most one mode from text, column and hex. The selection condition
+requires selected text. Use split for a split tab, project for a file
+inside the current project and syntax= followed by the exact syntax name.
+Each condition on the line must hold.
+
+Use Ctrl or Ctrl-Shift with A-Z or 0-9 for each stroke. Separate two
+strokes with a space. Ctrl-Shift-U is reserved for input methods. The
+first stroke must be free in the existing keyboard settings. Only the
+second stroke can reuse a key such as Ctrl-D. A single key and a prefix
+cannot overlap in the same context. If a later change in Options creates
+a conflict, the original keyboard settings take priority. Reopen Context
+Shortcuts to see the conflicting line and correct it.
+
+Esc, loss of focus or a 1.5 second timeout cancels a pending prefix. An
+unmatched second key follows normal keyboard handling. Remove all lines
+and press OK to disable these rules. Reset All Keys clears them on exit
+along with the regular shortcuts. The limit is 256 rules and 65,536
+characters in total. Only the local user configuration stores rules.
+
+
 Completions and snippets
 ------------------------
 Ctrl+Space lists matching words near the caret in the current document.

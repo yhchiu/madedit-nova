@@ -76,6 +76,7 @@ fi
 # Upgrade from a profile that explicitly opted into inline changes.
 mkdir -p "$HOME/.madedit"
 printf '[MadEdit]\nIncrementalDiff=1\n' > "$HOME/.madedit/madedit.cfg"
+printf '[ContextShortcuts]\nBindings=text | Ctrl-K Ctrl-D | menuDuplicateLines\n' >> "$HOME/.madedit/madedit.cfg"
 ./madedit "$work/first.txt" > "$log" 2>&1 &
 pid=$!
 main=$(wait_window 'MadEdit - .*first[.]txt')
@@ -85,6 +86,16 @@ xdotool type --delay 60 'hello'
 xdotool key --delay 100 ctrl+a ctrl+c ctrl+End ctrl+v ctrl+s
 wait_window 'first[.]txt\]' >/dev/null
 printf 'helloabc繁體中文\nhelloabc繁體中文\n' | cmp - "$work/first.txt"
+
+# Dispatch a chord before the ordinary Ctrl+D accelerator. Cancelling it
+# must leave the next character alone.
+xdotool key --delay 100 ctrl+Home ctrl+k ctrl+d ctrl+s
+wait_window 'first[.]txt\]' >/dev/null
+printf 'helloabc繁體中文\nhelloabc繁體中文\nhelloabc繁體中文\n' | cmp - "$work/first.txt"
+xdotool key --delay 100 ctrl+z ctrl+Home ctrl+k Escape x ctrl+s
+wait_window 'first[.]txt\]' >/dev/null
+printf 'xhelloabc繁體中文\nhelloabc繁體中文\n' | cmp - "$work/first.txt"
+xdotool key --delay 100 ctrl+z ctrl+s
 
 # Overwrite the first byte in hex mode, then switch back to text mode.
 xdotool key --delay 100 ctrl+Home alt+3
@@ -109,7 +120,7 @@ printf 'Helloabc繁體中文\nhelloabc繁體中文\n' | cmp - "$work/first.txt"
 xdotool key --delay 120 ctrl+Home x
 wait_window 'first[.]txt[*]' >/dev/null
 sleep 1
-check_dialog 'Preview Change' alt+F8
+check_dialog 'Preview Change' ctrl+k alt+F8
 xdotool windowfocus --sync "$main" key ctrl+shift+p
 xdotool windowfocus --sync "$(wait_window '^Command Palette$')"
 xdotool type --delay 45 'revert change'
@@ -189,7 +200,7 @@ xdotool windowfocus --sync "$main" key --delay 100 ctrl+Home shift+Right ctrl+f
 dialog=$(wait_window '^Search$')
 xdotool windowfocus --sync "$dialog" key ctrl+Return
 timeout 5 sh -c 'while xdotool search --onlyvisible --name "^Search$" >/dev/null; do sleep .1; done'
-xdotool windowfocus --sync "$main" key --delay 120 Multi_key q q ctrl+s
+xdotool windowfocus --sync "$main" key --delay 120 ctrl+k Multi_key q q ctrl+s
 wait_window 'matches[.]txt\]' >/dev/null
 printf '%s 甲 %s %s\n' "$compose" "$compose" "$compose" | cmp - "$work/matches.txt"
 xdotool key --delay 120 ctrl+z ctrl+s

@@ -3888,3 +3888,63 @@ msgstr "按下確定後，專案層的修改會寫入共用專案檔。"
 #: src/MadSettings.cpp
 msgid "Settings could not be saved. Refresh the project and try again."
 msgstr "無法儲存設定。請重新整理專案後再試一次。"
+
+#: src/MadEditFrame.cpp
+msgid "Context Shortcuts..."
+msgstr "情境快捷鍵…"
+
+#: src/MadEditFrame.cpp
+msgid "Set shortcuts and two-key sequences for editing contexts"
+msgstr "依編輯情境設定快捷鍵及連續按鍵"
+
+#: src/MadShortcuts.cpp
+msgid "Context Shortcuts"
+msgstr "情境快捷鍵"
+
+#: src/MadShortcuts.cpp
+msgid "One rule per line. Combine conditions with commas."
+msgstr "每行一條規則，多個條件以半形逗號分隔。"
+
+#: src/MadShortcuts.cpp
+msgid "Insert command ID"
+msgstr "插入指令識別碼"
+
+#: src/MadShortcuts.cpp
+msgid "Waiting for the second key. Esc cancels."
+msgstr "等待第二組按鍵，按 Esc 取消。"
+
+#: src/MadShortcuts.cpp
+msgid "Shortcut definitions exceed 65536 characters."
+msgstr "快捷鍵設定超過 65536 個字元。"
+
+#: src/MadShortcuts.cpp
+msgid "At most 256 shortcut rules are allowed."
+msgstr "最多可設定 256 條快捷鍵規則。"
+
+#: src/MadShortcuts.cpp
+msgid "Expected conditions | keys | command ID."
+msgstr "請使用「條件 | 按鍵 | 指令識別碼」的格式。"
+
+#: src/MadShortcuts.cpp
+msgid "Unknown command ID."
+msgstr "未知的指令識別碼。"
+
+#: src/MadShortcuts.cpp
+msgid "Use one or two Ctrl or Ctrl-Shift combinations with letters or digits. Ctrl-Shift-U is reserved."
+msgstr "請以 Ctrl 或 Ctrl-Shift 搭配英文字母或數字，最多兩組。Ctrl-Shift-U 保留給輸入法。"
+
+#: src/MadShortcuts.cpp
+msgid "The first key already has a shortcut."
+msgstr "第一組按鍵已有快捷鍵。"
+
+#: src/MadShortcuts.cpp
+msgid "Conflicts with line %d."
+msgstr "與第 %d 行衝突。"
+
+#: src/MadEditFrame.cpp
+msgid "Line %d"
+msgstr "第 %d 行"
+
+#: src/MadShortcuts.cpp
+msgid "Could not save context shortcuts."
+msgstr "無法儲存情境快捷鍵。"

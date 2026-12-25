@@ -9419,6 +9419,7 @@ void MadEdit::SingleView()
 void MadEdit::SwitchView()
 {
     if (!IsSplit() || HasCapture()) return;
+    if (g_MainFrame) g_MainFrame->Shortcuts().Cancel();
     auto target = CaptureView();
     std::swap(target, *m_OtherView);
     m_Fields.clear();
