@@ -1,4 +1,5 @@
 #include "MadQuickPanel.h"
+#include "MadDisplay.h"
 #include "MadFuzzyMatch.h"
 
 #include <wx/dc.h>
@@ -122,7 +123,9 @@ private:
         int width = rect.width;
         if (!item.subtitle.empty())
         {
-            dc.SetTextForeground(selected ? ink : wxSystemSettings::GetColour(wxSYS_COLOUR_GRAYTEXT));
+            const auto detailInk = GetBackgroundColour().GetLuminance() < 0.35
+                ? wxColour("#AEC0D7") : wxSystemSettings::GetColour(wxSYS_COLOUR_GRAYTEXT);
+            dc.SetTextForeground(selected ? ink : detailInk);
             const auto detail = wxControl::Ellipsize(item.subtitle, dc, wxELLIPSIZE_END, width / 2);
             width -= dc.GetTextExtent(detail).x;
             dc.DrawText(detail, rect.x + width, y);
@@ -172,6 +175,10 @@ MadQuickPanel::MadQuickPanel(wxWindow *parent, const wxString &title, MadQuickSo
     m_list = new MadQuickList(this);
     m_list->SetMinSize(FromDIP(wxSize(360, 150)));
     m_status = new wxStaticText(this, wxID_ANY, {});
+    MadDisplay::PanelColours(*this);
+    MadDisplay::PanelColours(*m_input);
+    MadDisplay::PanelColours(*m_list);
+    MadDisplay::PanelColours(*m_status);
     sizer->Add(m_input, 0, wxEXPAND | wxALL, gap);
     sizer->Add(m_list, 1, wxEXPAND | wxLEFT | wxRIGHT, gap);
     sizer->Add(m_status, 0, wxEXPAND | wxALL, gap);

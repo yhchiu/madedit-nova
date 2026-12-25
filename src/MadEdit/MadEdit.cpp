@@ -1625,7 +1625,7 @@ void MadEdit::PaintTextLines(wxDC *dc, const wxRect &rect, int toprow, int rowco
             int leftmarginwidth=m_LeftMarginWidth-horizontal;
             if(leftmarginwidth>0)
             {
-                wxColor &c=m_Syntax->GetAttributes(aeText)->bgcolor;
+                const wxColor &c=m_Syntax->DisplayAttributes(aeText)->bgcolor;
                 if(c != current_bgcolor)
                 {
                     current_bgcolor = c;
@@ -2046,7 +2046,7 @@ void MadEdit::PaintMarks(wxDC &dc, const wxRect &rect, int topRow, int rows, con
             if (mark != m_GutterMarks.end() &&
                 (mark->pos < lineEnd || (mark->pos == lineEnd && !row.iter->m_NewLineSize)))
             {
-                auto color = m_Syntax->GetAttributes(aeBookmark)->color;
+                auto color = m_Syntax->DisplayAttributes(aeBookmark)->color;
                 if (!color.IsOk()) color = wxColour(40, 126, 215);
                 dc.SetPen(wxPen(color, 3));
                 dc.DrawLine(rect.x + 2, y + 1, rect.x + 2, y + m_RowHeight - 1);
@@ -2177,7 +2177,7 @@ void MadEdit::PaintHexLines(wxDC *dc, wxRect &rect, int toprow, int rowcount, bo
     dc->SetTextForeground(m_Syntax->nw_Color);
     dc->SetFont(*m_HexFont);
 
-    wxColor &markcolor=m_Syntax->GetAttributes(aeActiveLine)->color;
+    const wxColor &markcolor=m_Syntax->DisplayAttributes(aeActiveLine)->color;
     dc->SetPen(*wxThePenList->FindOrCreatePen(markcolor, 1, wxSOLID));
 
 
@@ -9499,7 +9499,7 @@ void MadEdit::PaintOtherView(wxPaintEvent &event)
     m_OtherScroll->SetSize(width, 0, m_VSBWidth, size.y);
     m_OtherScroll->SetScrollbar(view.top, page, rows + page - 1, page);
     const int count = std::min(page + 1, rows - view.top);
-    const auto bg = m_Syntax->GetAttributes(aeText)->bgcolor;
+    const auto bg = m_Syntax->DisplayAttributes(aeText)->bgcolor;
     dc.SetBackground(wxBrush(bg));
     dc.Clear();
     dc.SetFont(*m_TextFont);
@@ -9777,6 +9777,11 @@ void MadEdit::OnPaint(wxPaintEvent &evt)
     }
     else
     {
+        if (m_LastDarkTheme != MadSyntax::DarkTheme())
+        {
+            m_LastDarkTheme = MadSyntax::DarkTheme();
+            m_RepaintAll = true;
+        }
         if(m_EditMode!=emHexMode)
         {
             memdc.SelectObject(*m_ClientBitmap);
@@ -9814,7 +9819,7 @@ void MadEdit::OnPaint(wxPaintEvent &evt)
                 }
 
                 // clear client area
-                wxColor &bgcolor=m_Syntax->GetAttributes(aeText)->bgcolor;
+                const wxColor &bgcolor=m_Syntax->DisplayAttributes(aeText)->bgcolor;
                 memdc.SetBrush(*wxTheBrushList->FindOrCreateBrush(bgcolor));
                 memdc.SetPen(*wxThePenList->FindOrCreatePen(bgcolor, 1, wxSOLID));
                 memdc.DrawRectangle(0, 0, m_ClientWidth, m_ClientHeight);
@@ -9850,7 +9855,7 @@ void MadEdit::OnPaint(wxPaintEvent &evt)
 
                     rect.height = rows * m_RowHeight;
 
-                    wxColor &bgcolor=m_Syntax->GetAttributes(aeText)->bgcolor;
+                    const wxColor &bgcolor=m_Syntax->DisplayAttributes(aeText)->bgcolor;
                     memdc.SetBrush(*wxTheBrushList->FindOrCreateBrush(bgcolor));
                     memdc.SetPen(*wxThePenList->FindOrCreatePen(bgcolor, 1, wxSOLID));
                     memdc.DrawRectangle(rect.x, rect.y, rect.width, rect.height);
@@ -9966,7 +9971,7 @@ void MadEdit::OnPaint(wxPaintEvent &evt)
                     bPaintMark=true;
                 }
 
-                wxColor &c=m_Syntax->GetAttributes(aeActiveLine)->color;
+                const wxColor &c=m_Syntax->DisplayAttributes(aeActiveLine)->color;
                 markdc.SetPen(*wxThePenList->FindOrCreatePen(c, 1, wxSOLID));
                 markdc.SetBrush(*wxTRANSPARENT_BRUSH);
 
@@ -9999,7 +10004,7 @@ void MadEdit::OnPaint(wxPaintEvent &evt)
                     PrepareHexRowIndex(m_TopRow, count);
 
                 // clear client area
-                wxColor &bgcolor=m_Syntax->GetAttributes(aeText)->bgcolor;
+                const wxColor &bgcolor=m_Syntax->DisplayAttributes(aeText)->bgcolor;
                 memdc.SetBrush(*wxTheBrushList->FindOrCreateBrush(bgcolor));
                 memdc.SetPen(*wxThePenList->FindOrCreatePen(bgcolor, 1, wxSOLID));
                 memdc.DrawRectangle(0, 0, m_ClientWidth, m_ClientHeight);
@@ -10015,7 +10020,7 @@ void MadEdit::OnPaint(wxPaintEvent &evt)
 
                     // first line: aeText hexdigit
                     memdc.DrawRectangle(0, 0, m_HexFontMaxDigitWidth*17, m_RowHeight);
-                    m_Syntax->nw_Color=m_Syntax->GetAttributes(aeText)->color;
+                    m_Syntax->nw_Color=m_Syntax->DisplayAttributes(aeText)->color;
                     memdc.SetTextForeground(m_Syntax->nw_Color);
                     PaintText(&memdc, 0, 0, &HexHeader[60], m_WidthBuffer, 17, 0, 9999999);
 
@@ -10159,7 +10164,7 @@ WXLRESULT MadEdit::MSWWindowProc(WXUINT message, WXWPARAM wParam, WXLPARAM lPara
                         wxRect rect(0,row * m_RowHeight, m_ClientWidth,m_RowHeight);
                         if(m_EditMode != emHexMode)
                         {
-                            PaintTextLines(&dc, rect, DocumentRow(m_TopRow+row), 1, m_Syntax->GetAttributes(aeText)->bgcolor);
+                            PaintTextLines(&dc, rect, DocumentRow(m_TopRow+row), 1, m_Syntax->DisplayAttributes(aeText)->bgcolor);
                         }
                         else
                         {
@@ -10217,7 +10222,7 @@ WXLRESULT MadEdit::MSWWindowProc(WXUINT message, WXWPARAM wParam, WXLPARAM lPara
                         //wxRect rect(0,row * m_RowHeight, m_ClientWidth,m_RowHeight);
                         //if(m_EditMode != emHexMode)
                         //{
-                            //PaintTextLines(&dc, rect, m_TopRow+row, 1, m_Syntax->GetAttributes(aeText)->bgcolor);
+                            //PaintTextLines(&dc, rect, m_TopRow+row, 1, m_Syntax->DisplayAttributes(aeText)->bgcolor);
                         //}
                         //else
                         //{

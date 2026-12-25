@@ -31,6 +31,7 @@ class MadSideBar final : public wxPanel
 public:
     explicit MadSideBar(MadEditFrame &owner);
     void UpdateFolder();
+    void RefreshColours();
     void SetGit(const MadGit::Status &status);
     void Reveal(const wxString &path);
     void FocusTree();

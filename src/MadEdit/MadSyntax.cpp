@@ -14,6 +14,7 @@
 #include <wx/dir.h>
 #include <wx/textfile.h>
 #include <wx/filename.h>
+#include <array>
 
 
 #ifdef _DEBUG
@@ -1184,31 +1185,41 @@ wxString MadSyntax::GetAttributeName(MadAttributeElement ae)
     return wxString(SystemAttributesName[ae]);
 }
 
-void MadSyntax::SetAttributes(MadAttributes *attr)
+// The display palette is deliberately separate from editable .att and .sch
+// attributes. A theme switch must never change saved schemes or print colours.
+const MadAttributes *MadSyntax::DisplayAttributes(MadAttributeElement ae) const
 {
-    if(attr == m_SystemAttributes + aeText)
-    {
-        nw_BgColor = nw_CurrentBgColor;
-    }
-    else 
-    {
-        nw_BgColor = attr->bgcolor;
-    }
-    if(nw_BgColor==wxNullColour)
-    {
-        nw_BgColor = nw_CurrentBgColor;
-    }
+    if (!s_DarkTheme || m_Printing) return &m_SystemAttributes[ae];
+    static const auto palette = [] {
+        std::array<MadAttributes, aeNone> colors;
+        const char *ink[] = {
+            "#DCE3EE", "#AFC3DC", "#627895", "#FAC58B", "#A8D99E", "#8CA6B6",
+            "#72CECF", "#F2A1B9", "#97ABC2", "#52749C", "#FFD574"
+        };
+        static_assert(sizeof(ink) / sizeof(*ink) == aeNone);
+        for (int i = 0; i < aeNone; ++i) colors[i].color = wxColour(ink[i]);
+        colors[aeText].bgcolor = wxColour("#1C222D");
+        colors[aeLineNumber].bgcolor = wxColour("#242E3C");
+        return colors;
+    }();
+    return &palette[ae];
+}
 
-    if((nw_Color = attr->color) == wxNullColour)
+void MadSyntax::SetAttributes(MadAttributeElement ae, const MadSyntaxKeyword *keyword)
+{
+    const auto *attr = keyword ? &keyword->m_Attr : &m_SystemAttributes[ae];
+    const auto *display = keyword ? attr : DisplayAttributes(ae);
+    nw_BgColor = ae == aeText || !display->bgcolor.IsOk() ? nw_CurrentBgColor : display->bgcolor;
+    nw_Color = display->color.IsOk() ? display->color : DisplayAttributes(aeText)->color;
+    if (keyword && s_DarkTheme && !m_Printing)
     {
-        nw_Color = m_SystemAttributes[aeText].color;
+        static const wxColour groups[] = {
+            wxColour("#C5A4FF"), wxColour("#7BC4FF"), wxColour("#F2A1B9"), wxColour("#7FD6C1")
+        };
+        nw_Color = groups[(keyword - m_CustomKeyword.data()) % WXSIZEOF(groups)];
+        nw_BgColor = DisplayAttributes(aeText)->bgcolor;
     }
-
-    //if((attr->style&fsStrikeOut)!=0)
-    
-    if( attr != &m_SystemAttributes[aeSpace] &&
-        attr != &m_SystemAttributes[aeActiveLine] &&
-        attr != &m_SystemAttributes[aeBookmark] )
+    if (ae != aeSpace && ae != aeActiveLine && ae != aeBookmark)
     {
         nw_Font=wxTheFontList->FindOrCreateFont(nw_FontSize, nw_FontFamily,
             (attr->style&fsItalic) == 0 ? wxFONTSTYLE_NORMAL : wxFONTSTYLE_ITALIC, 
@@ -1246,7 +1257,7 @@ void MadSyntax::InitNextWord2(MadLineIterator &lit, size_t row)
 
     nw_CommentUntilEOL = false;
     nw_BeginOfLine = (row==0);
-    nw_CurrentBgColor = m_SystemAttributes[aeText].bgcolor; // set bgcolor for empty lines
+    nw_CurrentBgColor = DisplayAttributes(aeText)->bgcolor; // set bgcolor for empty lines
 
     nw_RowIndexIter = lit->m_RowIndices.begin();
     std::advance(nw_RowIndexIter, row);
@@ -1267,18 +1278,18 @@ void MadSyntax::InitNextWord2(MadLineIterator &lit, size_t row)
         if((nw_State.rangeid = state.RangeId) != 0)
         {
             nw_SynRange = GetSyntaxRange(nw_State.rangeid);
-            nw_CurrentBgColor = nw_SynRange->bgcolor; // set bgcolor for empty lines
+            nw_CurrentBgColor = s_DarkTheme && !m_Printing ? wxNullColour : nw_SynRange->bgcolor; // set bgcolor for empty lines
             if(nw_CurrentBgColor==wxNullColour)
             {
-                nw_CurrentBgColor = m_SystemAttributes[aeText].bgcolor;
+                nw_CurrentBgColor = DisplayAttributes(aeText)->bgcolor;
             }
         }
 
         if((nw_State.blkcmtid = state.CommentId) != 0)
         {
-            if(m_SystemAttributes[aeComment].bgcolor != wxNullColour)
+            if(DisplayAttributes(aeComment)->bgcolor != wxNullColour)
             {
-                nw_CurrentBgColor = m_SystemAttributes[aeComment].bgcolor; // set bgcolor for empty lines
+                nw_CurrentBgColor = DisplayAttributes(aeComment)->bgcolor; // set bgcolor for empty lines
             }
         }
         nw_ContainCommentOff = (state.CommentOff!=0);
@@ -1286,9 +1297,9 @@ void MadSyntax::InitNextWord2(MadLineIterator &lit, size_t row)
         if((nw_State.stringid = state.StringId) != 0)
         {
             nw_StringChar = m_StringChar[nw_State.stringid-1];
-            if(m_SystemAttributes[aeString].bgcolor != wxNullColour)
+            if(DisplayAttributes(aeString)->bgcolor != wxNullColour)
             {
-                nw_CurrentBgColor = m_SystemAttributes[aeString].bgcolor; // set bgcolor for empty lines
+                nw_CurrentBgColor = DisplayAttributes(aeString)->bgcolor; // set bgcolor for empty lines
             }
         }
 
@@ -1740,19 +1751,19 @@ int MadSyntax::NextWord(int &wordwidth)
     bool setbgcolor=false;
     if(nw_State.blkcmtid!=0 || nw_State.linecmt!=0)
     {
-        nw_CurrentBgColor = m_SystemAttributes[aeComment].bgcolor;
+        nw_CurrentBgColor = DisplayAttributes(aeComment)->bgcolor;
         if(nw_CurrentBgColor!=wxNullColour) setbgcolor=true;
     }
     if(setbgcolor==false)
     {
         if(nw_State.directive)
         {
-            nw_CurrentBgColor = m_SystemAttributes[aeDirective].bgcolor;
+            nw_CurrentBgColor = DisplayAttributes(aeDirective)->bgcolor;
             if(nw_CurrentBgColor!=wxNullColour) setbgcolor=true;
         }
         else if(nw_State.stringid!=0)
         {
-            nw_CurrentBgColor = m_SystemAttributes[aeString].bgcolor;
+            nw_CurrentBgColor = DisplayAttributes(aeString)->bgcolor;
             if(nw_CurrentBgColor!=wxNullColour) setbgcolor=true;
         }
     }
@@ -1761,15 +1772,15 @@ int MadSyntax::NextWord(int &wordwidth)
         if(nw_State.rangeid!=0)
         {
             MadSyntaxRange * r=GetSyntaxRange(nw_State.rangeid);
-            nw_CurrentBgColor = r->bgcolor;
+            nw_CurrentBgColor = s_DarkTheme && !m_Printing ? wxNullColour : r->bgcolor;
             if(nw_CurrentBgColor==wxNullColour)
             {
-                nw_CurrentBgColor = m_SystemAttributes[aeText].bgcolor;
+                nw_CurrentBgColor = DisplayAttributes(aeText)->bgcolor;
             }
         }
         else
         {
-            nw_CurrentBgColor = m_SystemAttributes[aeText].bgcolor;
+            nw_CurrentBgColor = DisplayAttributes(aeText)->bgcolor;
         }
     }
 
@@ -2010,7 +2021,7 @@ int MadSyntax::NextWord(int &wordwidth)
 
             if(bIsKeyword)
             {
-                SetAttributes(&(kit->m_Attr));
+                SetAttributes(aeSpecialWord, &*kit);
                 int i = 0;
                 while(i < idx)
                 {
@@ -2124,7 +2135,7 @@ int MadSyntax::NextWord(int &wordwidth)
 
             if(bIsKeyword)
             {
-                SetAttributes(&(kit->m_Attr));
+                SetAttributes(aeSpecialWord, &*kit);
             }
             else
             {
@@ -2168,17 +2179,17 @@ int MadSyntax::NextWord(int &wordwidth)
         // reset bgcolor
         if(nw_NextState.rangeid != nw_State.rangeid)
         {
-            nw_CurrentBgColor = m_SystemAttributes[aeText].bgcolor;
+            nw_CurrentBgColor = DisplayAttributes(aeText)->bgcolor;
         }
         else if(nw_NextState.blkcmtid != nw_State.blkcmtid ||
                 nw_NextState.stringid != nw_State.stringid )
         {
             if(nw_NextState.directive!=0)
             {
-                nw_CurrentBgColor = m_SystemAttributes[aeDirective].bgcolor;
+                nw_CurrentBgColor = DisplayAttributes(aeDirective)->bgcolor;
                 if(nw_CurrentBgColor==wxNullColour)
                 {
-                    nw_CurrentBgColor = m_SystemAttributes[aeText].bgcolor;
+                    nw_CurrentBgColor = DisplayAttributes(aeText)->bgcolor;
                 }
             }
             else
@@ -2186,15 +2197,15 @@ int MadSyntax::NextWord(int &wordwidth)
                 if(nw_NextState.rangeid!=0)
                 {
                     MadSyntaxRange * r=GetSyntaxRange(nw_NextState.rangeid);
-                    nw_CurrentBgColor = r->bgcolor;
+                    nw_CurrentBgColor = s_DarkTheme && !m_Printing ? wxNullColour : r->bgcolor;
                     if(nw_CurrentBgColor==wxNullColour)
                     {
-                        nw_CurrentBgColor = m_SystemAttributes[aeText].bgcolor;
+                        nw_CurrentBgColor = DisplayAttributes(aeText)->bgcolor;
                     }
                 }
                 else
                 {
-                    nw_CurrentBgColor = m_SystemAttributes[aeText].bgcolor;
+                    nw_CurrentBgColor = DisplayAttributes(aeText)->bgcolor;
                 }
             }
         }
@@ -2224,6 +2235,7 @@ int MadSyntax::NextWord(int &wordwidth)
 // for Printing
 void MadSyntax::BeginPrint(bool printSyntax)
 {
+    m_Printing = true;
     m_PrintSyntax=printSyntax;
 
     if(m_PrintSyntax) return;
@@ -2265,6 +2277,7 @@ void MadSyntax::BeginPrint(bool printSyntax)
 
 void MadSyntax::EndPrint()
 {
+    m_Printing = false;
     if(m_PrintSyntax) return;
 
     // store colors

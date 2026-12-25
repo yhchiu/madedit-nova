@@ -150,6 +150,11 @@ void MadSideBar::SetGit(const MadGit::Status &status)
         UpdateFolder();
         return;
     }
+    RefreshColours();
+}
+
+void MadSideBar::RefreshColours()
+{
     tree->Freeze();
     for (const auto &[key, item] : nodes) Decorate(key, item);
     tree->Thaw();

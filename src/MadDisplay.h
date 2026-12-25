@@ -8,7 +8,8 @@ class MadMinimap;
 
 enum
 {
-    menuMinimap = 3300
+    menuMinimap = 3300,
+    menuDarkTheme
 };
 
 class MadDisplay : public wxEvtHandler
@@ -18,8 +19,11 @@ class MadDisplay : public wxEvtHandler
     wxTimer timer{this};
     bool enabled;
     void SyncMinimap();
+    void ApplyTheme(bool dark);
 public:
     explicit MadDisplay(MadEditFrame &owner);
+    static void NativeTheme(bool dark);
+    static void PanelColours(wxWindow &window);
     void Stop();
 };
 

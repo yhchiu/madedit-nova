@@ -7,6 +7,7 @@
 
 #include "MadEditApp.h"
 #include "MadEditFrame.h"
+#include "MadDisplay.h"
 #include "MadOptionsDialog.h"
 #include "MadUtils.h"
 
@@ -249,6 +250,7 @@ bool MadEditApp::OnInit()
 
 
     // create the main frame
+    if (cfg->ReadBool("/MadEdit/DarkTheme", false)) MadDisplay::NativeTheme(true);
     MadEditFrame *myFrame = new MadEditFrame(NULL, 1 , wxEmptyString, pos, size);
     SetTopWindow(myFrame);
 

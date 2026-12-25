@@ -1,5 +1,6 @@
 #include "MadDisplay.h"
 #include "MadEditFrame.h"
+#include "MadSideBar.h"
 #include "MadEdit/MadEdit.h"
 #include <wx/dcbuffer.h>
 #include <algorithm>
@@ -9,6 +10,26 @@ extern MadEdit *g_ActiveMadEdit;
 
 namespace
 {
+class DarkTabs final : public wxAuiSimpleTabArt
+{
+public:
+    DarkTabs()
+    {
+        SetColour(wxColour("#262F3E"));
+        SetActiveColour(wxColour("#435570"));
+#if wxCHECK_VERSION(3, 4, 0)
+        InitBitmaps();
+#endif
+    }
+    wxAuiTabArt *Clone() override { return new DarkTabs(*this); }
+#if wxCHECK_VERSION(3, 4, 0)
+    wxColour GetButtonColour(wxAuiButtonId, wxAuiPaneButtonState state) const override
+    {
+        return wxColour(state == wxAUI_BUTTON_STATE_DISABLED ? "#8896AA" : "#E5EBF4");
+    }
+#endif
+};
+
 MadEdit *TextView()
 {
     auto *edit = g_ActiveMadEdit;
@@ -79,7 +100,7 @@ class MadMinimap final : public wxWindow
         wxAutoBufferedPaintDC dc(this);
         auto *edit = TextView();
         if (!edit || edit->m_LoadingFile || edit->InPrinting()) { dc.Clear(); return; }
-        auto *attr = edit->GetSyntax()->GetAttributes(aeText);
+        auto *attr = edit->GetSyntax()->DisplayAttributes(aeText);
         const auto size = GetClientSize();
         Strip strip(*edit, size.y);
         wxColour bg = Mix(attr->bgcolor, attr->color, 4);
@@ -179,7 +200,7 @@ public:
     void Sync(MadEdit &edit)
     {
         if (edit.m_LoadingFile || edit.InPrinting()) return;
-        auto *attr = edit.GetSyntax()->GetAttributes(aeText);
+        auto *attr = edit.GetSyntax()->DisplayAttributes(aeText);
         auto state = std::make_tuple(edit.Document().Id(), edit.Document().Version(),
             edit.m_TopRow, edit.m_VisibleRowCount, edit.VisibleRows(),
             edit.m_CaretPos.rowid, edit.m_ClientWidth, int(edit.GetTabColumns()), attr->color, attr->bgcolor);
@@ -206,7 +227,69 @@ MadDisplay::MadDisplay(MadEditFrame &owner) : frame(owner), minimap(new MadMinim
     }, menuMinimap);
     frame.Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent &e) { e.Check(enabled); }, menuMinimap);
     Bind(wxEVT_TIMER, [this](wxTimerEvent &) { SyncMinimap(); });
+    frame.Bind(wxEVT_MENU, [this](wxCommandEvent &) {
+        bool dark = !MadSyntax::DarkTheme();
+        frame.m_Config->Write("/MadEdit/DarkTheme", dark);
+        NativeTheme(dark);
+        ApplyTheme(dark);
+    }, menuDarkTheme);
+    frame.Bind(wxEVT_UPDATE_UI, [](wxUpdateUIEvent &e) { e.Check(MadSyntax::DarkTheme()); }, menuDarkTheme);
+    if (frame.m_Config->ReadBool("/MadEdit/DarkTheme", false)) ApplyTheme(true);
     SyncMinimap();
+}
+
+void MadDisplay::NativeTheme(bool dark)
+{
+#if wxCHECK_VERSION(3, 4, 0)
+    wxTheApp->SetAppearance(dark ? wxApp::Appearance::Dark : wxApp::Appearance::System);
+#else
+    wxUnusedVar(dark);
+#endif
+}
+
+void MadDisplay::PanelColours(wxWindow &window)
+{
+    bool dark = MadSyntax::DarkTheme();
+    window.SetBackgroundColour(dark ? wxColour("#242E3C") : wxNullColour);
+    window.SetForegroundColour(dark ? wxColour("#DCE3EE") : wxNullColour);
+}
+
+void MadDisplay::ApplyTheme(bool dark)
+{
+    MadSyntax::SetDarkTheme(dark);
+    auto *book = wxDynamicCast(frame.FindWindow(MadEditFrame::ID_NOTEBOOK), wxAuiNotebook);
+    auto *dock = new wxAuiDefaultDockArt;
+    if (dark)
+    {
+        book->SetArtProvider(new DarkTabs);
+        frame.m_InfoNotebook->SetArtProvider(new DarkTabs);
+        for (int region : {wxAUI_DOCKART_BACKGROUND_COLOUR, wxAUI_DOCKART_BORDER_COLOUR,
+                           wxAUI_DOCKART_SASH_COLOUR, wxAUI_DOCKART_INACTIVE_CAPTION_COLOUR,
+                           wxAUI_DOCKART_INACTIVE_CAPTION_GRADIENT_COLOUR})
+            dock->SetColour(region, wxColour("#262F3E"));
+        dock->SetColour(wxAUI_DOCKART_ACTIVE_CAPTION_COLOUR, wxColour("#435570"));
+        dock->SetColour(wxAUI_DOCKART_ACTIVE_CAPTION_GRADIENT_COLOUR, wxColour("#33435B"));
+        dock->SetColour(wxAUI_DOCKART_ACTIVE_CAPTION_TEXT_COLOUR, wxColour("#F4F7FA"));
+        dock->SetColour(wxAUI_DOCKART_INACTIVE_CAPTION_TEXT_COLOUR, wxColour("#C5D3E5"));
+    }
+    else
+    {
+        book->SetArtProvider(new wxAuiSimpleTabArt);
+        frame.m_InfoNotebook->SetArtProvider(new wxAuiDefaultTabArt);
+    }
+    frame.m_AuiManager.SetArtProvider(dock);
+    for (auto *window : std::initializer_list<wxWindow *>{
+            &frame, frame.GetToolBar(), frame.GetStatusBar(), frame.SideBar(),
+            frame.SideBar()->FindWindow("WorkspaceTree"), frame.SideBar()->FindWindow("WorkspacePreview"),
+            frame.m_FindInFilesResults})
+    {
+        PanelColours(*window);
+        window->Refresh();
+    }
+    frame.SideBar()->RefreshColours();
+    for (int i = 0; i < frame.OpenedFileCount(); ++i) frame.EditorAt(i)->Refresh(false);
+    frame.m_AuiManager.Update();
+    minimap->Refresh(false);
 }
 
 void MadDisplay::SyncMinimap()

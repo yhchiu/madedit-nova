@@ -130,6 +130,8 @@ private:
     friend class MadSyntaxTest;
     friend class MadLines;
     MadAttributes m_SystemAttributes[aeNone];
+    inline static bool s_DarkTheme = false;
+    bool m_Printing = false;
 
     void  ParseSyntax(const wxString &filename);
     MadAttributes *GetAttributes(const wxString &name);
@@ -210,11 +212,10 @@ public:
         return (uc < 0x100 && m_Delimiter.Find(wxChar(uc))<0 && !IsSpace(uc));
     }
 
-    void SetAttributes(MadAttributeElement ae)
-    {
-        SetAttributes(m_SystemAttributes+ae);
-    }
-    void SetAttributes(MadAttributes *attr);
+    static void SetDarkTheme(bool dark) { s_DarkTheme = dark; }
+    static bool DarkTheme() { return s_DarkTheme; }
+    const MadAttributes *DisplayAttributes(MadAttributeElement ae) const;
+    void SetAttributes(MadAttributeElement ae, const MadSyntaxKeyword *keyword = nullptr);
 
 private: // for NextWord()
     MadLines    *nw_MadLines;

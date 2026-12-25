@@ -77,6 +77,17 @@ class MadSyntaxTest
     }
 
 public:
+    static void checkPrinting(MadSyntax *syntax, const wxColour &paper)
+    {
+        syntax->BeginPrint(true);
+        CHECK(syntax->DisplayAttributes(aeText)->bgcolor == paper);
+        syntax->EndPrint();
+        syntax->BeginPrint(false);
+        CHECK(syntax->DisplayAttributes(aeText)->bgcolor == *wxWHITE);
+        syntax->EndPrint();
+        CHECK(syntax->GetAttributes(aeText)->bgcolor == paper);
+    }
+
     static void run()
     {
         for (auto ext : {"md", "markdown"})
@@ -299,6 +310,7 @@ static void testQuickPanel()
     MadQuickPanel panel(g_MainFrame, "Test", source);
     auto *input = wxDynamicCast(panel.FindWindow("QuickPanelInput"), wxTextCtrl);
     CHECK(input);
+    if (MadSyntax::DarkTheme()) CHECK(input->GetBackgroundColour().GetLuminance() < 0.2);
     auto enter = [input] {
         wxCommandEvent event(wxEVT_TEXT_ENTER, input->GetId());
         input->ProcessWindowEvent(event);
@@ -2865,6 +2877,45 @@ static void testMinimap()
     CHECK(frame->ExecuteCommand("menuCloseAll"));
 }
 
+static void testDarkTheme()
+{
+    auto *frame = g_MainFrame;
+    auto path = wxGetCwd() + "/theme.cpp";
+    writeSample(path, "int number = 2; // comment\n");
+    frame->OpenFile(path, true);
+    auto *edit = g_ActiveMadEdit;
+    CHECK(frame->ExecuteCommand("menuSplitView"));
+    auto *syntax = edit->GetSyntax();
+    auto original = *syntax->GetAttributes(aeText);
+    wxColour paper("#FEF5DA");
+    syntax->GetAttributes(aeText)->bgcolor = paper;
+    auto *tree = frame->FindWindow("WorkspaceTree");
+    CHECK(tree && !MadSyntax::DarkTheme());
+    auto version = edit->Document().Version();
+    CHECK(frame->ExecuteCommand("menuDarkTheme"));
+    CHECK(frame->m_Config->ReadBool("/MadEdit/DarkTheme", false) && MadSyntax::DarkTheme());
+    CHECK(edit->IsSplit() && tree->GetBackgroundColour().GetLuminance() < 0.2);
+    CHECK(tree->GetForegroundColour().GetLuminance() > 0.6);
+    CHECK(syntax->GetAttributes(aeText)->bgcolor == paper);
+    auto dark = syntax->DisplayAttributes(aeText)->bgcolor;
+    CHECK(dark.GetLuminance() < 0.2);
+    for (auto attr : {aeText, aeNumber, aeString, aeComment, aeLineNumber, aeDirective})
+        CHECK(syntax->DisplayAttributes(attr)->color.GetLuminance() > 0.25);
+    MadSyntaxTest::checkPrinting(syntax, paper);
+    CHECK(syntax->DisplayAttributes(aeText)->bgcolor == dark);
+    testQuickPanel();
+    frame->OpenFile("", false);
+    CHECK(g_ActiveMadEdit->GetSyntax()->DisplayAttributes(aeText)->bgcolor == dark);
+    CHECK(frame->ExecuteCommand("menuHexMode"));
+    wxTheApp->Yield(true);
+    CHECK(frame->ExecuteCommand("menuTextMode") && frame->ExecuteCommand("menuDarkTheme"));
+    CHECK(!frame->m_Config->ReadBool("/MadEdit/DarkTheme", true) && !MadSyntax::DarkTheme());
+    CHECK(syntax->DisplayAttributes(aeText)->bgcolor == paper);
+    CHECK(edit->IsSplit() && !edit->IsModified() && edit->Document().Version() == version);
+    *syntax->GetAttributes(aeText) = original;
+    CHECK(frame->ExecuteCommand("menuCloseAll"));
+}
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -2912,6 +2963,7 @@ public:
             testChangeActions();
             testVersionComparison();
             testMinimap();
+            testDarkTheme();
         }
         catch (const std::exception &error)
         {

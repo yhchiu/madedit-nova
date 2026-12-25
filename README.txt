@@ -431,6 +431,12 @@ document, or use the wheel. Scrolling preserves the caret and selection.
 The overview follows wrapped and folded rows. Long documents show a
 moving slice. The preference persists and is suspended in Hex mode.
 
+View > Dark Theme applies a dark palette to open and new documents,
+tabs, the Side Bar, search results and quick panels. MadEdit remembers
+the preference and requests dark native controls where supported by
+the desktop. Turn it off to return to the system appearance and your
+syntax colors. Printing and saved syntax schemes keep their own colors.
+
 
 Workspace
 ---------
