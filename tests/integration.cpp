@@ -2916,6 +2916,38 @@ static void testDarkTheme()
     CHECK(frame->ExecuteCommand("menuCloseAll"));
 }
 
+static void testFullScreen()
+{
+    auto *frame = g_MainFrame;
+    CHECK(lookup("menuFullScreen").keys[0] == "F11");
+    CHECK(!frame->IsFullScreen());
+    auto path = wxGetCwd() + "/screen.txt";
+    writeSample(path, "one\ntwo\n");
+    frame->OpenFile(path, true);
+    auto *edit = g_ActiveMadEdit;
+    bool side = frame->m_AuiManager.GetPane("workspace").IsShown();
+    wxTheApp->Yield(true);
+    auto size = frame->GetSize();
+    CHECK(frame->ExecuteCommand("menuFullScreen") && frame->IsFullScreen());
+    wxTheApp->Yield(true);
+    CHECK(frame->GetMenuBar()->IsShown() && frame->GetToolBar()->IsShown());
+    CHECK(frame->GetStatusBar()->IsShown() && frame->m_AuiManager.GetPane("workspace").IsShown() == side);
+    CHECK(frame->ExecuteCommand("menuFind") && g_SearchDialog->IsShown());
+    sendKey(edit, WXK_ESCAPE);
+    CHECK(!g_SearchDialog->IsShown() && frame->IsFullScreen());
+    CHECK(edit->SetSelections({{{{0, 1}, false}, {{4, 5}, false}}, 1}));
+    CHECK(edit->MultipleSelections());
+    sendKey(edit, WXK_ESCAPE);
+    CHECK(!edit->MultipleSelections());
+    CHECK(frame->IsFullScreen());
+    sendKey(edit, WXK_ESCAPE);
+    CHECK(!frame->IsFullScreen() && !edit->IsModified());
+    waitForUI([&] { return frame->GetSize() == size; });
+    CHECK(frame->ExecuteCommand("menuCloseAll"));
+    CHECK(frame->ExecuteCommand("menuFullScreen") && frame->IsFullScreen());
+    CHECK(frame->ExecuteCommand("menuFullScreen") && !frame->IsFullScreen());
+}
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -2964,6 +2996,7 @@ public:
             testVersionComparison();
             testMinimap();
             testDarkTheme();
+            testFullScreen();
         }
         catch (const std::exception &error)
         {

@@ -2,6 +2,7 @@
 #define MAD_DISPLAY_H
 
 #include <wx/timer.h>
+#include <wx/gdicmn.h>
 
 class MadEditFrame;
 class MadMinimap;
@@ -9,7 +10,8 @@ class MadMinimap;
 enum
 {
     menuMinimap = 3300,
-    menuDarkTheme
+    menuDarkTheme,
+    menuFullScreen
 };
 
 class MadDisplay : public wxEvtHandler
@@ -20,6 +22,9 @@ class MadDisplay : public wxEvtHandler
     bool enabled;
     void SyncMinimap();
     void ApplyTheme(bool dark);
+    wxRect windowed;
+    bool maximized = false;
+    bool FullScreen(bool show);
 public:
     explicit MadDisplay(MadEditFrame &owner);
     static void NativeTheme(bool dark);

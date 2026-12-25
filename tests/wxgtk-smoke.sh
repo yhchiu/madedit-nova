@@ -362,7 +362,7 @@ fi
 export HOME="$work/hot-exit"
 export XDG_CONFIG_HOME="$HOME/config" XDG_DATA_HOME="$HOME/data"
 mkdir -p "$HOME/.madedit"
-printf '[MadEdit]\nHotExit=1\nReloadFiles=1\n' > "$HOME/.madedit/madedit.cfg"
+printf '[MadEdit]\nHotExit=1\nReloadFiles=1\nWindowWidth=930\nWindowHeight=600\n' > "$HOME/.madedit/madedit.cfg"
 printf 'original' > "$HOME/base.txt"
 ./madedit "$HOME/base.txt" >> "$log" 2>&1 &
 pid=$!
@@ -373,12 +373,18 @@ for draft in first second; do
     xdotool key ctrl+n
     xdotool type --delay 60 "$draft"
 done
-xdotool key --delay 100 F5 alt+f x
+# Full screen keeps the menu usable. A direct exit must save the windowed size.
+xdotool key --delay 100 F5 F11
+sleep .4
+xdotool getwindowgeometry --shell "$main" | grep -Eq '^WIDTH=[1-9][0-9]{3,}$'
+xdotool windowfocus --sync "$main" key --delay 100 alt+f x
 timeout 10 tail --pid="$pid" -f /dev/null
 wait "$pid"
 pid=
 printf 'original' | cmp - "$HOME/base.txt"
 test -s "$HOME/.madedit/session/tabs.bin"
+grep -q '^WindowWidth=930$' "$HOME/.madedit/madedit.cfg"
+grep -q '^WindowHeight=600$' "$HOME/.madedit/madedit.cfg"
 ./madedit >> "$log" 2>&1 &
 pid=$!
 main=$(wait_window 'MadEdit - .*NoName1[*]')

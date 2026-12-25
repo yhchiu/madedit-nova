@@ -437,6 +437,11 @@ the preference and requests dark native controls where supported by
 the desktop. Turn it off to return to the system appearance and your
 syntax colors. Printing and saved syntax schemes keep their own colors.
 
+F11 (View > Full Screen) expands the window and keeps the toolbars,
+tabs and panels. Press F11 again or Esc in the editor to return.
+Esc clears snippet fields or extra carets first. Closing MadEdit while
+in full screen preserves the previous window size and position.
+
 
 Workspace
 ---------

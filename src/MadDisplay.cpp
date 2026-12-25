@@ -234,6 +234,12 @@ MadDisplay::MadDisplay(MadEditFrame &owner) : frame(owner), minimap(new MadMinim
         ApplyTheme(dark);
     }, menuDarkTheme);
     frame.Bind(wxEVT_UPDATE_UI, [](wxUpdateUIEvent &e) { e.Check(MadSyntax::DarkTheme()); }, menuDarkTheme);
+    frame.Bind(wxEVT_MENU, [this](wxCommandEvent &) {
+        FullScreen(!frame.IsFullScreen());
+    }, menuFullScreen);
+    frame.Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent &e) {
+        e.Check(frame.IsFullScreen());
+    }, menuFullScreen);
     if (frame.m_Config->ReadBool("/MadEdit/DarkTheme", false)) ApplyTheme(true);
     SyncMinimap();
 }
@@ -307,8 +313,34 @@ void MadDisplay::SyncMinimap()
     if (edit) minimap->Sync(*edit);
 }
 
+bool MadDisplay::FullScreen(bool show)
+{
+    if (frame.IsFullScreen() == show) return true;
+    if (show)
+    {
+        windowed = frame.GetRect();
+        maximized = frame.IsMaximized();
+    }
+    return frame.ShowFullScreen(show, wxFULLSCREEN_NOBORDER | wxFULLSCREEN_NOCAPTION);
+}
+
 void MadDisplay::Stop()
 {
     timer.Stop();
     minimap->CancelDrag();
+    // The window manager may restore the old rectangle asynchronously.
+    // Save the original geometry even if the frame closes in full screen.
+    if (!frame.IsFullScreen() || windowed.IsEmpty())
+    {
+        windowed = frame.GetRect();
+        maximized = frame.IsMaximized();
+    }
+    auto *config = frame.m_Config;
+#ifdef __WXMSW__
+    config->Write("/MadEdit/WindowMaximize", maximized);
+#endif
+    config->Write("/MadEdit/WindowLeft", windowed.x);
+    config->Write("/MadEdit/WindowTop", windowed.y);
+    config->Write("/MadEdit/WindowWidth", windowed.width);
+    config->Write("/MadEdit/WindowHeight", windowed.height);
 }

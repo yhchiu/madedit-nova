@@ -1478,6 +1478,7 @@ CommandData CommandTable[]=
     { 0, 1, menuDiffIndex, wxT("menuDiffIndex"), _("Diff Against Git Index"), wxT(""), wxITEM_CHECK, -1, 0, _("Compare edits to the staged file")},
     { 0, 1, menuMinimap, wxT("menuMinimap"), _("Minimap"), wxT(""), wxITEM_CHECK, -1, 0, _("Show or hide the document overview")},
     { 0, 1, menuDarkTheme, wxT("menuDarkTheme"), _("Dark Theme"), wxT(""), wxITEM_CHECK, -1, 0, _("Use dark colors for the editor and workspace")},
+    { 0, 1, menuFullScreen, wxT("menuFullScreen"), _("Full Screen"), wxT("F11"), wxITEM_CHECK, -1, 0, _("Toggle full screen and keep the workspace visible")},
     { 0, 1, menuSplitView, wxT("menuSplitView"), _("Split View"), wxT("Ctrl-Alt-2"), wxITEM_NORMAL, -1, 0, _("Show two views of the current document")},
     { 0, 1, menuOtherView, wxT("menuOtherView"), _("Focus Other View"), wxT("Ctrl-Alt-0"), wxITEM_NORMAL, -1, 0, _("Edit in the other view")},
     { 0, 1, menuSingleView, wxT("menuSingleView"), _("Single View"), wxT("Ctrl-Alt-1"), wxITEM_NORMAL, -1, 0, _("Keep only the active view")},
@@ -2420,21 +2421,6 @@ void MadEditFrame::MadEditFrameClose(wxCloseEvent& event)
     m_Config->SetPath(wxT("/FileCaretPos"));
     g_FileCaretPosManager.Save(m_Config);
 
-#ifdef __WXMSW__
-    int style=::GetWindowLong((HWND)GetHWND(), GWL_STYLE);
-    m_Config->Write(wxT("/MadEdit/WindowMaximize"), (style&WS_MAXIMIZE)!=0 );
-#endif
-
-    int x,y;
-    GetPosition(&x,&y);
-    m_Config->Write(wxT("/MadEdit/WindowLeft"), x );
-    m_Config->Write(wxT("/MadEdit/WindowTop"), y );
-
-    GetSize(&x,&y);
-    m_Config->Write(wxT("/MadEdit/WindowWidth"), x );
-    m_Config->Write(wxT("/MadEdit/WindowHeight"), y );
-
-
     m_Config->SetPath(wxT("/RecentFiles"));
     m_RecentFiles->Save(*m_Config);
     m_Config->SetPath("/RecentWorkspaces");
@@ -2508,6 +2494,10 @@ void MadEditFrame::MadEditFrameKeyDown(wxKeyEvent& event)
     switch(key)
     {
     case WXK_ESCAPE:
+    {
+        const bool dialog = (g_SearchDialog && g_SearchDialog->IsShown()) ||
+            (g_ReplaceDialog && g_ReplaceDialog->IsShown()) ||
+            (g_FindInFilesDialog && g_FindInFilesDialog->IsShown());
         if(g_SearchDialog && g_SearchDialog->IsShown())
         {
             g_SearchDialog->Show(false);
@@ -2521,8 +2511,13 @@ void MadEditFrame::MadEditFrameKeyDown(wxKeyEvent& event)
         {
             g_FindInFilesDialog->Show(false);
         }
-
+        if (IsFullScreen() && !event.HasAnyModifiers())
+        {
+            if (dialog) return;
+            if (!g_ActiveMadEdit && ExecuteCommand("menuFullScreen")) return;
+        }
         break;
+    }
     }
 
     event.Skip();

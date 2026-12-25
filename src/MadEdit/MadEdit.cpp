@@ -8966,6 +8966,11 @@ void MadEdit::OnKeyDown(wxKeyEvent& evt)
             return;
     }
 
+    // Let snippet fields, extra carets and configured commands consume Esc first.
+    if (key == WXK_ESCAPE && !evt.HasAnyModifiers() && g_MainFrame &&
+        g_MainFrame->IsFullScreen() && wxGetTopLevelParent(this) == g_MainFrame &&
+        g_MainFrame->ExecuteCommand("menuFullScreen")) return;
+
     //wxLogDebug(wxT("edit OnKeyDown: %X %X"), key, evt.GetUnicodeKey());
 
     evt.Skip();
