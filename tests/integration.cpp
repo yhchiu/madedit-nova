@@ -115,6 +115,27 @@ public:
     }
 };
 
+static void testDesktopIcon()
+{
+    // XPM masks and RGBA images may use different RGB values for transparent pixels.
+    const wxBitmap launcher("madedit.xpm", wxBITMAP_TYPE_XPM);
+    CHECK(launcher.IsOk());
+    const wxIcon icon = g_MainFrame->GetIcons().GetIconOfExactSize(launcher.GetSize());
+    CHECK(icon.IsOk());
+    const wxImage window = wxBitmap(icon).ConvertToImage();
+    const wxImage desktop = launcher.ConvertToImage();
+    CHECK(window.IsOk() && desktop.IsOk() && window.GetSize() == desktop.GetSize());
+    for (int y = 0; y < desktop.GetHeight(); ++y)
+        for (int x = 0; x < desktop.GetWidth(); ++x)
+        {
+            CHECK(window.IsTransparent(x, y) == desktop.IsTransparent(x, y));
+            if (desktop.IsTransparent(x, y)) continue;
+            CHECK(window.GetRed(x, y) == desktop.GetRed(x, y));
+            CHECK(window.GetGreen(x, y) == desktop.GetGreen(x, y));
+            CHECK(window.GetBlue(x, y) == desktop.GetBlue(x, y));
+        }
+}
+
 static void testTasks()
 {
     auto wait = [](MadRequest &request) {
@@ -3028,6 +3049,7 @@ public:
         int status = 0;
         try
         {
+            testDesktopIcon();
             MadSyntaxTest::run();
             testTasks();
             testBindings();

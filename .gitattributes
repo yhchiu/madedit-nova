@@ -1,6 +1,7 @@
 # Preserve the original CRLF source and resource files in whitespace checks.
 src/**/*.cpp whitespace=cr-at-eol
 src/**/*.h whitespace=cr-at-eol
+src/**/*.rc whitespace=cr-at-eol
 syntax/extension.list whitespace=cr-at-eol
 makefiles/Makefile.mac whitespace=cr-at-eol
 makefiles/Makefile.mingw whitespace=cr-at-eol

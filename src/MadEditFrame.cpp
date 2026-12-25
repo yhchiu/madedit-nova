@@ -68,8 +68,9 @@
 
 
 
-#if !defined(__WXMSW__) && !defined(__WXPM__)
+#if defined(__linux__)
 #   include "../images/Mad.xpm"
+#elif !defined(__WXMSW__)
 #   include "../images/Mad2.xpm"
 #endif
 
@@ -1686,14 +1687,6 @@ MadEditFrame::MadEditFrame( wxWindow *parent, wxWindowID id, const wxString &tit
 
     this->SetWindowStyleFlag(this->GetWindowStyleFlag() & ~wxTAB_TRAVERSAL);
 
-    /*
-#if !defined(__WXMSW__) && !defined(__WXPM__)
-    SetIcon(wxIcon(Mad_xpm));
-#else // __MSW__
-    SetIcon(wxIcon(wxT("appicon")));
-#endif
-    */
-
     Bind(wxEVT_UPDATE_UI, [](wxUpdateUIEvent &event) {
         auto *edit = g_ActiveMadEdit;
         bool enabled = edit && edit->GetEditMode() == emTextMode && edit->IsTextFile();
@@ -1884,10 +1877,12 @@ void MadEditFrame::CreateGUIControls(void)
     this->SetStatusBar(WxStatusBar1);
     this->SetTitle(wxT("MadEdit "));
 
-#if !defined(__WXMSW__) //&& !defined(__WXPM__)
-    SetIcon(wxIcon(Mad2_xpm));
-#else // __MSW__
+#if defined(__WXMSW__)
     SetIcon(wxIcon(wxT("appicon")));
+#elif defined(__linux__)
+    SetIcon(wxIcon(Mad_xpm));
+#else
+    SetIcon(wxIcon(Mad2_xpm));
 #endif
 
     // load MenuText
