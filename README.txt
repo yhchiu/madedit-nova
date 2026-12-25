@@ -9,16 +9,24 @@ Encodings, Column/Hex Modes, and a Plugin system(not work yet).
 In HexMode, MadEdit can open large files which size is up to 32GB (INT_MAX*16).
 
 
+Desktop release targets
+-----------------------
+The Linux x86-64 package targets Debian 10 (Buster) with glibc 2.28,
+GTK 3.24 and an X11 desktop. Other distributions need compatible GTK,
+GLib, X11, font and image libraries. The package links wxWidgets,
+libstdc++ and libgcc statically. It does not need a compiler at runtime.
+
 Building desktop packages on Linux
 ----------------------------------
 Run scripts/build.sh from a checkout with Bash, CMake 3.22 or later,
-Ninja, curl, file, flock and Boost headers including Xpressive. Linux
-also needs a C++17 compiler, pkg-config and GTK 3 development files.
-Windows x64 needs the x86_64-w64-mingw32 GCC, G++, windres and strip
-tools. On Debian the packages for these two targets are
+Ninja, curl, file and flock. On an x86-64 Linux host the Linux target
+also needs Python 3.8 or later, dpkg-deb, pkg-config and GNU binutils.
+Windows x64 needs Boost headers including Xpressive and the
+x86_64-w64-mingw32 GCC, G++, windres and strip tools. On Debian the
+packages for these two targets are
 
-    build-essential cmake ninja-build curl file util-linux libboost-dev
-    pkg-config libgtk-3-dev g++-mingw-w64-x86-64 binutils-mingw-w64-x86-64
+    cmake ninja-build curl file util-linux python3 dpkg binutils pkg-config
+    libboost-dev g++-mingw-w64-x86-64 binutils-mingw-w64-x86-64
 
 Build only the targets you have toolchains for, or run all three in
 Linux, Windows, macOS order.
@@ -35,10 +43,19 @@ directory to keep the syntax files and translations with the program.
     dist/windows-x86_64/MadEdit.exe
     dist/macos-arm64/MadEdit.app
 
-Linux uses the host architecture and still needs GTK 3 and the system
-libraries used at build time. The Windows build links wxWidgets and the
-MinGW runtime statically. macOS packages are not signed for distribution
-or notarized.
+On x86-64, the Linux build downloads about 104 MiB from the Debian
+archive on first use. It checks the pinned Buster package index and
+each package's SHA-256, then extracts GCC 8, Boost and the GTK sysroot
+under build/deps/ without installing anything on the host. Copy
+build/deps/debian10-cache/ along with the wxWidgets archive for an
+offline build. The Buster loader checks all startup libraries and
+symbols before installation. A failure stops the release build.
+
+Other Linux architectures use the host's C++17 compiler, Boost headers
+and GTK 3 development files. Direct native CMake and Autotools builds
+also use the host libraries and may require a newer system at runtime.
+The Windows build links wxWidgets and the MinGW runtime statically.
+macOS packages are not signed for distribution or notarized.
 
 For macOS on Linux, supply OSXCross with a macOS SDK you are authorized
 to use, including AppKit headers. Put its target/bin directory on PATH.
@@ -57,7 +74,9 @@ wxWidgets-3.4.0.tar.bz2 there or set WX_SOURCE_DIR to an unpacked
 release. Set BOOST_INCLUDE_DIR to the parent of boost/ when needed.
 
 Builds reuse build/<platform>-<architecture>/ and use build/tmp/ for
-temporary files. The script enforces JOBS=1 and nice -n 15. On Linux
+temporary files. The Buster build uses build/linux-debian10-x86_64/
+to keep its compiler cache separate from native builds.
+The script enforces JOBS=1 and nice -n 15. On Linux
 it locks the checkout and requires 2 GiB of available RAM before each
 configure and build. A systemd user manager limits compilation to 75%
 of one CPU and 1536 MiB of RAM. Without it the script limits virtual
@@ -68,7 +87,7 @@ Xvfb, xauth, xdotool and GNU coreutils. The Windows test also needs
 Wine on an x86-64 Linux host. CTest skips missing GUI test tools.
 
     ./tests/build-script.sh
-    ctest --test-dir build/linux-x86_64 --output-on-failure
+    ctest --test-dir build/linux-debian10-x86_64 --output-on-failure
     ctest --test-dir build/windows-x86_64 --output-on-failure
 
 Building MadEdit with Autotools

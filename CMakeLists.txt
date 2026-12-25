@@ -6,6 +6,13 @@ if(DEFINED ENV{OSXCROSS_SDK})
 endif()
 project(MadEdit VERSION 0.2.9 LANGUAGES C CXX)
 
+if(MADEDIT_DEBIAN10)
+    add_compile_options("-ffile-prefix-map=${CMAKE_SOURCE_DIR}=.")
+    # wx lists optional formats even when no handler is used. Newer systems
+    # have dropped some of these SONAMEs, including libtiff.so.5.
+    add_link_options("LINKER:--as-needed")
+endif()
+
 if(DEFINED MADEDIT_TARGET AND NOT MADEDIT_TARGET STREQUAL CMAKE_SYSTEM_NAME)
     message(FATAL_ERROR "Expected a ${MADEDIT_TARGET} toolchain, got ${CMAKE_SYSTEM_NAME}")
 endif()
@@ -137,6 +144,11 @@ if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
         add_test(NAME wine-smoke COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/wine-smoke.sh")
         set_tests_properties(wine-smoke PROPERTIES SKIP_RETURN_CODE 77)
     elseif(NOT CMAKE_CROSSCOMPILING)
+        if(MADEDIT_DEBIAN10)
+            add_test(NAME debian10-sysroot COMMAND python3 "${CMAKE_CURRENT_SOURCE_DIR}/tests/debian10-sysroot.py")
+            add_test(NAME debian10-runtime COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/debian10-runtime.sh"
+                     "${CMAKE_SYSROOT}" $<TARGET_FILE:madedit>)
+        endif()
         add_executable(git-tests tests/git.cpp src/MadGit.cpp)
         target_compile_features(git-tests PRIVATE cxx_std_17)
         target_include_directories(git-tests PRIVATE src)

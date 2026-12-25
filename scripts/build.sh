@@ -70,18 +70,25 @@ find_osxcross() {
     return 1
 }
 
-build_target() {
+build_target() (
     local target=$1 cpu=$arch cmake=cmake system program format out dir cached kind source=$wx
+    local sysroot='' boost=${BOOST_INCLUDE_DIR:-}
     local -a options=(-G Ninja -DCMAKE_BUILD_TYPE=MinSizeRel)
-    if [[ -n ${BOOST_INCLUDE_DIR:-} ]]; then
-        options+=("-DBOOST_INCLUDE_DIR=$BOOST_INCLUDE_DIR")
-    fi
     case "$target" in
         linux)
             [[ $host == Linux ]] || { echo 'Build Linux on a Linux host.' >&2; return 1; }
             system=Linux
             program=madedit
             format='ELF'
+            if [[ $cpu == x86_64 ]]; then
+                require python3 dpkg-deb curl pkg-config readelf
+                check_memory
+                sysroot=$(python3 "$root/scripts/debian10.py" "$deps")
+                boost=${boost:-$sysroot/usr/include}
+                export LD_LIBRARY_PATH="$sysroot/compiler-libs${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+                options+=("-DCMAKE_TOOLCHAIN_FILE=$root/cmake/debian10.cmake"
+                          "-DCMAKE_SYSROOT=$sysroot")
+            fi
             ;;
         windows)
             require x86_64-w64-mingw32-{gcc,g++,windres,strip}
@@ -112,6 +119,8 @@ build_target() {
             ;;
     esac
     dir="$root/build/$target-$cpu"
+    if [[ -n $sysroot ]]; then dir="$root/build/linux-debian10-$cpu"; fi
+    if [[ -n $boost ]]; then options+=("-DBOOST_INCLUDE_DIR=$boost"); fi
     out="$root/dist/$target-$cpu"
     check_memory
     prepare_wx
@@ -125,6 +134,9 @@ build_target() {
         "-DWX_SOURCE_DIR=$source" "${options[@]}"
     check_memory
     "${runner[@]}" "$cmake" --build "$dir" --target madedit -j1
+    if [[ -n $sysroot ]]; then
+        "$root/tests/debian10-runtime.sh" "$sysroot" "$dir/$program"
+    fi
     if [[ $target == macos ]]; then
         "$cmake" --install "$dir" --prefix "$out"
     else
@@ -136,7 +148,7 @@ build_target() {
         return 1
     fi
     echo "Built $out/$program"
-}
+)
 
 if [[ ${1:-} == --help || ${1:-} == -h ]]; then usage; exit 0; fi
 if [[ $# == 0 && $host == Darwin ]]; then set -- macos; fi
