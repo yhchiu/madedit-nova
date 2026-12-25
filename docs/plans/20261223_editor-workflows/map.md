@@ -30,7 +30,7 @@
 
 | 階段 | 工作單 | 狀態 |
 | --- | --- | --- |
-| 13 前置 | [42 建立可重跑的效能基準](issues/42-performance-baseline.md) | 待辦 |
+| 13 前置 | [42 建立可重跑的效能基準](issues/42-performance-baseline.md) | 完成 |
 | 13 前置 | [43 背景工作優先權與預算](issues/43-task-priority.md) | 待辦 |
 | 13 前置 | [44 獨立開關、模式及分層設定](issues/44-performance-policy.md) | 待辦 |
 | 13 前置 | [45 按需啟動與即時停止](issues/45-performance-lifecycle.md) | 待辦 |
