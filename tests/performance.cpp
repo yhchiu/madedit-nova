@@ -59,12 +59,15 @@ void FeatureCost(MadFeature feature)
         wxMilliSleep(10);
     }
     Check(frame.Workspace().Paths().size() == 1000 && !frame.Workspace().Scanning());
+    if (feature == MadFeature::CrossFileCompletion) frame.OpenFile(root + "/sample1.cpp", true);
     frame.OpenFile(root + "/sample0.cpp", true);
     auto *edit = g_ActiveMadEdit;
     edit->ProcessCommand('x');
     wxTheApp->Yield(true);
     auto inactive = [&] {
-        return !frame.Changes()->Active() && !frame.Watching() && !frame.SymbolIndex().Pending();
+        return !frame.Changes()->Active() && !frame.Watching() && !frame.SymbolIndex().Pending() &&
+               !frame.Folding().Pending() && !frame.Folding().Cached() &&
+               !frame.Completion().Cached() && !frame.Completion().Pending() && !frame.Completion().Visible();
     };
     Check(inactive() && !frame.Performance().Enabled(feature));
     const double initial = Resident();
@@ -80,11 +83,19 @@ void FeatureCost(MadFeature feature)
     };
     auto cpu = std::clock();
     frame.ToggleFeature(feature);
+    if (feature == MadFeature::LiveCompletion || feature == MadFeature::CrossFileCompletion)
+    {
+        edit->SetCaretPosition(8);
+        wxFileOffset from;
+        auto words = frame.Completion().Query(*edit, from, feature == MadFeature::LiveCompletion);
+        Check(words.count("test0") && bool(words.count("test1")) == (feature == MadFeature::CrossFileCompletion));
+    }
     Check(!inactive());
     sample(3400);
     printf("cpu_ms %.3f\n", 1000.0 * (std::clock() - cpu) / CLOCKS_PER_SEC);
     if (feature == MadFeature::BackgroundIndex)
         Check(!frame.SymbolIndex().Pending() && !frame.SymbolIndex().Lookup(frame, nullptr, "test1").empty());
+    if (feature == MadFeature::AutoFold) Check(frame.Folding().EndLine(*edit, 0) == 1);
     if (feature == MadFeature::IncrementalDiff) Check(!edit->DiffMarks().empty());
     if (feature == MadFeature::GitStatus) Check(frame.GetStatusBar()->GetFieldsCount() == 8);
     printf("sampled_peak_extra_mib %.3f\n", peak - initial);
@@ -203,6 +214,9 @@ public:
             else if (workload == "watch") FeatureCost(MadFeature::WatchWorkspace);
             else if (workload == "index") FeatureCost(MadFeature::BackgroundIndex);
             else if (workload == "diff") FeatureCost(MadFeature::IncrementalDiff);
+            else if (workload == "live") FeatureCost(MadFeature::LiveCompletion);
+            else if (workload == "cross") FeatureCost(MadFeature::CrossFileCompletion);
+            else if (workload == "fold") FeatureCost(MadFeature::AutoFold);
             else if (workload == "git") FeatureCost(MadFeature::GitStatus);
             else Check(workload == "startup");
         }

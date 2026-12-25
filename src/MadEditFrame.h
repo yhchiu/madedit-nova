@@ -36,6 +36,7 @@
 #include "MadCommand.h"
 #include "MadShortcuts.h"
 #include "MadCompletion.h"
+#include "MadFolding.h"
 #include "MadNavigation.h"
 #include "MadSession.h"
 #include "MadProject.h"
@@ -279,6 +280,7 @@ public:
 
 private:
     MadTaskQueue m_Tasks;
+    MadFolding m_Folding{*this, m_Tasks};
     std::unique_ptr<MadChanges> m_Changes;
     std::unique_ptr<MadDisplay> m_Display;
     friend class MadSettings;
@@ -336,6 +338,7 @@ public:
     MadSettings &Settings() { return m_Settings; }
     MadShortcuts &Shortcuts() { return m_Shortcuts; }
     MadCompletion &Completion() { return m_Completion; }
+    MadFolding &Folding() { return m_Folding; }
     void OpenFolder(const wxString &root);
     bool OpenProject(const wxString &file);
     const MadProject &Project() const { return m_Project; }

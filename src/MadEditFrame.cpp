@@ -733,6 +733,8 @@ void OnEditStatusChanged(MadEdit *madedit)
 {
     if (g_MainFrame && madedit == g_ActiveMadEdit) g_MainFrame->Completion().Cancel();
     if (g_MainFrame && madedit) g_MainFrame->Settings().Update(*g_MainFrame, *madedit);
+    if (g_MainFrame && madedit == g_ActiveMadEdit && g_MainFrame->Performance().Enabled(MadFeature::AutoFold))
+        g_MainFrame->Folding().Refresh();
     if (g_MainFrame && g_MainFrame->Changes() && (!madedit || madedit == g_ActiveMadEdit))
         g_MainFrame->Changes()->Refresh();
     if(madedit==NULL)
@@ -2539,6 +2541,7 @@ void MadEditFrame::MadEditFrameClose(wxCloseEvent& event)
     m_FolderTimer.Stop();
     m_SymbolIndex.Clear();
     m_Changes->Stop();
+    m_Folding.StopAnalysis();
     m_Tasks.Shutdown();
     m_AuiManager.UnInit();
     g_MainFrame = nullptr;
@@ -2988,6 +2991,7 @@ void MadEditFrame::ApplyPerformance(MadPerformance options)
         else m_SymbolIndex.Clear();
     }
     m_Changes->Configure(limitsChanged);
+    m_Folding.Refresh();
 }
 
 void MadEditFrame::ToggleFeature(MadFeature feature)
@@ -3548,6 +3552,7 @@ void MadEditFrame::OnNotebookPageChanged(wxAuiNotebookEvent& event)
 {
     m_Notebook->ConnectMouseClick();
     g_ActiveMadEdit=m_Notebook->EditorAt(m_Notebook->GetSelection());
+    m_Folding.Refresh();
     if (g_SearchDialog && !Previewing()) g_SearchDialog->RequestUpdate();
 
     int now=event.GetSelection();
@@ -4034,6 +4039,11 @@ void MadEditFrame::OpenFile(const wxString &filename, bool mustExist, bool prese
             {
                 live->OnChange(event, madedit->GetFileName());
                 if (g_MainFrame) g_MainFrame->Completion().Cancel();
+                if (g_MainFrame && g_ActiveMadEdit == madedit && g_MainFrame->Performance().Enabled(MadFeature::AutoFold))
+                {
+                    if (event.closed) g_MainFrame->Folding().StopAnalysis();
+                    else g_MainFrame->Folding().Refresh();
+                }
                 if (g_MainFrame && event.closed) g_MainFrame->Settings().Forget(event.id);
                 if (g_MainFrame && !event.closed && g_ActiveMadEdit == madedit && g_MainFrame->Changes() &&
                     g_MainFrame->Performance().Enabled(MadFeature::IncrementalDiff))

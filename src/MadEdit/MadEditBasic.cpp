@@ -8,6 +8,7 @@
 #include "MadEdit.h"
 #include "../MadNavigation.h"
 #include "../MadSettings.h"
+#include "../MadEditFrame.h"
 #include "../MadSession.h"
 #include <boost/crc.hpp>
 
@@ -2128,26 +2129,29 @@ void MadEdit::CollapseSelections()
 
 // Physical row numbers stay in the document. Only the viewport and its
 // scrollbar use compact row numbers, so printing and saving see all lines.
-int MadEdit::VisibleRow(int row) const
+void MadEdit::IndexFolds()
 {
     int hidden = 0;
-    for (const auto &fold : m_Folds)
+    for (auto &fold : m_Folds)
     {
-        if (row < fold.start) break;
-        if (row < fold.end) return fold.start - 1 - hidden;
         hidden += fold.end - fold.start;
+        fold.hidden = hidden;
     }
-    return row - hidden;
+}
+
+int MadEdit::VisibleRow(int row) const
+{
+    auto it = std::upper_bound(m_Folds.begin(), m_Folds.end(), row,
+        [](int pos, const Fold &fold) { return pos < fold.end; });
+    if (it != m_Folds.end() && row >= it->start) row = it->start - 1;
+    return row - (it == m_Folds.begin() ? 0 : std::prev(it)->hidden);
 }
 
 int MadEdit::DocumentRow(int visible) const
 {
-    for (const auto &fold : m_Folds)
-    {
-        if (visible < fold.start) break;
-        visible += fold.end - fold.start;
-    }
-    return visible;
+    auto it = std::upper_bound(m_Folds.begin(), m_Folds.end(), visible,
+        [](int pos, const Fold &fold) { return pos < fold.end - fold.hidden; });
+    return visible + (it == m_Folds.begin() ? 0 : std::prev(it)->hidden);
 }
 
 bool MadEdit::FoldBlock()
@@ -2159,6 +2163,8 @@ bool MadEdit::FoldBlock()
         GetSelectionLineId(header, last);
         if (last > header && !m_SelectionEnd->linepos) --last;
     }
+    if (!m_Selection && g_MainFrame)
+        last = std::max(header, g_MainFrame->Folding().EndLine(*this, header));
     if (last == header)
     {
         auto indent = [&](int i) {
@@ -2198,11 +2204,14 @@ bool MadEdit::FoldBlock()
     SetSelections({{{{pos, pos}, false}}});
     const int top = DocumentRow(m_TopRow);
     // An outer selection supersedes any nested or intersecting folds.
-    m_Folds.erase(std::remove_if(m_Folds.begin(), m_Folds.end(), [&](const Fold &old) {
-        return old.start <= fold.end && old.end >= fold.start;
-    }), m_Folds.end());
-    m_Folds.insert(std::lower_bound(m_Folds.begin(), m_Folds.end(), fold.start,
-        [](const Fold &item, int start) { return item.start < start; }), fold);
+    auto first = std::lower_bound(m_Folds.begin(), m_Folds.end(), fold.start,
+        [](const Fold &old, int pos) { return old.end < pos; });
+    auto end = std::upper_bound(first, m_Folds.end(), fold.end,
+        [](int pos, const Fold &old) { return pos < old.start; });
+    auto inserted = m_Folds.insert(m_Folds.erase(first, end), fold);
+    if (std::next(inserted) == m_Folds.end())
+        inserted->hidden = (inserted == m_Folds.begin() ? 0 : std::prev(inserted)->hidden) + fold.end - fold.start;
+    else IndexFolds();
     m_TopRow = VisibleRow(top);
     UpdateScrollBarPos();
     m_RepaintAll = true;
@@ -2217,10 +2226,10 @@ void MadEdit::Unfold(bool all)
     if (all) m_Folds.clear();
     else
     {
-        auto it = std::find_if(m_Folds.begin(), m_Folds.end(), [&](const Fold &fold) {
-            return fold.start > m_CaretPos.rowid;
-        });
+        auto it = std::upper_bound(m_Folds.begin(), m_Folds.end(), m_CaretPos.rowid,
+            [](int pos, const Fold &fold) { return pos < fold.start; });
         m_Folds.erase(it == m_Folds.end() ? std::prev(it) : it);
+        IndexFolds();
     }
     m_TopRow = VisibleRow(top);
     UpdateScrollBarPos();
@@ -2253,6 +2262,7 @@ void MadEdit::UpdateFolds(const MadDocumentChange &event)
         fold.end = fold.eof ? int(m_Lines->m_RowCount) : rowAt(fold.bytes.end);
         if (fold.start <= 0 || fold.end <= fold.start) { Unfold(true); return; }
     }
+    IndexFolds();
     UpdateScrollBarPos();
     m_RepaintAll = true;
     Refresh(false);

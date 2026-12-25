@@ -49,6 +49,8 @@ madedit_SOURCES =	src/MadAboutDialog.cpp \
 	src/MadShortcuts.h \
 	src/MadCompletion.cpp \
 	src/MadCompletion.h \
+	src/MadFolding.cpp \
+	src/MadFolding.h \
 	src/MadWorkspace.cpp \
 	src/MadPerformance.h \
 	src/MadWorkspace.h \

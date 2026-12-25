@@ -196,6 +196,7 @@ public:
     void SplitLines();
     void RemovePrimary();
     bool FoldBlock();
+    void RefreshFoldHints() { m_RepaintAll = true; Refresh(false); }
     bool HasFolds() const { return !m_Folds.empty(); }
     void Unfold(bool all);
     int VisibleRow(int row) const;
@@ -256,7 +257,8 @@ private:
     size_t m_Field = 0;
     bool StepField(bool previous);
     void UpdateFields(const MadDocumentChange &event);
-    struct Fold { MadRegion bytes; int start, end; bool eof; };
+    struct Fold { MadRegion bytes; int start, end, hidden; bool eof; };
+    void IndexFolds();
     vector<Fold> m_Folds;
     void UpdateFolds(const MadDocumentChange &event);
     bool SkipFold(int direction);

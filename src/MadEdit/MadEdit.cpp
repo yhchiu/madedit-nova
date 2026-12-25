@@ -1944,6 +1944,14 @@ void MadEdit::PaintTextLines(wxDC *dc, const wxRect &rect, int toprow, int rowco
                 }
             }
 
+            if (!InPrinting() && displaylinenumber && m_DisplayLineNumber && g_MainFrame &&
+                g_MainFrame->Folding().EndLine(*this, lineid - 1) >= lineid)
+            {
+                const int x = rect.GetLeft() + 6, y = row_top + m_RowHeight / 2;
+                dc->SetPen(wxPen(wxColour(82, 142, 204), 1));
+                dc->DrawLine(x, y - 2, x + 3, y + 1);
+                dc->DrawLine(x + 3, y + 1, x + 6, y - 2);
+            }
             if (!InPrinting() && m_EditMode == emTextMode && m_DisplayLineNumber &&
                 size_t(lineid - 1) < m_DiffMarks.size())
             {

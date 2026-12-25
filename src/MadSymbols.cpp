@@ -29,9 +29,11 @@ bool Keyword(Text word)
     return words.count(word);
 }
 
+}
+
 // Produce one ASCII placeholder per code unit. A DBCS trail byte may
 // otherwise act as a brace or escape the closing quote in a string.
-unsigned Normalize(std::string &text, Text encoding)
+unsigned MadSymbols::NormalizeSource(std::string &text, Text encoding)
 {
     Text bytes(text);
     const bool wide32 = encoding.substr(0, 6) == "UTF-32" ||
@@ -70,6 +72,8 @@ unsigned Normalize(std::string &text, Text encoding)
     return 1;
 }
 
+namespace
+{
 struct Token
 {
     Text text;
@@ -229,7 +233,7 @@ MadSymbols MadSymbols::Cpp(Text bytes, Text encoding)
 {
     if (bytes.size() > MaxBytes) return {Limit, {}};
     std::string text(bytes);
-    const unsigned width = Normalize(text, encoding);
+    const unsigned width = MadSymbols::NormalizeSource(text, encoding);
     if (!width) return {Binary, {}};
     std::vector<Token> tokens;
     if (!Lex(text, tokens)) return {Limit, {}};
@@ -356,7 +360,7 @@ MadSymbols MadSymbols::Parse(Language language, Text bytes, Text encoding)
     if (language == Language::Unsupported) return {};
     if (bytes.size() > MaxBytes) return {Limit, {}};
     std::string text(bytes);
-    const auto width = Normalize(text, encoding);
+    const auto width = MadSymbols::NormalizeSource(text, encoding);
     if (!width) return {Binary, {}};
     std::vector<Token> tokens;
     if (!Lex(text, tokens, language)) return {Limit, {}};

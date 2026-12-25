@@ -129,6 +129,7 @@ void MadSettings::Update(MadEditFrame &frame, MadEdit &editor, bool force)
     editor.SetAutoIndent(values[AutoIndent].Value() != 0);
     editor.SetAutoCompletePair(values[CompletePair].Value() != 0);
     editor.SetStorePropertiesToGlobalConfig(true);
+    if (force && frame.Performance().Enabled(MadFeature::AutoFold)) frame.Folding().Refresh();
 }
 
 void MadSettings::WorkspaceChanged(MadEditFrame &frame)

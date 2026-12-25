@@ -3852,6 +3852,110 @@ static void testSavedEditing()
     CHECK(frame.ExecuteCommand("menuCloseAll"));
 }
 
+static void testAutoFolding()
+{
+    auto &frame = *g_MainFrame;
+    auto &analysis = frame.Folding();
+    const auto path = wxGetCwd() + "/structure.cpp";
+    const wxString source = L"void test() {\r\n/* }\r\n} */\r\nprint(\"乙}\");\r\n}\r\nend";
+    writeSample(path, source);
+    frame.OpenFile(path, true);
+    auto &edit = *g_ActiveMadEdit;
+    edit.SetRecordCaretMovements(false);
+    edit.SetCaretPosition(0);
+    CHECK(!analysis.Pending() && !analysis.Cached() && !edit.FoldBlock());
+    auto toggle = [&] { frame.ToggleFeature(MadFeature::AutoFold); };
+    auto wait = [&] {
+        waitForUI([&] { return !analysis.Pending(); });
+        CHECK(analysis.Cached());
+    };
+    toggle();
+    CHECK(analysis.Pending());
+    wait();
+    CHECK(analysis.EndLine(edit, 0) == 3 && analysis.ParsedLines() == 6);
+    CHECK(edit.FoldBlock() && edit.DocumentRow(1) == 4);
+    toggle();
+    CHECK(!analysis.Cached() && !analysis.Pending() && edit.HasFolds());
+    CHECK(edit.DocumentRow(1) == 4 && analysis.EndLine(edit, 0) == -1);
+    edit.Unfold(true);
+    toggle();
+    wait();
+    edit.SetCaretPosition(edit.LineStart(3));
+    edit.ProcessCommand('x');
+    CHECK(analysis.Pending() && analysis.EndLine(edit, 0) == -1);
+    wait();
+    CHECK(analysis.EndLine(edit, 0) == 3 && analysis.ParsedLines() == 1);
+    edit.SetInsertNewLineType(nltUNIX);
+    edit.ProcessCommand(ecReturnNoIndent);
+    wait();
+    CHECK(analysis.EndLine(edit, 0) == 4 && analysis.ParsedLines() <= 2);
+    edit.SetEditMode(emHexMode);
+    CHECK(!analysis.Pending() && !analysis.Cached());
+    edit.SetEditMode(emTextMode);
+    wait();
+    edit.SetSyntax("Python");
+    wait();
+    CHECK(analysis.EndLine(edit, 0) == -1);
+    edit.SetText("if enabled:\n    print('ok')\nnext");
+    wait();
+    CHECK(analysis.EndLine(edit, 0) == 1);
+    edit.SetText("top\n  line\nend");
+    CHECK(analysis.Pending());
+    frame.OpenFile("", false);
+    auto *other = g_ActiveMadEdit;
+    other->SetText("flat\nflat");
+    wait();
+    CHECK(analysis.EndLine(*other, 0) == -1 && analysis.EndLine(edit, 0) == -1);
+    frame.SetPageFocus(GetIdByEdit(&edit));
+    wait();
+    CHECK(analysis.EndLine(edit, 0) == 1);
+    edit.SetText(wxString('\n', 50001));
+    CHECK(!analysis.Pending() && !analysis.Cached());
+    edit.SetText("top\n  line\nend");
+    CHECK(analysis.Pending());
+    toggle();
+    CHECK(!analysis.Pending() && !analysis.Cached());
+    edit.SetMaxColumns(12);
+    edit.SetWordWrapMode(wwmWrapByColumn);
+    edit.SetText("top\n  " + wxString('a', 100) + "\nend");
+    edit.SetCaretPosition(0);
+    const int rows = edit.VisibleRows();
+    CHECK(rows > 3 && edit.FoldBlock() && edit.VisibleRows() == 2);
+    CHECK(edit.DocumentRow(1) == rows - 1 && edit.VisibleRow(rows - 2) == 0);
+    edit.Unfold(true);
+    edit.SetWordWrapMode(wwmNoWrap);
+    const int blocks = 1024;
+    wxString many;
+    for (int i = 0; i < blocks; ++i) many += "top\n  a\n  b\n";
+    edit.SetText(many);
+    toggle();
+    wait();
+    CHECK(analysis.EndLine(edit, 3 * (blocks - 1)) == blocks * 3 - 1);
+    for (int i = 0; i < blocks; ++i)
+    {
+        edit.SetCaretPosition(edit.LineStart(i * 3));
+        CHECK(edit.FoldBlock());
+    }
+    CHECK(edit.VisibleRows() == blocks + 1);
+    for (int i = 0; i < blocks; ++i)
+    {
+        CHECK(edit.DocumentRow(i) == i * 3);
+        CHECK(edit.VisibleRow(i * 3 + 2) == i);
+    }
+    edit.SetCaretPosition(edit.LineStart(9));
+    edit.Unfold(false);
+    CHECK(edit.DocumentRow(4) == 10 && edit.DocumentRow(6) == 12);
+    edit.Unfold(true);
+    CHECK(edit.DocumentRow(6) == 6 && edit.VisibleRows() == blocks * 3 + 1);
+    edit.SetText(many + "changed");
+    CHECK(analysis.Pending());
+    toggle();
+    CHECK(!analysis.Cached() && !analysis.Pending());
+    CHECK(other->LoadFromFile(wxGetCwd() + "/sample.txt", "UTF-8"));
+    CHECK(edit.LoadFromFile(path, "UTF-8"));
+    CHECK(frame.ExecuteCommand("menuCloseAll"));
+}
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -3918,6 +4022,7 @@ public:
             testContextShortcuts();
             testCompletions();
             testSavedEditing();
+            testAutoFolding();
         }
         catch (const std::exception &error)
         {

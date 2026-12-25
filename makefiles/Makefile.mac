@@ -35,6 +35,7 @@ OBJ  = ./Release/MadEditFrame.o \
        ./Release/MadSettings.o \
        ./Release/MadShortcuts.o \
        ./Release/MadCompletion.o \
+       ./Release/MadFolding.o \
        ./Release/MadWorkspace.o \
        ./Release/MadSideBar.o \
        ./Release/MadSymbols.o \
@@ -190,6 +191,9 @@ $(BIN): $(OBJ)
 
 ./Release/MadCompletion.o: ../src/MadCompletion.cpp
 	$(CXX) -c ../src/MadCompletion.cpp -o ./Release/MadCompletion.o $(CXXFLAGS)
+
+./Release/MadFolding.o: ../src/MadFolding.cpp
+	$(CXX) -c ../src/MadFolding.cpp -o ./Release/MadFolding.o $(CXXFLAGS)
 
 ./Release/MadWorkspace.o: ../src/MadWorkspace.cpp
 	$(CXX) -c ../src/MadWorkspace.cpp -o ./Release/MadWorkspace.o $(CXXFLAGS)

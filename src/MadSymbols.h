@@ -26,6 +26,7 @@ struct MadSymbol
 struct MadSymbols
 {
     static constexpr size_t MaxBytes = 4 * 1024 * 1024;
+    static unsigned NormalizeSource(std::string &text, std::string_view encoding);
     enum Status { Ok, Binary, Limit } status = Ok;
     std::vector<MadSymbol> entries;
 

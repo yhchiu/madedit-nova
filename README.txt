@@ -266,6 +266,20 @@ it, changing wrap layout or switching modes can expand folds. Saving and
 printing still include every line.
 
 
+Automatic code folding analysis in Tools > Options > Performance marks
+candidate block headers in the line number margin. Fold Block uses the
+hint under the caret when available. You still decide what to collapse.
+Turning analysis off keeps existing folds and manual selection and
+indentation folding available.
+
+After a 250 ms pause the active text tab is analyzed for indentation.
+C/C++, Java, C#, JavaScript, TypeScript and JSON also use brace and bracket
+pairs, skipping ordinary quoted strings and C-style comments. These are
+lexical hints. Complex literals and embedded languages can be ambiguous.
+Analysis stops above 1 MiB, 50,000 lines or the configured text limit.
+The editor discards stale results when the document changes.
+
+
 Recording a macro
 -----------------
 Ctrl+Alt+M starts or stops recording. Ctrl+Shift+Q replays the latest
@@ -559,8 +573,8 @@ Performance
 Tools > Options > Performance starts in Lightweight mode on new
 installations. All ten options are off. Standard enables workspace
 monitoring and background symbol indexing. Developer adds automatic
-Git status, incremental diff, live and cross-file completion and selects
-the future folding option. Changing an individual setting switches to Custom.
+Git status, incremental diff, live and cross-file completion and automatic
+folding analysis. Changing an individual setting switches to Custom.
 Choose OK to apply the changes. Future features only store preferences.
 No preset enables Python plugins, periodic recovery or syntax coloring
 in the minimap.
