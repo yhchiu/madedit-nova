@@ -322,6 +322,7 @@ public:
     MadEdit *EditorAt(size_t index);
     MadEdit *FindDocument(MadDocumentId id);
     bool Previewing() const { return m_PreviewDepth > 0; }
+    bool InFocusMode() const;
     bool Navigate(const MadViewState &target, MadVisit visit = MadVisit::Confirm);
     void OpenFile(const wxString &filename, bool mustExist, bool preserveDraft = false); // if filename is empty, open a new file
     void CloseFile(int pageId);

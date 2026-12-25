@@ -597,6 +597,7 @@ void MadFindInFilesDialog::FindReplaceInFiles(bool bReplace)
     g_ProgressDialog=&dialog;
 
     g_MainFrame->ResetFindInFilesResults();
+    if (g_MainFrame->InFocusMode()) g_MainFrame->ExecuteCommand("menuFocusMode");
     g_MainFrame->m_AuiManager.GetPane(g_MainFrame->m_InfoNotebook).Show();
     g_MainFrame->m_AuiManager.Update();
 

@@ -20,4 +20,4 @@
 | 11 | [38 文件縮圖導覽](issues/38-minimap.md) | 完成 |
 | 11 | [39 完整深色主題](issues/39-dark-theme.md) | 完成 |
 | 11 | [40 全螢幕](issues/40-fullscreen.md) | 完成 |
-| 11 | [41 專注編輯模式](issues/41-focus-mode.md) | 待辦 |
+| 11 | [41 專注編輯模式](issues/41-focus-mode.md) | 完成 |

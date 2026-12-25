@@ -442,6 +442,13 @@ tabs and panels. Press F11 again or Esc in the editor to return.
 Esc clears snippet fields or extra carets first. Closing MadEdit while
 in full screen preserves the previous window size and position.
 
+Shift+F11 (View > Distraction Free Mode) centers a single editor on
+wide screens and temporarily hides the menus, toolbars, status bar,
+tabs, Side Bar, results and minimap. Split views retain the full width.
+Use Shift+F11 again or Esc to restore the previous panels and return
+to the original windowed or full screen mode. Showing search results
+also leaves this mode. The Command Palette remains available throughout.
+
 
 Workspace
 ---------

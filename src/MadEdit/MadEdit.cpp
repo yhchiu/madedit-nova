@@ -1556,7 +1556,7 @@ void MadEdit::PaintTextLines(wxDC *dc, const wxRect &rect, int toprow, int rowco
             {
                 do
                 {
-                    m_Syntax->NextWord(wordwidth);
+                    if (!m_Syntax->NextWord(wordwidth)) break;
                 }
                 while(m_Syntax->nw_LineWidth != 0);
 
@@ -1786,7 +1786,9 @@ void MadEdit::PaintTextLines(wxDC *dc, const wxRect &rect, int toprow, int rowco
                     /***/
                 }
             }
-            while(m_Syntax->nw_LineWidth != 0);
+            // Repainting a resized search field can exhaust the decoder
+            // before its cached pixel width. A zero-length word cannot advance.
+            while(wordlength && m_Syntax->nw_LineWidth != 0);
 
             // show end of line
             if(m_Syntax->nw_EndOfLine && left < maxright && m_ShowEndOfLine)

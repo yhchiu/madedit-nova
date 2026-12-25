@@ -225,7 +225,10 @@ MadDisplay::MadDisplay(MadEditFrame &owner) : frame(owner), minimap(new MadMinim
         frame.m_Config->Write("/MadEdit/Minimap", enabled);
         SyncMinimap();
     }, menuMinimap);
-    frame.Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent &e) { e.Check(enabled); }, menuMinimap);
+    frame.Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent &e) {
+        e.Check(enabled);
+        e.Enable(!focused);
+    }, menuMinimap);
     Bind(wxEVT_TIMER, [this](wxTimerEvent &) { SyncMinimap(); });
     frame.Bind(wxEVT_MENU, [this](wxCommandEvent &) {
         bool dark = !MadSyntax::DarkTheme();
@@ -235,11 +238,19 @@ MadDisplay::MadDisplay(MadEditFrame &owner) : frame(owner), minimap(new MadMinim
     }, menuDarkTheme);
     frame.Bind(wxEVT_UPDATE_UI, [](wxUpdateUIEvent &e) { e.Check(MadSyntax::DarkTheme()); }, menuDarkTheme);
     frame.Bind(wxEVT_MENU, [this](wxCommandEvent &) {
-        FullScreen(!frame.IsFullScreen());
+        if (focused) FocusMode(false);
+        else FullScreen(!frame.IsFullScreen());
     }, menuFullScreen);
     frame.Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent &e) {
         e.Check(frame.IsFullScreen());
     }, menuFullScreen);
+    frame.Bind(wxEVT_MENU, [this](wxCommandEvent &) {
+        FocusMode(!focused);
+    }, menuFocusMode);
+    frame.Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent &e) {
+        e.Check(focused);
+        e.Enable(focused || g_ActiveMadEdit);
+    }, menuFocusMode);
     if (frame.m_Config->ReadBool("/MadEdit/DarkTheme", false)) ApplyTheme(true);
     SyncMinimap();
 }
@@ -293,16 +304,22 @@ void MadDisplay::ApplyTheme(bool dark)
         window->Refresh();
     }
     frame.SideBar()->RefreshColours();
-    for (int i = 0; i < frame.OpenedFileCount(); ++i) frame.EditorAt(i)->Refresh(false);
+    for (int i = 0; i < frame.OpenedFileCount(); ++i)
+    {
+        auto *edit = frame.EditorAt(i);
+        if (focused) edit->GetParent()->Layout();
+        edit->Refresh(false);
+    }
     frame.m_AuiManager.Update();
     minimap->Refresh(false);
 }
 
 void MadDisplay::SyncMinimap()
 {
-    if (enabled && !timer.IsRunning()) timer.Start(80);
-    if (!enabled) timer.Stop();
-    auto *edit = enabled ? TextView() : nullptr;
+    const bool visible = enabled && !focused;
+    if (visible && !timer.IsRunning()) timer.Start(80);
+    if (!visible) timer.Stop();
+    auto *edit = visible ? TextView() : nullptr;
     auto &pane = frame.m_AuiManager.GetPane(minimap);
     if (pane.IsShown() != bool(edit))
     {
@@ -322,6 +339,42 @@ bool MadDisplay::FullScreen(bool show)
         maximized = frame.IsMaximized();
     }
     return frame.ShowFullScreen(show, wxFULLSCREEN_NOBORDER | wxFULLSCREEN_NOCAPTION);
+}
+
+void MadDisplay::FocusMode(bool show)
+{
+    if (show == focused) return;
+    auto &manager = frame.m_AuiManager;
+    auto *book = wxDynamicCast(frame.FindWindow(MadEditFrame::ID_NOTEBOOK), wxAuiNotebook);
+    if (show)
+    {
+        if (!g_ActiveMadEdit) return;
+        previous = {frame.IsFullScreen(), frame.GetMenuBar()->IsShown(),
+                    frame.GetToolBar()->IsShown(), frame.GetStatusBar()->IsShown(),
+                    manager.GetPane(frame.SideBar()).IsShown(),
+                    manager.GetPane(frame.m_InfoNotebook).IsShown()};
+        if (!FullScreen(true)) return;
+    }
+    focused = show;
+    // Keep the menu attached to wxFrame so keyboard accelerators and palette
+    // command availability still work while its native bar is hidden.
+#ifdef __WXMSW__
+    ::SetMenu((HWND)frame.GetHandle(), show ? nullptr : (HMENU)frame.GetMenuBar()->GetHMenu());
+#elif !defined(__WXOSX__)
+    frame.GetMenuBar()->Show(!show && previous.menu);
+#endif
+    frame.GetToolBar()->Show(!show && previous.toolbar);
+    frame.GetStatusBar()->Show(!show && previous.status);
+    book->SetTabCtrlHeight(show ? 0 : -1);
+    manager.GetPane(frame.SideBar()).Show(!show && previous.sidebar);
+    manager.GetPane(frame.m_InfoNotebook).Show(!show && previous.results);
+    SyncMinimap();
+    if (!show && !previous.fullscreen) FullScreen(false);
+    frame.SendSizeEvent();
+    manager.Update();
+    for (size_t i = 0; i < book->GetPageCount(); ++i) book->GetPage(i)->Layout();
+    if (g_ActiveMadEdit) g_ActiveMadEdit->SetFocus();
+    else book->SetFocus();
 }
 
 void MadDisplay::Stop()

@@ -36,14 +36,18 @@ trap 'exit 1' HUP INT TERM
 cp MadEdit.exe "$work/"
 cd "$work"
 printf 'abc\r\n' > first.txt
+printf '[MadEdit]\r\nDarkTheme=1\r\nMinimap=1\r\n' > MadEdit.cfg
 # Initialize the prefix before searching for windows. Wine's setup dialog
 # can disappear while xdotool is enumerating the X11 window tree.
 "$2" wineboot.exe -i >wine.log 2>&1
 "$2" ./MadEdit.exe first.txt >>wine.log 2>&1 &
 pid=$!
 main=$(timeout 45 xdotool search --sync --onlyvisible --limit 1 --name 'MadEdit - .*first[.]txt')
-xdotool windowfocus --sync "$main" key --delay 100 ctrl+Home
+# Exercise nested full screen and distraction free transitions with the
+# native menu temporarily hidden. The original view must retain focus.
+xdotool windowfocus --sync "$main" key --delay 220 F11 shift+F11 ctrl+Home
 xdotool type --delay 80 'hello'
+xdotool key --delay 220 shift+F11 F11
 # Edit from both views. Switching back restores the first caret and a
 # single save must cover the edits at both ends of the line.
 xdotool key --delay 120 ctrl+Home ctrl+alt+2 End q ctrl+alt+0 x ctrl+alt+1 ctrl+s alt+F4

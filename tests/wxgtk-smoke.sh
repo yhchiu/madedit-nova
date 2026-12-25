@@ -367,8 +367,14 @@ printf 'original' > "$HOME/base.txt"
 ./madedit "$HOME/base.txt" >> "$log" 2>&1 &
 pid=$!
 main=$(wait_window 'MadEdit - .*base[.]txt')
-xdotool windowfocus --sync "$main" key ctrl+Home
+# Type with the surrounding controls hidden and restore them by keyboard.
+xdotool windowfocus --sync "$main" key --delay 180 shift+F11 ctrl+Home
+sleep .4
+xdotool getwindowgeometry --shell "$main" | grep -Eq '^WIDTH=[1-9][0-9]{3,}$'
 xdotool type --delay 60 'edited'
+xdotool key shift+F11
+sleep .4
+xdotool getwindowgeometry --shell "$main" | grep -q '^WIDTH=930$'
 for draft in first second; do
     xdotool key ctrl+n
     xdotool type --delay 60 "$draft"

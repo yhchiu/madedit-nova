@@ -2933,7 +2933,9 @@ static void testFullScreen()
     CHECK(frame->GetMenuBar()->IsShown() && frame->GetToolBar()->IsShown());
     CHECK(frame->GetStatusBar()->IsShown() && frame->m_AuiManager.GetPane("workspace").IsShown() == side);
     CHECK(frame->ExecuteCommand("menuFind") && g_SearchDialog->IsShown());
+    wxTheApp->Yield(true);
     sendKey(edit, WXK_ESCAPE);
+    wxTheApp->Yield(true);
     CHECK(!g_SearchDialog->IsShown() && frame->IsFullScreen());
     CHECK(edit->SetSelections({{{{0, 1}, false}, {{4, 5}, false}}, 1}));
     CHECK(edit->MultipleSelections());
@@ -2946,6 +2948,76 @@ static void testFullScreen()
     CHECK(frame->ExecuteCommand("menuCloseAll"));
     CHECK(frame->ExecuteCommand("menuFullScreen") && frame->IsFullScreen());
     CHECK(frame->ExecuteCommand("menuFullScreen") && !frame->IsFullScreen());
+}
+
+static void testFocusMode()
+{
+    auto *frame = g_MainFrame;
+    auto *book = wxDynamicCast(frame->FindWindow(MadEditFrame::ID_NOTEBOOK), wxAuiNotebook);
+    auto &manager = frame->m_AuiManager;
+    auto sidebar = [&] { return manager.GetPane("workspace").IsShown(); };
+    auto results = [&] { return manager.GetPane(frame->m_InfoNotebook).IsShown(); };
+    auto minimap = [&] { return manager.GetPane("minimap").IsShown(); };
+    CHECK(!lookup("menuFocusMode").enabled && lookup("menuFocusMode").keys[0] == "Shift-F11");
+    auto path = wxGetCwd() + "/focus.txt";
+    writeSample(path, "first\nsecond\nthird\n");
+    frame->OpenFile(path, true);
+    auto *edit = g_ActiveMadEdit;
+    auto version = edit->Document().Version();
+    auto height = book->GetTabCtrlHeight();
+    bool hadSide = sidebar(), hadResults = results();
+    manager.GetPane("workspace").Show();
+    manager.GetPane(frame->m_InfoNotebook).Show();
+    CHECK(frame->ExecuteCommand("menuMinimap"));
+    waitForUI([&] { return sidebar() && results() && minimap(); });
+    edit->SetCaretPosition(5, 0, 5);
+    auto enter = [&] {
+        CHECK(frame->ExecuteCommand("menuFocusMode"));
+        wxTheApp->Yield(true);
+        CHECK(frame->IsFullScreen() && frame->InFocusMode());
+        CHECK(!frame->GetMenuBar()->IsShown() && !frame->GetToolBar()->IsShown());
+        CHECK(!frame->GetStatusBar()->IsShown() && book->GetTabCtrlHeight() == 0);
+        CHECK(!sidebar() && !results() && !minimap());
+        CHECK(!lookup("menuMinimap").enabled && !lookup("menuSideBar").enabled);
+        CHECK(frame->m_Config->ReadBool("/MadEdit/Minimap", false));
+    };
+    enter();
+    CHECK(edit->GetSelectionBeginPos() == 0 && edit->GetSelectionEndPos() == 5);
+    CHECK(frame->ExecuteCommand("menuSplitView") && frame->ExecuteCommand("menuOtherView"));
+    CHECK(frame->ExecuteCommand("menuFocusMode"));
+    CHECK(!frame->InFocusMode() && !frame->IsFullScreen() && edit->IsSplit());
+    CHECK(frame->GetMenuBar()->IsShown() && frame->GetToolBar()->IsShown() && frame->GetStatusBar()->IsShown());
+    CHECK(sidebar() && results() && minimap() && book->GetTabCtrlHeight() == height);
+    CHECK(frame->ExecuteCommand("menuSingleView"));
+    manager.GetPane("workspace").Hide();
+    manager.GetPane(frame->m_InfoNotebook).Hide();
+    manager.Update();
+    CHECK(frame->ExecuteCommand("menuFullScreen"));
+    enter();
+    frame->OpenFile("", false);
+    CHECK(frame->InFocusMode() && frame->OpenedFileCount() == 2);
+    wxTheApp->Yield(true);
+    CHECK(frame->IsFullScreen());
+    CHECK(frame->ExecuteCommand("menuFind") && g_SearchDialog->IsShown());
+    wxTheApp->Yield(true);
+    sendKey(g_ActiveMadEdit, WXK_ESCAPE);
+    CHECK(frame->InFocusMode() && !g_SearchDialog->IsShown());
+    CHECK(!g_ActiveMadEdit->MultipleSelections());
+    CHECK(wxGetTopLevelParent(g_ActiveMadEdit) == frame);
+    sendKey(g_ActiveMadEdit, WXK_ESCAPE);
+    CHECK(!frame->InFocusMode());
+    CHECK(frame->IsFullScreen());
+    CHECK(!sidebar() && !results() && minimap());
+    CHECK(frame->ExecuteCommand("menuFullScreen") && !frame->IsFullScreen());
+    CHECK(frame->ExecuteCommand("menuMinimap") && !minimap());
+    CHECK(edit->Document().Version() == version && !edit->IsModified());
+    CHECK(frame->ExecuteCommand("menuFocusMode"));
+    CHECK(frame->ExecuteCommand("menuCloseAll") && frame->InFocusMode());
+    CHECK(frame->ExecuteCommand("menuFocusMode") && !frame->IsFullScreen());
+    CHECK(!minimap());
+    manager.GetPane("workspace").Show(hadSide);
+    manager.GetPane(frame->m_InfoNotebook).Show(hadResults);
+    manager.Update();
 }
 
 class IntegrationApp : public MadEditApp
@@ -2997,6 +3069,7 @@ public:
             testMinimap();
             testDarkTheme();
             testFullScreen();
+            testFocusMode();
         }
         catch (const std::exception &error)
         {

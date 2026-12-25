@@ -489,7 +489,7 @@ public:
 class MadEditorPage : public wxPanel
 {
 public:
-    MadEdit *editor;
+    MadEdit *editor = nullptr;
     explicit MadEditorPage(wxWindow *book) : wxPanel(book, wxID_ANY)
     {
         SetSizer(new wxBoxSizer(wxHORIZONTAL));
@@ -497,7 +497,30 @@ public:
         editor->SetMinSize(wxSize(0, 0));
         GetSizer()->Add(editor, 1, wxEXPAND);
     }
+
+    bool Layout() override
+    {
+        if (!editor || !g_MainFrame || !g_MainFrame->InFocusMode() || editor->IsSplit())
+            return wxPanel::Layout();
+
+        // Leave narrow screens and split views all their available width.
+        auto size = GetClientSize();
+        const int width = std::min(size.x, std::max(FromDIP(820), 100 * editor->GetUCharWidth(' ')));
+        const auto bg = editor->GetSyntax()->DisplayAttributes(aeText)->bgcolor;
+        if (GetBackgroundColour() != bg)
+        {
+            SetBackgroundColour(bg);
+            Refresh(false);
+        }
+        GetSizer()->SetDimension((size.x - width) / 2, 0, width, size.y);
+        return true;
+    }
 };
+
+bool MadEditFrame::InFocusMode() const
+{
+    return m_Display && m_Display->InFocusMode();
+}
 
 class wxMadAuiNotebook : public wxAuiNotebook
 {
@@ -1479,6 +1502,7 @@ CommandData CommandTable[]=
     { 0, 1, menuMinimap, wxT("menuMinimap"), _("Minimap"), wxT(""), wxITEM_CHECK, -1, 0, _("Show or hide the document overview")},
     { 0, 1, menuDarkTheme, wxT("menuDarkTheme"), _("Dark Theme"), wxT(""), wxITEM_CHECK, -1, 0, _("Use dark colors for the editor and workspace")},
     { 0, 1, menuFullScreen, wxT("menuFullScreen"), _("Full Screen"), wxT("F11"), wxITEM_CHECK, -1, 0, _("Toggle full screen and keep the workspace visible")},
+    { 0, 1, menuFocusMode, wxT("menuFocusMode"), _("Distraction Free Mode"), wxT("Shift-F11"), wxITEM_CHECK, -1, 0, _("Hide the workspace and center the editor")},
     { 0, 1, menuSplitView, wxT("menuSplitView"), _("Split View"), wxT("Ctrl-Alt-2"), wxITEM_NORMAL, -1, 0, _("Show two views of the current document")},
     { 0, 1, menuOtherView, wxT("menuOtherView"), _("Focus Other View"), wxT("Ctrl-Alt-0"), wxITEM_NORMAL, -1, 0, _("Edit in the other view")},
     { 0, 1, menuSingleView, wxT("menuSingleView"), _("Single View"), wxT("Ctrl-Alt-1"), wxITEM_NORMAL, -1, 0, _("Keep only the active view")},
@@ -2783,13 +2807,14 @@ void MadEditFrame::OnDiffFiles(wxCommandEvent &event)
 
 void MadEditFrame::OnUpdateSideBar(wxUpdateUIEvent &event)
 {
-    event.Enable(!m_Workspace.Root().empty());
+    event.Enable(!InFocusMode() && !m_Workspace.Root().empty());
     if (event.GetId() == menuSideBar)
         event.Check(m_SideBar && m_AuiManager.GetPane(m_SideBar).IsShown());
 }
 
 void MadEditFrame::OnSideBar(wxCommandEvent &event)
 {
+    if (InFocusMode()) return;
     const bool show = event.GetId() == menuFocusSideBar || event.IsChecked();
     m_AuiManager.GetPane(m_SideBar).Show(show);
     m_AuiManager.Update();
@@ -2856,7 +2881,7 @@ void MadEditFrame::OpenFolder(const wxString &root)
 {
     auto dir = wxFileName::DirName(root);
     dir.Normalize(wxPATH_NORM_ABSOLUTE | wxPATH_NORM_DOTS);
-    if (m_Workspace.Root() != dir.GetPath())
+    if (!InFocusMode() && m_Workspace.Root() != dir.GetPath())
     {
         m_AuiManager.GetPane(m_SideBar).Show();
         m_AuiManager.Update();
@@ -5206,6 +5231,11 @@ void MadEditFrame::OnSearchFindInFiles(wxCommandEvent& event)
 
 void MadEditFrame::OnSearchShowFindInFilesResults(wxCommandEvent& event)
 {
+    if (InFocusMode())
+    {
+        ExecuteCommand("menuFocusMode");
+        if (m_AuiManager.GetPane(m_InfoNotebook).IsShown()) return;
+    }
     if(m_AuiManager.GetPane(m_InfoNotebook).IsShown())
     {
         m_AuiManager.GetPane(m_InfoNotebook).Hide();
