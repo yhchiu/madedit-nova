@@ -1033,10 +1033,10 @@ void MadOptionsDialog::LoadOptions(void)
     cfg->Read(wxT("MaxColumns"), &ll);
     WxEditMaxColumns->SetValue(wxString()<<ll);
 
-    cfg->Read(wxT("TabColumns"), &ll);
+    cfg->Read(wxT("TabColumns"), &ll, 8);
     WxEditTabColumns->SetValue(wxString()<<ll);
 
-    cfg->Read(wxT("IndentColumns"), &ll);
+    cfg->Read(wxT("IndentColumns"), &ll, 8);
     WxEditIndentColumns->SetValue(wxString()<<ll);
 
     cfg->Read(wxT("DateTimeFormat"), &ss, wxT("%c"));
@@ -1045,13 +1045,13 @@ void MadOptionsDialog::LoadOptions(void)
     cfg->Read(wxT("DateTimeInEnglish"), &bb, false);
     WxCheckBoxDateTimeInEnglish->SetValue(bb);
 
-    cfg->Read(wxT("InsertSpacesInsteadOfTab"), &bb);
+    cfg->Read(wxT("InsertSpacesInsteadOfTab"), &bb, false);
     WxCheckBoxTabOrSpaces->SetValue(bb);
 
-    cfg->Read(wxT("AutoIndent"), &bb);
+    cfg->Read(wxT("AutoIndent"), &bb, true);
     WxCheckBoxAutoIndent->SetValue(bb);
 
-    cfg->Read(wxT("AutoCompletePair"), &bb);
+    cfg->Read(wxT("AutoCompletePair"), &bb, false);
     WxCheckBoxAutoCompletePair->SetValue(bb);
 
     cfg->Read(wxT("MouseSelectToCopy"), &bb);
@@ -1180,13 +1180,13 @@ void MadOptionsDialog::WxButtonOKClick(wxCommandEvent& event)
         error=true;
     }
 
-    if(!WxEditTabColumns->GetValue().ToLong(&lo) || lo<=0)
+    if(!WxEditTabColumns->GetValue().ToLong(&lo) || lo<=0 || lo>80)
     {
         wxLogError(errtext, WxStaticText5->GetLabel().c_str());
         error=true;
     }
 
-    if(!WxEditIndentColumns->GetValue().ToLong(&lo) || lo<=0)
+    if(!WxEditIndentColumns->GetValue().ToLong(&lo) || lo<=0 || lo>80)
     {
         wxLogError(errtext, WxStaticText6->GetLabel().c_str());
         error=true;

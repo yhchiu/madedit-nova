@@ -3796,3 +3796,95 @@ msgstr "正在搜尋目前工作區..."
 #: src/MadFindInFilesDialog.cpp
 msgid "Searching file %zu of %zu"
 msgstr "正在搜尋第 %zu 個檔案，共 %zu 個"
+
+#: src/MadEditFrame.cpp
+msgid "Editing Settings..."
+msgstr "編輯設定…"
+
+#: src/MadSettings.cpp
+msgid "Editing Settings"
+msgstr "編輯設定"
+
+#: src/MadEditFrame.cpp
+msgid "View and override settings by language, project or document"
+msgstr "檢視及覆寫語言、專案或文件設定"
+
+#: src/MadSettings.cpp
+msgid "Default"
+msgstr "預設"
+
+#: src/MadSettings.cpp
+msgid "User"
+msgstr "使用者"
+
+#: src/MadSettings.cpp
+msgid "Language"
+msgstr "語言"
+
+#: src/MadSettings.cpp
+msgid "Project"
+msgstr "專案"
+
+#: src/MadSettings.cpp
+msgid "Document"
+msgstr "文件"
+
+#: src/MadSettings.cpp
+msgid "Document (this tab only)"
+msgstr "文件（僅此分頁）"
+
+#: src/MadSettings.cpp
+msgid "Edit settings for"
+msgstr "選擇設定層級"
+
+#: src/MadSettings.cpp
+msgid "Setting"
+msgstr "設定項目"
+
+#: src/MadSettings.cpp
+msgid "Override"
+msgstr "覆寫值"
+
+#: src/MadSettings.cpp
+msgid "Effective"
+msgstr "生效值"
+
+#: src/MadSettings.cpp
+msgid "Source"
+msgstr "來源"
+
+#: src/MadSettings.cpp
+msgid "Tab width"
+msgstr "Tab 寬度"
+
+#: src/MadSettings.cpp
+msgid "Indent width"
+msgstr "縮排寬度"
+
+#: src/MadSettings.cpp
+msgid "Insert spaces for tabs"
+msgstr "以空格代替 Tab"
+
+#: src/MadSettings.cpp
+msgid "On"
+msgstr "開啟"
+
+#: src/MadSettings.cpp
+msgid "Off"
+msgstr "關閉"
+
+#: src/MadSettings.cpp
+msgid "Inherit"
+msgstr "沿用上層"
+
+#: src/MadSettings.cpp
+msgid "Reset this layer"
+msgstr "重設此層"
+
+#: src/MadSettings.cpp
+msgid "OK saves project changes in the shared project file."
+msgstr "按下確定後，專案層的修改會寫入共用專案檔。"
+
+#: src/MadSettings.cpp
+msgid "Settings could not be saved. Refresh the project and try again."
+msgstr "無法儲存設定。請重新整理專案後再試一次。"

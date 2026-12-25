@@ -279,6 +279,8 @@ private:
     MadTaskQueue m_Tasks;
     std::unique_ptr<MadChanges> m_Changes;
     std::unique_ptr<MadDisplay> m_Display;
+    friend class MadSettings;
+    MadSettings m_Settings;
     MadProject m_Project;
     void RememberProject();
     void UseProject(MadProject project);
@@ -325,6 +327,7 @@ public:
     void RefreshSymbols() { m_SymbolIndex.Refresh(m_Tasks, *this); }
     MadWorkspace &Workspace() { return m_Workspace; }
     MadChanges *Changes() { return m_Changes.get(); }
+    MadSettings &Settings() { return m_Settings; }
     void OpenFolder(const wxString &root);
     bool OpenProject(const wxString &file);
     const MadProject &Project() const { return m_Project; }
@@ -586,7 +589,8 @@ enum { // menu id
     menuSingleView,
     menuOpenProject,
     menuSaveProjectAs,
-    menuAddProjectFolder
+    menuAddProjectFolder,
+    menuEditingSettings
 };
 
 extern MadEditFrame *g_MainFrame;

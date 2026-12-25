@@ -81,6 +81,13 @@ bool MadProject::Load(const wxString &path)
     std::string bytes(size_t(length), '\0');
     if (input.Read(bytes.data(), bytes.size()) != ssize_t(bytes.size()) ||
         bytes.find('\0') != std::string::npos) return false;
+    if (!next.Parse(bytes)) return false;
+    *this = std::move(next);
+    return true;
+}
+
+bool MadProject::Parse(const std::string &bytes)
+{
     auto text = wxString::FromUTF8(bytes);
     if (text.empty()) return false;
     if (text[0] == wxUniChar(0xfeff)) text.erase(0, 1);
@@ -97,15 +104,66 @@ bool MadProject::Load(const wxString &path)
                  !value.StartsWith("#") && !value.StartsWith(";"))
         {
             auto name = Clean(value.BeforeFirst('='));
-            if (name.empty() || !value.Contains("=") || !next.Add(Clean(value.AfterFirst('=')), name))
+            if (name.empty() || !value.Contains("=") || !Add(Clean(value.AfterFirst('=')), name))
                 return false;
             continue;
         }
         else if (section == "[Project]" && Clean(value.BeforeFirst('=')) == "Exclude")
-            next.exclude = Clean(value.AfterFirst('='));
-        next.extra += line + "\n";
+            exclude = Clean(value.AfterFirst('='));
+        else if (section == "[Settings]")
+        {
+            for (size_t i = 0; i < settings.size(); ++i)
+            {
+                if (Clean(value.BeforeFirst('=')) != MadSettings::Key(i)) continue;
+                long parsed;
+                if (settings[i] || !value.Contains("=") ||
+                    !MadSettings::Parse(Clean(value.AfterFirst('=')), i, parsed)) return false;
+                settings[i] = parsed;
+            }
+        }
+        extra += line + "\n";
     }
-    if (next.roots.empty()) return false;
+    original = bytes;
+    return !roots.empty();
+}
+
+bool MadProject::SaveSettings(const MadSettings::Values &values)
+{
+    // Change only recognized editing keys. Never rewrite paths, build commands
+    // or unknown fields from a stale in-memory copy of a shared file.
+    MadProject disk;
+    if (file.empty() || !disk.Load(file) || disk.original != original) return false;
+    const auto source = wxString::FromUTF8(original);
+    const wxString newline = source.Contains("\r\n") ? "\r\n" : "\n";
+    wxString fields, result;
+    for (size_t i = 0; i < values.size(); ++i)
+        if (values[i]) fields += wxString(MadSettings::Key(i)) + "=" + wxString::Format("%ld", *values[i]) + newline;
+    bool settingsSection = false, written = false;
+    for (auto line : wxSplit(source, '\n', '\0'))
+    {
+        if (line.EndsWith("\r")) line.RemoveLast();
+        auto value = Clean(line);
+        if (!value.empty() && value[0] == wxUniChar(0xfeff)) value.erase(0, 1);
+        if (value.StartsWith("[") && value.EndsWith("]")) settingsSection = value == "[Settings]";
+        if (settingsSection)
+        {
+            bool known = false;
+            for (size_t i = 0; i < values.size(); ++i)
+                if (Clean(value.BeforeFirst('=')) == MadSettings::Key(i)) known = true;
+            if (known) continue;
+        }
+        result += line + newline;
+        if (settingsSection && !written) { result += fields; written = true; }
+    }
+    if (source.EndsWith("\n") && result.EndsWith(newline + newline)) result.RemoveLast(newline.size());
+    if (!written) result += "[Settings]" + newline + fields;
+    MadProject next;
+    next.file = file;
+    const auto bytes = result.utf8_string();
+    if (bytes.size() > MaxSize || !next.Parse(bytes) || next.settings != values) return false;
+    wxLogNull quiet;
+    wxTempFile tmp(file);
+    if (!tmp.IsOpened() || !tmp.Write(bytes.data(), bytes.size()) || !tmp.Commit()) return false;
     *this = std::move(next);
     return true;
 }

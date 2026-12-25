@@ -3469,6 +3469,110 @@ static void testWorkspaceSearch()
     CHECK(frame->ExecuteCommand("menuCloseAll"));
 }
 
+static void testEditingSettings()
+{
+    using F = MadSettings;
+    using S = MadSettingScope;
+    auto *frame = g_MainFrame;
+    auto &settings = frame->Settings();
+    const auto base = wxGetCwd() + "/settings-scope";
+    const auto project = base + "/test.mad-project";
+    const auto inside = base + "/src/test.cpp", outside = base + "/other.cpp";
+    CHECK(wxMkdir(base) && wxMkdir(base + "/src"));
+    writeSample(inside, "void test() {}");
+    writeSample(outside, "void other() {}");
+    const wxString definition = "[Folders]\napp=src\n[Settings]\nTabColumns=3\nAutoIndent=false\n"
+                                "PythonPlugins=1\nBackgroundIndex=1\nFuture=unknown\n[Build]\nCommand=ignored\n";
+    writeSample(project, definition);
+    frame->OpenFile(outside, true);
+    auto *other = g_ActiveMadEdit;
+    auto draft = settings.Get(*frame, *other);
+    draft.user[F::TabColumns] = 7;
+    draft.language[F::TabColumns] = 4;
+    draft.language[F::IndentColumns] = 2;
+    draft.language[F::Spaces] = 1;
+    CHECK(settings.Commit(*frame, *other, draft));
+    CHECK(other->GetTabColumns() == 4 && other->GetInsertSpacesInsteadOfTab());
+    CHECK(frame->m_Config->ReadLong("/MadEdit/TabColumns", -1) == 7);
+    F reload;
+    reload.Load(*frame->m_Config);
+    CHECK(reload.Get(*frame, *other).language == draft.language);
+    other->SetSyntax("Python");
+    CHECK(other->GetTabColumns() == 7 && settings.Get(*frame, *other).Resolve()[F::TabColumns].Source() == S::User);
+    other->SetSyntax("C/C++");
+    CHECK(other->GetTabColumns() == 4);
+    CHECK(frame->OpenProject(project));
+    waitFolder();
+    frame->OpenFile(inside, true);
+    auto *edit = g_ActiveMadEdit;
+    auto get = [&] { return settings.Get(*frame, *edit); };
+    CHECK(get().member && !settings.Get(*frame, *other).member);
+    CHECK(!frame->Performance().Enabled(MadFeature::BackgroundIndex) && !frame->Performance().Selected(MadFeature::PythonPlugins));
+    CHECK(edit->GetTabColumns() == 3 && other->GetTabColumns() == 4 && edit->GetIndentColumns() == 2);
+    CHECK(!edit->GetAutoIndent() && get().Resolve()[F::TabColumns].Source() == S::Project);
+    CHECK(frame->ExecuteCommand("menuTabColumn6") && edit->GetTabColumns() == 6);
+    CHECK(get().Resolve()[F::TabColumns].Source() == S::Document);
+    CHECK(frame->m_Config->ReadLong("/MadEdit/TabColumns", -1) == 7);
+    struct SettingsHook : wxModalDialogHook
+    {
+        bool save = false;
+        int Enter(wxDialog *dialog) override
+        {
+            CHECK(dialog->GetTitle() == "Editing Settings");
+            auto *scope = wxDynamicCast(dialog->FindWindow("EditingScope"), wxChoice);
+            auto *source = wxDynamicCast(dialog->FindWindow("TabColumnsSource"), wxStaticText);
+            auto *reset = dialog->FindWindow("ResetLayer");
+            CHECK(scope && scope->GetCount() == 4 && scope->GetSelection() == 3);
+            CHECK(source && source->GetLabel() == "Document" && reset);
+            wxCommandEvent event(wxEVT_BUTTON, reset->GetId());
+            reset->ProcessWindowEvent(event);
+            CHECK(source->GetLabel() == "Project");
+            return save ? wxID_OK : wxID_CANCEL;
+        }
+    } hook;
+    hook.Register();
+    CHECK(frame->ExecuteCommand("menuEditingSettings") && edit->GetTabColumns() == 6);
+    hook.save = true;
+    CHECK(frame->ExecuteCommand("menuEditingSettings") && edit->GetTabColumns() == 3);
+    hook.Unregister();
+    draft = get();
+    draft.project = {};
+    draft.project[F::CompletePair] = 1;
+    CHECK(settings.Commit(*frame, *edit, draft));
+    CHECK(edit->GetTabColumns() == 4 && edit->GetAutoCompletePair());
+    MadProject copy;
+    CHECK(copy.Load(project) && copy.settings == draft.project);
+    CHECK(diskBytes(project).find("Future=unknown") != std::string::npos);
+    CHECK(diskBytes(project).find("Command=ignored") != std::string::npos);
+    CHECK(diskBytes(project).find("TabColumns=") == std::string::npos);
+    draft = get();
+    draft.language = {};
+    CHECK(settings.Commit(*frame, *edit, draft));
+    CHECK(other->GetTabColumns() == 7 && edit->GetTabColumns() == 7);
+    reload.Load(*frame->m_Config);
+    CHECK(reload.Get(*frame, *edit).language == F::Values{});
+    draft = get();
+    draft.user[F::TabColumns] = 0;
+    CHECK(!settings.Commit(*frame, *edit, draft));
+    writeSample(project, definition + "\n[Settings]\nIndentColumns=999\n");
+    CHECK(!frame->OpenProject(project) && edit->GetAutoCompletePair());
+    draft = get();
+    draft.project = {};
+    draft.user[F::TabColumns] = 2;
+    CHECK(!settings.Commit(*frame, *edit, draft));
+    CHECK(edit->GetTabColumns() == 7 && diskBytes(project).find("999") != std::string::npos);
+    writeSample(project, definition);
+    CHECK(frame->OpenProject(project) && edit->GetTabColumns() == 3);
+    frame->OpenFolder(base);
+    waitFolder();
+    CHECK(!get().member && edit->GetTabColumns() == 7);
+    draft = get();
+    draft.user = {};
+    CHECK(settings.Commit(*frame, *edit, draft));
+    CHECK(edit->GetTabColumns() == 8 && get().Resolve()[F::TabColumns].Source() == S::Default);
+    CHECK(frame->ExecuteCommand("menuCloseAll"));
+}
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -3531,6 +3635,7 @@ public:
             testProjects();
             testMultipleRoots();
             testWorkspaceSearch();
+            testEditingSettings();
         }
         catch (const std::exception &error)
         {

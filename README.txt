@@ -508,6 +508,33 @@ Individual features may use smaller limits. Returning to eligible text
 restores the selected behavior without changing your preferences.
 
 
+Editing settings
+----------------
+Tools > Editing Settings shows effective values and their sources for
+the current tab. Later layers override earlier ones in this order.
+
+    Default > User > Language > Project > Document
+
+Choose Inherit to remove one override, or Reset this layer to remove
+all five at the selected level. OK applies the changes. Language
+preferences use the syntax name. A document override lasts until its
+tab closes. Project settings apply only to files under a named project's
+folders. Editing that layer writes the shared .mad-project file. Refresh
+Folder before editing if the definition has changed externally.
+
+    [Settings]
+    TabColumns=4
+    IndentColumns=4
+    InsertSpacesInsteadOfTab=true
+    AutoIndent=true
+    AutoCompletePair=false
+
+Widths accept 1 through 80. Switches accept true, false, 1 or 0.
+Unknown keys are preserved and cannot enable background work or plugins.
+View > Tab Column changes the user setting unless a more specific
+override is active, in which case the change applies to this tab only.
+
+
 Projects
 --------
 File > Save Project As saves an open folder as a .mad-project file.

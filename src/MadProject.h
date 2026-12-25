@@ -1,6 +1,7 @@
 #ifndef MAD_PROJECT_H
 #define MAD_PROJECT_H
 
+#include "MadSettings.h"
 #include <wx/string.h>
 #include <vector>
 
@@ -15,12 +16,16 @@ struct MadRoot
 class MadProject
 {
     wxString extra;
+    std::string original;
+    bool Parse(const std::string &bytes);
 public:
     struct View
     {
         wxString active;
         bool sidebar = true;
     };
+    MadSettings::Values settings;
+    bool SaveSettings(const MadSettings::Values &values);
     wxString file, exclude;
     std::vector<MadRoot> roots;
     static MadProject Folder(const wxString &directory);

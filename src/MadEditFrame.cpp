@@ -729,6 +729,7 @@ void OnEditSelectionChanged(MadEdit *madedit)
 
 void OnEditStatusChanged(MadEdit *madedit)
 {
+    if (g_MainFrame && madedit) g_MainFrame->Settings().Update(*g_MainFrame, *madedit);
     if (g_MainFrame && g_MainFrame->Changes() && (!madedit || madedit == g_ActiveMadEdit))
         g_MainFrame->Changes()->Refresh();
     if(madedit==NULL)
@@ -1531,6 +1532,7 @@ CommandData CommandTable[]=
 
     // Tools
     { 0, 0, 0, 0, _("&Tools"), 0, wxITEM_NORMAL, 0, &g_Menu_Tools, 0},
+    { 0, 1, menuEditingSettings, wxT("menuEditingSettings"), _("Editing Settings..."), wxT(""), wxITEM_NORMAL, -1, 0, _("View and override settings by language, project or document")},
     { 0,               1, menuOptions,            wxT("menuOptions"),            _("&Options..."),                                   wxT(""),       wxITEM_NORMAL,    -1, 0,                                _("Change the configuration")},
     { 0, 1, menuCommandPalette, wxT("menuCommandPalette"), _("Command &Palette..."), wxT("Ctrl-Shift-P"), wxITEM_NORMAL, -1, 0, _("Find and run a command")},
     { 0, 1, menuSublimeNavigation, wxT("menuSublimeNavigation"), _("Sublime &Navigation Shortcuts"), wxT(""), wxITEM_CHECK, -1, 0, _("Switch navigation shortcuts")},
@@ -1797,6 +1799,7 @@ MadEditFrame::MadEditFrame( wxWindow *parent, wxWindowID id, const wxString &tit
     m_NewFileCount=0;
     m_Config=wxConfigBase::Get(false);
     m_Performance = MadPerformance::Load(*m_Config);
+    m_Settings.Load(*m_Config);
     MadEncoding::InitEncodings();
 
     MadSyntax::SetAttributeFilePath(g_MadEditHomeDir + wxT("syntax/"));
@@ -1827,6 +1830,12 @@ MadEditFrame::MadEditFrame( wxWindow *parent, wxWindowID id, const wxString &tit
     m_PageClosing=false;
     g_MainFrame=this;
     m_Changes = std::make_unique<MadChanges>(*this, m_Tasks);
+    Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent &event) {
+        event.Enable(g_ActiveMadEdit && !Previewing());
+    }, menuEditingSettings);
+    Bind(wxEVT_MENU, [this](wxCommandEvent &) {
+        if (g_ActiveMadEdit && !Previewing()) m_Settings.Show(*this, *g_ActiveMadEdit);
+    }, menuEditingSettings);
     m_Display = std::make_unique<MadDisplay>(*this);
 }
 
@@ -2997,6 +3006,7 @@ void MadEditFrame::UseProject(MadProject project)
     m_RecentWorkspaces.AddFileToHistory(path);
     m_Project = std::move(project);
     RefreshWorkspace();
+    m_Settings.WorkspaceChanged(*this);
     if (!same && !view.active.empty())
     {
         int page;
@@ -3890,6 +3900,7 @@ void MadEditFrame::OpenFile(const wxString &filename, bool mustExist, bool prese
             if (auto live = history.lock())
             {
                 live->OnChange(event, madedit->GetFileName());
+                if (g_MainFrame && event.closed) g_MainFrame->Settings().Forget(event.id);
                 if (g_MainFrame && !event.closed && g_ActiveMadEdit == madedit && g_MainFrame->Changes() &&
                     g_MainFrame->Performance().Enabled(MadFeature::IncrementalDiff))
                     g_MainFrame->Changes()->Edited();
@@ -3899,6 +3910,7 @@ void MadEditFrame::OpenFile(const wxString &filename, bool mustExist, bool prese
         });
         madedit->SetOnSaved([](MadEdit *editor) {
             if (!g_MainFrame) return;
+            g_MainFrame->Settings().Update(*g_MainFrame, *editor);
             if (g_MainFrame->Changes()) g_MainFrame->Changes()->Refresh();
             if (!g_MainFrame->Performance().Enabled(MadFeature::BackgroundIndex)) return;
             auto &folder = g_MainFrame->Workspace();
@@ -5586,7 +5598,11 @@ void MadEditFrame::OnViewTabColumn(wxCommandEvent& event)
     if(g_ActiveMadEdit==NULL) return;
 
     int col=event.GetId()-menuTabColumn1 +1;
-    g_ActiveMadEdit->SetTabColumns(col);
+    auto layers = m_Settings.Get(*this, *g_ActiveMadEdit);
+    const auto source = layers.Resolve()[MadSettings::TabColumns].Source();
+    auto &target = source > MadSettingScope::User ? layers.document : layers.user;
+    target[MadSettings::TabColumns] = col;
+    m_Settings.Commit(*this, *g_ActiveMadEdit, layers);
 }
 
 void MadEditFrame::OnViewLineSpacing(wxCommandEvent& event)
@@ -5803,17 +5819,13 @@ void MadEditFrame::OnToolsOptions(wxCommandEvent& event)
             MadEdit *madedit=m_Notebook->EditorAt(i);
 
             madedit->SetRecordCaretMovements(rcm);
-            madedit->SetInsertSpacesInsteadOfTab(isiot);
-            madedit->SetAutoIndent(ai);
-            madedit->SetAutoCompletePair(acp);
             madedit->SetMouseSelectToCopy(msc);
             madedit->SetMouseSelectToCopyWithCtrlKey(mscck);
             madedit->SetMiddleMouseToPaste(mmp);
             long lo;
             if(mc.ToLong(&lo)) madedit->SetMaxColumns(lo);
-            if(tc.ToLong(&lo)) madedit->SetTabColumns(lo);
-            if(ic.ToLong(&lo)) madedit->SetIndentColumns(lo);
         }
+        m_Settings.ReloadUser(*this);
 
 
         extern bool g_ResetAllKeys;
