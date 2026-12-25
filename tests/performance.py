@@ -20,12 +20,12 @@ def regressions(base, current):
     return failures
 
 
-def sample(binary, full):
+def sample(binary, workload='startup'):
     with TemporaryDirectory(prefix='md-perf-') as tmp:
         root = Path(tmp)
         shutil.copy(binary, root / 'madedit')
         (root / 'syntax').symlink_to(Path(__file__).resolve().parents[1] / 'syntax')
-        if full:
+        if workload == 'full':
             (root / 'tree').mkdir()
             for i in range(10000):
                 (root / 'tree' / ('f%d.txt' % i)).touch()
@@ -33,9 +33,17 @@ def sample(binary, full):
                 for i in range(4001):
                     line = 'var%d = value_%d + beta * gamma ' % (i % 100, i % 100)
                     stream.write(line.ljust(63) + '\n')
-        env = dict(os.environ, HOME=tmp, XDG_CONFIG_HOME=tmp, XDG_DATA_HOME=tmp,
+        env = {key: value for key, value in os.environ.items() if not key.startswith('GIT_')}
+        env.update(HOME=tmp, XDG_CONFIG_HOME=tmp, XDG_DATA_HOME=tmp, GIT_CONFIG_NOSYSTEM='1',
                    GDK_BACKEND='x11', NO_AT_BRIDGE='1', LC_ALL='C.UTF-8',
-                   MADEDIT_BENCHMARK='full' if full else 'startup')
+                   MADEDIT_BENCHMARK=workload)
+        if workload not in ('startup', 'full'):
+            folder = root / 'features'
+            folder.mkdir()
+            for i in range(1000):
+                (folder / ('sample%d.cpp' % i)).write_text('void test%d() {}\n' % i)
+            if workload == 'git':
+                subprocess.run(['git', 'init', '-q'], env=env, cwd=folder, check=True)
         result = subprocess.run(['./madedit'], env=env, cwd=tmp, check=True,
                                 stdout=subprocess.PIPE, timeout=60, universal_newlines=True)
         return {k: float(v) for k, v in (line.split() for line in result.stdout.splitlines())}
@@ -45,6 +53,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('build', type=Path, nargs='?')
     parser.add_argument('--baseline', type=Path)
+    parser.add_argument('--features', action='store_true',
+                        help='sample each implemented feature in isolation (requires Git)')
     parser.add_argument('--self-test', action='store_true')
     args = parser.parse_args()
     if args.self_test:
@@ -56,9 +66,13 @@ def main():
     if not args.build:
         parser.error('specify a build directory')
     exe = args.build / 'madedit-performance'
-    first = sample(exe, False)['startup_ms']
-    starts = [sample(exe, False)['startup_ms'] for _ in range(8)]
-    data = sample(exe, True)
+    if args.features:
+        print(json.dumps({feature: sample(exe, feature) for feature in ('watch', 'index', 'git', 'diff')},
+                         indent=2, sort_keys=True))
+        return 0
+    first = sample(exe)['startup_ms']
+    starts = [sample(exe)['startup_ms'] for _ in range(8)]
+    data = sample(exe, 'full')
     starts.append(data['startup_ms'])
     data.update(first_start_ms=first, startup_ms=median(starts))
     report = dict(metrics=data)

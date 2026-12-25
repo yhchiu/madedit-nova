@@ -35,7 +35,7 @@
 | 13 前置 | [44 獨立開關、模式及分層設定](issues/44-performance-policy.md) | 完成 |
 | 13 前置 | [45 按需啟動與即時停止](issues/45-performance-lifecycle.md) | 完成 |
 | 13 前置 | [46 效能設定頁](issues/46-performance-options.md) | 完成 |
-| 13 前置 | [47 前置工程回歸驗收](issues/47-performance-gate.md) | 待辦 |
+| 13 前置 | [47 前置工程回歸驗收](issues/47-performance-gate.md) | 完成 |
 | 13 | [48 專案格式與私人工作狀態](issues/48-project-files.md) | 待辦 |
 | 13 | [49 多根目錄、監看與增量索引](issues/49-multiple-roots.md) | 待辦 |
 | 13 | [50 工作區搜尋與排除](issues/50-workspace-search.md) | 待辦 |

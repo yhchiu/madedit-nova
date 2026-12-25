@@ -1,6 +1,7 @@
 // Runs only under tests/performance.py with a fresh profile and synthetic files.
 #include "MadEditApp.h"
 #include "MadEditFrame.h"
+#include "MadChanges.h"
 #include "MadEdit/MadEdit.h"
 #include <algorithm>
 #include <chrono>
@@ -39,11 +40,67 @@ void Measure(const char *name, F run, int count = 7, int percentile = 50)
     printf("%s %.4f\n", name, times[(count * percentile - 1) / 100]);
 }
 
-void Workloads()
+double Resident()
 {
     long total, resident;
     Check(bool(std::ifstream("/proc/self/statm") >> total >> resident));
-    printf("rss_mib %.3f\n", double(resident) * sysconf(_SC_PAGESIZE) / 1048576);
+    return double(resident) * sysconf(_SC_PAGESIZE) / 1048576;
+}
+
+void FeatureCost(MadFeature feature)
+{
+    const auto root = wxGetCwd() + "/features";
+    auto &frame = *g_MainFrame;
+    frame.OpenFolder(root);
+    auto before = Clock::now();
+    while (frame.Workspace().Scanning() && Elapsed(before) < 10000)
+    {
+        wxTheApp->Yield(true);
+        wxMilliSleep(10);
+    }
+    Check(frame.Workspace().Paths().size() == 1000 && !frame.Workspace().Scanning());
+    frame.OpenFile(root + "/sample0.cpp", true);
+    auto *edit = g_ActiveMadEdit;
+    edit->ProcessCommand('x');
+    wxTheApp->Yield(true);
+    auto inactive = [&] {
+        return !frame.Changes()->Active() && !frame.Watching() && !frame.SymbolIndex().Pending();
+    };
+    Check(inactive() && !frame.Performance().Enabled(feature));
+    const double initial = Resident();
+    double peak = initial;
+    auto sample = [&](int ms) {
+        auto start = Clock::now();
+        while (Elapsed(start) < ms)
+        {
+            wxTheApp->Yield(true);
+            peak = std::max(peak, Resident());
+            wxMilliSleep(20);
+        }
+    };
+    auto cpu = std::clock();
+    frame.ToggleFeature(feature);
+    Check(!inactive());
+    sample(3400);
+    printf("cpu_ms %.3f\n", 1000.0 * (std::clock() - cpu) / CLOCKS_PER_SEC);
+    if (feature == MadFeature::BackgroundIndex)
+        Check(!frame.SymbolIndex().Pending() && !frame.SymbolIndex().Lookup(frame, nullptr, "test1").empty());
+    if (feature == MadFeature::IncrementalDiff) Check(!edit->DiffMarks().empty());
+    if (feature == MadFeature::GitStatus) Check(frame.GetStatusBar()->GetFieldsCount() == 8);
+    printf("sampled_peak_extra_mib %.3f\n", peak - initial);
+    frame.ToggleFeature(feature);
+    Check(inactive());
+    sample(500);
+    Check(inactive() && edit->DiffMarks().empty() && frame.GetStatusBar()->GetFieldsCount() == 7);
+    Check(frame.SymbolIndex().Lookup(frame, nullptr).empty());
+    printf("after_extra_mib %.3f\n", Resident() - initial);
+    edit->Undo();
+    Check(!edit->IsModified());
+}
+
+void Workloads()
+{
+    printf("rss_mib %.3f\n", Resident());
     const auto start = Clock::now();
     auto cpu = std::clock();
     while (Elapsed(start) < 3400)
@@ -117,7 +174,13 @@ public:
         {
             Yield(true);
             printf("startup_ms %.4f\n", Elapsed(start));
-            if (wxGetenv("MADEDIT_BENCHMARK") == wxString("full")) Workloads();
+            const wxString workload = wxGetenv("MADEDIT_BENCHMARK");
+            if (workload == "full") Workloads();
+            else if (workload == "watch") FeatureCost(MadFeature::WatchWorkspace);
+            else if (workload == "index") FeatureCost(MadFeature::BackgroundIndex);
+            else if (workload == "diff") FeatureCost(MadFeature::IncrementalDiff);
+            else if (workload == "git") FeatureCost(MadFeature::GitStatus);
+            else Check(workload == "startup");
         }
         catch (const std::exception &error)
         {
