@@ -21,3 +21,32 @@
 | 11 | [39 完整深色主題](issues/39-dark-theme.md) | 完成 |
 | 11 | [40 全螢幕](issues/40-fullscreen.md) | 完成 |
 | 11 | [41 專注編輯模式](issues/41-focus-mode.md) | 完成 |
+
+## 效能與專案開發
+
+[架構依賴、效能模式及各階段驗收](README.md)
+
+13 前置工程 → 13 → 14 → 15 → 16 → 12 → 17 → 18
+
+| 階段 | 工作單 | 狀態 |
+| --- | --- | --- |
+| 13 前置 | [42 建立可重跑的效能基準](issues/42-performance-baseline.md) | 待辦 |
+| 13 前置 | [43 背景工作優先權與預算](issues/43-task-priority.md) | 待辦 |
+| 13 前置 | [44 獨立開關、模式及分層設定](issues/44-performance-policy.md) | 待辦 |
+| 13 前置 | [45 按需啟動與即時停止](issues/45-performance-lifecycle.md) | 待辦 |
+| 13 前置 | [46 效能設定頁](issues/46-performance-options.md) | 待辦 |
+| 13 前置 | [47 前置工程回歸驗收](issues/47-performance-gate.md) | 待辦 |
+| 13 | [48 專案格式與私人工作狀態](issues/48-project-files.md) | 待辦 |
+| 13 | [49 多根目錄、監看與增量索引](issues/49-multiple-roots.md) | 待辦 |
+| 13 | [50 工作區搜尋與排除](issues/50-workspace-search.md) | 待辦 |
+| 14 | [51 語言、專案和文件設定](issues/51-settings-sources.md) | 待辦 |
+| 14 | [52 連續按鍵與情境快捷鍵](issues/52-key-context.md) | 待辦 |
+| 15 | [53 即時與跨檔補全](issues/53-completion-index.md) | 待辦 |
+| 15 | [54 片段與巨集保存](issues/54-templates-macros.md) | 待辦 |
+| 15 | [55 可選的自動摺疊分析](issues/55-fold-analysis.md) | 待辦 |
+| 16 | [56 多群組與配置還原](issues/56-view-groups.md) | 待辦 |
+| 16 | [57 定期異常救援](issues/57-periodic-recovery.md) | 待辦 |
+| 16 | [58 進階主題與語法彩色縮圖](issues/58-theme-minimap.md) | 待辦 |
+| 12 | [59 編輯器建置系統（延後）](issues/59-build-system.md) | 延後 |
+| 17 | [60 Python 外掛架構](issues/60-python-plugins.md) | 待辦 |
+| 18 | [61 套件管理](issues/61-package-management.md) | 待辦 |
