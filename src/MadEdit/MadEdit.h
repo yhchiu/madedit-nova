@@ -199,6 +199,7 @@ public:
     bool HasFolds() const { return !m_Folds.empty(); }
     void Unfold(bool all);
     int VisibleRow(int row) const;
+    int VisibleRows() const { return VisibleRow(int(m_Lines->m_RowCount)); }
     int DocumentRow(int visible) const;
     std::map<wxString, wxString> Completions(bool snippets, wxFileOffset &from);
     bool ExpandTemplate(wxFileOffset from, const wxString &pattern, bool snippet);
@@ -218,6 +219,7 @@ public:
 private:
     friend class MadSyntax;
     friend class MadSyntaxTest;
+    friend class MadMinimap;
     friend class MadEncoding;
     friend class MadLines;
     friend class MadMouseMotionTimer;

@@ -423,6 +423,15 @@ Column or Hex mode also closes the split. Hot Exit restores the active
 position in one tab.
 
 
+Display
+-------
+View > Minimap shows an overview of the active text or column view.
+Click a row to center it, drag the shaded viewport to navigate the
+document, or use the wheel. Scrolling preserves the caret and selection.
+The overview follows wrapped and folded rows. Long documents show a
+moving slice. The preference persists and is suspended in Hex mode.
+
+
 Workspace
 ---------
 Choose File > Open Folder, then use Goto Anything to match relative

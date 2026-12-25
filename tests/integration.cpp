@@ -2817,6 +2817,54 @@ static void testVersionComparison()
     CHECK(frame->ExecuteCommand("menuCloseAll") && !lookup("menuCompareVersions").enabled);
 }
 
+static void testMinimap()
+{
+    auto *frame = g_MainFrame;
+    auto &pane = frame->m_AuiManager.GetPane("minimap");
+    CHECK(pane.IsOk() && !pane.IsShown() && frame->ExecuteCommand("menuMinimap"));
+    CHECK(frame->m_Config->ReadBool("/MadEdit/Minimap", false) && !pane.IsShown());
+    const wxString path = wxGetCwd() + "/overview.cpp";
+    wxString sample;
+    for (int i = 0; i < 1500; ++i) sample += L"\tint count = 42; // 測試\n";
+    writeSample(path, sample);
+    frame->OpenFile(path, true);
+    auto *edit = g_ActiveMadEdit;
+    auto *map = pane.window;
+    waitForUI([&] { return map->IsShownOnScreen() && map->GetClientSize().y > 100; });
+    CHECK(frame->ExecuteCommand("menuSplitView"));
+    edit->SetRecordCaretMovements(false);
+    edit->SetCaretPosition(4, 1, 4);
+    const auto version = edit->Document().Version();
+    auto mouse = [&](wxEventType type, int y) {
+        wxMouseEvent e(type);
+        e.SetEventObject(map);
+        e.SetPosition(wxPoint(10, y));
+        e.SetLeftDown(type != wxEVT_LEFT_UP);
+        map->GetEventHandler()->ProcessEvent(e);
+    };
+    int middle = map->GetClientSize().y / 2;
+    mouse(wxEVT_LEFT_DOWN, middle);
+    int scroll = edit->CaptureView().top;
+    CHECK(scroll > 0 && map->HasCapture());
+    mouse(wxEVT_MOTION, middle + 75);
+    mouse(wxEVT_LEFT_UP, middle + 75);
+    CHECK(!map->HasCapture() && edit->CaptureView().top > scroll);
+    CHECK(edit->GetSelectionBeginPos() == 1 && edit->GetSelectionEndPos() == 4);
+    CHECK(edit->Document().Version() == version && !edit->IsModified());
+    CHECK(frame->ExecuteCommand("menuOtherView") && edit->CaptureView().top == 0);
+    edit->ProcessCommand('B');
+    map->Refresh();
+    map->Update();
+    edit->Undo();
+    CHECK(!edit->IsModified() && frame->ExecuteCommand("menuHexMode"));
+    waitForUI([&] { return !map->IsShown(); });
+    CHECK(frame->ExecuteCommand("menuTextMode"));
+    waitForUI([&] { return map->IsShown(); });
+    CHECK(frame->ExecuteCommand("menuMinimap") && !map->IsShown());
+    CHECK(!frame->m_Config->ReadBool("/MadEdit/Minimap", true));
+    CHECK(frame->ExecuteCommand("menuCloseAll"));
+}
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -2863,6 +2911,7 @@ public:
             testIncrementalDiff();
             testChangeActions();
             testVersionComparison();
+            testMinimap();
         }
         catch (const std::exception &error)
         {

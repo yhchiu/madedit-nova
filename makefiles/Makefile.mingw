@@ -30,6 +30,7 @@ OBJ  = ./Release/MadEditFrame.obj \
        ./Release/MadGit.obj \
        ./Release/MadChanges.obj \
        ./Release/MadRevision.obj \
+       ./Release/MadDisplay.obj \
        ./Release/MadWorkspace.obj \
        ./Release/MadSideBar.obj \
        ./Release/MadSymbols.obj \
@@ -171,6 +172,9 @@ $(BIN): $(OBJ)
 
 ./Release/MadRevision.obj: ../src/MadRevision.cpp
 	$(CPP) -c ../src/MadRevision.cpp -o ./Release/MadRevision.obj $(CXXFLAGS)
+
+./Release/MadDisplay.obj: ../src/MadDisplay.cpp
+	$(CPP) -c ../src/MadDisplay.cpp -o ./Release/MadDisplay.obj $(CXXFLAGS)
 
 ./Release/MadWorkspace.obj: ../src/MadWorkspace.cpp
 	$(CPP) -c ../src/MadWorkspace.cpp -o ./Release/MadWorkspace.obj $(CXXFLAGS)

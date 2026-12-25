@@ -31,6 +31,7 @@
 #include "MadSideBar.h"
 #include "MadCompare.h"
 #include "MadChanges.h"
+#include "MadDisplay.h"
 #include "MadBookmarks.h"
 #include <set>
 #include "plugin.h"
@@ -1475,6 +1476,7 @@ CommandData CommandTable[]=
     { 0, 1, menuDiffDisk, wxT("menuDiffDisk"), _("Diff Against Disk"), wxT(""), wxITEM_CHECK, -1, 0, _("Compare edits to the saved file")},
     { 0, 1, menuDiffHead, wxT("menuDiffHead"), _("Diff Against Git HEAD"), wxT(""), wxITEM_CHECK, -1, 0, _("Compare edits to the current commit")},
     { 0, 1, menuDiffIndex, wxT("menuDiffIndex"), _("Diff Against Git Index"), wxT(""), wxITEM_CHECK, -1, 0, _("Compare edits to the staged file")},
+    { 0, 1, menuMinimap, wxT("menuMinimap"), _("Minimap"), wxT(""), wxITEM_CHECK, -1, 0, _("Show or hide the document overview")},
     { 0, 1, menuSplitView, wxT("menuSplitView"), _("Split View"), wxT("Ctrl-Alt-2"), wxITEM_NORMAL, -1, 0, _("Show two views of the current document")},
     { 0, 1, menuOtherView, wxT("menuOtherView"), _("Focus Other View"), wxT("Ctrl-Alt-0"), wxITEM_NORMAL, -1, 0, _("Edit in the other view")},
     { 0, 1, menuSingleView, wxT("menuSingleView"), _("Single View"), wxT("Ctrl-Alt-1"), wxITEM_NORMAL, -1, 0, _("Keep only the active view")},
@@ -1796,6 +1798,7 @@ MadEditFrame::MadEditFrame( wxWindow *parent, wxWindowID id, const wxString &tit
     m_PageClosing=false;
     g_MainFrame=this;
     m_Changes = std::make_unique<MadChanges>(*this, m_Tasks);
+    m_Display = std::make_unique<MadDisplay>(*this);
 }
 
 MadEditFrame::~MadEditFrame()
@@ -2394,6 +2397,7 @@ void MadEditFrame::MadEditFrameClose(wxCloseEvent& event)
     }
 
 
+    m_Display->Stop();
     // save ReloadFilesList
     wxString files;
     int count=int(m_Notebook->GetPageCount());

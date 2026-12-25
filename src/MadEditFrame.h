@@ -46,6 +46,7 @@
 
 
 class MadChanges;
+class MadDisplay;
 class MadSideBar;
 class wxMadAuiNotebook;
 class wxAuiNotebookEvent;
@@ -274,6 +275,7 @@ public:
 private:
     MadTaskQueue m_Tasks;
     std::unique_ptr<MadChanges> m_Changes;
+    std::unique_ptr<MadDisplay> m_Display;
     MadWorkspace m_Workspace;
     wxFileHistory m_RecentWorkspaces{12};
     wxTimer m_FolderTimer{this};
