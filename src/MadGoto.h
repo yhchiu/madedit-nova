@@ -64,6 +64,8 @@ private:
     void AddSymbol(MadQuickCandidates &result, const MadSymbolHit &hit, bool candidate = false);
     std::vector<MadSymbolHit> Named(const std::string &name, bool references);
     bool indexing = false;
+    std::optional<uint64_t> manualIndex;
+    void PrepareIndex();
     uint64_t indexVersion = 0;
     std::map<wxString, MadSymbolRevision> revisions;
     bool Current(const wxString &id);

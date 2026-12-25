@@ -97,12 +97,24 @@ bool MadGotoSource::Current(const wxString &id)
     return false;
 }
 
+void MadGotoSource::PrepareIndex()
+{
+    const auto &folder = frame.Workspace();
+    if (!frame.Performance().Enabled(MadFeature::BackgroundIndex) &&
+        !folder.Root().empty() && !folder.Scanning() && manualIndex != folder.Version())
+    {
+        manualIndex = folder.Version();
+        frame.RefreshSymbols();
+    }
+    indexing = true;
+    scanning = folder.Scanning() || frame.SymbolIndex().Pending();
+    indexVersion = frame.SymbolIndex().Version();
+}
+
 MadQuickCandidates MadGotoSource::Project(const wxString &file, const wxString &filter)
 {
+    PrepareIndex();
     auto &index = frame.SymbolIndex();
-    indexing = true;
-    scanning = index.Pending();
-    indexVersion = index.Version();
     MadQuickCandidates result{filter};
     auto hits = index.Lookup(frame, temporary);
     status = index.Status();
@@ -275,10 +287,8 @@ MadQuickCandidates MadGotoSource::LookupSymbol(const wxString &filter)
         return result;
     }
 
+    PrepareIndex();
     auto &index = frame.SymbolIndex();
-    indexing = true;
-    scanning = index.Pending();
-    indexVersion = index.Version();
     auto hits = Named(at->name, false);
     status = index.Status();
     if (mode == Mode::References)
@@ -338,7 +348,7 @@ MadQuickCandidates MadGotoSource::LookupSymbol(const wxString &filter)
 void MadGotoSource::RunSymbolLookup()
 {
     auto result = Query({});
-    if (result.items.empty())
+    if (result.items.empty() && !scanning)
     {
         frame.SetStatusText(status);
         return;

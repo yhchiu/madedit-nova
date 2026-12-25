@@ -109,25 +109,24 @@ struct MadChanges::Comparison
 };
 
 MadChanges::MadChanges(MadEditFrame &owner, MadTaskQueue &queue)
-    : frame(owner), tasks(queue), enabled(frame.m_Config->ReadBool("/MadEdit/GitStatus", true))
+    : frame(owner), tasks(queue)
 {
-    incremental = frame.m_Config->ReadBool("/MadEdit/IncrementalDiff", true);
+    enabled = frame.Performance().Enabled(MadFeature::GitStatus);
+    incremental = frame.Performance().Enabled(MadFeature::IncrementalDiff);
     source = MadRevision::Source(std::clamp(frame.m_Config->ReadLong("/MadEdit/DiffBase", 0), 0L, 2L));
     frame.Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent &event) {
         event.Check(event.GetId() == menuIncrementalDiff ? incremental :
                     incremental && event.GetId() - menuDiffDisk == int(source));
     }, menuIncrementalDiff, menuDiffIndex);
     frame.Bind(wxEVT_MENU, [this](wxCommandEvent &event) {
-        if (event.GetId() == menuIncrementalDiff) incremental = !incremental;
-        else
+        if (event.GetId() != menuIncrementalDiff)
         {
-            incremental = true;
             source = MadRevision::Source(event.GetId() - menuDiffDisk);
+            frame.m_Config->Write("/MadEdit/DiffBase", long(source));
         }
-        frame.m_Config->Write("/MadEdit/IncrementalDiff", incremental);
-        frame.m_Config->Write("/MadEdit/DiffBase", long(source));
-        lastError.clear();
-        Edited();
+        if (event.GetId() == menuIncrementalDiff || !incremental)
+            frame.ToggleFeature(MadFeature::IncrementalDiff);
+        else Edited();
     }, menuIncrementalDiff, menuDiffIndex);
     Bind(wxEVT_TIMER, [this](wxTimerEvent &) { Compare(); }, diffDelay.GetId());
     frame.Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent &event) {
@@ -143,12 +142,8 @@ MadChanges::MadChanges(MadEditFrame &owner, MadTaskQueue &queue)
         else event.Enable(enabled && (!CurrentFile().empty() || !frame.Workspace().Root().empty()));
     }, menuGitStatus, menuRefreshGit);
     frame.Bind(wxEVT_MENU, [this](wxCommandEvent &event) {
-        if (event.GetId() == menuGitStatus)
-        {
-            enabled = !enabled;
-            frame.m_Config->Write("/MadEdit/GitStatus", enabled);
-        }
-        Refresh();
+        if (event.GetId() == menuGitStatus) frame.ToggleFeature(MadFeature::GitStatus);
+        else Refresh();
     }, menuGitStatus, menuRefreshGit);
     frame.Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent &event) {
         auto *edit = g_ActiveMadEdit;
@@ -160,10 +155,9 @@ MadChanges::MadChanges(MadEditFrame &owner, MadTaskQueue &queue)
     }, menuCompareVersions);
     Bind(wxEVT_TIMER, [this](wxTimerEvent &) { Scan(); }, delay.GetId());
     Bind(wxEVT_TIMER, [this](wxTimerEvent &) {
-        if (!delay.IsRunning() && !gitRequest.Pending()) Scan();
-        if (!diffDelay.IsRunning() && !diffRequest.Pending()) Compare();
+        if (enabled && !delay.IsRunning() && !gitRequest.Pending()) Scan();
+        if (CanCompare() && !diffDelay.IsRunning() && !diffRequest.Pending()) Compare();
     }, poll.GetId());
-    poll.Start(3000);
 }
 
 void MadChanges::ShowStatus(const wxString &text)
@@ -194,19 +188,71 @@ void MadChanges::Stop()
     gitRequest.Cancel();
 }
 
+bool MadChanges::CanCompare() const
+{
+    auto *edit = g_ActiveMadEdit;
+    return incremental && edit && edit->GetEditMode() != emColumnMode &&
+        frame.Performance().AllowsText(edit->GetFileSize(), edit->IsTextFile(),
+                                       edit->GetEditMode() == emHexMode, 4 * 1024 * 1024) &&
+        !edit->GetFileName().empty();
+}
+
+void MadChanges::UpdatePoll()
+{
+    if ((enabled && (!file.empty() || !folder.empty())) || CanCompare())
+    {
+        if (!poll.IsRunning()) poll.Start(3000);
+    }
+    else poll.Stop();
+}
+
+void MadChanges::Configure(bool limitsChanged)
+{
+    const bool wasEnabled = enabled;
+    const bool wasIncremental = incremental;
+    enabled = frame.Performance().Enabled(MadFeature::GitStatus);
+    incremental = frame.Performance().Enabled(MadFeature::IncrementalDiff);
+    if (wasEnabled && !enabled)
+    {
+        gitRequest.Cancel();
+        delay.Stop();
+        if (!file.empty() || !folder.empty())
+        {
+            frame.SideBar()->SetGit({});
+            ShowStatus({});
+        }
+        file.clear();
+        folder.clear();
+    }
+    if (wasIncremental != incremental || (incremental && limitsChanged))
+    {
+        if (!lastError.empty() && frame.GetStatusBar()->GetStatusText() == lastError) frame.SetStatusText({});
+        lastError.clear();
+        Edited();
+    }
+    if (!wasEnabled && enabled) Refresh();
+    UpdatePoll();
+}
+
 void MadChanges::Refresh()
 {
-    if (frame.Previewing()) return;
-    if (comparison && !comparison->Current(g_ActiveMadEdit)) Edited();
-    else if (incremental) diffDelay.StartOnce(180);
-    gitRequest.Cancel();
-    delay.Stop();
-    const auto path = CurrentFile();
-    if (!enabled) frame.SideBar()->SetGit({});
-    if (!enabled || path != file || frame.Workspace().Root() != folder) ShowStatus({});
-    file = path;
-    folder = frame.Workspace().Root();
-    if (enabled) delay.StartOnce(120);
+    if ((!enabled && !incremental) || frame.Previewing()) return;
+    if (incremental)
+    {
+        if (!CanCompare() || (comparison && !comparison->Current(g_ActiveMadEdit))) Edited();
+        else diffDelay.StartOnce(180);
+    }
+    if (enabled)
+    {
+        gitRequest.Cancel();
+        delay.Stop();
+        const auto path = CurrentFile();
+        if (path != file || frame.Workspace().Root() != folder) ShowStatus({});
+        file = path;
+        folder = frame.Workspace().Root();
+        if (!file.empty() || !folder.empty()) delay.StartOnce(120);
+    }
+    UpdatePoll();
 }
 
 void MadChanges::Scan()
@@ -248,7 +294,11 @@ void MadChanges::Edited()
     diffRequest.Cancel();
     diffDelay.Stop();
     ClearDiff();
-    if (incremental) diffDelay.StartOnce(180);
+    UpdatePoll();
+    if (CanCompare()) diffDelay.StartOnce(180);
+    else if (incremental && g_ActiveMadEdit && g_ActiveMadEdit->GetEditMode() == emTextMode &&
+             g_ActiveMadEdit->IsTextFile() && !CurrentFile().empty())
+        DiffError(MadRevision::Error(MadRevision::Result::Limit, source));
 }
 
 void MadChanges::DiffError(const wxString &text)
@@ -269,7 +319,7 @@ void MadChanges::Compare()
         ClearDiff();
         return;
     }
-    const auto limit = Limit(frame);
+    const auto limit = frame.Performance().TextLimit(4 * 1024 * 1024);
     if (!limit || edit->GetFileSize() > wxFileOffset(limit))
     {
         DiffError(Error(Result::Limit, source));

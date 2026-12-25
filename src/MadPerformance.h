@@ -8,26 +8,26 @@
 #include <array>
 #include <optional>
 
-enum class MadScope { Default, User, Language, Project, Document };
+enum class MadSettingScope { Default, User, Language, Project, Document };
 
 // Recompute only when a layer changes. Removing an override restores its source.
 template<class T>
 class MadSetting
 {
-    std::array<std::optional<T>, size_t(MadScope::Document) + 1> layers{};
+    std::array<std::optional<T>, size_t(MadSettingScope::Document) + 1> layers{};
     size_t source = 0;
 public:
     explicit MadSetting(T fallback = T{}) { layers[0] = fallback; }
-    void Set(MadScope scope, std::optional<T> value)
+    void Set(MadSettingScope scope, std::optional<T> value)
     {
-        if (scope == MadScope::Default) return;
+        if (scope == MadSettingScope::Default) return;
         layers[size_t(scope)] = value;
         source = layers.size() - 1;
         while (!layers[source]) --source;
     }
     T Value() const { return *layers[source]; }
-    MadScope Source() const { return MadScope(source); }
-    T UserValue() const { return layers[size_t(MadScope::User)].value_or(*layers[0]); }
+    MadSettingScope Source() const { return MadSettingScope(source); }
+    T UserValue() const { return layers[size_t(MadSettingScope::User)].value_or(*layers[0]); }
 };
 
 enum class MadFeature
@@ -78,27 +78,27 @@ public:
     {
         return Available(feature) && Selected(feature) && flags[size_t(feature)].Value();
     }
-    MadScope Source(Feature feature) const
+    MadSettingScope Source(Feature feature) const
     {
         auto &flag = flags[size_t(feature)];
-        if (flag.Value() && !Selected(feature)) return MadScope::User;
+        if (flag.Value() && !Selected(feature)) return MadSettingScope::User;
         return flag.Source();
     }
     void Set(Feature feature, bool on)
     {
-        flags[size_t(feature)].Set(MadScope::User, on);
+        flags[size_t(feature)].Set(MadSettingScope::User, on);
         mode = Mode::Custom;
     }
-    void Override(Feature feature, MadScope scope, std::optional<bool> value)
+    void Override(Feature feature, MadSettingScope scope, std::optional<bool> value)
     {
-        if (scope > MadScope::User) flags[size_t(feature)].Set(scope, value);
+        if (scope > MadSettingScope::User) flags[size_t(feature)].Set(scope, value);
     }
     void Select(Mode selection)
     {
         mode = selection;
         if (mode == Mode::Custom) return;
         for (size_t i = 0; i < flags.size(); ++i)
-            flags[i].Set(MadScope::User, Preset(mode, Feature(i)));
+            flags[i].Set(MadSettingScope::User, Preset(mode, Feature(i)));
     }
     void LoadLimits(wxConfigBase &config)
     {
@@ -126,7 +126,7 @@ public:
             auto feature = Feature(i);
             long value;
             if (config.Read(Key(feature), &value))
-                result.flags[i].Set(MadScope::User, value == 1);
+                result.flags[i].Set(MadSettingScope::User, value == 1);
             if (result.Selected(feature) != Preset(result.mode, feature)) result.mode = Mode::Custom;
         }
         return result;

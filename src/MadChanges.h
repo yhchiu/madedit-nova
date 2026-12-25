@@ -29,14 +29,16 @@ class MadChanges : public wxEvtHandler
     wxTimer poll{this}, delay{this};
     MadRequest gitRequest;
     wxString file, folder;
-    bool enabled;
+    bool enabled = false;
     struct Comparison;
     wxTimer diffDelay{this};
     MadRequest diffRequest;
     std::shared_ptr<Comparison> comparison;
-    bool incremental;
+    bool incremental = false;
     MadRevision::Source source;
     wxString lastError;
+    bool CanCompare() const;
+    void UpdatePoll();
     void Compare();
     void ClearDiff();
     void DiffError(const wxString &text);
@@ -47,6 +49,12 @@ class MadChanges : public wxEvtHandler
     void ShowStatus(const wxString &text);
 public:
     MadChanges(MadEditFrame &owner, MadTaskQueue &queue);
+    void Configure(bool limitsChanged);
+    bool Active() const
+    {
+        return poll.IsRunning() || delay.IsRunning() || diffDelay.IsRunning() ||
+               diffRequest.Pending() || gitRequest.Pending() || restoreRequest.Pending();
+    }
     void Refresh();
     void Edited();
     void Stop();

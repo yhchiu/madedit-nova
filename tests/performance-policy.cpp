@@ -10,7 +10,7 @@ int main()
 {
     using F = MadFeature;
     using M = MadPerformanceMode;
-    using S = MadScope;
+    using S = MadSettingScope;
     wxInitializer init;
     CHECK(init.IsOk());
     wxStringInputStream empty("");

@@ -73,6 +73,9 @@ if [ -f cmake_install.cmake ]; then
     cmake --install . --prefix "$work/app" >/dev/null
     cd "$work/app"
 fi
+# Upgrade from a profile that explicitly opted into inline changes.
+mkdir -p "$HOME/.madedit"
+printf '[MadEdit]\nIncrementalDiff=1\n' > "$HOME/.madedit/madedit.cfg"
 ./madedit "$work/first.txt" > "$log" 2>&1 &
 pid=$!
 main=$(wait_window 'MadEdit - .*first[.]txt')

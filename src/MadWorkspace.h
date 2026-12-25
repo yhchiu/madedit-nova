@@ -21,6 +21,7 @@ class MadWorkspace : public wxEvtHandler
 {
     MadRequest m_Request;
     MadRequest m_Watch;
+    std::shared_ptr<std::atomic<bool>> m_CollectStamps;
     MadExclusions m_Exclude;
     std::map<wxString, std::pair<uintmax_t, int64_t>> m_Stamps;
     wxString m_Root;
@@ -29,9 +30,14 @@ class MadWorkspace : public wxEvtHandler
     MadTaskStatus m_Status = MadTaskStatus::Ok;
     void Notify();
 public:
-    void Open(MadTaskQueue &tasks, const wxString &root, const MadExclusions &exclude);
+    void Open(MadTaskQueue &tasks, const wxString &root, const MadExclusions &exclude, bool watch = false);
     void Poll(MadTaskQueue &tasks);
-    void StopWatching() { m_Watch.Cancel(); }
+    void StopWatching()
+    {
+        m_Watch.Cancel();
+        if (m_CollectStamps) *m_CollectStamps = false;
+        m_Stamps.clear();
+    }
     const wxString &Root() const { return m_Root; }
     const std::vector<wxString> &Paths() const { return m_Paths; }
     wxString Absolute(wxString relative) const;

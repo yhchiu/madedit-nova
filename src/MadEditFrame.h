@@ -36,6 +36,7 @@
 #include "MadCommand.h"
 #include "MadNavigation.h"
 #include "MadSession.h"
+#include "MadPerformance.h"
 #include "MadSymbolIndex.h"
 
 
@@ -279,7 +280,7 @@ private:
     MadWorkspace m_Workspace;
     wxFileHistory m_RecentWorkspaces{12};
     wxTimer m_FolderTimer{this};
-    bool m_WatchWorkspace = true;
+    MadPerformance m_Performance;
     MadSymbolIndex m_SymbolIndex;
     void OnLookupSymbol(wxCommandEvent &event);
     void OnProjectSymbols(wxCommandEvent &event);
@@ -311,6 +312,10 @@ private:
 public:
     MadSideBar *SideBar() { return m_SideBar; }
     std::unique_ptr<MadEdit> LoadPreview(wxWindow *parent, const wxString &path, wxString &status);
+    const MadPerformance &Performance() const { return m_Performance; }
+    void ApplyPerformance(MadPerformance options);
+    void ToggleFeature(MadFeature feature);
+    bool Watching() const { return m_FolderTimer.IsRunning(); }
     MadSymbolIndex &SymbolIndex() { return m_SymbolIndex; }
     void RefreshSymbols() { m_SymbolIndex.Refresh(m_Tasks, *this); }
     MadWorkspace &Workspace() { return m_Workspace; }

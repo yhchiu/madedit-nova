@@ -45,7 +45,7 @@ struct Batch
 };
 
 MadTaskStatus Scan(const MadTask &task, const fs::path &root,
-                   const MadExclusions &exclude, Batch &batch)
+                   const MadExclusions &exclude, Batch &batch, const std::atomic<bool> *watch = nullptr)
 {
     size_t remaining = budget, count = 0;
     std::vector<fs::path> dirs{root};
@@ -80,11 +80,13 @@ MadTaskStatus Scan(const MadTask &task, const fs::path &root,
             }
             auto relative = wxString::FromUTF8(path.lexically_relative(root).generic_u8string());
             if (relative.empty()) continue;
-            const auto size = it->file_size(ec);
-            const auto time = it->last_write_time(ec);
-            // Stamps stay on the worker until completion, including when
-            // progressive path batches have already reached the sidebar.
-            batch.stamps.emplace(relative, std::make_pair(size, time.time_since_epoch().count()));
+            if (!watch || *watch)
+            {
+                const auto size = it->file_size(ec);
+                if (task.Cancelled()) return MadTaskStatus::Cancelled;
+                const auto time = it->last_write_time(ec);
+                batch.stamps.emplace(relative, std::make_pair(size, time.time_since_epoch().count()));
+            }
             {
                 wxMutexLocker lock(batch.mutex);
                 batch.paths.push_back(std::move(relative));
@@ -96,11 +98,11 @@ MadTaskStatus Scan(const MadTask &task, const fs::path &root,
 }
 }
 
-void MadWorkspace::Open(MadTaskQueue &tasks, const wxString &root, const MadExclusions &exclude)
+void MadWorkspace::Open(MadTaskQueue &tasks, const wxString &root, const MadExclusions &exclude, bool watch)
 {
     m_Request.Cancel();
     StopWatching();
-    m_Stamps.clear();
+    m_CollectStamps = std::make_shared<std::atomic<bool>>(watch);
     m_Exclude = exclude;
     m_Root = root;
     m_Paths.clear();
@@ -114,12 +116,13 @@ void MadWorkspace::Open(MadTaskQueue &tasks, const wxString &root, const MadExcl
         for (auto &path : paths) m_Paths.push_back(std::move(path));
     };
     m_Status = tasks.Submit(m_Request, budget,
-        [batch, exclude, folder = fs::u8path(root.utf8_string())](const MadTask &task) {
-            return Scan(task, folder, exclude, *batch);
+        [batch, exclude, watch = m_CollectStamps, folder = fs::u8path(root.utf8_string())](const MadTask &task) {
+            return Scan(task, folder, exclude, *batch, watch.get());
         },
         [this, receive, batch](MadTaskStatus result) {
             receive();
-            m_Stamps.swap(batch->stamps);
+            if (*m_CollectStamps) m_Stamps.swap(batch->stamps);
+            m_CollectStamps.reset();
             m_Status = result;
             std::sort(m_Paths.begin(), m_Paths.end());
             Notify();
@@ -141,7 +144,7 @@ void MadWorkspace::Poll(MadTaskQueue &tasks)
             return status;
         },
         [this, batch](MadTaskStatus result) {
-            if (result == m_Status && m_Stamps == batch->stamps) return;
+            if (result == m_Status && m_Stamps == batch->stamps && m_Paths == batch->paths) return;
             m_Status = result;
             m_Stamps.swap(batch->stamps);
             m_Paths.swap(batch->paths);

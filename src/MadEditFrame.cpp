@@ -1787,6 +1787,7 @@ MadEditFrame::MadEditFrame( wxWindow *parent, wxWindowID id, const wxString &tit
 
     m_NewFileCount=0;
     m_Config=wxConfigBase::Get(false);
+    m_Performance = MadPerformance::Load(*m_Config);
     MadEncoding::InitEncodings();
 
     MadSyntax::SetAttributeFilePath(g_MadEditHomeDir + wxT("syntax/"));
@@ -2115,8 +2116,9 @@ void MadEditFrame::CreateGUIControls(void)
     m_RecentFiles->Load(*m_Config);
     m_Config->SetPath("/RecentWorkspaces");
     m_RecentWorkspaces.Load(*m_Config);
-    m_WatchWorkspace = m_Config->ReadBool("/MadEdit/WatchWorkspace", true);
-    Bind(wxEVT_TIMER, [this](wxTimerEvent &) { m_Workspace.Poll(m_Tasks); }, m_FolderTimer.GetId());
+    Bind(wxEVT_TIMER, [this](wxTimerEvent &) {
+        if (Watching()) m_Workspace.Poll(m_Tasks);
+    }, m_FolderTimer.GetId());
 
     m_RecentEncodings=new wxFileHistory(9, menuRecentEncoding1);
     m_RecentEncodings->UseMenu(g_Menu_View_Encoding);
@@ -2229,7 +2231,7 @@ void MadEditFrame::CreateGUIControls(void)
     m_Workspace.Bind(wxEVT_MAD_WORKSPACE, [this](wxCommandEvent &event) {
         m_SideBar->UpdateFolder();
         if (m_Changes && !m_Workspace.Scanning()) m_Changes->Refresh();
-        RefreshSymbols();
+        if (m_Performance.Enabled(MadFeature::BackgroundIndex)) RefreshSymbols();
         event.Skip();
     });
     m_AuiManager.AddPane(m_InfoNotebook, wxBOTTOM, _("Information Window"));
@@ -2444,7 +2446,7 @@ void MadEditFrame::MadEditFrameClose(wxCloseEvent& event)
     m_RecentFiles->Save(*m_Config);
     m_Config->SetPath("/RecentWorkspaces");
     m_RecentWorkspaces.Save(*m_Config);
-    m_Config->Write("/MadEdit/WatchWorkspace", m_WatchWorkspace);
+    m_Performance.Save(*m_Config);
 
     m_Config->SetPath(wxT("/RecentEncodings"));
     m_RecentEncodings->Save(*m_Config);
@@ -2496,6 +2498,7 @@ void MadEditFrame::MadEditFrameClose(wxCloseEvent& event)
     delete g_PageSetupData;
 
     m_FolderTimer.Stop();
+    m_SymbolIndex.Clear();
     m_Changes->Stop();
     m_Tasks.Shutdown();
     m_AuiManager.UnInit();
@@ -2817,9 +2820,39 @@ void MadEditFrame::OnSideBar(wxCommandEvent &event)
     else if (g_ActiveMadEdit) g_ActiveMadEdit->SetFocus();
 }
 
+void MadEditFrame::ApplyPerformance(MadPerformance options)
+{
+    options.LoadLimits(*m_Config);
+    const bool indexing = options.Enabled(MadFeature::BackgroundIndex);
+    const bool limitsChanged = options.TextLimit(MadSymbols::MaxBytes) !=
+                               m_Performance.TextLimit(MadSymbols::MaxBytes);
+    const bool refresh = indexing != m_Performance.Enabled(MadFeature::BackgroundIndex) || limitsChanged;
+    m_Performance = options;
+    m_Performance.Save(*m_Config);
+    if (!options.Enabled(MadFeature::WatchWorkspace))
+    {
+        m_FolderTimer.Stop();
+        m_Workspace.StopWatching();
+    }
+    else if (!Watching() && !m_Workspace.Root().empty()) m_FolderTimer.Start(2000);
+    if (refresh)
+    {
+        if (indexing) RefreshSymbols();
+        else m_SymbolIndex.Clear();
+    }
+    m_Changes->Configure(limitsChanged);
+}
+
+void MadEditFrame::ToggleFeature(MadFeature feature)
+{
+    auto options = m_Performance;
+    options.Set(feature, !options.Selected(feature));
+    ApplyPerformance(options);
+}
+
 void MadEditFrame::OnUpdateFolder(wxUpdateUIEvent &event)
 {
-    if (event.GetId() == menuWatchWorkspace) event.Check(m_WatchWorkspace);
+    if (event.GetId() == menuWatchWorkspace) event.Check(m_Performance.Enabled(MadFeature::WatchWorkspace));
     else if (event.GetId() == menuSwitchWorkspace) event.Enable(m_RecentWorkspaces.GetCount() != 0);
     else event.Enable(!m_Workspace.Root().empty());
 }
@@ -2828,10 +2861,7 @@ void MadEditFrame::OnFolder(wxCommandEvent &event)
 {
     if (event.GetId() == menuWatchWorkspace)
     {
-        m_WatchWorkspace = !m_WatchWorkspace;
-        m_FolderTimer.Stop();
-        m_Workspace.StopWatching();
-        if (m_WatchWorkspace && !m_Workspace.Root().empty()) m_FolderTimer.Start(2000);
+        ToggleFeature(MadFeature::WatchWorkspace);
         return;
     }
     if (event.GetId() == menuSwitchWorkspace)
@@ -2882,9 +2912,9 @@ void MadEditFrame::OpenFolder(const wxString &root)
         m_AuiManager.Update();
     }
     m_RecentWorkspaces.AddFileToHistory(dir.GetPath());
-    if (m_WatchWorkspace) m_FolderTimer.Start(2000);
+    if (m_Performance.Enabled(MadFeature::WatchWorkspace)) m_FolderTimer.Start(2000);
     m_Workspace.Open(m_Tasks, dir.GetPath(), MadExclusions(
-        m_Config->Read("/MadEdit/WorkspaceExclude", ".git;.svn;.hg;node_modules")));
+        m_Config->Read("/MadEdit/WorkspaceExclude", ".git;.svn;.hg;node_modules")), Watching());
 }
 
 bool MadGotoSource::Changed() const
@@ -2902,6 +2932,7 @@ MadGotoSource::MadGotoSource(MadEditFrame &owner, Mode use)
 
 MadGotoSource::~MadGotoSource()
 {
+    if (manualIndex && !frame.Performance().Enabled(MadFeature::BackgroundIndex)) frame.SymbolIndex().Clear();
     // The native dialog may post its activation event after ShowModal
     // returns. Keep reload prompts suppressed through that event.
     frame.CallAfter([owner = &frame] { --owner->m_PreviewDepth; });
@@ -3755,7 +3786,8 @@ void MadEditFrame::OpenFile(const wxString &filename, bool mustExist, bool prese
             if (auto live = history.lock())
             {
                 live->OnChange(event, madedit->GetFileName());
-                if (g_MainFrame && !event.closed && g_ActiveMadEdit == madedit && g_MainFrame->Changes())
+                if (g_MainFrame && !event.closed && g_ActiveMadEdit == madedit && g_MainFrame->Changes() &&
+                    g_MainFrame->Performance().Enabled(MadFeature::IncrementalDiff))
                     g_MainFrame->Changes()->Edited();
                 if (g_SearchDialog && !event.closed && g_ActiveMadEdit == madedit)
                     g_SearchDialog->RequestUpdate();
@@ -3764,6 +3796,7 @@ void MadEditFrame::OpenFile(const wxString &filename, bool mustExist, bool prese
         madedit->SetOnSaved([](MadEdit *editor) {
             if (!g_MainFrame) return;
             if (g_MainFrame->Changes()) g_MainFrame->Changes()->Refresh();
+            if (!g_MainFrame->Performance().Enabled(MadFeature::BackgroundIndex)) return;
             auto &folder = g_MainFrame->Workspace();
             const auto path = editor->GetFileName();
             if (folder.Root().empty() || !path.StartsWith(folder.Absolute({}))) return;

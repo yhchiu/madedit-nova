@@ -94,12 +94,17 @@ Result Input::Read(Source source, std::string &bytes, const MadGit::Cancel &stop
         const auto name = fs::u8path(path);
         std::error_code ec;
         if (!fs::is_regular_file(fs::symlink_status(name, ec))) return Result::Missing;
+        if (stop()) return Result::Cancelled;
         const auto size = fs::file_size(name, ec);
         if (ec) return Result::Missing;
         if (size > limit) return Result::Limit;
+        if (stop()) return Result::Cancelled;
         std::ifstream stream(name, std::ios::binary);
         bytes.resize(size);
-        if (!stream.read(bytes.data(), size) || stream.peek() != EOF) return Result::Missing;
+        if (stop()) return Result::Cancelled;
+        if (!stream.read(bytes.data(), size)) return Result::Missing;
+        if (stop()) return Result::Cancelled;
+        if (stream.peek() != EOF) return Result::Missing;
     }
     else
     {

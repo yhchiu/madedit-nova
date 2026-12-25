@@ -3,6 +3,7 @@
 #include "MadEditFrame.h"
 #include "MadEdit/MadEdit.h"
 #include "MadQuickPanel.h"
+#include "MadChanges.h"
 #include "MadGoto.h"
 #include "MadSideBar.h"
 #include "MadSearchDialog.h"
@@ -1502,6 +1503,7 @@ static void testSymbolIndex()
     CHECK(binary.Write("void ignored(){}\0", 17) == 17 && binary.Close());
     const auto limit = frame->m_Config->ReadLong("/MadEdit/MaxSizeToLoad", 20000000);
     frame->m_Config->Write("/MadEdit/MaxSizeToLoad", 256L);
+    frame->ApplyPerformance(frame->Performance());
     auto lookupName = [&](const std::string &name) { return index.Lookup(*frame, nullptr, name); };
     frame->OpenFolder(root);
     CHECK(index.Pending() && index.Status().Contains("incomplete"));
@@ -1577,6 +1579,7 @@ static void testSymbolIndex()
           rebuilt[0].symbol->begin == incremental[0].symbol->begin);
     CHECK(frame->ExecuteCommand("menuCloseAll"));
     frame->m_Config->Write("/MadEdit/MaxSizeToLoad", limit);
+    frame->ApplyPerformance(frame->Performance());
 }
 
 static void testDefinition()
@@ -2677,10 +2680,12 @@ static void testIncrementalDiff()
     edit->Undo();
     const auto limit = frame->m_Config->ReadLong("/MadEdit/MaxSizeToLoad", 20000000);
     frame->m_Config->Write("/MadEdit/MaxSizeToLoad", 1L);
+    frame->ApplyPerformance(frame->Performance());
     CHECK(frame->ExecuteCommand("menuDiffDisk"));
     waitForUI([&] { return frame->GetStatusBar()->GetStatusText().Contains("limit"); });
     CHECK(edit->DiffMarks().empty());
     frame->m_Config->Write("/MadEdit/MaxSizeToLoad", limit);
+    frame->ApplyPerformance(frame->Performance());
     CHECK(frame->ExecuteCommand("menuCloseAll"));
 
     const auto git = wxGetCwd() + "/git-project/versions.txt";
@@ -3064,6 +3069,73 @@ static void testFocusMode()
     manager.Update();
 }
 
+static void testPerformanceLifecycle()
+{
+    auto *frame = g_MainFrame;
+    auto options = frame->Performance();
+    options.Select(MadPerformanceMode::Light);
+    frame->ApplyPerformance(options);
+    auto &index = frame->SymbolIndex();
+    auto &workspace = frame->Workspace();
+    auto *changes = frame->Changes();
+    const auto root = wxGetCwd() + "/manual";
+    const auto path = root + "/manual.cpp";
+    CHECK(wxMkdir(root));
+    writeSample(path, "void manual() {}\n");
+    frame->OpenFolder(root);
+    waitFolder();
+    CHECK(workspace.Paths().size() == 1 && !frame->Watching() && !changes->Active());
+    CHECK(!index.Pending() && index.Lookup(*frame, nullptr).empty());
+    frame->OpenFile(path, true);
+    auto *editor = g_ActiveMadEdit;
+    CHECK(!changes->Active());
+    {
+        MadGotoSource request(*frame, MadGotoSource::Mode::Project);
+        request.Query("manual");
+        CHECK(request.Pending());
+        waitIndex();
+        CHECK(request.Query("manual").items.size() == 1);
+    }
+    wxTheApp->ProcessPendingEvents();
+    CHECK(!index.Pending() && index.Lookup(*frame, nullptr).empty());
+    for (int i = 0; i < 3; ++i)
+    {
+        frame->ToggleFeature(MadFeature::BackgroundIndex);
+        CHECK(index.Pending() && !frame->Watching());
+        frame->ToggleFeature(MadFeature::BackgroundIndex);
+        CHECK(!index.Pending() && index.Status().empty());
+        CHECK(frame->ExecuteCommand("menuWatchWorkspace") && frame->Watching());
+        CHECK(frame->ExecuteCommand("menuWatchWorkspace") && !frame->Watching());
+    }
+    frame->ToggleFeature(MadFeature::BackgroundIndex);
+    waitForUI([&] { return !index.Pending(); });
+    CHECK(index.Lookup(*frame, nullptr, "manual").size() == 1);
+    frame->ToggleFeature(MadFeature::BackgroundIndex);
+    CHECK(!index.Pending() && index.Lookup(*frame, nullptr).empty());
+    CHECK(frame->ExecuteCommand("menuIncrementalDiff"));
+    CHECK(changes->Active());
+    editor->ProcessCommand('x');
+    waitForUI([&] { return !editor->DiffMarks().empty(); });
+    CHECK(frame->ExecuteCommand("menuHexMode"));
+    CHECK(!changes->Active() && editor->DiffMarks().empty());
+    CHECK(frame->Performance().Selected(MadFeature::IncrementalDiff));
+    CHECK(frame->ExecuteCommand("menuTextMode"));
+    waitForUI([&] { return !editor->DiffMarks().empty(); });
+    const auto limit = frame->m_Config->ReadLong("/MadEdit/MaxSizeToLoad", 20000000);
+    frame->m_Config->Write("/MadEdit/MaxSizeToLoad", long(editor->GetFileSize()));
+    frame->ApplyPerformance(frame->Performance());
+    CHECK(!changes->Active() && editor->DiffMarks().empty());
+    frame->m_Config->Write("/MadEdit/MaxSizeToLoad", limit);
+    frame->ApplyPerformance(frame->Performance());
+    CHECK(changes->Active());
+    frame->ApplyPerformance(options);
+    editor->Undo();
+    wxTheApp->ProcessPendingEvents();
+    CHECK(!changes->Active() && !index.Pending() && !frame->Watching());
+    CHECK(!lookup("menuRefreshGit").enabled && editor->DiffMarks().empty());
+    CHECK(frame->ExecuteCommand("menuCloseAll"));
+}
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -3072,6 +3144,12 @@ public:
         int status = 0;
         try
         {
+            CHECK(g_MainFrame->Performance().Selection() == MadPerformanceMode::Light);
+            CHECK(!g_MainFrame->Watching() && !g_MainFrame->Changes()->Active());
+            CHECK(!g_MainFrame->SymbolIndex().Pending());
+            auto developer = g_MainFrame->Performance();
+            developer.Select(MadPerformanceMode::Developer);
+            g_MainFrame->ApplyPerformance(developer);
             testDesktopIcon();
             MadSyntaxTest::run();
             testTasks();
@@ -3115,6 +3193,7 @@ public:
             testDarkTheme();
             testFullScreen();
             testFocusMode();
+            testPerformanceLifecycle();
         }
         catch (const std::exception &error)
         {
