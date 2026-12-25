@@ -3207,6 +3207,61 @@ static void testPerformanceOptions()
     CHECK(hook.step == 3);
 }
 
+static void testProjects()
+{
+    auto *frame = g_MainFrame;
+    const auto base = wxGetCwd() + "/projects";
+    const auto project = base + "/team.mad-project";
+    const auto source = base + L"/原始碼";
+    const auto file = source + "/same.cpp";
+    CHECK(wxMkdir(base) && wxMkdir(source) && wxMkdir(base + "/copy"));
+    writeSample(file, "void first() {}");
+    writeSample(source + "/skip.log");
+    writeSample(project, L"[Folders]\nmissing=absent\ncode=./原始碼\n[Project]\nExclude=*.log\n"
+                         L"[Build]\nCommand=never-run\n[Unknown]\nFuture=42\n");
+    const auto data = diskBytes(project);
+    frame->OpenFile("", false);
+    auto *draft = g_ActiveMadEdit;
+    draft->SetText("private draft");
+    CHECK(frame->OpenProject(project));
+    waitFolder();
+    CHECK(frame->Workspace().Paths().size() == 1 && frame->Project().roots.size() == 2);
+    CHECK(frame->Project().roots[1].path == source && frame->Project().exclude == "*.log");
+    CHECK(g_ActiveMadEdit == draft && draft->IsModified());
+    CHECK(lookup("menuSaveProjectAs").enabled && lookup("menuAddProjectFolder").enabled);
+    auto copy = frame->Project();
+    CHECK(!copy.Add(source));
+    CHECK(copy.Add(base + "/copy"));
+    const auto saved = base + "/copy/new.mad-project";
+    CHECK(copy.SaveAs(saved));
+    auto content = diskBytes(saved);
+    CHECK(content.find("Future=42") != std::string::npos && content.find("Command=never-run") != std::string::npos);
+    CHECK(content.find("private draft") == std::string::npos && content.find(base.utf8_string()) == std::string::npos);
+    MadProject read;
+    CHECK(read.Load(saved) && read.roots.size() == 3 && read.roots[1].path == source);
+    CHECK(read.roots[2].path == base + "/copy");
+    frame->OpenFile(file, true);
+    auto *original = g_ActiveMadEdit;
+    CHECK(frame->ExecuteCommand("menuRefreshFolder") && frame->Project().file == project);
+    waitFolder();
+    frame->OpenFolder(source);
+    waitFolder();
+    CHECK(frame->Project().file.empty() && frame->Workspace().Paths().size() == 2);
+    frame->OpenFile("", false);
+    CHECK(frame->OpenProject(project));
+    waitFolder();
+    CHECK(g_ActiveMadEdit == original && draft->IsModified() && diskBytes(project) == data);
+    const auto invalid = base + "/bad.mad-project";
+    for (auto text : {"[Build]\nCommand=unknown", "[Folders]\nonly=absent",
+                      "[Folders]\nx=.\nx=other", "[Folders]\nx=.\ny=./", "[Folders]\n../x=."})
+    {
+        writeSample(invalid, text);
+        CHECK(!frame->OpenProject(invalid) && frame->Project().file == project);
+    }
+    draft->Undo();
+    CHECK(frame->ExecuteCommand("menuCloseAll"));
+}
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -3266,6 +3321,7 @@ public:
             testFocusMode();
             testPerformanceLifecycle();
             testPerformanceOptions();
+            testProjects();
         }
         catch (const std::exception &error)
         {

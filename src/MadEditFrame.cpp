@@ -990,6 +990,11 @@ BEGIN_EVENT_TABLE(MadEditFrame,wxFrame)
     EVT_UPDATE_UI(menuFocusSideBar, MadEditFrame::OnUpdateSideBar)
     EVT_MENU(menuDiffFiles, MadEditFrame::OnDiffFiles)
     EVT_MENU(menuOpenFolder, MadEditFrame::OnFolder)
+    EVT_MENU(menuOpenProject, MadEditFrame::OnFolder)
+    EVT_MENU(menuSaveProjectAs, MadEditFrame::OnFolder)
+    EVT_MENU(menuAddProjectFolder, MadEditFrame::OnFolder)
+    EVT_UPDATE_UI(menuSaveProjectAs, MadEditFrame::OnUpdateFolder)
+    EVT_UPDATE_UI(menuAddProjectFolder, MadEditFrame::OnUpdateFolder)
     EVT_MENU(menuSwitchWorkspace, MadEditFrame::OnFolder)
     EVT_MENU(menuWatchWorkspace, MadEditFrame::OnFolder)
     EVT_UPDATE_UI(menuSwitchWorkspace, MadEditFrame::OnUpdateFolder)
@@ -1194,6 +1199,9 @@ CommandData CommandTable[]=
     { 0, 1, menuOpen,         wxT("menuOpen"),         _("&Open File..."),     wxT("Ctrl-O"),       wxITEM_NORMAL,    fileopen_xpm_idx,  0,                        _("Open an existing file")},
     { 0, 1, menuOpenFolder, wxT("menuOpenFolder"), _("Open Folder..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Browse files in a folder")},
     { 0, 1, menuSwitchWorkspace, wxT("menuSwitchWorkspace"), _("Switch Workspace..."), wxT("Ctrl-Alt-P"), wxITEM_NORMAL, -1, 0, _("Choose a recent folder without closing tabs")},
+    { 0, 1, menuOpenProject, wxT("menuOpenProject"), _("Open Project..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Open a MadEdit project")},
+    { 0, 1, menuSaveProjectAs, wxT("menuSaveProjectAs"), _("Save Project As..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Save the workspace folders as a project")},
+    { 0, 1, menuAddProjectFolder, wxT("menuAddProjectFolder"), _("Add Folder to Project..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Add a folder and save the project")},
     { 0, 1, menuWatchWorkspace, wxT("menuWatchWorkspace"), _("Watch Workspace"), wxT(""), wxITEM_CHECK, -1, 0, _("Monitor folder and file changes")},
     { 0, 1, menuRefreshFolder, wxT("menuRefreshFolder"), _("Refresh Folder"), wxT(""), wxITEM_NORMAL, -1, 0, _("Scan the folder again")},
     { 0, 1, menuGitStatus, wxT("menuGitStatus"), _("Git Status"), wxT(""), wxITEM_CHECK, -1, 0, _("Show repository status and file state")},
@@ -2420,6 +2428,7 @@ void MadEditFrame::MadEditFrameClose(wxCloseEvent& event)
     }
 
 
+    RememberProject();
     m_Display->Stop();
     // save ReloadFilesList
     wxString files;
@@ -2859,6 +2868,42 @@ void MadEditFrame::OnUpdateFolder(wxUpdateUIEvent &event)
 
 void MadEditFrame::OnFolder(wxCommandEvent &event)
 {
+    if (event.GetId() == menuOpenProject)
+    {
+        wxFileDialog dialog(this, _("Open Project"), {}, {}, _("MadEdit projects (*.mad-project)|*.mad-project"),
+                            wxFD_OPEN | wxFD_FILE_MUST_EXIST);
+        if (dialog.ShowModal() == wxID_OK) OpenProject(dialog.GetPath());
+        return;
+    }
+    if (event.GetId() == menuSaveProjectAs || event.GetId() == menuAddProjectFolder)
+    {
+        MadProject project = m_Project;
+        if (project.roots.empty()) return;
+        if (project.file.empty())
+        {
+            project.roots.clear();
+            if (!project.Add(m_Workspace.Root())) return;
+        }
+        if (event.GetId() == menuAddProjectFolder)
+        {
+            wxDirDialog add(this, _("Add Folder to Project"), {}, wxDD_DIR_MUST_EXIST);
+            if (add.ShowModal() != wxID_OK) return;
+            if (!project.Add(add.GetPath()))
+            {
+                SetStatusText(_("Cannot add this folder. Check for duplicates and the project limit."));
+                return;
+            }
+        }
+        wxFileName name(project.file);
+        wxFileDialog save(this, _("Save Project As"), name.GetPath(), name.GetFullName(),
+                          _("MadEdit projects (*.mad-project)|*.mad-project"), wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
+        if (save.ShowModal() == wxID_OK)
+        {
+            if (project.SaveAs(save.GetPath())) OpenProject(save.GetPath());
+            else SetStatusText(_("Cannot save the project."));
+        }
+        return;
+    }
     if (event.GetId() == menuWatchWorkspace)
     {
         ToggleFeature(MadFeature::WatchWorkspace);
@@ -2876,11 +2921,12 @@ void MadEditFrame::OnFolder(wxCommandEvent &event)
         for (size_t i = 0; i < m_RecentWorkspaces.GetCount(); ++i)
         {
             const auto path = m_RecentWorkspaces.GetHistoryFile(i);
-            source.items.push_back({path, path, path == m_Workspace.Root() ? _("Current workspace") : wxString(), {}});
+            source.items.push_back({path, path, path == (m_Project.file.empty() ? m_Workspace.Root() : m_Project.file) ? _("Current workspace") : wxString(), {}});
         }
         MadQuickPanel panel(this, _("Switch Workspace"), source);
         panel.Run();
         if (source.selected.empty()) return;
+        if (wxFileExists(source.selected)) { OpenProject(source.selected); return; }
         if (!wxDirExists(source.selected))
         {
             SetStatusText(_("Workspace folder is unavailable"));
@@ -2891,7 +2937,8 @@ void MadEditFrame::OnFolder(wxCommandEvent &event)
     }
     if (event.GetId() == menuRefreshFolder)
     {
-        if (!m_Workspace.Root().empty()) OpenFolder(m_Workspace.Root());
+        if (!m_Project.file.empty()) OpenProject(m_Project.file);
+        else if (!m_Workspace.Root().empty()) RefreshWorkspace();
         return;
     }
     wxDirDialog dialog(this, _("Open Folder"), m_Workspace.Root(), wxDD_DIR_MUST_EXIST);
@@ -2902,19 +2949,70 @@ void MadEditFrame::OnFolder(wxCommandEvent &event)
     }
 }
 
+void MadEditFrame::RememberProject()
+{
+    if (g_DoNotSaveSettings || m_Project.file.empty()) return;
+    auto view = m_Project.Recall(*m_Config);
+    if (!InFocusMode()) view.sidebar = m_AuiManager.GetPane(m_SideBar).IsShown();
+    view.active = g_ActiveMadEdit ? g_ActiveMadEdit->GetFileName() : wxString();
+    m_Project.Remember(*m_Config, view);
+}
+
 void MadEditFrame::OpenFolder(const wxString &root)
 {
-    auto dir = wxFileName::DirName(root);
-    dir.Normalize(wxPATH_NORM_ABSOLUTE | wxPATH_NORM_DOTS);
-    if (!InFocusMode() && m_Workspace.Root() != dir.GetPath())
+    UseProject(MadProject::Folder(root));
+}
+
+bool MadEditFrame::OpenProject(const wxString &file)
+{
+    MadProject project;
+    if (!project.Load(file))
     {
-        m_AuiManager.GetPane(m_SideBar).Show();
+        SetStatusText(_("Invalid or unreadable MadEdit project."));
+        return false;
+    }
+    auto first = std::find_if(project.roots.begin(), project.roots.end(),
+        [](const MadRoot &root) { return wxDirExists(root.path); });
+    if (first == project.roots.end())
+    {
+        SetStatusText(_("No project folders are available."));
+        return false;
+    }
+    UseProject(std::move(project));
+    return true;
+}
+
+void MadEditFrame::UseProject(MadProject project)
+{
+    const auto &path = project.file.empty() ? project.roots.front().path : project.file;
+    const bool same = path == (m_Project.file.empty() ? m_Workspace.Root() : m_Project.file);
+    if (!same) RememberProject();
+    auto view = g_DoNotSaveSettings ? MadProject::View{} : project.Recall(*m_Config);
+    if (!same && !InFocusMode())
+    {
+        m_AuiManager.GetPane(m_SideBar).Show(view.sidebar);
         m_AuiManager.Update();
     }
-    m_RecentWorkspaces.AddFileToHistory(dir.GetPath());
+    m_RecentWorkspaces.AddFileToHistory(path);
+    m_Project = std::move(project);
+    RefreshWorkspace();
+    if (!same && !view.active.empty())
+    {
+        int page;
+        if (GetEditByFileName(view.active, page)) m_Notebook->SetSelection(page);
+    }
+}
+
+void MadEditFrame::RefreshWorkspace()
+{
+    if (m_Project.roots.empty()) return;
     if (m_Performance.Enabled(MadFeature::WatchWorkspace)) m_FolderTimer.Start(2000);
-    m_Workspace.Open(m_Tasks, dir.GetPath(), MadExclusions(
-        m_Config->Read("/MadEdit/WorkspaceExclude", ".git;.svn;.hg;node_modules")), Watching());
+    auto first = std::find_if(m_Project.roots.begin(), m_Project.roots.end(),
+        [](const MadRoot &root) { return wxDirExists(root.path); });
+    if (first == m_Project.roots.end()) first = m_Project.roots.begin();
+    m_Workspace.Open(m_Tasks, first->path, MadExclusions(
+        m_Config->Read("/MadEdit/WorkspaceExclude", ".git;.svn;.hg;node_modules") + ";" + m_Project.exclude),
+        Watching());
 }
 
 bool MadGotoSource::Changed() const
@@ -3804,7 +3902,7 @@ void MadEditFrame::OpenFile(const wxString &filename, bool mustExist, bool prese
             relative.Replace("\\", "/");
             if (std::binary_search(folder.Paths().begin(), folder.Paths().end(), relative))
                 g_MainFrame->m_SymbolIndex.Refresh(g_MainFrame->m_Tasks, *g_MainFrame, relative);
-            else g_MainFrame->OpenFolder(folder.Root());
+            else g_MainFrame->RefreshWorkspace();
         });
         madedit->SetOnSelectionChanged(&OnEditSelectionChanged);
         madedit->SetOnStatusChanged(&OnEditStatusChanged);

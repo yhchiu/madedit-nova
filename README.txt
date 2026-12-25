@@ -508,6 +508,30 @@ Individual features may use smaller limits. Returning to eligible text
 restores the selected behavior without changing your preferences.
 
 
+Projects
+--------
+File > Save Project As saves an open folder as a .mad-project file.
+File > Add Folder to Project offers to save an expanded definition.
+Open it with File > Open Project or return via Switch Workspace.
+Refresh Folder rereads the definition. Switching keeps all tabs and
+unsaved edits. The local profile remembers sidebar visibility and the
+last active tab if still open. Only Hot Exit stores unsaved contents.
+
+The UTF-8 definition uses one unique label per folder. Paths are relative
+to the definition or absolute. For example
+
+    [Folders]
+    app=src
+    tests=../tests
+    [Project]
+    Exclude=generated;*.tmp
+
+Save As rebases the folders and preserves other sections. Commands
+in a project never run when it opens. Missing folders remain in the
+definition. A project with no available folder leaves the current
+workspace intact. The limits are 64 folders and 256 KiB per definition.
+
+
 Workspace
 ---------
 Choose File > Open Folder, then use Goto Anything to match relative

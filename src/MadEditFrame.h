@@ -36,6 +36,7 @@
 #include "MadCommand.h"
 #include "MadNavigation.h"
 #include "MadSession.h"
+#include "MadProject.h"
 #include "MadPerformance.h"
 #include "MadSymbolIndex.h"
 
@@ -277,6 +278,9 @@ private:
     MadTaskQueue m_Tasks;
     std::unique_ptr<MadChanges> m_Changes;
     std::unique_ptr<MadDisplay> m_Display;
+    MadProject m_Project;
+    void RememberProject();
+    void UseProject(MadProject project);
     MadWorkspace m_Workspace;
     wxFileHistory m_RecentWorkspaces{12};
     wxTimer m_FolderTimer{this};
@@ -321,6 +325,9 @@ public:
     MadWorkspace &Workspace() { return m_Workspace; }
     MadChanges *Changes() { return m_Changes.get(); }
     void OpenFolder(const wxString &root);
+    bool OpenProject(const wxString &file);
+    const MadProject &Project() const { return m_Project; }
+    void RefreshWorkspace();
     void RestoreSession(wxString &reload);
     bool ForgetDraft(MadEdit *editor);
     int OpenedFileCount();
@@ -573,7 +580,10 @@ enum { // menu id
     menuWatchWorkspace,
     menuSplitView,
     menuOtherView,
-    menuSingleView
+    menuSingleView,
+    menuOpenProject,
+    menuSaveProjectAs,
+    menuAddProjectFolder
 };
 
 extern MadEditFrame *g_MainFrame;
