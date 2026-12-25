@@ -65,8 +65,12 @@ public:
 class KeyTextCtrl;
 class wxAuiNotebook;
 
+class MadPerformance;
+class MadPerformancePage;
+
 class MadOptionsDialog : public wxDialog
 {
+    MadPerformancePage *m_PerformancePage;
 public:
     MadOptionsDialog( wxWindow *parent, wxWindowID id = 1, const wxString &title = wxT("Options"),
         const wxPoint& pos = wxDefaultPosition,
@@ -334,6 +338,7 @@ public:
     void CreateGUIControls(void);
 	void MadOptionsDialogActivate(wxActivateEvent& event);
 	void LoadOptions(void);
+    MadPerformance PerformanceOptions() const;
 	void WxButtonOKClick(wxCommandEvent& event);
 	void WxButtonCancelClick(wxCommandEvent& event);
 	void PrintMarkClick(wxCommandEvent& event);

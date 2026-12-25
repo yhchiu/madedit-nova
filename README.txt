@@ -485,6 +485,29 @@ to the original windowed or full screen mode. Showing search results
 also leaves this mode. The Command Palette remains available throughout.
 
 
+Performance
+-----------
+Tools > Options > Performance starts in Lightweight mode on new
+installations. All ten options are off. Standard enables workspace
+monitoring and background symbol indexing. Developer adds automatic
+Git status and incremental diff and selects the future completion and
+folding options. Changing an individual setting switches to Custom.
+Choose OK to apply the changes. Future features only store preferences.
+No preset enables Python plugins, periodic recovery or syntax coloring
+in the minimap.
+
+Upgrades retain saved choices for Watch Workspace, Git Status and
+Incremental Diff. Missing settings default to off. Opening a folder
+still lists files once. With background indexing off, project symbol
+queries build a temporary index and release it when the panel closes.
+Manual completion, folding, the plain minimap and Hot Exit are separate.
+
+Automatic text analysis and incremental diff skip hex and binary
+documents and pause at the smaller of MaxSizeToLoad and MaxTextFileSize.
+Individual features may use smaller limits. Returning to eligible text
+restores the selected behavior without changing your preferences.
+
+
 Workspace
 ---------
 Choose File > Open Folder, then use Goto Anything to match relative
@@ -493,8 +516,8 @@ preview. Ctrl+Alt+P (File > Switch Workspace) reopens one of the last
 12 folders, keeping all open tabs and unsaved changes.
 
 File > Watch Workspace checks paths, sizes and modification times every
-two seconds in the background. Changes refresh the Side Bar and symbol
-index. Open buffers keep their edits. Use File > Refresh Folder for an
+two seconds in the background. Changes refresh the Side Bar and the
+symbol index if enabled. Open buffers keep their edits. Use File > Refresh Folder for an
 immediate rescan or when the size and timestamp have both been preserved.
 
 Set WorkspaceExclude in the MadEdit section of madedit.cfg to a

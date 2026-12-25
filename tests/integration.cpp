@@ -3,6 +3,8 @@
 #include "MadEditFrame.h"
 #include "MadEdit/MadEdit.h"
 #include "MadQuickPanel.h"
+#include "MadOptionsDialog.h"
+#include <wx/scrolwin.h>
 #include "MadChanges.h"
 #include "MadGoto.h"
 #include "MadSideBar.h"
@@ -3136,6 +3138,75 @@ static void testPerformanceLifecycle()
     CHECK(frame->ExecuteCommand("menuCloseAll"));
 }
 
+static void testPerformanceOptions()
+{
+    using Mode = MadPerformanceMode;
+    using F = MadFeature;
+    struct Options : wxModalDialogHook
+    {
+        int step = 0;
+        int Enter(wxDialog *dialog) override
+        {
+            auto *options = dynamic_cast<MadOptionsDialog *>(dialog);
+            CHECK(options);
+            auto *book = options->WxNotebook1;
+            CHECK(book->GetPageCount() == 5 && book->GetPageText(4) == "Performance");
+            book->SetSelection(4);
+            auto *page = dynamic_cast<wxScrolledWindow *>(book->GetPage(4));
+            CHECK(page && page->HasFlag(wxTAB_TRAVERSAL));
+            auto *mode = wxDynamicCast(page->FindWindow("PerformanceMode"), wxChoice);
+            CHECK(mode && mode->GetCount() == 4 && mode->AcceptsFocusFromKeyboard());
+            auto box = [&](F feature) {
+                const auto name = wxString(MadPerformance::Key(feature)).AfterLast('/');
+                auto *check = wxDynamicCast(page->FindWindow(name), wxCheckBox);
+                CHECK(check && check->AcceptsFocusFromKeyboard());
+                return check;
+            };
+            auto select = [&](Mode value) {
+                mode->SetSelection(int(value));
+                wxCommandEvent change(wxEVT_CHOICE, mode->GetId());
+                mode->ProcessWindowEvent(change);
+            };
+            if (++step == 3)
+            {
+                CHECK(mode->GetSelection() == int(Mode::Custom));
+                CHECK(box(F::WatchWorkspace)->GetValue() && box(F::GitStatus)->GetValue());
+                CHECK(box(F::PythonPlugins)->GetValue());
+                select(Mode::Light);
+                return wxID_OK;
+            }
+            CHECK(mode->GetSelection() == int(Mode::Light));
+            for (int i = 0; i < int(F::Count); ++i) CHECK(!box(F(i))->GetValue());
+            select(Mode::Developer);
+            CHECK(box(F::GitStatus)->GetValue() && !box(F::PythonPlugins)->GetValue());
+            select(Mode::Standard);
+            CHECK(box(F::WatchWorkspace)->GetValue() && box(F::BackgroundIndex)->GetValue());
+            CHECK(!box(F::GitStatus)->GetValue());
+            auto *python = box(F::PythonPlugins);
+            python->SetValue(true);
+            wxCommandEvent checked(wxEVT_CHECKBOX, python->GetId());
+            python->ProcessWindowEvent(checked);
+            CHECK(mode->GetSelection() == int(Mode::Custom));
+            page->SetClientSize(page->FromDIP(wxSize(300, 160)));
+            page->FitInside();
+            CHECK(page->GetVirtualSize().y > page->GetClientSize().y);
+            return step == 1 ? wxID_CANCEL : wxID_OK;
+        }
+    } hook;
+    hook.Register();
+    auto *frame = g_MainFrame;
+    CHECK(frame->ExecuteCommand("menuOptions") && !frame->Watching());
+    CHECK(MadPerformance::Load(*frame->m_Config).Selection() == Mode::Light);
+    CHECK(frame->ExecuteCommand("menuOptions") && frame->Watching());
+    CHECK(frame->Performance().Selected(F::PythonPlugins) && !frame->Performance().Enabled(F::PythonPlugins));
+    CHECK(frame->ExecuteCommand("menuGitStatus"));
+    CHECK(MadPerformance::Load(*frame->m_Config).Enabled(F::GitStatus));
+    CHECK(frame->ExecuteCommand("menuOptions") && !frame->Watching());
+    CHECK(!frame->Changes()->Active() && !frame->SymbolIndex().Pending());
+    hook.Unregister();
+    CHECK(hook.step == 3);
+}
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -3194,6 +3265,7 @@ public:
             testFullScreen();
             testFocusMode();
             testPerformanceLifecycle();
+            testPerformanceOptions();
         }
         catch (const std::exception &error)
         {

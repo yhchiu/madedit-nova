@@ -3608,3 +3608,75 @@ msgstr "計算字數 (所選取的文字)"
 #: src/MadAboutDialog.cpp:82
 msgid "About MadEdit"
 msgstr "關於 MadEdit"
+
+#: src/MadOptionsDialog.cpp
+msgid "Performance"
+msgstr "效能"
+
+#: src/MadOptionsDialog.cpp
+msgid "Performance &mode"
+msgstr "效能模式(&M)"
+
+#: src/MadOptionsDialog.cpp
+msgid "Lightweight"
+msgstr "輕量模式"
+
+#: src/MadOptionsDialog.cpp
+msgid "Standard"
+msgstr "標準模式"
+
+#: src/MadOptionsDialog.cpp
+msgid "Developer"
+msgstr "開發者模式"
+
+#: src/MadOptionsDialog.cpp
+msgid "Custom"
+msgstr "自訂模式"
+
+#: src/MadOptionsDialog.cpp
+msgid "Available features"
+msgstr "目前可用的功能"
+
+#: src/MadOptionsDialog.cpp
+msgid "Future features (preferences only)"
+msgstr "尚未提供的功能（僅儲存偏好）"
+
+#: src/MadOptionsDialog.cpp
+msgid "Watch workspace"
+msgstr "工作區即時監看"
+
+#: src/MadOptionsDialog.cpp
+msgid "Background project symbol index"
+msgstr "背景專案符號索引"
+
+#: src/MadOptionsDialog.cpp
+msgid "Live completion"
+msgstr "即時自動補全"
+
+#: src/MadOptionsDialog.cpp
+msgid "Cross-file completion"
+msgstr "跨檔補全"
+
+#: src/MadOptionsDialog.cpp
+msgid "Automatic code folding analysis"
+msgstr "自動分析程式碼摺疊"
+
+#: src/MadOptionsDialog.cpp
+msgid "Periodic crash recovery"
+msgstr "定期異常救援"
+
+#: src/MadOptionsDialog.cpp
+msgid "Syntax-colored minimap"
+msgstr "語法彩色 Minimap"
+
+#: src/MadOptionsDialog.cpp
+msgid "Automatic Git status updates"
+msgstr "Git 自動狀態更新"
+
+#: src/MadOptionsDialog.cpp
+msgid "Incremental Diff"
+msgstr "增量差異比對（Incremental Diff）"
+
+#: src/MadOptionsDialog.cpp
+msgid "Python plugins"
+msgstr "Python 外掛"

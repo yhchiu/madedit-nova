@@ -8,6 +8,8 @@
 #include "MadOptionsDialog.h"
 #include <wx/fileconf.h>
 #include <wx/config.h>
+#include <wx/choice.h>
+#include <wx/scrolwin.h>
 #include "MadEdit/MadEncoding.h"
 #include "MadEdit/MadEditCommand.h"
 #include "MadEdit/MadEdit.h"
@@ -29,6 +31,85 @@ TreeItemData *g_SelectedCommandItem=NULL;
 int g_SelectedKeyId=-1;
 TreeItemData *g_CommandItemOfNewKey=NULL;
 
+
+class MadPerformancePage final : public wxScrolledWindow
+{
+    MadPerformance draft;
+    wxChoice *mode;
+    std::array<wxCheckBox *, size_t(MadFeature::Count)> options{};
+
+    void ShowSelection()
+    {
+        mode->SetSelection(int(draft.Selection()));
+        for (size_t i = 0; i < options.size(); ++i)
+            options[i]->SetValue(draft.Selected(MadFeature(i)));
+    }
+
+public:
+    explicit MadPerformancePage(wxWindow *parent)
+        : wxScrolledWindow(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize,
+                           wxHSCROLL | wxVSCROLL | wxTAB_TRAVERSAL)
+    {
+        SetName("Performance");
+        SetScrollRate(FromDIP(10), FromDIP(10));
+        const int gap = FromDIP(8);
+        auto *layout = new wxBoxSizer(wxVERTICAL);
+        auto *row = new wxBoxSizer(wxHORIZONTAL);
+        row->Add(new wxStaticText(this, wxID_ANY, _("Performance &mode")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, gap);
+        mode = new wxChoice(this, wxID_ANY);
+        mode->SetName("PerformanceMode");
+        mode->Append(_("Lightweight"));
+        mode->Append(_("Standard"));
+        mode->Append(_("Developer"));
+        mode->Append(_("Custom"));
+        mode->Bind(wxEVT_CHOICE, [this](wxCommandEvent &) {
+            draft.Select(MadPerformanceMode(mode->GetSelection()));
+            ShowSelection();
+        });
+        row->Add(mode, 1, wxALIGN_CENTER_VERTICAL);
+        layout->Add(row, 0, wxEXPAND | wxALL, gap);
+
+        const wxString labels[] = {
+            _("Watch workspace"), _("Background project symbol index"), _("Live completion"),
+            _("Cross-file completion"), _("Automatic code folding analysis"), _("Periodic crash recovery"),
+            _("Syntax-colored minimap"), _("Automatic Git status updates"), _("Incremental Diff"),
+            _("Python plugins")
+        };
+        static_assert(std::size(labels) == size_t(MadFeature::Count));
+        for (bool available : {true, false})
+        {
+            auto *label = new wxStaticText(this, wxID_ANY, available ?
+                _("Available features") : _("Future features (preferences only)"));
+            label->SetFont(label->GetFont().Bold());
+            layout->Add(label, 0, wxLEFT | wxTOP | wxRIGHT, gap);
+            for (size_t i = 0; i < options.size(); ++i)
+            {
+                const auto feature = MadFeature(i);
+                if (MadPerformance::Available(feature) != available) continue;
+                auto *box = options[i] = new wxCheckBox(this, wxID_ANY, labels[i]);
+                box->SetName(wxString(MadPerformance::Key(feature)).AfterLast('/'));
+                box->Bind(wxEVT_CHECKBOX, [this, feature, box](wxCommandEvent &) {
+                    draft.Set(feature, box->GetValue());
+                    mode->SetSelection(int(draft.Selection()));
+                });
+                layout->Add(box, 0, wxLEFT | wxRIGHT | wxTOP, gap);
+            }
+        }
+        layout->AddSpacer(gap);
+        SetSizer(layout);
+    }
+    void Load(const MadPerformance &options)
+    {
+        draft = options;
+        ShowSelection();
+    }
+    MadPerformance Value() const { return draft; }
+};
+
+MadPerformance MadOptionsDialog::PerformanceOptions() const
+{
+    return m_PerformancePage->Value();
+}
 
 class KeyTextCtrl : public wxTextCtrl
 {
@@ -858,6 +939,8 @@ void MadOptionsDialog::CreateGUIControls(void)
     }
     while(cd->command > 0);
 
+    m_PerformancePage = new MadPerformancePage(WxNotebook1);
+    WxNotebook1->AddPage(m_PerformancePage, _("Performance"));
     WxNotebook1->SetWindowStyleFlag(wxAUI_NB_TOP|wxAUI_NB_TAB_MOVE|wxAUI_NB_SCROLL_BUTTONS);
 
     WxButtonCancel->SetId(wxID_CANCEL);
@@ -899,6 +982,7 @@ void MadOptionsDialog::MadOptionsDialogActivate(wxActivateEvent& event)
 
 void MadOptionsDialog::LoadOptions(void)
 {
+    m_PerformancePage->Load(g_MainFrame->Performance());
     wxConfigBase *cfg=wxConfigBase::Get(false);
     wxString oldpath=cfg->GetPath();
     cfg->SetPath(wxT("/MadEdit"));
