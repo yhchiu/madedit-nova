@@ -10,11 +10,6 @@ extern MadEdit *g_ActiveMadEdit;
 
 namespace
 {
-struct Reports
-{
-    MadGit::Status workspace, active;
-};
-
 wxString CurrentFile()
 {
     return g_ActiveMadEdit ? g_ActiveMadEdit->GetFileName() : wxString();
@@ -139,7 +134,7 @@ MadChanges::MadChanges(MadEditFrame &owner, MadTaskQueue &queue)
     }, menuNextChange, menuRevertChange);
     frame.Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent &event) {
         if (event.GetId() == menuGitStatus) event.Check(enabled);
-        else event.Enable(enabled && (!CurrentFile().empty() || !frame.Workspace().Root().empty()));
+        else event.Enable(enabled && (!CurrentFile().empty() || !frame.Workspace().Identity().empty()));
     }, menuGitStatus, menuRefreshGit);
     frame.Bind(wxEVT_MENU, [this](wxCommandEvent &event) {
         if (event.GetId() == menuGitStatus) frame.ToggleFeature(MadFeature::GitStatus);
@@ -247,34 +242,46 @@ void MadChanges::Refresh()
         gitRequest.Cancel();
         delay.Stop();
         const auto path = CurrentFile();
-        if (path != file || frame.Workspace().Root() != folder) ShowStatus({});
+        if (path != file || frame.Workspace().Identity() != folder) ShowStatus({});
         file = path;
-        folder = frame.Workspace().Root();
+        folder = frame.Workspace().Identity();
         if (!file.empty() || !folder.empty()) delay.StartOnce(120);
     }
     UpdatePoll();
 }
 
+void MadChanges::WorkspaceChanged()
+{
+    if (!enabled) return;
+    gitRequest.Cancel();
+    delay.Stop();
+    if (!frame.Workspace().Scanning()) Refresh();
+}
+
 void MadChanges::Scan()
 {
     if (!enabled || frame.Previewing()) return;
-    if (file != CurrentFile() || folder != frame.Workspace().Root()) { Refresh(); return; }
+    if (file != CurrentFile() || folder != frame.Workspace().Identity()) { Refresh(); return; }
     if (file.empty() && folder.empty()) return;
-    auto reports = std::make_shared<Reports>();
+    if (frame.Workspace().Scanning()) return;
+    auto reports = std::make_shared<std::vector<MadGit::Status>>();
+    std::vector<std::string> dirs;
+    if (!file.empty()) dirs.push_back(wxFileName(file).GetPath().utf8_string());
+    for (const auto &root : frame.Workspace().Roots())
+        if (dirs.empty() || dirs.front() != root.path.utf8_string()) dirs.push_back(root.path.utf8_string());
     auto state = tasks.Submit(gitRequest, 20 * 1024 * 1024,
-        [reports, root = folder.utf8_string(), dir = wxFileName(file).GetPath().utf8_string()]
-        (const MadTask &task) {
-            auto stop = [&] { return task.Cancelled(); };
-            reports->workspace = MadGit::Inspect(root, stop);
-            if (!dir.empty() && root != dir)
-                reports->active = MadGit::Inspect(dir, stop, &reports->workspace);
-            else reports->active = reports->workspace;
+        [reports, dirs = std::move(dirs)](const MadTask &task) {
+            *reports = MadGit::InspectAll(dirs, [&] { return task.Cancelled(); });
             return MadTaskStatus::Ok;
         },
-        [this, reports](MadTaskStatus result) {
-            if (frame.Previewing() || file != CurrentFile() || folder != frame.Workspace().Root()) return;
-            if (result == MadTaskStatus::Ok) frame.SideBar()->SetGit(reports->workspace);
-            ShowStatus(result == MadTaskStatus::Ok ? Summary(reports->active, file) : _("Git status unavailable"));
+        [this, reports, version = frame.Workspace().Version()](MadTaskStatus result) {
+            if (frame.Previewing() || file != CurrentFile() || version != frame.Workspace().Version()) return;
+            if (result == MadTaskStatus::Ok && !reports->empty())
+            {
+                frame.SideBar()->SetGit(*reports);
+                ShowStatus(Summary(reports->front(), file));
+            }
+            else ShowStatus(_("Git status unavailable"));
         }, {}, MadTaskPriority::Background);
     if (state != MadTaskStatus::Ok) ShowStatus(_("Git status busy"));
 }

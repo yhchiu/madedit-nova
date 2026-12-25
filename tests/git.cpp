@@ -13,6 +13,9 @@ int main(int argc, char **argv)
     {
         auto status = Inspect(argv[1]);
         CHECK(status.result == Result::Ok && status.changed == 5);
+        auto reports = InspectAll({argv[1], std::string(argv[1]) + "/nested", argv[1]}, {});
+        CHECK(reports.size() == 1 && reports.front().entries == status.entries);
+        CHECK(InspectAll({argv[1]}, [] { return true; }).empty());
         CHECK(status.Code("versions.txt") == "MM");
         CHECK(status.Code("nested/deleted.txt") == "D ");
         CHECK(status.Code("nested/added.txt") == "A ");

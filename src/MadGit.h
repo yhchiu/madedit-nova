@@ -4,6 +4,7 @@
 #include <functional>
 #include <map>
 #include <string>
+#include <vector>
 
 namespace MadGit
 {
@@ -34,6 +35,9 @@ struct Status
 
 // Run on a background worker. Never change the parent process directory.
 Result Discover(const std::string &directory, Repository &repo, const Cancel &stop = {});
+// The first report belongs to the active directory. Repositories share one
+// status output budget and are inspected at most once per request.
+std::vector<Status> InspectAll(const std::vector<std::string> &directories, const Cancel &stop);
 Status Inspect(const std::string &directory, const Cancel &stop = {}, const Status *reuse = nullptr);
 }
 #endif

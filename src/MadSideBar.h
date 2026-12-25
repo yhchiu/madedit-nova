@@ -32,7 +32,7 @@ public:
     explicit MadSideBar(MadEditFrame &owner);
     void UpdateFolder();
     void RefreshColours();
-    void SetGit(const MadGit::Status &status);
+    void SetGit(const std::vector<MadGit::Status> &reports);
     void Reveal(const wxString &path);
     void FocusTree();
     void FileMenu(wxMenu &menu);

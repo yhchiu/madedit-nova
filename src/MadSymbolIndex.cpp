@@ -122,11 +122,12 @@ void MadSymbolIndex::Refresh(MadTaskQueue &tasks, MadEditFrame &frame, const wxS
     const auto &folder = frame.Workspace();
     request.Cancel();
     ++version;
-    if (folder.Root() != root)
+    if (folder.Identity() != root || folder.Scanning())
     {
         disk.clear();
         tabs.clear();
-        root = folder.Root();
+        root = folder.Identity();
+        indexedVersion = 0;
     }
     scanning = folder.Scanning();
     done = total = tabSkips = 0;
@@ -149,14 +150,40 @@ void MadSymbolIndex::Refresh(MadTaskQueue &tasks, MadEditFrame &frame, const wxS
         batch->paths.push_back(saved);
     }
     else
+    {
+        const bool delta = indexedVersion && indexedVersion != folder.Version();
         for (const auto &path : folder.Paths())
-            if (Supported(path)) batch->paths.push_back(path);
+        {
+            if (!Supported(path)) continue;
+            if (delta && folder.UnchangedSince(path, indexedVersion))
+            {
+                auto old = disk.find(path);
+                if (old != disk.end())
+                {
+                    batch->files.emplace(path, old->second);
+                    continue;
+                }
+            }
+            batch->paths.push_back(path);
+        }
+        for (auto it = tabs.begin(); it != tabs.end();)
+        {
+            if (!std::binary_search(folder.Paths().begin(), folder.Paths().end(), it->first))
+                it = tabs.erase(it);
+            else ++it;
+        }
+    }
     skipped = 0;
     total = batch->paths.size();
-    if (!total) { disk.clear(); return; }
+    if (!total)
+    {
+        disk.swap(batch->files);
+        indexedVersion = folder.Version();
+        return;
+    }
     // Recheck content even when file size and timestamp are unchanged.
     // Reuse immutable records for unmodified files. Publish one whole batch.
-    auto scan = [batch, previous = disk, prefix = folder.Absolute({}), limit = Limit(frame)]
+    auto scan = [batch, previous = disk, roots = folder.Roots(), limit = Limit(frame)]
                 (const MadTask &task) {
         size_t count = 0, remaining = cacheBudget;
         for (const auto &entry : batch->files) remaining -= entry.second->cost;
@@ -166,10 +193,7 @@ void MadSymbolIndex::Refresh(MadTaskQueue &tasks, MadEditFrame &frame, const wxS
             if (++count % 16 == 0) task.Progress(count);
             auto file = std::make_shared<MadSymbolFile>();
             file->relative = relative;
-            file->path = prefix + relative;
-#ifdef __WXMSW__
-            file->path.Replace("/", "\\");
-#endif
+            file->path = MadWorkspace::Resolve(roots, relative);
             std::string bytes;
             if (!limit || !Read(file->path, limit, bytes, file->disk, &task))
             {
@@ -192,8 +216,9 @@ void MadSymbolIndex::Refresh(MadTaskQueue &tasks, MadEditFrame &frame, const wxS
         return MadTaskStatus::Ok;
     };
     auto result = tasks.Submit(request, 56 * MiB, std::move(scan),
-        [this, batch](MadTaskStatus status) {
+        [this, batch, revision = folder.Version()](MadTaskStatus status) {
             if (status != MadTaskStatus::Ok) state = status;
+            indexedVersion = status == MadTaskStatus::Ok ? revision : 0;
             disk.swap(batch->files);
             skipped = batch->skipped;
             ++version;
@@ -221,6 +246,7 @@ void MadSymbolIndex::Cancel()
     disk.clear();
     tabs.clear();
     scanning = false;
+    indexedVersion = 0;
     state = MadTaskStatus::Cancelled;
     ++version;
 }

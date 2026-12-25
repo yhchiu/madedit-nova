@@ -1,6 +1,7 @@
 #ifndef MAD_WORKSPACE_H
 #define MAD_WORKSPACE_H
 
+#include "MadProject.h"
 #include "MadTasks.h"
 #include <map>
 
@@ -15,22 +16,41 @@ public:
 
 wxDECLARE_EVENT(wxEVT_MAD_WORKSPACE, wxCommandEvent);
 
-// Subscribers can take an immutable copy on the UI thread. Paths are relative
-// to Root() and use '/' even on Windows. Every Open invalidates the old list.
+// A project key starts with its unique folder label and "/". A standalone
+// folder keeps the original relative keys. Only the UI thread mutates this list.
 class MadWorkspace : public wxEvtHandler
 {
     MadRequest m_Request;
     MadRequest m_Watch;
     std::shared_ptr<std::atomic<bool>> m_CollectStamps;
     MadExclusions m_Exclude;
-    std::map<wxString, std::pair<uintmax_t, int64_t>> m_Stamps;
-    wxString m_Root;
+public:
+    struct Stamp
+    {
+        uintmax_t size;
+        int64_t time;
+        uint64_t changed = 0;
+        bool operator==(const Stamp &other) const { return size == other.size && time == other.time; }
+    };
+private:
+    std::map<wxString, Stamp> m_Stamps;
+    std::vector<MadRoot> m_Roots;
+    std::vector<wxString> m_Missing;
+    wxString m_Root, m_Identity;
     std::vector<wxString> m_Paths;
     uint64_t m_Version = 0;
     MadTaskStatus m_Status = MadTaskStatus::Ok;
     void Notify();
 public:
     void Open(MadTaskQueue &tasks, const wxString &root, const MadExclusions &exclude, bool watch = false);
+    void OpenProject(MadTaskQueue &tasks, const MadProject &project, const MadExclusions &exclude, bool watch);
+    bool UnchangedSince(const wxString &key, uint64_t version) const;
+    const wxString &Identity() const { return m_Identity; }
+    const std::vector<MadRoot> &Roots() const { return m_Roots; }
+    const std::vector<wxString> &Missing() const { return m_Missing; }
+    const MadExclusions &Exclusions() const { return m_Exclude; }
+    wxString Relative(const wxString &absolute) const;
+    static wxString Resolve(const std::vector<MadRoot> &roots, wxString key);
     void Poll(MadTaskQueue &tasks);
     void StopWatching()
     {

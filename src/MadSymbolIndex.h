@@ -48,7 +48,7 @@ class MadSymbolIndex
     Files disk, tabs;
     MadTaskStatus state = MadTaskStatus::Ok;
     size_t total = 0, done = 0, skipped = 0, tabSkips = 0;
-    uint64_t version = 0;
+    uint64_t version = 0, indexedVersion = 0;
     bool scanning = false;
 
 public:

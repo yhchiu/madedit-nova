@@ -37,7 +37,7 @@
 | 13 前置 | [46 效能設定頁](issues/46-performance-options.md) | 完成 |
 | 13 前置 | [47 前置工程回歸驗收](issues/47-performance-gate.md) | 完成 |
 | 13 | [48 專案格式與私人工作狀態](issues/48-project-files.md) | 完成 |
-| 13 | [49 多根目錄、監看與增量索引](issues/49-multiple-roots.md) | 待辦 |
+| 13 | [49 多根目錄、監看與增量索引](issues/49-multiple-roots.md) | 完成 |
 | 13 | [50 工作區搜尋與排除](issues/50-workspace-search.md) | 待辦 |
 | 14 | [51 語言、專案和文件設定](issues/51-settings-sources.md) | 待辦 |
 | 14 | [52 連續按鍵與情境快捷鍵](issues/52-key-context.md) | 待辦 |

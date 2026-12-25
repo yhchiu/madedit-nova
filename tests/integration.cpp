@@ -3262,6 +3262,97 @@ static void testProjects()
     CHECK(frame->ExecuteCommand("menuCloseAll"));
 }
 
+static void testMultipleRoots()
+{
+    auto *frame = g_MainFrame;
+    const auto base = wxGetCwd() + "/multi";
+    const auto project = base + "/multi.mad-project";
+    const auto left = base + "/a", nested = left + "/sub", right = base + "/b";
+    CHECK(wxMkdir(base) && wxMkdir(left) && wxMkdir(nested) && wxMkdir(right));
+    writeSample(left + "/same.cpp", "void left() {}");
+    writeSample(nested + "/same.cpp", "void nested() {}");
+    writeSample(right + "/same.cpp", "void right() {}");
+    writeSample(right + "/skip.tmp");
+    writeSample(project, "[Folders]\nfirst=a\nsecond=b\ninside=a/sub\nlate=late\n[Project]\nExclude=*.tmp");
+    auto &workspace = frame->Workspace();
+    auto &index = frame->SymbolIndex();
+    auto options = frame->Performance();
+    options.Select(MadPerformanceMode::Standard);
+    frame->ApplyPerformance(options);
+    CHECK(frame->OpenProject(project));
+    waitIndex();
+    CHECK(frame->Watching() && workspace.Identity() == project);
+    CHECK(workspace.Paths() == std::vector<wxString>({"first/same.cpp", "inside/same.cpp", "second/same.cpp"}));
+    CHECK(workspace.Missing() == std::vector<wxString>({"late"}));
+    for (const auto &key : workspace.Paths()) CHECK(workspace.Relative(workspace.Absolute(key)) == key);
+    CHECK(workspace.Absolute("inside/same.cpp") == nested + "/same.cpp");
+    CHECK(workspace.Relative(left + "bc/same.cpp").empty());
+    auto find = [&](const std::string &symbol) { return index.Lookup(*frame, nullptr, symbol); };
+    CHECK(find("left").size() == 1 && find("right").size() == 1 && find("nested").size() == 1);
+    auto stable = find("left").front().file;
+    frame->OpenFile("", false);
+    {
+        MadGotoSource source(*frame);
+        auto result = source.Query("inside@nested");
+        CHECK(result.items.size() == 1);
+        source.Preview(result.items[0].id);
+        CHECK(g_ActiveMadEdit->GetFileName() == nested + "/same.cpp");
+        source.Cancel();
+    }
+    wxTheApp->ProcessPendingEvents();
+    auto *tree = wxDynamicCast(frame->SideBar()->FindWindow("WorkspaceTree"), wxTreeCtrl);
+    CHECK(tree && child(tree, tree->GetRootItem(), "late (unavailable)").IsOk());
+    auto second = child(tree, tree->GetRootItem(), "second");
+    CHECK(second.IsOk());
+    tree->Expand(second);
+    CHECK(child(tree, second, "same.cpp").IsOk());
+    CHECK(wxMkdir(base + "/late"));
+    writeSample(base + "/late/new.cpp", "void later() {}");
+    writeSample(right + "/same.cpp", "void replacement() {}");
+    CHECK(wxRemoveFile(nested + "/same.cpp"));
+    auto version = workspace.Version();
+    MadTaskQueue queue;
+    workspace.Poll(queue);
+    waitForUI([&] { return workspace.Version() != version && !index.Pending(); });
+    CHECK(workspace.Missing().empty() && find("nested").empty() && find("right").empty());
+    CHECK(find("left").front().file == stable && find("later").size() == 1 && find("replacement").size() == 1);
+    CHECK(workspace.UnchangedSince("first/same.cpp", version) && !workspace.UnchangedSince("second/same.cpp", version));
+    frame->ToggleFeature(MadFeature::WatchWorkspace);
+    CHECK(!frame->Watching());
+    frame->OpenFile(right + "/same.cpp", true);
+    frame->SideBar()->Reveal(right + "/same.cpp");
+    CHECK(frame->SideBar()->SelectedFiles() == std::vector<wxString>({right + "/same.cpp"}));
+    g_ActiveMadEdit->SetText("void edited() {}");
+    CHECK(frame->ExecuteCommand("menuSave"));
+    waitIndex();
+    CHECK(find("edited").size() == 1 && find("replacement").empty());
+    CHECK(frame->ExecuteCommand("menuCloseAll"));
+    const auto git = wxGetCwd() + "/git-project";
+    if (wxDirExists(git))
+    {
+        writeSample(project, "[Folders]\nfirst=a\nrepo=../git-project\nnested=../git-project/nested");
+        CHECK(frame->OpenProject(project));
+        waitIndex();
+        frame->ToggleFeature(MadFeature::GitStatus);
+        waitForUI([&] {
+            auto repo = child(tree, tree->GetRootItem(), "repo");
+            if (!repo.IsOk()) return false;
+            tree->Expand(repo);
+            auto item = child(tree, repo, "versions.txt");
+            return item.IsOk() && tree->GetItemImage(item) == 1;
+        });
+        auto sub = child(tree, tree->GetRootItem(), "nested");
+        tree->Expand(sub);
+        CHECK(tree->GetItemImage(child(tree, sub, "deleted.txt")) == 2);
+    }
+    workspace.Poll(queue);
+    frame->OpenFolder(right);
+    waitIndex();
+    CHECK(workspace.Identity() == right && find("left").empty() && find("edited").size() == 1);
+    options.Select(MadPerformanceMode::Light);
+    frame->ApplyPerformance(options);
+}
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -3322,6 +3413,7 @@ public:
             testPerformanceLifecycle();
             testPerformanceOptions();
             testProjects();
+            testMultipleRoots();
         }
         catch (const std::exception &error)
         {

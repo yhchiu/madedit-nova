@@ -56,6 +56,7 @@ public:
                diffRequest.Pending() || gitRequest.Pending() || restoreRequest.Pending();
     }
     void Refresh();
+    void WorkspaceChanged();
     void Edited();
     void Stop();
 };

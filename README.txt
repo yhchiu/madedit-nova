@@ -531,6 +531,13 @@ in a project never run when it opens. Missing folders remain in the
 definition. A project with no available folder leaves the current
 workspace intact. The limits are 64 folders and 256 KiB per definition.
 
+All project roots share one scan, one index and the same limits as a
+single folder. Goto Anything and the sidebar use label/path keys. A
+nested folder owns its files, so they appear only once. Unavailable
+roots stay visible. Refresh Folder or enable watching to discover them
+when they return. Watched updates reuse unchanged symbol revisions.
+Use Refresh Folder if both size and timestamp were preserved.
+
 
 Workspace
 ---------

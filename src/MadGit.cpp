@@ -171,7 +171,7 @@ Result Run(const std::string &directory, const std::vector<std::string> &command
     return state;
 }
 
-Result ReadStatus(const std::string &root, std::string &bytes, const Cancel &stop)
+Result ReadStatus(const std::string &root, std::string &bytes, const Cancel &stop, size_t limit)
 {
     // Even a status query can invoke clean/process programs configured
     // by the repository. Read names only and disable those drivers for
@@ -196,7 +196,7 @@ Result ReadStatus(const std::string &root, std::string &bytes, const Cancel &sto
     }
     args.insert(args.end(), {"status", "--porcelain=v1", "-z", "--no-renames",
                              "--untracked-files=all", "--ignored=matching", "--ignore-submodules=all"});
-    return Run(root, args, bytes, 4 * 1024 * 1024, stop);
+    return Run(root, args, bytes, limit, stop);
 }
 
 void TrimLine(std::string &s)
@@ -273,15 +273,14 @@ std::string Status::Code(std::string relative) const
     return {};
 }
 
-Status Inspect(const std::string &directory, const Cancel &stop, const Status *reuse)
+static void Collect(Status &status, const Cancel &stop, size_t &remaining, size_t &entries)
 {
-    Status status;
-    status.result = Discover(directory, status.repo, stop);
-    if (status.result != Result::Ok) return status;
-    if (reuse && status.repo.root == reuse->repo.root) return *reuse;
+    if (!remaining || !entries) { status.result = Result::Limit; return; }
     std::string bytes;
-    status.result = ReadStatus(status.repo.root, bytes, stop);
-    if (status.result != Result::Ok) return status;
+    status.result = ReadStatus(status.repo.root, bytes, stop, remaining);
+    if (status.result == Result::Limit) remaining = 0;
+    if (status.result != Result::Ok) return;
+    remaining -= bytes.size();
     // -z keeps spaces, newlines and non-ASCII names intact. With renames
     // disabled each record contains exactly one path.
     for (size_t i = 0; i < bytes.size();)
@@ -289,18 +288,52 @@ Status Inspect(const std::string &directory, const Cancel &stop, const Status *r
         const auto end = bytes.find('\0', i);
         if (stop && stop()) status.result = Result::Cancelled;
         else if (end == std::string::npos || end <= i + 3 || bytes[i + 2] != ' ') status.result = Result::Failed;
-        else if (status.entries.size() >= 25000) status.result = Result::Limit;
+        else if (!entries) status.result = Result::Limit;
         if (status.result != Result::Ok)
         {
             status.entries.clear();
             status.changed = 0;
             break;
         }
+        --entries;
         const auto code = bytes.substr(i, 2);
         if (code != "!!") ++status.changed;
         status.entries.emplace(bytes.substr(i + 3, end - i - 3), code);
         i = end + 1;
     }
+}
+
+std::vector<Status> InspectAll(const std::vector<std::string> &directories, const Cancel &stop)
+{
+    size_t remaining = 4 * 1024 * 1024, entries = 25000;
+    std::vector<Status> reports;
+    for (const auto &dir : directories)
+    {
+        if (stop && stop()) break;
+        Status status;
+        status.result = Discover(dir, status.repo, stop);
+        if (status.result == Result::Ok)
+        {
+            bool seen = false;
+            for (const auto &prev : reports)
+                if (prev.repo.root == status.repo.root) { seen = true; break; }
+            if (seen) continue;
+            Collect(status, stop, remaining, entries);
+        }
+        reports.push_back(std::move(status));
+        if (!remaining || !entries) break;
+    }
+    return reports;
+}
+
+Status Inspect(const std::string &directory, const Cancel &stop, const Status *reuse)
+{
+    Status status;
+    status.result = Discover(directory, status.repo, stop);
+    if (status.result != Result::Ok) return status;
+    if (reuse && status.repo.root == reuse->repo.root) return *reuse;
+    size_t remaining = 4 * 1024 * 1024, entries = 25000;
+    Collect(status, stop, remaining, entries);
     return status;
 }
 }

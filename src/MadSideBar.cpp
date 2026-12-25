@@ -88,24 +88,24 @@ void MadSideBar::Decorate(const wxString &key, wxTreeItemId item)
         Colour(kind, tree->GetBackgroundColour().GetLuminance() < 0.45));
 }
 
-void MadSideBar::SetGit(const MadGit::Status &status)
+void MadSideBar::SetGit(const std::vector<MadGit::Status> &reports)
 {
     using namespace MadGit;
     std::map<wxString, Kind> next;
     std::vector<wxString> missing;
     const auto &workspace = frame.Workspace();
-    if (status.result == Result::Ok && !root.empty() && root == workspace.Root())
+    for (const auto &status : reports)
     {
-        auto base = wxFileName::DirName(root);
-        if (!base.MakeRelativeTo(wxString::FromUTF8(status.repo.root))) return;
-        auto prefix = base.GetPathWithSep(wxPATH_UNIX);
-        if (prefix == "./") prefix.clear();
-        MadExclusions excluded(frame.m_Config->Read("/MadEdit/WorkspaceExclude", ".git;.svn;.hg;node_modules"));
+        if (status.result != Result::Ok || root.empty() || root != workspace.Identity()) continue;
+        const auto base = wxString::FromUTF8(status.repo.root) + "/";
         for (const auto &[name, code] : status.entries)
         {
-            auto key = wxString::FromUTF8(name);
-            if (!key.StartsWith(prefix) || key.size() <= prefix.size()) continue;
-            key = key.Mid(prefix.size());
+            auto absolute = base + wxString::FromUTF8(name);
+#ifdef __WXMSW__
+            absolute.Replace("/", "\\");
+#endif
+            auto key = workspace.Relative(absolute);
+            if (key.empty()) continue;
             const auto kind = Classify(code);
             next[key] = kind;
             if (kind != Kind::Deleted || workspace.Scanning() || workspace.Status() != MadTaskStatus::Ok ||
@@ -113,8 +113,9 @@ void MadSideBar::SetGit(const MadGit::Status &status)
             // A deleted path can be shown in the tree, but must never be
             // published as an available workspace file or a search target.
             bool hide = false;
-            for (auto &part : wxSplit(key, '/', '\0'))
-                if (excluded.Matches(part)) { hide = true; break; }
+            const auto local = workspace.Roots().front().name.empty() ? key : key.AfterFirst('/');
+            for (auto &part : wxSplit(local, '/', '\0'))
+                if (workspace.Exclusions().Matches(part)) { hide = true; break; }
             if (!hide) missing.push_back(key);
         }
     }
@@ -206,7 +207,7 @@ void MadSideBar::FocusTree()
 
 void MadSideBar::Activate(wxTreeItemId item)
 {
-    if (!item.IsOk()) return;
+    if (!item.IsOk() || frame.Workspace().Scanning()) return;
     auto key = Path(tree, item);
     if (key.empty() || key.EndsWith("/"))
     {
@@ -225,6 +226,7 @@ void MadSideBar::Activate(wxTreeItemId item)
 
 std::vector<wxString> MadSideBar::SelectedFiles() const
 {
+    if (frame.Workspace().Scanning()) return {};
     wxArrayTreeItemIds items;
     tree->GetSelections(items);
     std::vector<wxString> files;
@@ -277,6 +279,24 @@ void MadSideBar::Populate(wxTreeItemId parent)
     if (frame.Workspace().Scanning() || tree->GetChildrenCount(parent, false)) return;
     const auto prefix = Path(tree, parent);
     const auto &paths = frame.Workspace().Paths();
+    const auto &workspace = frame.Workspace();
+    if (prefix.empty() && !workspace.Roots().empty() && !workspace.Roots().front().name.empty())
+    {
+        for (const auto &folder : workspace.Roots())
+        {
+            const auto key = folder.name + "/";
+            const auto &missing = workspace.Missing();
+            const bool unavailable = std::find(missing.begin(), missing.end(), folder.name) != missing.end();
+            const auto label = unavailable ? folder.name + _(" (unavailable)") : folder.name;
+            auto node = tree->AppendItem(parent, label, -1, -1, new Entry(key));
+            nodes[key] = node;
+            auto it = std::lower_bound(paths.begin(), paths.end(), key);
+            auto gone = std::lower_bound(deleted.begin(), deleted.end(), key);
+            if ((it != paths.end() && it->StartsWith(key)) || (gone != deleted.end() && gone->StartsWith(key)))
+                tree->SetItemHasChildren(node);
+        }
+        return;
+    }
     auto it = std::lower_bound(paths.begin(), paths.end(), prefix);
     auto gone = std::lower_bound(deleted.begin(), deleted.end(), prefix);
     while (it != paths.end() || gone != deleted.end())
@@ -299,7 +319,7 @@ void MadSideBar::Populate(wxTreeItemId parent)
 void MadSideBar::UpdateFolder()
 {
     const auto &folder = frame.Workspace();
-    const bool same = root == folder.Root();
+    const bool same = root == folder.Identity();
     if (!same) { states.clear(); deleted.clear(); }
     const bool initial = !same || !tree->GetRootItem().IsOk() || !tree->ItemHasChildren(tree->GetRootItem());
     if (same && folder.Scanning()) return;
@@ -314,7 +334,7 @@ void MadSideBar::UpdateFolder()
             if (tree->IsExpanded(item)) expanded.push_back(key);
             if (tree->IsSelected(item)) selected.push_back(key);
         }
-    root = folder.Root();
+    root = folder.Identity();
     tree->DeleteAllItems();
     nodes.clear();
     wxString label = root;
@@ -323,7 +343,8 @@ void MadSideBar::UpdateFolder()
     else if (folder.Status() != MadTaskStatus::Ok) label = _("Cannot read folder");
     auto top = tree->AddRoot(label, -1, -1, new Entry(wxString()));
     nodes[{}] = top;
-    if (!folder.Scanning() && (!folder.Paths().empty() || !deleted.empty()))
+    if (!folder.Scanning() && (!folder.Paths().empty() || !deleted.empty() ||
+        (!folder.Roots().empty() && !folder.Roots().front().name.empty())))
     {
         tree->SetItemHasChildren(top);
         if (initial) tree->Expand(top);
@@ -341,17 +362,13 @@ void MadSideBar::UpdateFolder()
 void MadSideBar::Reveal(const wxString &path)
 {
     if (path.empty() || frame.Workspace().Scanning()) return;
-    auto base = frame.Workspace().Absolute({});
+    auto relative = frame.Workspace().Relative(path);
+    if (relative.empty()) return;
 #ifdef __WXMSW__
-    if (!path.Lower().StartsWith(base.Lower())) return;
-#else
-    if (!path.StartsWith(base)) return;
-#endif
-    auto relative = path.Mid(base.size());
-#ifdef __WXMSW__
-    relative.Replace("\\", "/");
-    for (const auto &name : frame.Workspace().Paths())
-        if (!name.CmpNoCase(relative)) { relative = name; break; }
+    // Only the single file being revealed may have user-typed case.
+    if (!nodes.count(relative))
+        for (const auto &key : frame.Workspace().Paths())
+            if (key.CmpNoCase(relative) == 0) { relative = key; break; }
 #endif
     if (!tree->GetRootItem().IsOk()) return;
     tree->Expand(tree->GetRootItem());

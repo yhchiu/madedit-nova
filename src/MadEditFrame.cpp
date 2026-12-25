@@ -2238,7 +2238,7 @@ void MadEditFrame::CreateGUIControls(void)
         .Left().BestSize(FromDIP(wxSize(260, 400))).Floatable(false).Hide());
     m_Workspace.Bind(wxEVT_MAD_WORKSPACE, [this](wxCommandEvent &event) {
         m_SideBar->UpdateFolder();
-        if (m_Changes && !m_Workspace.Scanning()) m_Changes->Refresh();
+        if (m_Changes) m_Changes->WorkspaceChanged();
         if (m_Performance.Enabled(MadFeature::BackgroundIndex)) RefreshSymbols();
         event.Skip();
     });
@@ -3007,10 +3007,7 @@ void MadEditFrame::RefreshWorkspace()
 {
     if (m_Project.roots.empty()) return;
     if (m_Performance.Enabled(MadFeature::WatchWorkspace)) m_FolderTimer.Start(2000);
-    auto first = std::find_if(m_Project.roots.begin(), m_Project.roots.end(),
-        [](const MadRoot &root) { return wxDirExists(root.path); });
-    if (first == m_Project.roots.end()) first = m_Project.roots.begin();
-    m_Workspace.Open(m_Tasks, first->path, MadExclusions(
+    m_Workspace.OpenProject(m_Tasks, m_Project, MadExclusions(
         m_Config->Read("/MadEdit/WorkspaceExclude", ".git;.svn;.hg;node_modules") + ";" + m_Project.exclude),
         Watching());
 }
@@ -3896,10 +3893,8 @@ void MadEditFrame::OpenFile(const wxString &filename, bool mustExist, bool prese
             if (g_MainFrame->Changes()) g_MainFrame->Changes()->Refresh();
             if (!g_MainFrame->Performance().Enabled(MadFeature::BackgroundIndex)) return;
             auto &folder = g_MainFrame->Workspace();
-            const auto path = editor->GetFileName();
-            if (folder.Root().empty() || !path.StartsWith(folder.Absolute({}))) return;
-            auto relative = path.Mid(folder.Absolute({}).size());
-            relative.Replace("\\", "/");
+            const auto relative = folder.Relative(editor->GetFileName());
+            if (relative.empty()) return;
             if (std::binary_search(folder.Paths().begin(), folder.Paths().end(), relative))
                 g_MainFrame->m_SymbolIndex.Refresh(g_MainFrame->m_Tasks, *g_MainFrame, relative);
             else g_MainFrame->RefreshWorkspace();
