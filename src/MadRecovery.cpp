@@ -37,7 +37,9 @@ MadSessionResult MadRecovery::Open(MadSession &drafts)
 void MadRecovery::Track(MadEdit &editor, Id slot)
 {
     const auto &doc = editor.Document();
-    Cancel(doc.Id());
+    // Restoring a tab may have queued an edit. Completing a write has
+    // already removed it from the queue, so don't restart the idle delay.
+    if (dirty.count(doc.Id()) || writing == doc.Id()) Cancel(doc.Id());
     committed[doc.Id()] = {slot, doc.Version(), size_t(editor.GetFileSize())};
 }
 
@@ -138,7 +140,7 @@ void MadRecovery::Changed(MadEdit &editor)
 
 void MadRecovery::Schedule(int delay)
 {
-    if (enabled && !writing && !dirty.empty()) StartOnce(delay);
+    if (enabled && !dirty.empty()) StartOnce(delay);
 }
 
 void MadRecovery::Notify()

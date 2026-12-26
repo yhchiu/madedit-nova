@@ -132,9 +132,19 @@ class SessionApp : public MadEditApp
             frame->OpenFile("", false);
             g_ActiveMadEdit->SetText("old");
             g_ActiveMadEdit->SetText("new");
+            // Five dirty documents must drain after one shared idle wait.
+            for (int i = 0; i < 3; ++i)
+            {
+                frame->OpenFile("", false);
+                g_ActiveMadEdit->SetText("discard");
+            }
             CHECK(frame->Recovery().Pending());
             wait();
-            CHECK(frame->Recovery().Count() == 2);
+            CHECK(frame->Recovery().Count() == 5);
+            choices.answer = wxID_NO;
+            for (int i = 4; i >= 2; --i) frame->CloseFile(i);
+            frame->SetPageFocus(1);
+            CHECK(content() == "new" && frame->Recovery().Count() == 2);
             g_ActiveMadEdit->SetText("unpublished");
             frame->ToggleFeature(MadFeature::PeriodicRecovery);
             CHECK(frame->Recovery().Count() == 2 && !frame->Recovery().Pending());
