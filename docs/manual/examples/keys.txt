@@ -1,0 +1,2 @@
+project,text | Ctrl-K Ctrl-B | menuBuild
+text,selection | Ctrl-K Ctrl-J | external:Format JSON

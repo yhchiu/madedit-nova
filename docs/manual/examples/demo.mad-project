@@ -1,0 +1,22 @@
+[Folders]
+app=src
+samples=data
+
+[Project]
+Exclude=__pycache__;*.tmp
+
+[Settings]
+TabColumns=4
+IndentColumns=4
+InsertSpacesInsteadOfTab=true
+AutoIndent=true
+AutoCompletePair=false
+
+[Build]
+Root=app
+WorkingDir=.
+Command=python3 report.py
+
+[Build:Check JSON]
+Root=samples
+Command=python3 -m json.tool "${file}"

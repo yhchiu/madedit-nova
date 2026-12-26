@@ -1,0 +1,7 @@
+[Command:Format JSON]
+Executable=python3
+Arguments=-m json.tool
+Input=Selection
+Output=NewDocument
+Encoding=UTF-8
+Timeout=5000

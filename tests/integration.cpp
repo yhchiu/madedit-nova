@@ -4461,6 +4461,47 @@ static void testExternalCommands()
     CHECK(!edit->IsModified() && frame.ExecuteCommand("menuCloseAll"));
 }
 
+static void testManualExamples()
+{
+    auto &frame = *g_MainFrame;
+    const auto base = wxGetCwd() + "/examples/";
+    CHECK(frame.OpenProject(base + "demo.mad-project"));
+    waitFolder();
+    CHECK(frame.Project().roots.size() == 2 && !frame.Build().Running());
+    frame.OpenFile(base + "data/stock.json", true);
+    CHECK(g_ActiveMadEdit->GetTabColumns() == 4 && g_ActiveMadEdit->GetIndentColumns() == 4);
+
+    // Exercise the real parser and preview without authorizing any sample program.
+    struct Preview : wxModalDialogHook
+    {
+        bool seen = false;
+        int Enter(wxDialog *dialog) override
+        {
+            auto *choice = wxDynamicCast(dialog->FindWindow("BuildTarget"), wxChoice);
+            auto *info = wxDynamicCast(dialog->FindWindow("BuildCommand"), wxTextCtrl);
+            CHECK(choice && choice->GetCount() == 2 && info);
+            CHECK(info->GetValue().Contains("report.py"));
+            choice->SetSelection(1);
+            wxCommandEvent select(wxEVT_CHOICE, choice->GetId());
+            choice->ProcessWindowEvent(select);
+            CHECK(info->GetValue().Contains("stock.json") && info->GetValue().Contains("json.tool"));
+            seen = true;
+            return wxID_CANCEL;
+        }
+    } preview;
+    preview.Register();
+    CHECK(frame.ExecuteCommand("menuBuild") && preview.seen && !frame.Build().Running());
+    preview.Unregister();
+    frame.ToggleFeature(MadFeature::ExternalCommands);
+    CHECK(frame.External().Save(wxString::FromUTF8(diskBytes(base + "commands.txt"))).empty());
+    CHECK(frame.Shortcuts().Save(wxString::FromUTF8(diskBytes(base + "keys.txt"))).empty());
+    g_ActiveMadEdit->SelectAll();
+    CHECK(lookup("external:Format JSON").enabled && !frame.External().Running());
+    CHECK(frame.Shortcuts().Save("").empty() && frame.External().Save("").empty());
+    frame.ToggleFeature(MadFeature::ExternalCommands);
+    CHECK(frame.ExecuteCommand("menuCloseAll"));
+}
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -4532,6 +4573,7 @@ public:
             testViewGroups();
             testBuild();
             testExternalCommands();
+            testManualExamples();
         }
         catch (const std::exception &error)
         {
