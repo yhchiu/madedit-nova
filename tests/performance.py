@@ -41,7 +41,9 @@ def sample(binary, workload='startup'):
         env.update(HOME=tmp, XDG_CONFIG_HOME=tmp, XDG_DATA_HOME=tmp, GIT_CONFIG_NOSYSTEM='1',
                    GDK_BACKEND='x11', NO_AT_BRIDGE='1', LC_ALL='C.UTF-8',
                    MADEDIT_BENCHMARK=workload)
-        if workload not in ('startup', 'full'):
+        if workload == 'external':
+            (root / 'selection.txt').write_bytes((b'x' * 63 + b'\n') * 2048)
+        elif workload not in ('startup', 'full'):
             folder = root / 'features'
             folder.mkdir()
             for i in range(1000):
@@ -81,7 +83,7 @@ def main():
         parser.error('specify a build directory')
     exe = args.build / 'madedit-performance'
     if args.features:
-        print(json.dumps({feature: sample(exe, feature) for feature in ('watch', 'index', 'git', 'diff', 'live', 'cross', 'fold', 'recovery', 'minimap', 'build')},
+        print(json.dumps({feature: sample(exe, feature) for feature in ('watch', 'index', 'git', 'diff', 'live', 'cross', 'fold', 'recovery', 'minimap', 'build', 'external')},
                          indent=2, sort_keys=True))
         return 0
     first = sample(exe)['startup_ms']

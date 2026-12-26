@@ -161,6 +161,62 @@ void BuildCost()
     printf("after_extra_mib %.3f\n", Resident() - initial);
 }
 
+void ExternalCost()
+{
+    auto &frame = *g_MainFrame;
+    auto &commands = frame.External();
+    const auto feature = MadFeature::ExternalCommands;
+    frame.OpenFile(wxGetCwd() + "/selection.txt", true);
+    auto *edit = g_ActiveMadEdit;
+    edit->SelectAll();
+    Check(edit->GetSelectionSize() == 128 * 1024);
+    const wxString id = "external:Echo";
+    auto inactive = [&] {
+        return !commands.Running() && !frame.Performance().Enabled(feature) &&
+               !frame.m_InfoNotebook->FindWindow("ExternalOutput") && !frame.ExecuteCommand(id);
+    };
+    Check(inactive());
+    struct Confirm : wxModalDialogHook
+    {
+        int Enter(wxDialog *dialog) override
+        {
+            Check(dialog->GetTitle() == "Run External Command / Echo");
+            return wxID_OK;
+        }
+    } confirm;
+    const double initial = Resident();
+    double peak = initial;
+    auto cpu = std::clock();
+    for (int cycle = 1; cycle <= 30; ++cycle)
+    {
+        frame.ToggleFeature(feature);
+        if (cycle == 1) Check(commands.Save("[Command:Echo]\nExecutable=cat\nOutput=OutputPanel").empty());
+        confirm.Register();
+        Check(frame.ExecuteCommand(id) && commands.Running());
+        confirm.Unregister();
+        const auto start = Clock::now();
+        while (commands.Running() && Elapsed(start) < 10000)
+        {
+            wxTheApp->Yield(true);
+            peak = std::max(peak, Resident());
+            wxMilliSleep(5);
+        }
+        auto *panel = wxDynamicCast(frame.m_InfoNotebook->FindWindow("ExternalOutput"), wxTextCtrl);
+        Check(!commands.Running() && panel && panel->GetValue().size() == 128 * 1024);
+        frame.ToggleFeature(feature);
+        wxTheApp->Yield(true);
+        Check(inactive() && !edit->IsModified());
+        if (cycle == 1 || cycle == 3 || cycle % 10 == 0)
+            printf("cycle_%d_extra_mib %.3f\n", cycle, Resident() - initial);
+    }
+    printf("cpu_ms %.3f\n", 1000.0 * (std::clock() - cpu) / CLOCKS_PER_SEC);
+    printf("sampled_peak_extra_mib %.3f\n", peak - initial);
+    wxMilliSleep(500);
+    wxTheApp->Yield(true);
+    Check(inactive());
+    printf("after_extra_mib %.3f\n", Resident() - initial);
+}
+
 void Workloads()
 {
     printf("rss_mib %.3f\n", Resident());
@@ -278,6 +334,7 @@ public:
             const wxString workload = wxGetenv("MADEDIT_BENCHMARK");
             if (workload == "full") Workloads();
             else if (workload == "build") BuildCost();
+            else if (workload == "external") ExternalCost();
             else if (workload == "watch") FeatureCost(MadFeature::WatchWorkspace);
             else if (workload == "index") FeatureCost(MadFeature::BackgroundIndex);
             else if (workload == "diff") FeatureCost(MadFeature::IncrementalDiff);
