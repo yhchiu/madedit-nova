@@ -171,6 +171,7 @@ EXTRA_DIST = makefiles/manual.mk $(manual_sources) $(addprefix docs/manual/,$(ma
 	tests/performance.cpp tests/performance.py \
 	m4/ChangeLog  $(pixmaps_DATA) $(app_DATA) $(TESTS) \
 	CMakeLists.txt cmake/mingw64.cmake scripts/build.sh \
+	scripts/package.py scripts/madedit.nsi tests/package.sh \
 	tests/build-script.sh tests/wine-smoke.sh \
 	tests/git.cpp tests/git.sh tests/git-fixture.sh tests/symbols.cpp tests/diff.cpp tests/fuzzy-match.cpp tests/match-state.cpp tests/session.cpp tests/integration.cpp tests/integration.sh \
 	tests/hot-exit.cpp tests/hot-exit.sh

@@ -4,7 +4,11 @@ cmake_minimum_required(VERSION 3.22)
 if(DEFINED ENV{OSXCROSS_SDK})
     set(CMAKE_OSX_SYSROOT "$ENV{OSXCROSS_SDK}" CACHE PATH "macOS SDK")
 endif()
-project(MadEdit VERSION 0.2.9 LANGUAGES C CXX)
+set(MADEDIT_VERSION "$ENV{MADEDIT_VERSION}")
+if(MADEDIT_VERSION STREQUAL "")
+    set(MADEDIT_VERSION "0.2.9")
+endif()
+project(MadEdit VERSION "${MADEDIT_VERSION}" LANGUAGES C CXX)
 
 if(MADEDIT_DEBIAN10)
     add_compile_options("-ffile-prefix-map=${CMAKE_SOURCE_DIR}=.")
@@ -108,6 +112,8 @@ add_library(madedit_core OBJECT
     ${detector_sources}
 )
 target_compile_features(madedit_core PUBLIC cxx_std_17)
+set_source_files_properties(src/MadEditFrame.cpp PROPERTIES
+    COMPILE_DEFINITIONS "MADEDIT_VERSION=\"${PROJECT_VERSION}\"")
 target_include_directories(madedit_core PUBLIC
     charset-detector/include charset-detector/src charset-detector/src/tables
     "${CMAKE_CURRENT_BINARY_DIR}/headers")

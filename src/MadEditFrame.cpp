@@ -155,7 +155,10 @@
 #endif
 
 
-wxString g_MadEdit_Version(wxT("MadEdit v0.2.9"));
+#ifndef MADEDIT_VERSION
+#define MADEDIT_VERSION "0.2.9"
+#endif
+wxString g_MadEdit_Version(wxT("MadEdit v") wxT(MADEDIT_VERSION));
 wxString g_MadEdit_URL(wxT("http://madedit.sourceforge.net/wiki"));
 
 

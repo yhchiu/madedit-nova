@@ -88,7 +88,8 @@ installation. Verify new imports against the Windows 7 SP1 x64 API
 before adding them to the list. Load optional newer APIs dynamically
 and provide a fallback when they are absent.
 
-macOS packages are not signed for distribution or notarized.
+Windows installers are unsigned. The macOS app has an ad hoc signature
+only. The macOS packages have no Developer ID signature or notarization.
 
 For macOS on Linux, supply OSXCross with a macOS SDK you are authorized
 to use, including AppKit headers. Put its target/bin directory on PATH.
@@ -128,6 +129,36 @@ with a GUI before release. Wine can expose newer APIs in both modes.
     ./tests/build-script.sh
     ctest --test-dir build/linux-debian10-x86_64 --output-on-failure
     ctest --test-dir build/windows-x86_64 --output-on-failure
+
+Building installers and portable archives
+------------------------------------------
+Set MADEDIT_VERSION to three numbers separated by dots when building
+a release. CMake uses it for the About dialog and the macOS bundle.
+Package each completed build separately. The packaging script installs
+into a fresh temporary directory so files from a previous run of the
+portable editor stay out of dist/release/.
+
+    MADEDIT_VERSION=0.2.10 ./scripts/build.sh linux windows
+    python3 scripts/package.py linux-x86_64
+    python3 scripts/package.py windows-x86_64
+    ./tests/package.sh linux-x86_64 0.2.10
+    ./tests/package.sh windows-x86_64 0.2.10
+
+The Linux .deb adds a desktop launcher and /usr/bin/madedit. Extract the
+portable .tar.gz and run MadEdit/madedit on a compatible GTK 3 desktop.
+The Windows installer needs NSIS with the amd64-unicode target to build
+(tested with NSIS 3.11). It installs under %LOCALAPPDATA%\Programs\MadEdit
+for the current user. Extract the portable .zip into a writable directory
+and run MadEdit.exe. The Windows package test installs and uninstalls
+in a temporary Wine prefix under Xvfb.
+
+On a Mac, use the native packaging tools to create an installer for
+/Applications and a zip containing MadEdit.app. Substitute x86_64 for
+arm64 in both commands on an Intel Mac.
+
+    MADEDIT_VERSION=0.2.10 ./scripts/build.sh macos
+    python3 scripts/package.py macos-arm64
+    ./tests/package.sh macos-arm64 0.2.10
 
 Building MadEdit with Autotools
 -------------------------------
