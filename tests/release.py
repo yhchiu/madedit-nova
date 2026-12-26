@@ -21,13 +21,13 @@ class ReleaseTest(unittest.TestCase):
         self.work = Path(work.name)
         self.env = dict(PATH=f"{self.work}:{os.defpath}", GITHUB_ENV=str(self.work / "env"),
                         GITHUB_EVENT_NAME="push", GITHUB_REF_NAME="v0.2.10",
-                        GITHUB_SHA="built", GH_REPO="example/madedit")
+                        GITHUB_SHA="built", GH_REPO="example/madedit-nova")
         gh = self.work / "gh"
         gh.write_text("""#!/bin/bash
 set -eu
 case "$1" in
     api)
-        [[ $2 == repos/example/madedit/commits/tags/v0.2.10 ]]
+        [[ $2 == repos/example/madedit-nova/commits/tags/v0.2.10 ]]
         echo "${CURRENT_COMMIT:-built}" ;;
     release)
         printf '%s\\n' "$@" > published
@@ -63,7 +63,7 @@ esac
                 "macos": (".pkg", "-portable.zip"),
             }[target.split("-")[0]]
             for suffix in (installer, portable):
-                name = "MadEdit-0.2.10-" + target + suffix
+                name = "MadEditNova-0.2.10-" + target + suffix
                 packages[name] = hashlib.sha256(name.encode()).hexdigest()
                 (self.work / name).write_text(name)
         self.assertEqual(len(packages), 8)
@@ -85,6 +85,7 @@ esac
         self.assertEqual(result.returncode, 0, result.stderr)
         args = published.read_text().splitlines()
         self.assertEqual(args[:3], ["release", "create", "v0.2.10"])
+        self.assertEqual(args[args.index("--title") + 1], "MadEdit Nova v0.2.10")
         self.assertCountEqual(args[3:args.index("--verify-tag")], [*packages, "SHA256SUMS"])
         self.assertCountEqual((self.work / "SHA256SUMS").read_text().splitlines(),
                               [f"{digest}  {name}" for name, digest in packages.items()])

@@ -16,7 +16,7 @@ fi
 work=$(mktemp -d)
 export HOME="$work" LC_ALL=C.UTF-8 GDK_BACKEND=x11
 export XDG_CONFIG_HOME="$work/config" XDG_DATA_HOME="$work/data"
-log="$work/madedit.log"
+log="$work/madedit-nova.log"
 cleanup() {
     result=$?
     if [ -n "${pid-}" ]; then
@@ -72,12 +72,20 @@ printf 'second\n' > "$work/分頁.txt"
 if [ -f cmake_install.cmake ]; then
     cmake --install . --prefix "$work/app" >/dev/null
     cd "$work/app"
+elif [ -f config.status ] && [ ! -f syntax/syntax_cpp.syn ]; then
+    # Out-of-tree Autotools builds have no syntax files beside the binary.
+    # F12 requires the C++ definition, even before the first system install.
+    syntax=$(dirname "$0")/../syntax
+    mkdir -p "$work/app/syntax"
+    cp ./madedit-nova "$work/app/"
+    cp "$syntax"/*.syn "$syntax"/*.sch "$syntax"/*.list "$work/app/syntax/"
+    cd "$work/app"
 fi
 # Upgrade from a profile that explicitly opted into inline changes.
 mkdir -p "$HOME/.madedit"
 printf '[MadEdit]\nIncrementalDiff=1\n' > "$HOME/.madedit/madedit.cfg"
 printf '[ContextShortcuts]\nBindings=text | Ctrl-K Ctrl-D | menuDuplicateLines\n' >> "$HOME/.madedit/madedit.cfg"
-./madedit "$work/first.txt" > "$log" 2>&1 &
+./madedit-nova "$work/first.txt" > "$log" 2>&1 &
 pid=$!
 main=$(wait_window 'MadEdit Nova - .*first[.]txt')
 xdotool windowfocus --sync "$main"
@@ -131,7 +139,7 @@ wait_window 'first[.]txt\]' >/dev/null
 printf 'Helloabc繁體中文\nhelloabc繁體中文\n' | cmp - "$work/first.txt"
 
 # A second process should hand the Unicode path to the existing notebook.
-timeout 15 ./madedit "$work/分頁.txt" >> "$log" 2>&1
+timeout 15 ./madedit-nova "$work/分頁.txt" >> "$log" 2>&1
 test "$(wait_window '分頁[.]txt')" = "$main"
 xdotool key F5
 test "$(wait_window 'first[.]txt')" = "$main"
@@ -194,7 +202,7 @@ xdotool key --delay 120 ctrl+z Escape ctrl+s
 
 # Find All turns three Chinese hits into editable ranges. The GTK
 # composition must be a single transaction, including after redo.
-timeout 15 ./madedit "$work/matches.txt" >> "$log" 2>&1
+timeout 15 ./madedit-nova "$work/matches.txt" >> "$log" 2>&1
 test "$(wait_window 'matches[.]txt')" = "$main"
 xdotool windowfocus --sync "$main" key --delay 100 ctrl+Home shift+Right ctrl+f
 dialog=$(wait_window '^Search$')
@@ -262,7 +270,7 @@ if [ -f syntax/syntax_markdown.syn ]; then
             json) printf '%s\n' '{"鍵":"值","n":-1.2,"ok":true}' ;;
             yaml|yml) printf '%s\n' '鍵: "值#" # 註解' ;;
         esac > "$work/sample.$ext"
-        timeout 15 ./madedit "$work/sample.$ext" >> "$log" 2>&1
+        timeout 15 ./madedit-nova "$work/sample.$ext" >> "$log" 2>&1
         test "$(wait_window "sample[.]${ext}[]]")" = "$main"
     done
 fi
@@ -281,7 +289,7 @@ grep -q '^Ctrl-P= .*menuPrint$' "$config"
 grep -q '^Ctrl-W= .*menuWrapByWindow' "$config"
 sed -i -e 's/^Ctrl-W=.*/Ctrl-W= * menuWordCount/' -e '/^ReloadFilesList=/d' "$config"
 for mode in enable restore; do
-    ./madedit "$work/first.txt" >> "$log" 2>&1 &
+    ./madedit-nova "$work/first.txt" >> "$log" 2>&1 &
     pid=$!
     main=$(wait_window 'MadEdit Nova - .*first[.]txt')
     xdotool windowfocus --sync "$main"
@@ -294,7 +302,7 @@ for mode in enable restore; do
         xdotool windowfocus --sync "$dialog" key Return
         sleep .3
     else
-        timeout 15 ./madedit "$work/分頁.txt" >> "$log" 2>&1
+        timeout 15 ./madedit-nova "$work/分頁.txt" >> "$log" 2>&1
         test "$(wait_window '分頁[.]txt')" = "$main"
         # Preview a second tab, cancel and confirm the same query.
         for action in Escape Return; do
@@ -360,7 +368,7 @@ done
 # An existing personal binding takes precedence over a new default.
 grep -q '^Ctrl-Shift-P= .*menuCommandPalette$' "$config"
 sed -i 's/^Ctrl-Shift-P=.*/Ctrl-Shift-P= menuFind/' "$config"
-./madedit "$work/first.txt" >> "$log" 2>&1 &
+./madedit-nova "$work/first.txt" >> "$log" 2>&1 &
 pid=$!
 main=$(wait_window 'MadEdit Nova - .*first[.]txt')
 check_dialog Search ctrl+shift+p
@@ -380,7 +388,7 @@ export XDG_CONFIG_HOME="$HOME/config" XDG_DATA_HOME="$HOME/data"
 mkdir -p "$HOME/.madedit"
 printf '[MadEdit]\nHotExit=1\nReloadFiles=1\nWindowWidth=930\nWindowHeight=600\n' > "$HOME/.madedit/madedit.cfg"
 printf 'original' > "$HOME/base.txt"
-./madedit "$HOME/base.txt" >> "$log" 2>&1 &
+./madedit-nova "$HOME/base.txt" >> "$log" 2>&1 &
 pid=$!
 main=$(wait_window 'MadEdit Nova - .*base[.]txt')
 # Type with the surrounding controls hidden and restore them by keyboard.
@@ -407,7 +415,7 @@ printf 'original' | cmp - "$HOME/base.txt"
 test -s "$HOME/.madedit/session/tabs.bin"
 grep -q '^WindowWidth=930$' "$HOME/.madedit/madedit.cfg"
 grep -q '^WindowHeight=600$' "$HOME/.madedit/madedit.cfg"
-./madedit >> "$log" 2>&1 &
+./madedit-nova >> "$log" 2>&1 &
 pid=$!
 main=$(wait_window 'MadEdit Nova - .*NoName1[*]')
 xdotool windowfocus --sync "$main" key --delay 100 F6
@@ -426,7 +434,7 @@ export HOME="$work/symbols"
 export XDG_CONFIG_HOME="$HOME/config" XDG_DATA_HOME="$HOME/data"
 mkdir -p "$HOME"
 printf 'int run();\nint test(){ return run(); }\nint run(){ return 1; }\n' > "$HOME/test.cpp"
-./madedit "$HOME/test.cpp" >> "$log" 2>&1 &
+./madedit-nova "$HOME/test.cpp" >> "$log" 2>&1 &
 pid=$!
 main=$(wait_window 'MadEdit Nova - .*test[.]cpp')
 xdotool windowfocus --sync "$main" key --delay 100 ctrl+Home Right Right Right Right F12
@@ -443,7 +451,7 @@ printf 'alpha alphabet\n' > "$HOME/complete.txt"
 mkdir -p "$HOME/.madedit"
 printf '[MadEdit]\nLiveCompletion=1\n' > "$HOME/.madedit/madedit.cfg"
 cp "$work/.XCompose" "$HOME/.XCompose"
-./madedit "$HOME/complete.txt" >> "$log" 2>&1 &
+./madedit-nova "$HOME/complete.txt" >> "$log" 2>&1 &
 pid=$!
 main=$(wait_window 'MadEdit Nova - .*complete[.]txt')
 xdotool windowfocus --sync "$main" key --delay 60 ctrl+End a l
@@ -461,7 +469,7 @@ pid=
 # A recording survives a real process restart only when explicitly saved.
 printf 'z' > "$HOME/macro.txt"
 printf '[MadEdit]\nLiveCompletion=0\n' > "$HOME/.madedit/madedit.cfg"
-./madedit "$HOME/macro.txt" >> "$log" 2>&1 &
+./madedit-nova "$HOME/macro.txt" >> "$log" 2>&1 &
 pid=$!
 main=$(wait_window 'MadEdit Nova - .*macro[.]txt')
 xdotool windowfocus --sync "$main" key --delay 120 ctrl+Home ctrl+alt+m a b ctrl+alt+m ctrl+shift+p
@@ -478,7 +486,7 @@ wait "$pid"
 pid=
 printf 'abz' | cmp - "$HOME/macro.txt"
 grep -q '^demo=v1 U+61 U+62' "$HOME/.madedit/madedit.cfg"
-./madedit "$HOME/macro.txt" >> "$log" 2>&1 &
+./madedit-nova "$HOME/macro.txt" >> "$log" 2>&1 &
 pid=$!
 main=$(wait_window 'MadEdit Nova - .*macro[.]txt')
 xdotool windowfocus --sync "$main" key --delay 120 ctrl+End ctrl+shift+p

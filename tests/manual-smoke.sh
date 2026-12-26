@@ -13,7 +13,7 @@ export GDK_BACKEND=x11 LC_ALL=C.UTF-8 PATH="$work:$PATH"
 app="$work/Manual 說明"
 trap 'if [ -n "${pid-}" ]; then kill "$pid" 2>/dev/null || :; fi; rm -rf "$work"' EXIT
 mkdir "$app" "$HOME/.madedit"
-cp -R "$2/madedit" "$2/help" "$app/"
+cp -R "$2/madedit-nova" "$2/help" "$app/"
 cat > "$work/xdg-open" <<'LAUNCH'
 #!/bin/sh
 [ "$#" = 1 ] && [ -f "$1" ] && printf '%s\n' "$1" >> "$HOME/opened"
@@ -24,7 +24,7 @@ cd "$work"
 mkdir -p help/en
 touch help/en/index.html
 start() {
-    "$app/madedit" &
+    "$app/madedit-nova" &
     pid=$!
     main=$(xdotool search --sync --onlyvisible --limit 1 --name '^MadEdit Nova')
     xdotool windowfocus --sync "$main"

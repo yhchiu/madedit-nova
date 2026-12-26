@@ -1,4 +1,4 @@
-name: Desktop release
+name: MadEdit Nova desktop release
 
 on:
   push:
@@ -121,7 +121,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          base="MadEdit-${GITHUB_REF_NAME#v}"
+          base="MadEditNova-${GITHUB_REF_NAME#v}"
           files=(
             "$base"-linux-x86_64{.deb,-portable.tar.gz}
             "$base"-windows-x86_64{-setup.exe,-portable.zip}
@@ -135,7 +135,7 @@ jobs:
           commit=$(gh api "repos/$GH_REPO/commits/tags/$GITHUB_REF_NAME" --jq .sha)
           [[ $commit == "$GITHUB_SHA" ]] || { echo 'Tag moved during build' >&2; exit 1; }
           gh release create "$GITHUB_REF_NAME" "${files[@]}" SHA256SUMS \
-            --verify-tag --title "MadEdit $GITHUB_REF_NAME" --notes-file - <<'NOTES'
+            --verify-tag --title "MadEdit Nova $GITHUB_REF_NAME" --notes-file - <<'NOTES'
           | Platform | Installer | Portable |
           | --- | --- | --- |
           | Windows x64 | setup.exe | ZIP |
@@ -143,6 +143,6 @@ jobs:
           | macOS Apple Silicon | arm64 PKG | arm64 ZIP |
           | macOS Intel | x86_64 PKG | x86_64 ZIP |
 
-          Extract the entire portable archive before running MadEdit. Both editions include offline help.
+          Extract the entire portable archive before running MadEdit Nova. Both editions include offline help.
           Windows installers are unsigned. macOS downloads have no Developer ID signature or notarization.
           NOTES

@@ -1,4 +1,4 @@
-# Project: MadEdit
+# Project: MadEdit Nova
 # Makefile created by Dev-C++ 4.9.9.2
 
 CPP  = g++.exe
@@ -89,13 +89,13 @@ BOOST_INC ?=
 LIBS = -mwindows $(shell $(WXCONFIG) --libs aui,core,net,base) -limm32
 CXXINCS = $(BOOST_INC) -I../charset-detector/include -I../charset-detector/src -I../charset-detector/src/tables $(shell $(WXCONFIG) --cxxflags)
 
-BIN  = Release/MadEdit.exe
+BIN  = Release/MadEditNova.exe
 CXXFLAGS = $(CXXINCS) -std=c++17 -O2
 RM = rm -f
 
 .PHONY: all all-before all-after clean clean-custom
 
-all: all-before Release/MadEdit.exe all-after
+all: all-before Release/MadEditNova.exe all-after
 
 all-after:
 	python3 ../scripts/manual.py Release/help
@@ -108,7 +108,7 @@ clean:
 	$(RM) $(OBJ) $(BIN)
 
 $(BIN): $(OBJ)
-	$(CPP) $(LINKOBJ) -o "./Release/MadEdit.exe" $(LIBS)
+	$(CPP) $(LINKOBJ) -o "./Release/MadEditNova.exe" $(LIBS)
 
 ./Release/MadEditFrame.obj: ../src/MadEditFrame.cpp
 	$(CPP) -c ../src/MadEditFrame.cpp -o ./Release/MadEditFrame.obj $(CXXFLAGS)

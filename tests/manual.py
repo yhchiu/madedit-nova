@@ -148,7 +148,7 @@ if __name__ == "__main__":
         if sys.argv[1:] == ["--install"]:
             sys.argv.pop()
             with TemporaryDirectory() as tmp:
-                dest = Path(tmp) / "MadEdit 說明"
+                dest = Path(tmp) / "MadEdit Nova 說明"
                 expected = Path(tmp) / "expected"
                 subprocess.run(["cmake", "--install", ".", "--prefix", str(dest)],
                                check=True, stdout=subprocess.DEVNULL)

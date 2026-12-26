@@ -123,7 +123,7 @@ public:
 static void testDesktopIcon()
 {
     // XPM masks and RGBA images may use different RGB values for transparent pixels.
-    const wxBitmap launcher("madedit.xpm", wxBITMAP_TYPE_XPM);
+    const wxBitmap launcher("madedit-nova.xpm", wxBITMAP_TYPE_XPM);
     CHECK(launcher.IsOk());
     const wxIcon icon = g_MainFrame->GetIcons().GetIconOfExactSize(launcher.GetSize());
     CHECK(icon.IsOk());

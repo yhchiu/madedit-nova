@@ -15,21 +15,21 @@ TARGETS = ("linux-x86_64", "windows-x86_64", "macos-arm64", "macos-x86_64")
 
 def linux(payload, output, version):
     with tarfile.open(f"{output}-portable.tar.gz", "w:gz") as archive:
-        archive.add(payload, arcname="MadEdit")
+        archive.add(payload, arcname="MadEditNova")
 
     deb = payload.parent / "deb"
     for folder in ("DEBIAN", "usr/bin", "usr/lib", "usr/share/applications", "usr/share/pixmaps"):
         (deb / folder).mkdir(parents=True)
-    payload.rename(deb / "usr/lib/madedit")
-    (deb / "usr/bin/madedit").symlink_to("../lib/madedit/madedit")
-    shutil.copyfile(ROOT / "madedit.desktop", deb / "usr/share/applications/madedit.desktop")
-    shutil.copyfile(ROOT / "madedit.xpm", deb / "usr/share/pixmaps/madedit.xpm")
-    (deb / "DEBIAN/control").write_text(f"""Package: madedit
+    payload.rename(deb / "usr/lib/madedit-nova")
+    (deb / "usr/bin/madedit-nova").symlink_to("../lib/madedit-nova/madedit-nova")
+    shutil.copyfile(ROOT / "madedit-nova.desktop", deb / "usr/share/applications/madedit-nova.desktop")
+    shutil.copyfile(ROOT / "madedit-nova.xpm", deb / "usr/share/pixmaps/madedit-nova.xpm")
+    (deb / "DEBIAN/control").write_text(f"""Package: madedit-nova
 Version: {version}
 Architecture: amd64
 Section: editors
 Priority: optional
-Maintainer: MadEdit maintainers <packages@madedit.example>
+Maintainer: MadEdit Nova maintainers <packages@madedit-nova.example>
 Depends: libc6 (>= 2.28), libgtk-3-0 (>= 3.24), libsm6, libx11-6, libxkbcommon0,
  libglib2.0-0, libpango-1.0-0, libpangocairo-1.0-0, libpangoft2-1.0-0,
  libatk1.0-0, libcairo2, libgdk-pixbuf-2.0-0 | libgdk-pixbuf2.0-0,
@@ -52,17 +52,17 @@ def windows(payload, output, version):
             print(f'{command} "$INSTDIR\\{name}"', file=script)
     subprocess.run(["makensis", "-V2", f"-DVERSION={version}", f"-DSOURCE={payload}",
                     f"-DUNINSTALL={uninstall}", f"-DOUTPUT={output}-setup.exe",
-                    ROOT / "scripts/madedit.nsi"], check=True)
+                    ROOT / "scripts/madedit-nova.nsi"], check=True)
 
 
 def macos(payload, output, version):
-    app = payload / "MadEdit.app"
+    app = payload / "MadEdit Nova.app"
     # Seal resources added by cmake --install. This is an ad hoc signature.
     subprocess.run(["codesign", "--force", "--sign", "-", app], check=True)
     subprocess.run(["ditto", "-c", "-k", "--keepParent", app, f"{output}-portable.zip"],
                    check=True)
     subprocess.run(["pkgbuild", "--component", app, "--install-location", "/Applications",
-                    "--identifier", "example.madedit.MadEdit", "--version", version,
+                    "--identifier", "example.madedit.MadEditNova", "--version", version,
                     f"{output}.pkg"], check=True)
 
 
@@ -74,14 +74,14 @@ def main():
                               else args.target)
     cache = (build / "CMakeCache.txt").read_text()
     match = re.search(r"^CMAKE_PROJECT_VERSION:STATIC=([0-9]+\.[0-9]+\.[0-9]+)$", cache, re.M)
-    if not match:
-        parser.error("Expected a three-part version in the MadEdit CMake build")
+    if not match or "CMAKE_PROJECT_NAME:STATIC=MadEditNova" not in cache.splitlines():
+        parser.error("Expected a three-part version in the MadEdit Nova CMake build")
     version = match.group(1)
-    output = ROOT / "dist/release" / f"MadEdit-{version}-{args.target}"
+    output = ROOT / "dist/release" / f"MadEditNova-{version}-{args.target}"
     output.parent.mkdir(parents=True, exist_ok=True)
     platform = args.target.split("-")[0]
     with tempfile.TemporaryDirectory(dir=build) as temp:
-        payload = Path(temp) / "MadEdit"
+        payload = Path(temp) / "MadEditNova"
         install = ["cmake", "--install", build, "--prefix", payload]
         if platform != "macos":
             install.append("--strip")

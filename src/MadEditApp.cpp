@@ -220,7 +220,7 @@ bool MadEditApp::OnInit()
 #   endif
 
 #endif
-    m_locale.AddCatalog(wxT("madedit"));
+    m_locale.AddCatalog(wxT("madedit-nova"));
 
     // set colors
     SetHtmlColors();

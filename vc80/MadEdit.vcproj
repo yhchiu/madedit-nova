@@ -2,7 +2,7 @@
 <VisualStudioProject
 	ProjectType="Visual C++"
 	Version="8.00"
-	Name="MadEdit"
+	Name="MadEdit Nova"
 	ProjectGUID="{FA2A8E06-DD41-44E0-A1CB-02906D4A080E}"
 	RootNamespace="MadEdit"
 	Keyword="Win32Proj"
@@ -65,7 +65,7 @@
 			<Tool
 				Name="VCLinkerTool"
 				AdditionalDependencies="wxmsw28ud_core.lib wxbase28ud.lib wxmsw28ud_aui.lib unicows.lib comctl32.lib uuid.lib rpcrt4.lib User32.Lib Gdi32.Lib Shell32.Lib AdvAPI32.Lib Ole32.Lib OleAut32.Lib ComDlg32.Lib"
-				OutputFile="$(OutDir)/MadEdit.exe"
+				OutputFile="$(OutDir)/MadEditNova.exe"
 				LinkIncremental="1"
 				AdditionalLibraryDirectories="$(WXWIN)\lib\vc_lib;..\libunicows"
 				GenerateDebugInformation="true"
@@ -143,7 +143,7 @@
 			<Tool
 				Name="VCLinkerTool"
 				AdditionalDependencies="wxmsw28u_core.lib wxbase28u.lib wxmsw28u_aui.lib unicows.lib comctl32.lib User32.Lib Gdi32.Lib Shell32.Lib AdvAPI32.Lib Ole32.Lib OleAut32.Lib ComDlg32.Lib"
-				OutputFile="$(OutDir)/MadEdit.exe"
+				OutputFile="$(OutDir)/MadEditNova.exe"
 				LinkIncremental="1"
 				AdditionalLibraryDirectories="$(WXWIN)\lib\vc_lib;..\libunicows"
 				SubSystem="2"

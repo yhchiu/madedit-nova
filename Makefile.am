@@ -1,10 +1,10 @@
 SUBDIRS = syntax po
 
-bin_PROGRAMS = madedit
+bin_PROGRAMS = madedit-nova
 TESTS = tests/wxgtk-smoke.sh
 INCLUDES = -I$(top_srcdir)/charset-detector/include -I$(top_srcdir)/charset-detector/src -I$(top_srcdir)/charset-detector/src/tables
-madedit_CXXFLAGS = -DDATA_DIR=\"${datadir}\"
-madedit_SOURCES =	src/MadAboutDialog.cpp \
+madedit_nova_CXXFLAGS = -DDATA_DIR=\"${datadir}\"
+madedit_nova_SOURCES =	src/MadAboutDialog.cpp \
 	src/MadAboutDialog.h \
 	src/MadCommand.h \
 	src/MadFuzzyMatch.h \
@@ -155,10 +155,10 @@ madedit_SOURCES =	src/MadAboutDialog.cpp \
 	charset-detector/include/chardetect.h
 
 pixmapsdir = $(datadir)/pixmaps
-pixmaps_DATA = madedit.xpm
+pixmaps_DATA = madedit-nova.xpm
 
 appdir = $(datadir)/applications
-app_DATA = madedit.desktop
+app_DATA = madedit-nova.desktop
 
 include $(top_srcdir)/makefiles/manual.mk
 
@@ -171,7 +171,7 @@ EXTRA_DIST = makefiles/manual.mk $(manual_sources) $(addprefix docs/manual/,$(ma
 	tests/performance.cpp tests/performance.py \
 	m4/ChangeLog  $(pixmaps_DATA) $(app_DATA) $(TESTS) \
 	CMakeLists.txt cmake/mingw64.cmake scripts/build.sh \
-	scripts/package.py scripts/madedit.nsi tests/package.sh \
+	scripts/package.py scripts/madedit-nova.nsi tests/package.sh \
 	tests/build-script.sh tests/wine-smoke.sh \
 	tests/git.cpp tests/git.sh tests/git-fixture.sh tests/symbols.cpp tests/diff.cpp tests/fuzzy-match.cpp tests/match-state.cpp tests/session.cpp tests/integration.cpp tests/integration.sh \
 	tests/hot-exit.cpp tests/hot-exit.sh
@@ -180,8 +180,8 @@ noinst_HEADERS =	description-pak \
 	README.txt \
 	autogen.sh \
 	chmod_644_all_files.sh \
-	madedit.spec \
-	madedit-static.spec \
+	madedit-nova.spec \
+	madedit-nova-static.spec \
 	debian/changelog \
 	debian/control \
 	debian/copyright \
@@ -282,8 +282,8 @@ noinst_HEADERS =	description-pak \
 	makefiles/Makefile.install \
 	makefiles/zcfg_wx_debug.sh \
 	makefiles/zcfg_wx_release.sh \
-	makefiles/zcfg_madedit_release.sh \
-	po/madedit.pot \
+	makefiles/zcfg_madedit_nova_release.sh \
+	po/madedit-nova.pot \
 	po/src.list \
 	po/wxstd.po.txt \
 	po/wxstd.po.cpp \
@@ -774,7 +774,7 @@ noinst_HEADERS =	description-pak \
 	xpressive/boost/range/value_type.hpp
 
 
-DOMAIN = madedit
+DOMAIN = madedit-nova
 podir = $(top_srcdir)/po
 LINGUAS = @ALL_LINGUAS@
 
@@ -804,7 +804,7 @@ clean-local:
 loc:
 	@linguas='$(LINGUAS)'; \
 	for lang in $$linguas; do \
-		dir=./locale/$$lang; \
+		dir=./locale/$$lang/LC_MESSAGES; \
 		$(mkinstalldirs) $$dir; \
 		if test -r $(podir)/$$lang.gmo; then \
 			cp $(podir)/$$lang.gmo $$dir/$(DOMAIN).mo; \

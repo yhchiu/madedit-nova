@@ -1,6 +1,6 @@
 [Project]
 FileName=MadEdit.dev
-Name=MadEdit
+Name=MadEdit Nova
 UnitCount=118
 Type=0
 Ver=3
@@ -726,8 +726,8 @@ CompilerSettings=0000000000010000000100
 Icon=
 ExeOutput=.\Release
 ObjectOutput=.\Release
-OverrideOutput=0
-OverrideOutputName=MadEdit.exe
+OverrideOutput=1
+OverrideOutputName=MadEditNova.exe
 HostApplication=
 CommandLine=
 UseCustomMakefile=0

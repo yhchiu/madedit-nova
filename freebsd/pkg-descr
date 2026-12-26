@@ -1,4 +1,2 @@
-MadEdit is a cross-platform Text/Hex Editor written in C++ & wxWidgets.
-MadEdit supports many useful functions, e.g. SyntaxHighlightings, 
-WordWrap, Encodings, Column/Hex Modes.
-HomePage: http://madedit.sourceforge.net/wiki
+MadEdit Nova is a cross-platform text and hex editor built with wxWidgets.
+It supports multiple encodings, column editing, project navigation and Git.

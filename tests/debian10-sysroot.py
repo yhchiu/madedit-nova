@@ -26,7 +26,7 @@ class SysrootTest(unittest.TestCase):
         (source / "DEBIAN").mkdir(parents=True)
         (source / "DEBIAN/control").write_text(
             "Package: sample\nVersion: 1\nArchitecture: amd64\n"
-            "Maintainer: Test <test@madedit.example>\nDescription: Test package\n")
+            "Maintainer: Test <test@madedit-nova.example>\nDescription: Test package\n")
         (source / "lib").mkdir()
         (source / "lib/libtest.so.1").write_text("sample")
         (source / "lib/libtest.so").symlink_to("/lib/libtest.so.1")

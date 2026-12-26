@@ -27,7 +27,7 @@ def regressions(base, current):
 def sample(binary, workload='startup'):
     with TemporaryDirectory(prefix='md-perf-') as tmp:
         root = Path(tmp)
-        shutil.copy(binary, root / 'madedit')
+        shutil.copy(binary, root / 'madedit-nova')
         (root / 'syntax').symlink_to(Path(__file__).resolve().parents[1] / 'syntax')
         if workload == 'full':
             (root / 'tree').mkdir()
@@ -56,7 +56,7 @@ def sample(binary, workload='startup'):
                 (root / 'output.txt').write_text('features/sample0.cpp:1:2: error: fixture\n' * 8192)
             if workload == 'git':
                 subprocess.run(['git', 'init', '-q'], env=env, cwd=folder, check=True)
-        result = subprocess.run(['./madedit'], env=env, cwd=tmp, check=True,
+        result = subprocess.run(['./madedit-nova'], env=env, cwd=tmp, check=True,
                                 stdout=subprocess.PIPE, timeout=60, universal_newlines=True)
         return {k: float(v) for k, v in (line.split() for line in result.stdout.splitlines())}
 

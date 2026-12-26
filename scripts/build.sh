@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build MadEdit on Linux or macOS, with at most one compiler at a time.
+# Build MadEdit Nova on Linux or macOS, with at most one compiler at a time.
 set -euo pipefail
 root=$(cd "$(dirname "$0")/.." && pwd)
 host=$(uname -s)
@@ -78,7 +78,7 @@ build_target() (
         linux)
             [[ $host == Linux ]] || { echo 'Build Linux on a Linux host.' >&2; return 1; }
             system=Linux
-            program=madedit
+            program=madedit-nova
             format='ELF'
             if [[ $cpu == x86_64 ]]; then
                 require dpkg-deb curl pkg-config readelf
@@ -95,7 +95,7 @@ build_target() (
             system=Windows
             cpu=x86_64
             options+=("-DCMAKE_TOOLCHAIN_FILE=$root/cmake/mingw64.cmake")
-            program=MadEdit.exe
+            program=MadEditNova.exe
             format='PE32+*x86-64'
             ;;
         macos)
@@ -114,7 +114,7 @@ build_target() (
                 require "$cmake"
             fi
             options+=("-DCMAKE_OSX_ARCHITECTURES=$cpu" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0)
-            program=MadEdit.app/Contents/MacOS/MadEdit
+            program="MadEdit Nova.app/Contents/MacOS/MadEdit Nova"
             format="Mach-O*$cpu"
             ;;
     esac
@@ -133,7 +133,7 @@ build_target() (
     "${runner[@]}" "$cmake" -S "$root" -B "$dir" "-DMADEDIT_TARGET=$system" \
         "-DWX_SOURCE_DIR=$source" "${options[@]}"
     check_memory
-    "${runner[@]}" "$cmake" --build "$dir" --target madedit -j1
+    "${runner[@]}" "$cmake" --build "$dir" --target madedit-nova -j1
     if [[ -n $sysroot ]]; then
         "$root/tests/debian10-runtime.sh" "$sysroot" "$dir/$program"
     elif [[ $target == windows ]]; then

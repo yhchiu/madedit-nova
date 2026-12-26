@@ -7,7 +7,7 @@ version=${2:?expected version required}
 if [[ $target == windows-x86_64 && ${3:-} != --in-xvfb ]]; then
     exec xvfb-run -a timeout 90 "$0" "$@" --in-xvfb
 fi
-base="$root/dist/release/MadEdit-$version-$target"
+base="$root/dist/release/MadEditNova-$version-$target"
 work=$(mktemp -d "$root/build/package-test.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 cd "$work"
@@ -17,52 +17,77 @@ case "$target" in
         tar -xzf "$base-portable.tar.gz"
         [[ $(dpkg-deb -f "$base.deb" Version) == "$version" ]]
         [[ $(dpkg-deb -f "$base.deb" Architecture) == amd64 ]]
+        [[ $(dpkg-deb -f "$base.deb" Package) == madedit-nova ]]
         dpkg-deb -x "$base.deb" deb
-        [[ deb/usr/bin/madedit -ef deb/usr/lib/madedit/madedit ]]
-        [[ -x deb/usr/bin/madedit && -x MadEdit/madedit ]]
-        cmp "$root/madedit.desktop" deb/usr/share/applications/madedit.desktop
-        cmp "$root/madedit.xpm" deb/usr/share/pixmaps/madedit.xpm
-        diff -r MadEdit deb/usr/lib/madedit
-        strings -eL MadEdit/madedit | grep -Fx "MadEdit Nova v$version"
-        resources=MadEdit
+        [[ deb/usr/bin/madedit-nova -ef deb/usr/lib/madedit-nova/madedit-nova ]]
+        [[ -x deb/usr/bin/madedit-nova && -x MadEditNova/madedit-nova ]]
+        grep -Fxq 'Name=MadEdit Nova' "$root/madedit-nova.desktop"
+        grep -Fxq 'Exec=madedit-nova %f' "$root/madedit-nova.desktop"
+        grep -Fxq 'Icon=madedit-nova' "$root/madedit-nova.desktop"
+        cmp "$root/madedit-nova.desktop" deb/usr/share/applications/madedit-nova.desktop
+        cmp "$root/madedit-nova.xpm" deb/usr/share/pixmaps/madedit-nova.xpm
+        diff -r MadEditNova deb/usr/lib/madedit-nova
+        strings -eL MadEditNova/madedit-nova | grep -Fx "MadEdit Nova v$version"
+        resources=MadEditNova
         ;;
     windows-x86_64)
         cmake -E tar xf "$base-portable.zip"
-        strings -el MadEdit/MadEdit.exe | grep -Fx "MadEdit Nova v$version"
+        strings -el MadEditNova/MadEditNova.exe | grep -Fx "MadEdit Nova v$version"
+        strings -el MadEditNova/MadEditNova.exe | grep -Fx "MadEditNova.exe"
         export HOME="$work" WINEPREFIX="$work/prefix" WINEDEBUG=-all
         export WINEDLLOVERRIDES='mscoree,mshtml='
         wine=$(command -v wine64 || command -v wine || echo /usr/lib/wine/wine64)
         server=$(command -v wineserver || echo /usr/lib/wine/wineserver)
         "$wine" wineboot.exe -i
+        locations=("$WINEPREFIX"/drive_c/users/*/AppData/Local)
+        programs="${locations[0]}/Programs"
+        installed="$programs/MadEdit Nova"
+        legacy="$programs/MadEdit/MadEdit.cfg"
+        mkdir -p "$programs/MadEdit"
+        echo original > "$legacy"
         "$wine" "$base-setup.exe" /S
-        locations=("$WINEPREFIX"/drive_c/users/*/AppData/Local/Programs/MadEdit)
-        installed=${locations[0]}
-        diff -r -x Uninstall.exe MadEdit "$installed"
+        diff -r -x Uninstall.exe -x MadEdit.cfg MadEditNova "$installed"
+        grep -qx original "$installed/MadEdit.cfg"
+        key='HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\MadEditNova'
+        "$wine" reg.exe query "$key" /v DisplayName | grep -F 'MadEdit Nova'
         echo settings > "$installed/MadEdit.cfg"
         echo custom > "$installed/syntax/custom.syn"
+        "$wine" "$base-setup.exe" /S
+        grep -qx settings "$installed/MadEdit.cfg"
+        shell='HKCU\Software\Classes\*\shell'
+        command=$("$wine" winepath.exe -w "$installed/MadEditNova.exe" | tr -d '\r')
+        "$wine" reg.exe add "$shell\MadEdit Nova\command" /ve /d "\"$command\" \"%1\"" /f
+        "$wine" reg.exe add "$shell\MadEdit\command" /ve /d original /f
         "$wine" "$installed/Uninstall.exe" /S
         "$server" -w
-        [[ ! -e "$installed/MadEdit.exe" && ! -e "$installed/help" ]]
+        "$wine" reg.exe query "$shell\MadEdit\command" /ve | grep -F original
+        if "$wine" reg.exe query "$shell\MadEdit Nova" >/dev/null 2>&1; then exit 1; fi
+        [[ ! -e "$installed/MadEditNova.exe" && ! -e "$installed/help" ]]
         [[ ! -e "$installed/Uninstall.exe" && ! -e "$installed/locale" ]]
         grep -qx settings "$installed/MadEdit.cfg"
+        grep -qx original "$legacy"
         grep -qx custom "$installed/syntax/custom.syn"
-        resources=MadEdit
+        resources=MadEditNova
         ;;
     macos-arm64|macos-x86_64)
         ditto -x -k "$base-portable.zip" .
         pkgutil --expand-full "$base.pkg" expanded
-        diff -r MadEdit.app expanded/Payload/MadEdit.app
-        codesign --verify --strict MadEdit.app
-        [[ $(plutil -extract CFBundleShortVersionString raw MadEdit.app/Contents/Info.plist) == "$version" ]]
-        exe=MadEdit.app/Contents/MacOS/MadEdit
+        app="MadEdit Nova.app"
+        diff -r "$app" "expanded/Payload/$app"
+        codesign --verify --strict "$app"
+        plist="$app/Contents/Info.plist"
+        [[ $(plutil -extract CFBundleShortVersionString raw "$plist") == "$version" ]]
+        [[ $(plutil -extract CFBundleName raw "$plist") == "MadEdit Nova" ]]
+        [[ $(plutil -extract CFBundleIdentifier raw "$plist") == example.madedit.MadEditNova ]]
+        exe="$app/Contents/MacOS/MadEdit Nova"
         [[ $(lipo -archs "$exe") == "${target#macos-}" ]]
         otool -L "$exe" | awk 'NR > 1 && $1 !~ /^\/(System|usr\/lib)\// { print; exit 1 }'
-        resources=MadEdit.app/Contents/Resources
+        resources="$app/Contents/Resources"
         ;;
     *) echo "Unknown target: $target" >&2; exit 2 ;;
 esac
 
 for file in help/{en,zh-TW}/index.html help/manual.css syntax/{extension.list,syntax_cpp.syn} \
-            locale/{it_IT,ja_JP,zh_CN,zh_TW}/LC_MESSAGES/madedit.mo; do
+            locale/{it_IT,ja_JP,zh_CN,zh_TW}/LC_MESSAGES/madedit-nova.mo; do
     [[ -s $resources/$file ]] || { echo "Missing $file" >&2; exit 1; }
 done

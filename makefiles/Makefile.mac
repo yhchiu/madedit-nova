@@ -1,4 +1,4 @@
-# Project: MadEdit
+# Project: MadEdit Nova
 
 CXX  = g++
 CC   = gcc
@@ -88,7 +88,7 @@ LIBS = $(shell $(WXCONFIG) --libs aui,core,net,base)
 CXXINCS = $(BOOST_INC) $(ADDINC) $(shell $(WXCONFIG) --cxxflags)
 CXXFLAGS = $(CXXINCS) -std=c++17 -O2
 
-BIN  = ./Release/MadEdit
+BIN  = ./Release/MadEdit\ Nova.app/Contents/MacOS/MadEdit\ Nova
 
 
 RM = rm -f
@@ -98,15 +98,15 @@ RM = rm -f
 all: all-before $(BIN) all-after
 
 all-after:
-	python3 ../scripts/manual.py Release/MadEdit.app/Contents/Resources/help
+	python3 ../scripts/manual.py Release/MadEdit\ Nova.app/Contents/Resources/help
 
 all-before:
-	mkdir -p Release/MadEdit.app/Contents/MacOS
+	mkdir -p Release/MadEdit\ Nova.app/Contents/MacOS
 
 clean: clean-custom
 	${RM} $(OBJ) $(BIN)
 
-$(BIN): $(OBJ)
+$(BIN): $(OBJ) | all-before
 	$(CXX) $(LINKOBJ) -o $(BIN) $(LIBS)
 
 ./Release/MadEditFrame.o: ../src/MadEditFrame.cpp

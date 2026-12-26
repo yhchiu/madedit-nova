@@ -1,15 +1,13 @@
-Source: madedit
+Source: madedit-nova
 Section: editors
 Priority: optional
-Maintainer: Alston Chen <madedit@gmail.com>
+Maintainer: MadEdit Nova maintainers <packages@madedit-nova.example>
 Build-Depends: debhelper (>= 4.0.0), libwxgtk3.4-dev, libboost-dev, python3
 Standards-Version: 3.6.2
 
-Package: madedit
+Package: madedit-nova
 Architecture: any
 Depends: ${shlibs:Depends}, ${misc:Depends}
-Description: wxWidgets based text/hex editor
- MadEdit is a cross-platform Text/Hex Editor written in C++ & wxWidgets.
- MadEdit supports many useful functions, e.g. SyntaxHighlightings, 
- WordWrap, Encodings, Column/Hex Modes.
- HomePage: http://madedit.sourceforge.net
+Description: Text and hex editor with project navigation
+ MadEdit Nova is a cross-platform text and hex editor built with wxWidgets.
+ It supports multiple encodings, column editing, project navigation and Git.

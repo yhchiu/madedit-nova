@@ -6,3 +6,6 @@ syntax/extension.list whitespace=cr-at-eol
 makefiles/Makefile.mac whitespace=cr-at-eol
 makefiles/Makefile.mingw whitespace=cr-at-eol
 src/*.wxform whitespace=cr-at-eol
+devcpp/*.dev whitespace=cr-at-eol
+vc*/*.vcproj whitespace=cr-at-eol
+vc*/*.sln whitespace=cr-at-eol

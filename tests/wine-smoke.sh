@@ -39,7 +39,7 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 1' HUP INT TERM
 
-cp MadEdit.exe "$work/"
+cp MadEditNova.exe "$work/"
 package="$PWD"
 if [ -f process-tests.exe ]; then cp process-tests.exe "$work/"; fi
 cd "$work"
@@ -55,7 +55,7 @@ grep -Fq "$expected" wine.log
 "$2" reg.exe add 'HKCR\.html' /ve /d MadEditTestHTML /f >>wine.log 2>&1
 "$2" reg.exe add 'HKCR\MadEditTestHTML\shell\open\command' /ve /d 'notepad.exe "%1"' /f >>wine.log 2>&1
 if [ -f process-tests.exe ]; then "$2" ./process-tests.exe >>wine.log 2>&1; fi
-"$2" ./MadEdit.exe first.txt >>wine.log 2>&1 &
+"$2" ./MadEditNova.exe first.txt >>wine.log 2>&1 &
 pid=$!
 main=$(timeout 45 xdotool search --sync --onlyvisible --limit 1 --name 'MadEdit Nova - .*first[.]txt')
 # This private copy contains just the executable. Missing help must be

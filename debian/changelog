@@ -1,3 +1,9 @@
+madedit-nova (0.2.9-2) UNRELEASED; urgency=low
+
+  * Install MadEdit Nova with its own command, launcher and shared data.
+
+ -- MadEdit Nova maintainers <packages@madedit-nova.example>  Sun, 27 Dec 2026 00:00:00 +0800
+
 madedit (0.2.9-1) unstable; urgency=low
 
   1.added that restore the encoding and font(name, size) of a file when reopening it.

@@ -11,7 +11,7 @@ export GDK_BACKEND=x11 LC_ALL=C.UTF-8
 cmake --install . --prefix "$work/app" >/dev/null
 cp -R "$(dirname "$0")/../docs/manual/examples" "$work/app/"
 cp ./madedit-integration "$work/app/"
-cp "$(dirname "$0")/../madedit.xpm" "$work/app/"
+cp "$(dirname "$0")/../madedit-nova.xpm" "$work/app/"
 if command -v git >/dev/null; then
     sh "$(dirname "$0")/git-fixture.sh" "$work/app/git-project"
 fi

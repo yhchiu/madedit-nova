@@ -8,7 +8,7 @@ set(MADEDIT_VERSION "$ENV{MADEDIT_VERSION}")
 if(MADEDIT_VERSION STREQUAL "")
     set(MADEDIT_VERSION "0.2.9")
 endif()
-project(MadEdit VERSION "${MADEDIT_VERSION}" LANGUAGES C CXX)
+project(MadEditNova VERSION "${MADEDIT_VERSION}" LANGUAGES C CXX)
 
 if(MADEDIT_DEBIAN10)
     add_compile_options("-ffile-prefix-map=${CMAKE_SOURCE_DIR}=.")
@@ -57,7 +57,7 @@ if(WIN32 OR APPLE)
 endif()
 add_subdirectory("${WX_SOURCE_DIR}" wx EXCLUDE_FROM_ALL)
 if(wxVERSION VERSION_LESS 3.4.0)
-    message(FATAL_ERROR "MadEdit requires wxWidgets 3.4.0 or newer")
+    message(FATAL_ERROR "MadEdit Nova requires wxWidgets 3.4.0 or newer")
 endif()
 
 file(GLOB detector_sources CONFIGURE_DEPENDS charset-detector/src/*.cpp)
@@ -119,38 +119,42 @@ target_include_directories(madedit_core PUBLIC
     "${CMAKE_CURRENT_BINARY_DIR}/headers")
 target_link_libraries(madedit_core PUBLIC wx::aui wx::core wx::net wx::base)
 
-add_executable(madedit WIN32 MACOSX_BUNDLE src/MadEditApp.cpp)
-target_link_libraries(madedit PRIVATE madedit_core)
+add_executable(madedit-nova WIN32 MACOSX_BUNDLE src/MadEditApp.cpp)
+target_link_libraries(madedit-nova PRIVATE madedit_core)
 
 if(WIN32)
     target_link_libraries(madedit_core PUBLIC imm32)
     target_sources(madedit_core PRIVATE src/MadFileAssociationDialog.cpp)
     target_include_directories(madedit_core PRIVATE src)
-    target_sources(madedit PRIVATE src/MadEditApp.rc)
-    target_include_directories(madedit PRIVATE src)
+    target_sources(madedit-nova PRIVATE src/MadEditApp.rc)
+    target_include_directories(madedit-nova PRIVATE src)
     if(MINGW)
         # Restrict application code to the Windows 7 API. wxWidgets probes
         # optional newer APIs at runtime and needs its own header defaults.
         target_compile_definitions(madedit_core PUBLIC WINVER=0x0601 _WIN32_WINNT=0x0601)
         target_compile_options(madedit_core PUBLIC
             "$<$<COMPILE_LANGUAGE:CXX>:-ffile-prefix-map=${CMAKE_SOURCE_DIR}=.>")
-        target_link_options(madedit PRIVATE -static
+        target_link_options(madedit-nova PRIVATE -static
             "LINKER:--major-os-version,6,--minor-os-version,1"
             "LINKER:--major-subsystem-version,6,--minor-subsystem-version,1")
     endif()
-endif()
-if(WIN32 OR APPLE)
-    set_target_properties(madedit PROPERTIES OUTPUT_NAME MadEdit)
+    set_target_properties(madedit-nova PROPERTIES OUTPUT_NAME MadEditNova)
+    set_property(SOURCE src/MadEditApp.rc PROPERTY COMPILE_DEFINITIONS
+        NOVA_VERSION=${PROJECT_VERSION}
+        NOVA_MAJOR=${PROJECT_VERSION_MAJOR}
+        NOVA_MINOR=${PROJECT_VERSION_MINOR}
+        NOVA_PATCH=${PROJECT_VERSION_PATCH})
 endif()
 
 set(resources "")
 if(APPLE)
-    set_target_properties(madedit PROPERTIES
-        MACOSX_BUNDLE_BUNDLE_NAME MadEdit
-        MACOSX_BUNDLE_GUI_IDENTIFIER example.madedit.MadEdit
+    set_target_properties(madedit-nova PROPERTIES
+        OUTPUT_NAME "MadEdit Nova"
+        MACOSX_BUNDLE_BUNDLE_NAME "MadEdit Nova"
+        MACOSX_BUNDLE_GUI_IDENTIFIER example.madedit.MadEditNova
         MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
         MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}")
-    set(resources "MadEdit.app/Contents/Resources/")
+    set(resources "MadEdit Nova.app/Contents/Resources/")
 endif()
 # Generate static resources on the build host, including for cross builds.
 find_program(MANUAL_PYTHON NAMES python3 NO_CMAKE_FIND_ROOT_PATH REQUIRED)
@@ -158,10 +162,10 @@ set(help_dir "${CMAKE_CURRENT_BINARY_DIR}/help")
 add_custom_target(manual
     COMMAND "${MANUAL_PYTHON}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/manual-keys.py" --check
     COMMAND "${MANUAL_PYTHON}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/manual.py" "${help_dir}"
-    COMMENT "Building the offline MadEdit manuals" VERBATIM)
-add_dependencies(madedit manual)
+    COMMENT "Building the offline MadEdit Nova manuals" VERBATIM)
+add_dependencies(madedit-nova manual)
 
-install(TARGETS madedit RUNTIME DESTINATION . BUNDLE DESTINATION .)
+install(TARGETS madedit-nova RUNTIME DESTINATION . BUNDLE DESTINATION .)
 # Install only the documentation assets tracked by the source tree.
 set(help_files en/index.html zh-TW/index.html manual.css)
 file(GLOB_RECURSE help_assets CONFIGURE_DEPENDS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}/docs/manual"
@@ -175,7 +179,7 @@ install(DIRECTORY syntax/ DESTINATION "${resources}syntax"
         FILES_MATCHING PATTERN "*.syn" PATTERN "*.sch" PATTERN "*.list")
 foreach(locale it_IT ja_JP zh_CN zh_TW)
     install(FILES "po/${locale}.gmo" DESTINATION "${resources}locale/${locale}/LC_MESSAGES"
-            RENAME madedit.mo)
+            RENAME madedit-nova.mo)
 endforeach()
 
 if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
@@ -186,24 +190,24 @@ if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
         add_executable(process-tests tests/process.cpp src/MadProcess.cpp)
         target_compile_features(process-tests PRIVATE cxx_std_17)
         target_include_directories(process-tests PRIVATE src)
-        add_dependencies(madedit process-tests)
+        add_dependencies(madedit-nova process-tests)
     endif()
     if(MINGW)
         target_link_options(process-tests PRIVATE -static -municode)
         target_compile_definitions(process-tests PRIVATE WINVER=0x0601 _WIN32_WINNT=0x0601)
         add_test(NAME windows7-runtime COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/windows7-runtime.sh"
-                 $<TARGET_FILE:madedit>)
+                 $<TARGET_FILE:madedit-nova>)
         add_test(NAME wine-smoke COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/wine-smoke.sh" win7)
         add_test(NAME wine-nt62-smoke COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/wine-smoke.sh" win8)
         set_tests_properties(wine-smoke wine-nt62-smoke PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 140)
     elseif(NOT CMAKE_CROSSCOMPILING)
         add_test(NAME manual-smoke COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/tests/manual-smoke.sh"
-                 "$<TARGET_FILE_DIR:madedit>")
+                 "$<TARGET_FILE_DIR:madedit-nova>")
         set_tests_properties(manual-smoke PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 55)
         if(MADEDIT_DEBIAN10)
             add_test(NAME debian10-sysroot COMMAND python3 "${CMAKE_CURRENT_SOURCE_DIR}/tests/debian10-sysroot.py")
             add_test(NAME debian10-runtime COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/debian10-runtime.sh"
-                     "${CMAKE_SYSROOT}" $<TARGET_FILE:madedit>)
+                     "${CMAKE_SYSROOT}" $<TARGET_FILE:madedit-nova>)
             add_test(NAME debian10-smoke COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/debian10-smoke.sh"
                      "${CMAKE_SYSROOT}")
             set_tests_properties(debian10-smoke PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 110)
@@ -213,41 +217,41 @@ if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
         add_executable(git-tests tests/git.cpp src/MadGit.cpp src/MadProcess.cpp)
         target_compile_features(git-tests PRIVATE cxx_std_17)
         target_include_directories(git-tests PRIVATE src)
-        add_dependencies(madedit git-tests)
+        add_dependencies(madedit-nova git-tests)
         add_test(NAME git COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/tests/git.sh" $<TARGET_FILE:git-tests>)
         set_tests_properties(git PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 45)
         add_executable(symbol-tests tests/symbols.cpp src/MadSymbols.cpp)
         target_compile_features(symbol-tests PRIVATE cxx_std_17)
         target_include_directories(symbol-tests PRIVATE src)
-        add_dependencies(madedit symbol-tests)
+        add_dependencies(madedit-nova symbol-tests)
         add_test(NAME symbols COMMAND symbol-tests)
         add_executable(diff-tests tests/diff.cpp src/MadDiff.cpp)
         target_compile_features(diff-tests PRIVATE cxx_std_17)
         target_include_directories(diff-tests PRIVATE src)
-        add_dependencies(madedit diff-tests)
+        add_dependencies(madedit-nova diff-tests)
         add_test(NAME diff COMMAND diff-tests)
         add_executable(fuzzy-match-tests tests/fuzzy-match.cpp)
         target_compile_features(fuzzy-match-tests PRIVATE cxx_std_17)
         target_include_directories(fuzzy-match-tests PRIVATE src)
-        add_dependencies(madedit fuzzy-match-tests)
+        add_dependencies(madedit-nova fuzzy-match-tests)
         add_test(NAME fuzzy-match COMMAND fuzzy-match-tests)
         add_executable(match-state-tests tests/match-state.cpp)
         target_compile_features(match-state-tests PRIVATE cxx_std_17)
         target_include_directories(match-state-tests PRIVATE src)
         target_link_libraries(match-state-tests PRIVATE wx::base)
-        add_dependencies(madedit match-state-tests)
+        add_dependencies(madedit-nova match-state-tests)
         add_test(NAME match-state COMMAND match-state-tests)
         add_executable(session-tests tests/session.cpp src/MadSession.cpp)
         target_compile_features(session-tests PRIVATE cxx_std_17)
         target_include_directories(session-tests PRIVATE src "${CMAKE_CURRENT_BINARY_DIR}/headers")
         target_link_libraries(session-tests PRIVATE wx::base)
-        add_dependencies(madedit session-tests)
+        add_dependencies(madedit-nova session-tests)
         add_test(NAME session COMMAND session-tests)
         add_executable(performance-tests tests/performance-policy.cpp)
         target_compile_features(performance-tests PRIVATE cxx_std_17)
         target_include_directories(performance-tests PRIVATE src)
         target_link_libraries(performance-tests PRIVATE wx::base)
-        add_dependencies(madedit performance-tests)
+        add_dependencies(madedit-nova performance-tests)
         add_test(NAME performance-policy COMMAND performance-tests)
         add_executable(madedit-performance EXCLUDE_FROM_ALL tests/performance.cpp src/MadEditApp.cpp)
         target_include_directories(madedit-performance PRIVATE src)
@@ -257,14 +261,14 @@ if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
         target_include_directories(madedit-integration PRIVATE src)
         target_compile_definitions(madedit-integration PRIVATE MADEDIT_INTEGRATION_TEST)
         target_link_libraries(madedit-integration PRIVATE madedit_core)
-        add_dependencies(madedit madedit-integration)
+        add_dependencies(madedit-nova madedit-integration)
         add_test(NAME wxgtk-integration COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/integration.sh")
         set_tests_properties(wxgtk-integration PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60)
         add_executable(madedit-hot-exit tests/hot-exit.cpp src/MadEditApp.cpp)
         target_include_directories(madedit-hot-exit PRIVATE src)
         target_compile_definitions(madedit-hot-exit PRIVATE MADEDIT_INTEGRATION_TEST)
         target_link_libraries(madedit-hot-exit PRIVATE madedit_core)
-        add_dependencies(madedit madedit-hot-exit)
+        add_dependencies(madedit-nova madedit-hot-exit)
         add_test(NAME wxgtk-hot-exit COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/hot-exit.sh")
         set_tests_properties(wxgtk-hot-exit PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 100)
         add_test(NAME wxgtk-smoke COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/wxgtk-smoke.sh")

@@ -1,1 +1,1 @@
-"C:\Program Files\poEdit\bin\xgettext.exe" -f src.list -o madedit.pot -j --omit-header -LC -k_
+"C:\Program Files\poEdit\bin\xgettext.exe" -f src.list -o madedit-nova.pot -j --omit-header -LC -k_

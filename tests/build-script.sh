@@ -22,7 +22,7 @@ cat >tests/debian10-runtime.sh <<'STUB'
 #!/usr/bin/env bash
 set -eu
 [[ $1 == "$PWD/build/deps/buster" ]]
-[[ $2 == "$PWD/build/linux-debian10-x86_64/madedit" ]]
+[[ $2 == "$PWD/build/linux-debian10-x86_64/madedit-nova" ]]
 exit 31
 STUB
 chmod +x tests/debian10-runtime.sh
@@ -48,7 +48,7 @@ case "$1" in
         fi
         ;;
     --build)
-        [[ ${*:3} == '--target madedit -j1' ]]
+        [[ ${*:3} == '--target madedit-nova -j1' ]]
         exit "${BUILD_EXIT:-23}"
         ;;
     *) exit 99 ;;
@@ -92,14 +92,14 @@ for tool in gcc g++ windres strip; do
 done
 cat >bin/x86_64-w64-mingw32-objdump <<'STUB'
 #!/usr/bin/env bash
-[[ $1 == -p && $2 == "$PWD/build/windows-x86_64/MadEdit.exe" ]] || exit 99
+[[ $1 == -p && $2 == "$PWD/build/windows-x86_64/MadEditNova.exe" ]] || exit 99
 cat "$2"
 STUB
 chmod +x bin/x86_64-w64-mingw32-objdump
 mkdir -p build/windows-x86_64
-exe=$PWD/build/windows-x86_64/MadEdit.exe
+exe=$PWD/build/windows-x86_64/MadEditNova.exe
 cat >image <<'IMAGE'
-MadEdit.exe: file format pei-x86-64
+MadEditNova.exe: file format pei-x86-64
 MajorOSystemVersion 6
 MinorOSystemVersion 1
 MajorSubsystemVersion 6
@@ -126,3 +126,29 @@ sed 's/GetLastError/GetSystemTimePreciseAsFileTime/' image >"$exe"
 expect_status 1 env BUILD_EXIT=0 scripts/build.sh windows
 grep -q 'unreviewed import kernel32.dll!GetSystemTimePreciseAsFileTime' output
 ! grep -q -- '--install' "$TRACE"
+
+# Verify that the bundle and executable names survive the shell as one path.
+cat >bin/mac-cmake <<'STUB'
+#!/usr/bin/env bash
+set -eu
+case "$1" in
+    -S) [[ $* == *-DMADEDIT_TARGET=Darwin* ]] ;;
+    --build) [[ ${*:3} == '--target madedit-nova -j1' ]] ;;
+    --install)
+        [[ $3 == --prefix ]]
+        mkdir -p "$4/MadEdit Nova.app/Contents/MacOS"
+        touch "$4/MadEdit Nova.app/Contents/MacOS/MadEdit Nova"
+        ;;
+    *) exit 99 ;;
+esac
+STUB
+cat >bin/file <<'STUB'
+#!/usr/bin/env bash
+set -eu
+[[ $# == 2 && $1 == -b && -f $2 ]]
+echo "Mach-O 64-bit executable $MACOS_ARCH"
+STUB
+chmod +x bin/mac-cmake bin/file
+for arch in arm64 x86_64; do
+    expect_status 0 env OSXCROSS_CMAKE=mac-cmake MACOS_ARCH="$arch" scripts/build.sh macos
+done

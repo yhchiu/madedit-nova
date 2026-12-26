@@ -36,8 +36,7 @@
 #, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: PACKAGE VERSION\n"
-"Report-Msgid-Bugs-To: madedit@gmail.com\n"
+"Project-Id-Version: MadEdit Nova\n"
 "POT-Creation-Date: 2007-10-08 01:25+0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
@@ -3623,4 +3622,20 @@ msgstr ""
 
 #: src/MadAboutDialog.cpp:82
 msgid "About MadEdit Nova"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Open a MadEdit Nova project"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "MadEdit Nova projects (*.mad-project)|*.mad-project"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Invalid or unreadable MadEdit Nova project."
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "User manual not found. Restore the help folder from the MadEdit Nova package."
 msgstr ""

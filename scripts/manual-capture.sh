@@ -60,7 +60,7 @@ shot() {
     "$work/grab" "$1" "$out/$2.png"
     echo "Captured $2"
 }
-"$2/madedit" "$work/demo/src/report.py" &
+"$2/madedit-nova" "$work/demo/src/report.py" &
 pid=$!
 main=$(window '^MadEdit Nova - .*report[.]py')
 focus "$main"
