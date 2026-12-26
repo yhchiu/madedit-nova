@@ -43,6 +43,36 @@ The Windows x64 package supports Windows 7 SP1 and Windows Server 2012
 with a graphical desktop (Server with a GUI) as the minimum client
 and server releases. Server Core and 32-bit Windows are outside scope.
 
+GitHub Releases
+---------------
+The Desktop release workflow builds installers and portable archives
+for Linux x86-64, Windows x64, macOS Apple Silicon and macOS Intel.
+Only a newly pushed vMAJOR.MINOR.PATCH tag publishes a release. Normal
+branch pushes, tag deletions and prerelease tags do not publish.
+
+Enable GitHub Actions and allow the publish job to write repository
+contents. It uses the built-in GitHub token. To test the workflow from
+the default branch, choose Actions > Desktop release > Run workflow.
+This builds version 0.0.0 and keeps the downloads as workflow artifacts
+for seven days, even when you select a tag for the test.
+
+To publish, tag the intended commit containing the workflow and push
+that new tag to the GitHub remote. For example, with origin configured
+and version 0.2.10 still unused, run
+
+    git tag v0.2.10
+    git push origin v0.2.10
+
+The tag supplies the version for the desktop builds. Publication waits
+for all four targets to pass, checks the tag still points to the built
+commit and attaches eight packages plus SHA256SUMS to one release.
+Check one downloaded file on Linux with
+
+    sha256sum --check --ignore-missing SHA256SUMS
+
+Run python3 tests/release.py with PyYAML installed to exercise version
+selection, the package checks and a simulated release without GitHub.
+
 Building desktop packages on Linux
 ----------------------------------
 Run scripts/build.sh from a checkout with Bash, CMake 3.22 or later,
