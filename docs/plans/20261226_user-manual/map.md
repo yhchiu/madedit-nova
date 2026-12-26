@@ -4,7 +4,7 @@
 
 | 工作單 | 直接前置 | 狀態 |
 | --- | --- | --- |
-| [68 文件架構、目錄與離線轉換](issues/68-structure.md) | 無 | 待辦 |
+| [68 文件架構、目錄與離線轉換](issues/68-structure.md) | 無 | 完成 |
 | [69 F1 和說明選單](issues/69-help.md) | 68 | 待辦 |
 | [70 選單和快捷鍵對照](issues/70-reference.md) | 69 | 待辦 |
 | [71 繁體中文使用手冊](issues/71-traditional.md) | 70 | 待辦 |

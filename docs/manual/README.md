@@ -1,0 +1,5 @@
+# Editing the MadEdit manual
+
+Run `python3 scripts/manual.py build/help` from the checkout and open [English](en/00-start.md) or [繁體中文](zh-TW/00-start.md) as `build/help/<language>/index.html`. Run `python3 tests/manual.py` to check the converter. Use a dedicated output directory.
+
+Each NN-topic.md starts with one # title. File order sets the contents. Use ## for sections, one paragraph per line, blank lines between paragraphs, hyphen lists, fenced code, inline backticks and simple pipe tables. For chapter links use the local Markdown filename. Put shared screenshots in images and samples in examples. Link them with relative paths, for example `../images/selection.png`. The converter escapes HTML and rejects external links and missing files. Use plain UTF-8 text for menu paths and keys.
