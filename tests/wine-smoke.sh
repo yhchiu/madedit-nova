@@ -45,6 +45,7 @@ if [ -f process-tests.exe ]; then cp process-tests.exe "$work/"; fi
 cd "$work"
 printf 'abc\r\n' > first.txt
 printf '[MadEdit]\r\nDarkTheme=1\r\nMinimap=1\r\n' > MadEdit.cfg
+printf 'WindowTop=440\r\nWindowLeft=80\r\nWindowWidth=640\r\nWindowHeight=360\r\n' >> MadEdit.cfg
 # Initialize the prefix before searching for windows. Wine's setup dialog
 # can disappear while xdotool is enumerating the X11 window tree.
 "$2" wineboot.exe -i >wine.log 2>&1
@@ -58,6 +59,30 @@ if [ -f process-tests.exe ]; then "$2" ./process-tests.exe >>wine.log 2>&1; fi
 "$2" ./MadEditNova.exe first.txt >>wine.log 2>&1 &
 pid=$!
 main=$(timeout 45 xdotool search --sync --onlyvisible --limit 1 --name 'MadEdit Nova - .*first[.]txt')
+# Edit and View must fit below the menu bar just like the short Help menu.
+menu_top() {
+    xdotool key --delay 120 "alt+$1"
+    for window in $(xdotool search --onlyvisible --class '^madeditnova[.]exe$'); do
+        if [ "$window" != "$main" ]; then
+            xdotool getwindowgeometry --shell "$window" | sed -n 's/^Y=//p'
+            return
+        fi
+    done
+    return 1
+}
+xdotool windowfocus --sync "$main" mousemove 0 0
+help_top=$(menu_top h)
+xdotool key --delay 100 Escape Escape
+test "$help_top" -gt 440
+test "$(menu_top e)" = "$help_top"
+xdotool key --delay 100 Escape Escape
+test "$(menu_top v)" = "$help_top"
+# Reach Hex Mode at the bottom of View and overwrite the first byte.
+xdotool key --delay 120 End Return
+xdotool type --delay 80 '41'
+xdotool key --delay 120 alt+1 ctrl+s
+printf 'Abc\r\n' | cmp - first.txt
+
 # This private copy contains just the executable. Missing help must be
 # recoverable on both minimum Windows versions without starting a browser.
 xdotool windowfocus --sync "$main" key F1
@@ -80,7 +105,7 @@ xdotool key --delay 120 ctrl+Home ctrl+alt+2 End q ctrl+alt+0 x ctrl+alt+1 ctrl+
 timeout 15 tail --pid="$pid" -f /dev/null
 wait "$pid"
 pid=
-printf 'xhelloabcq\r\n' | cmp - first.txt
+printf 'xhelloAbcq\r\n' | cmp - first.txt
 # The renamed program must save back into the same portable profile.
 grep -q '^WindowWidth=' MadEdit.cfg
 grep -q '^DarkTheme=1' MadEdit.cfg

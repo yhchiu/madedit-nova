@@ -1924,7 +1924,36 @@ MadEditFrame::~MadEditFrame()
 {}
 
 
-#ifdef GDK_VERSION_3_22
+#ifdef __WXMSW__
+static void FitDropdownToWorkArea(wxMenuEvent &event)
+{
+    event.Skip();
+    auto *menu = event.GetMenu();
+    if (!menu || menu->GetParent()) return;
+
+    auto *bar = menu->GetMenuBar();
+    const int pos = bar->MSWGetTopMenuPos(menu->GetHMenu());
+    MENUINFO info{};
+    info.cbSize = sizeof(info);
+    info.fMask = MIM_MAXHEIGHT;
+
+    // Opening Edit at the pointer should restore the system height limit.
+    MENUBARINFO item{};
+    item.cbSize = sizeof(item);
+    if (!menu->GetInvokingWindow() &&
+        ::GetMenuBarInfo((HWND)bar->GetFrame()->GetHandle(), OBJID_MENU, pos + 1, &item))
+    {
+        MONITORINFO monitor{};
+        monitor.cbSize = sizeof(monitor);
+        if (::GetMonitorInfo(::MonitorFromRect(&item.rcBar, MONITOR_DEFAULTTONEAREST), &monitor))
+        {
+            const int space = monitor.rcWork.bottom - item.rcBar.bottom - 2 * ::GetSystemMetrics(SM_CYEDGE);
+            if (space >= 3 * ::GetSystemMetrics(SM_CYMENU)) info.cyMax = space;
+        }
+    }
+    ::SetMenuInfo((HMENU)menu->GetHMenu(), &info);
+}
+#elif defined(GDK_VERSION_3_22)
 static int DropdownSpace(wxMenu *menu)
 {
     // Edit also serves as the editor's context menu at the pointer.
@@ -2003,6 +2032,9 @@ void MadEditFrame::CreateGUIControls(void)
 
     WxMenuBar1 = new wxMenuBar();
     this->SetMenuBar(WxMenuBar1);
+#ifdef __WXMSW__
+    WxMenuBar1->Bind(wxEVT_MENU_OPEN, FitDropdownToWorkArea);
+#endif
 
     WxToolBar1->Realize();
     this->SetToolBar(WxToolBar1);
