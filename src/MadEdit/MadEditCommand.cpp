@@ -266,6 +266,8 @@ MadEditShortCut StringToShortCut(const wxString &text)
                     current.MakeUpper();
                     if ( current == wxT("DEL") )
                         keyCode = WXK_DELETE;
+                    else if ( current == wxT("SLASH") )
+                        keyCode = '/';
                     else if ( current == wxT("DELETE") )
                         keyCode = WXK_DELETE;
                     else if ( current == wxT("BACK") )
@@ -1061,6 +1063,14 @@ void MadKeyBindings::LoadFromConfig_New(wxConfigBase *config)
 
 void MadKeyBindings::SaveToConfig_New(wxConfigBase *config)
 {
+    // A literal slash is a group separator in wxFileConfig. Keep the
+    // displayed key unchanged and use a named key only for persistence.
+    auto configKey = [](MadEditShortCut shortcut) {
+        wxString name = ShortCutToString(shortcut);
+        name.Replace("/", "Slash");
+        return name;
+    };
+
     // record all keys in config
     wxArrayString keys;
     wxString key;
@@ -1095,7 +1105,7 @@ void MadKeyBindings::SaveToConfig_New(wxConfigBase *config)
 
         if(!text.IsEmpty() && kb->firstsc!=0)
         {
-            key=ShortCutToString(kb->firstsc);
+            key=configKey(kb->firstsc);
             config->Write(key, wxString(wxT(" *"))+text);
 
             int idx=keys.Index(key.c_str(), false);
@@ -1105,7 +1115,7 @@ void MadKeyBindings::SaveToConfig_New(wxConfigBase *config)
             MadShortCutSet::iterator sitend=kb->shortcuts.end();
             while(sit!=sitend)
             {
-                key=ShortCutToString(*sit);
+                key=configKey(*sit);
                 config->Write(key, text);
                 int idx=keys.Index(key.c_str(), false);
                 if(idx>=0) { keys.RemoveAt(idx); }

@@ -94,6 +94,12 @@ class SessionApp : public MadEditApp
     {
         auto *frame = g_MainFrame;
         auto *cfg = wxConfigBase::Get(false);
+        if (step == "reopen")
+        {
+            CHECK(cfg->Read("/KeyBindings/Ctrl-Slash", "").Contains("menuToggleComment"));
+            CHECK(StringToShortCut("Ctrl-Slash") == StringToShortCut("Ctrl-/"));
+            CHECK(MadEdit::ms_KeyBindings.GetKeyByMenuText("menuToggleComment") == "Ctrl-/");
+        }
         const auto folder = wxStandardPaths::Get().GetUserLocalDataDir() + "/session";
         const auto batch = folder + "/tabs.bin";
         const auto original = wxGetCwd() + "/original.txt";
