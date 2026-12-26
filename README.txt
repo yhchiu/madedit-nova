@@ -195,9 +195,9 @@ newer with AUI, core, net, base and IPC enabled.
 MadEdit Nova uses the AUI and clipboard implementations from wxWidgets. The
 old wxAUI and GTK 2 sources are no longer part of the build.
 
-On Linux, install wxGTK 3.4 development files, a C++17 compiler, GNU Make,
-gettext and Boost headers including Xpressive. From the source directory
-run the following commands.
+On Linux, install wxGTK 3.4 and GTK 3 development files, pkg-config, a
+C++17 compiler, GNU Make, gettext and Boost headers including Xpressive.
+From the source directory run the following commands.
 
     wx-config --version
     mkdir -p build

@@ -12817,6 +12817,17 @@ WX_LIBS=`$WX_CONFIG_WITH_ARGS --libs aui,core,net,base`
 CPPFLAGS="$CPPFLAGS $WX_CPPFLAGS"
 CXXFLAGS="$CXXFLAGS $WX_CXXFLAGS_ONLY"
 LIBS="$WX_LIBS $LIBS"
+case `$WX_CONFIG_WITH_ARGS --selected-config` in
+    gtk3-*)
+        if ! ${PKG_CONFIG:-pkg-config} --exists gtk+-3.0; then
+            { { echo "$as_me:$LINENO: error: pkg-config and GTK 3 development files are required for wxGTK 3" >&5
+echo "$as_me: error: pkg-config and GTK 3 development files are required for wxGTK 3" >&2;}
+   { (exit 1); exit 1; }; }
+        fi
+        CPPFLAGS="$CPPFLAGS `${PKG_CONFIG:-pkg-config} --cflags gtk+-3.0`"
+        LIBS="$LIBS `${PKG_CONFIG:-pkg-config} --libs gtk+-3.0`"
+        ;;
+esac
 
 { echo "$as_me:$LINENO: checking whether wxWidgets supports AUI and IPC" >&5
 echo $ECHO_N "checking whether wxWidgets supports AUI and IPC... $ECHO_C" >&6; }

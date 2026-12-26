@@ -55,6 +55,10 @@
 #include <wx/dnd.h>
 #include <wx/printdlg.h>
 #include <wx/config.h>
+#ifdef __WXGTK3__
+#include <gtk/gtk.h>
+#include <wx/display.h>
+#endif
 
 #include <algorithm>
 
@@ -1920,6 +1924,38 @@ MadEditFrame::~MadEditFrame()
 {}
 
 
+#ifdef GDK_VERSION_3_22
+static int DropdownSpace(wxMenu *menu)
+{
+    // Edit also serves as the editor's context menu at the pointer.
+    if (menu->m_popupShown) return 0;
+
+    const auto *bar = menu->GetMenuBar();
+    const wxRect rect = bar->GetScreenRect();
+    const int space = wxDisplay(bar).GetClientArea().GetBottom() - rect.GetBottom();
+    // Allow native placement if the scroll arrows and a row would barely fit.
+    return space >= 3 * rect.height ? space : 0;
+}
+
+static void UpdateDropdownAnchor(GtkWidget *widget, GParamSpec *, wxMenu *menu)
+{
+    int hints;
+    g_object_get(widget, "anchor-hints", &hints, nullptr);
+    const int vertical = GDK_ANCHOR_FLIP_Y | GDK_ANCHOR_SLIDE_Y;
+    const bool below = gtk_widget_get_visible(widget) && DropdownSpace(menu);
+    const int adjusted = below ? (hints & ~vertical) | GDK_ANCHOR_RESIZE_Y : hints | vertical;
+    if (hints != adjusted) g_object_set(widget, "anchor-hints", adjusted, nullptr);
+}
+
+static void OnDropdownSize(GtkWidget *widget, GtkAllocation *size, wxMenu *menu)
+{
+    // GTK 3.24.5 can reallocate the full content height on reopening.
+    if (!gtk_widget_get_mapped(widget)) return;
+    const int space = DropdownSpace(menu);
+    if (space && size->height > space) gtk_menu_reposition(GTK_MENU(widget));
+}
+#endif
+
 void MadEditFrame::CreateGUIControls(void)
 {
 #if 0
@@ -2082,6 +2118,16 @@ void MadEditFrame::CreateGUIControls(void)
             menu_stack.clear();
             menu_stack.push_back(*cd->menu_ptr);
             WxMenuBar1->Append(*cd->menu_ptr, wxGetTranslation(cd->text));
+#ifdef GDK_VERSION_3_22
+            if (!gtk_check_version(3, 22, 0))
+            {
+                // GtkMenuItem can reset the hints after initially showing the menu.
+                auto *menu = menu_stack.back();
+                g_signal_connect(menu->m_menu, "notify::visible", G_CALLBACK(UpdateDropdownAnchor), menu);
+                g_signal_connect(menu->m_menu, "notify::anchor-hints", G_CALLBACK(UpdateDropdownAnchor), menu);
+                g_signal_connect_after(menu->m_menu, "size-allocate", G_CALLBACK(OnDropdownSize), menu);
+            }
+#endif
             ++cd;
             continue;
         }

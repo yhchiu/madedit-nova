@@ -105,6 +105,31 @@ wait_window 'first[.]txt\]' >/dev/null
 printf 'xhelloabc繁體中文\nhelloabc繁體中文\n' | cmp - "$work/first.txt"
 xdotool key --delay 100 ctrl+z ctrl+s
 
+# Leave too little room for Edit and View. Both should open at the
+# same height as the short Help menu, even after the window moves.
+screen_height=$(xdotool getdisplaygeometry | cut -d' ' -f2)
+menu_top() {
+    xdotool key --delay 100 "alt+$1"
+    popup=$(wait_window '^madedit-nova([.]bin)?$')
+    xdotool getwindowgeometry --shell "$popup" | awk -F= -v bottom="$screen_height" '
+        /^Y=/ { top = $2 }
+        /^HEIGHT=/ {
+            if (top + $2 > bottom) exit 1
+            print top
+        }'
+}
+xdotool mousemove 0 0
+for y in 250 350; do
+    xdotool windowmove --sync "$main" 80 "$y"
+    help_top=$(menu_top h)
+    xdotool key Escape
+    test "$help_top" -gt "$y"
+    for key in e v; do
+        test "$(menu_top "$key")" = "$help_top"
+        xdotool key --delay 100 End Escape
+    done
+done
+
 # Overwrite the first byte in hex mode, then switch back to text mode.
 xdotool key --delay 100 ctrl+Home alt+3
 xdotool type --delay 60 '48'

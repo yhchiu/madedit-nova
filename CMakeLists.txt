@@ -118,6 +118,9 @@ target_include_directories(madedit_core PUBLIC
     charset-detector/include charset-detector/src charset-detector/src/tables
     "${CMAKE_CURRENT_BINARY_DIR}/headers")
 target_link_libraries(madedit_core PUBLIC wx::aui wx::core wx::net wx::base)
+if(wxBUILD_TOOLKIT STREQUAL "gtk3")
+    set_property(SOURCE src/MadEditFrame.cpp APPEND PROPERTY INCLUDE_DIRECTORIES "${GTK3_INCLUDE_DIRS}")
+endif()
 
 add_executable(madedit-nova WIN32 MACOSX_BUNDLE src/MadEditApp.cpp)
 target_link_libraries(madedit-nova PRIVATE madedit_core)

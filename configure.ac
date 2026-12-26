@@ -28,6 +28,15 @@ WX_LIBS=`$WX_CONFIG_WITH_ARGS --libs aui,core,net,base`
 CPPFLAGS="$CPPFLAGS $WX_CPPFLAGS"
 CXXFLAGS="$CXXFLAGS $WX_CXXFLAGS_ONLY"
 LIBS="$WX_LIBS $LIBS"
+case `$WX_CONFIG_WITH_ARGS --selected-config` in
+    gtk3-*)
+        if ! ${PKG_CONFIG:-pkg-config} --exists gtk+-3.0; then
+            AC_MSG_ERROR([pkg-config and GTK 3 development files are required for wxGTK 3])
+        fi
+        CPPFLAGS="$CPPFLAGS `${PKG_CONFIG:-pkg-config} --cflags gtk+-3.0`"
+        LIBS="$LIBS `${PKG_CONFIG:-pkg-config} --libs gtk+-3.0`"
+        ;;
+esac
 
 AC_MSG_CHECKING([whether wxWidgets supports AUI and IPC])
 AC_LINK_IFELSE([AC_LANG_PROGRAM([[
