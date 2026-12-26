@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | [68 文件架構、目錄與離線轉換](issues/68-structure.md) | 無 | 完成 |
 | [69 F1 和說明選單](issues/69-help.md) | 68 | 完成 |
-| [70 選單和快捷鍵對照](issues/70-reference.md) | 69 | 待辦 |
+| [70 選單和快捷鍵對照](issues/70-reference.md) | 69 | 完成 |
 | [71 繁體中文使用手冊](issues/71-traditional.md) | 70 | 待辦 |
 | [72 English user manual](issues/72-english.md) | 71 | 待辦 |
 | [73 專案、建置及設定範例](issues/73-examples.md) | 72 | 待辦 |
