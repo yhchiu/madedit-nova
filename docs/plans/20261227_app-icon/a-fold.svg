@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>MadEdit Nova · A 摺光 M</title>
+  <defs>
+    <linearGradient id="left" x1="32%" y1="0%" x2="60%" y2="100%">
+      <stop stop-color="#66fbec"/>
+      <stop offset=".46" stop-color="#00c7fb"/>
+      <stop offset="1" stop-color="#1473f7"/>
+    </linearGradient>
+    <linearGradient id="valley" x1=".15" y1=".28" x2=".7" y2=".86">
+      <stop stop-color="#087fc3"/>
+      <stop offset=".46" stop-color="#1453da"/>
+      <stop offset="1" stop-color="#22108e"/>
+    </linearGradient>
+    <linearGradient id="peak" x1=".26" y1=".91" x2=".86" y2=".05">
+      <stop stop-color="#2d6bff"/>
+      <stop offset=".6" stop-color="#2fbaff"/>
+      <stop offset="1" stop-color="#87f3ff"/>
+    </linearGradient>
+    <linearGradient id="right" x1=".25" y1=".17" x2=".66" y2=".99">
+      <stop stop-color="#2824a5"/>
+      <stop offset=".45" stop-color="#4a42ef"/>
+      <stop offset="1" stop-color="#9171ff"/>
+    </linearGradient>
+    <linearGradient id="star" x2=".2" y2="1">
+      <stop stop-color="#ffdc44"/>
+      <stop offset="1" stop-color="#ff8a00"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#star)" d="M125 15Q128 5 131 15C135 33 140 38 157 42Q166 45 157 48C140 52 135 57 131 75Q128 85 125 75C121 57 116 52 99 48Q90 45 99 42C116 38 121 33 125 15Z"/>
+  <path fill="url(#right)" d="M184 37L231 62Q240 67 240 80V223Q240 237 228 231L188 209Q178 204 178 193V46Z"/>
+  <path fill="url(#valley)" d="M30 63L65 35Q76 28 85 40L157 152L139 178Q128 194 117 178L43 73Z"/>
+  <path fill="url(#peak)" d="M99 152.5L171 40Q180 28 191 35L231 62Q223 59 213 73L139 178Q128 194 117 178Z"/>
+  <path fill="#e1ffff" opacity=".48" d="M99 152.5L171 40Q180 28 191 35L215 51L190 37Q181 32 173 43L100.5 154.6Z"/>
+  <path fill="url(#left)" d="M16 80Q16 67 25 62L65 35Q78 27 78 43V193Q78 204 68 209L28 231Q16 237 16 223Z"/>
+  <path fill="#d1ffff" opacity=".57" d="M16 85V80Q16 67 25 62L65 35Q78 27 78 43Q76 32 65 39L26 65Q19 69 16 85Z"/>
+</svg>

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>MadEdit Nova · D 星芒筆尖</title>
+  <defs>
+    <linearGradient id="dusk" x1=".8" y1="0" x2=".35" y2="1">
+      <stop stop-color="#4830a4"/>
+      <stop offset=".5" stop-color="#34157f"/>
+      <stop offset="1" stop-color="#190c54"/>
+    </linearGradient>
+    <radialGradient id="flare" cx=".22" cy=".21" r=".89">
+      <stop stop-color="#cd86ff"/>
+      <stop offset=".49" stop-color="#8f3cfc" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#4d18fc" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="tail" x1="0" y1=".9" x2=".6" y2=".18">
+      <stop stop-color="#fd2e8c"/>
+      <stop offset=".62" stop-color="#ff694c"/>
+      <stop offset="1" stop-color="#ffca62"/>
+    </linearGradient>
+    <linearGradient id="steel" x1=".12" y1=".32" x2=".77" y2=".95">
+      <stop stop-color="#fff9de"/>
+      <stop offset=".6" stop-color="#fff"/>
+      <stop offset="1" stop-color="#b7b0ff"/>
+    </linearGradient>
+    <clipPath id="tile">
+      <rect x="9" y="9" width="238" height="238" rx="56"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="256" height="256" fill="url(#dusk)"/>
+    <rect width="256" height="256" fill="url(#flare)"/>
+    <path d="M-1 196Q48 181 77 145L111 179Q78 209 60 256H-1Z" fill="url(#tail)"/>
+    <path d="M-1 196Q48 181 77 145L90 158Q51 198 -1 215Z" fill="#ffda75" opacity=".8"/>
+    <path d="M80 144Q92 98 116 78L213 53L188 150Q168 174 122 186Z" fill="#290869" opacity=".45"/>
+    <path d="M80 134L122 176L107 191L65 149Z" fill="#371482"/>
+    <path d="M80 134Q92 88 116 68L213 43L188 140Q168 164 122 176Z" fill="url(#steel)"/>
+    <path d="M101 155L210 46L166 128L122 176Z" fill="#bba3ff" opacity=".22"/>
+    <path d="M132 116L213 43L140 124Z" fill="#5523ac"/>
+    <path d="M134 85Q136 77 138 85C143 107 149 113 171 118Q179 120 171 122C149 127 143 133 138 155Q136 163 134 155C129 133 123 127 101 122Q93 120 101 118C123 113 129 107 134 85Z" fill="#5523ac"/>
+    <path d="M65 149L107 191" stroke="#ffeb9f" stroke-linecap="round" stroke-width="12"/>
+    <path fill="#ffe495" d="M62 38Q66 58 83 60Q66 64 62 82Q58 64 41 60Q58 58 62 38Z"/>
+    <path fill="#fa9deb" d="M197 160Q202 187 226 190Q202 195 197 220Q192 195 168 190Q192 187 197 160Z"/>
+  </g>
+  <rect x="10" y="10" width="236" height="236" rx="55" stroke="#dcc5ff" stroke-opacity=".3" stroke-width="2" fill="none"/>
+</svg>

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 256 256" width="256" height="256">
+  <title>MadEdit Nova · C 六角星核</title>
+  <defs>
+    <linearGradient id="rim" x1=".27" y1="0" x2=".68" y2="1">
+      <stop stop-color="#61ffd8"/>
+      <stop offset=".46" stop-color="#0dcfa6"/>
+      <stop offset="1" stop-color="#007b8a"/>
+    </linearGradient>
+    <linearGradient id="face" x1=".1" y1=".2" x2=".89" y2=".85">
+      <stop stop-color="#00c599"/>
+      <stop offset=".48" stop-color="#009c86"/>
+      <stop offset="1" stop-color="#006674"/>
+    </linearGradient>
+    <linearGradient id="star" x1=".2" y1=".17" x2=".7" y2="1">
+      <stop stop-color="#ffffaf"/>
+      <stop offset="1" stop-color="#c7ff3c"/>
+    </linearGradient>
+    <path id="body" d="M114 12Q128 4 142 12L222 58Q236 66 236 82V174Q236 190 222 198L142 244Q128 252 114 244L34 198Q20 190 20 174V82Q20 66 34 58Z"/>
+    <path id="bracket" d="M96 69Q101 65 101 72V95L74 128L101 161V184Q101 191 96 187L48 138Q39 128 48 118Z"/>
+  </defs>
+  <use xlink:href="#body" fill="url(#rim)"/>
+  <path d="M20 83Q20 68 34 59L128 128L222 59Q236 68 236 83V174Q236 190 222 198L142 244Q128 252 114 244L34 198Q20 190 20 174Z" fill="#003448" opacity=".22"/>
+  <path d="M26 191L128 128L230 191Q228 195 222 198L142 244Q128 252 114 244L34 198Q28 195 26 191Z" fill="#08384d" opacity=".32"/>
+  <use xlink:href="#body" transform="translate(128 126) scale(.88) translate(-128 -128)" fill="url(#face)"/>
+  <g fill="#f5fffc">
+    <use xlink:href="#bracket"/>
+    <use xlink:href="#bracket" transform="translate(256 0) scale(-1 1)"/>
+  </g>
+  <path fill="url(#star)" d="M125 91Q128 80 131 91C136 114 140 119 158 125Q166 128 158 131C140 137 136 142 131 165Q128 176 125 165C120 142 116 137 98 131Q90 128 98 125C116 119 120 114 125 91Z"/>
+</svg>
