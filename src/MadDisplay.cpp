@@ -494,11 +494,12 @@ void MadDisplay::ApplyTheme(bool dark, bool contrast)
         window->Refresh();
     }
     frame.SideBar()->RefreshColours();
-    if (auto *output = frame.m_InfoNotebook->FindWindow("BuildOutput"))
-    {
-        PanelColours(*output);
-        output->Refresh();
-    }
+    for (const auto *name : {"BuildOutput", "ExternalOutput"})
+        if (auto *output = frame.m_InfoNotebook->FindWindow(name))
+        {
+            PanelColours(*output);
+            output->Refresh();
+        }
     for (int i = 0; i < frame.OpenedFileCount(); ++i)
     {
         auto *edit = frame.EditorAt(i);

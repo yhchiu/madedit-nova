@@ -96,7 +96,9 @@ wxString MadShortcuts::Compile(const wxString &text, Table &result) const
             if (fields.size() != 3 || !rule.when.Parse(Trim(fields[0])))
                 return _("Expected conditions | keys | command ID.");
             rule.command = Trim(fields[2]);
-            if (!MadEditFrame::FindCommandById(rule.command)) return _("Unknown command ID.");
+            if (!MadEditFrame::FindCommandById(rule.command) &&
+                !(rule.command.StartsWith("external:") && rule.command.size() > 9 &&
+                  rule.command.size() <= 73)) return _("Unknown command ID.");
             const auto keys = Trim(fields[1]);
             const auto first = ParseStroke(keys.BeforeFirst(' '));
             if (keys.Contains(" ")) rule.second = ParseStroke(Trim(keys.AfterFirst(' ')));
@@ -163,6 +165,7 @@ std::optional<wxString> MadShortcuts::Lookup(MadEdit &editor, MadEditShortCut fi
     {
         if (second && second != rule.second) continue;
         if (!rule.when.Matches(active)) continue;
+        if (rule.command.StartsWith("external:") && !frame.External().Available(rule.command)) continue;
         if (!second && rule.second) return wxString();
         return rule.command;
     }

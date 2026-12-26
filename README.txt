@@ -611,13 +611,13 @@ also leaves this mode. The Command Palette remains available throughout.
 Performance
 -----------
 Tools > Options > Performance starts in Lightweight mode on new
-installations. All ten options are off. Standard enables workspace
+installations. All options are off. Standard enables workspace
 monitoring and background symbol indexing. Developer adds automatic
 Git status, incremental diff, live and cross-file completion and automatic
 folding analysis. Changing an individual setting switches to Custom.
 Choose OK to apply the changes. Future features only store preferences.
-No preset enables Python plugins, periodic recovery or syntax coloring
-in the minimap.
+No preset enables external text commands, periodic recovery or syntax
+coloring in the minimap. Python plugins remain unavailable.
 
 Upgrades retain saved choices for Watch Workspace, Git Status and
 Incremental Diff. Missing settings default to off. Opening a folder
@@ -741,6 +741,57 @@ Use Tools > Context Shortcuts for personal bindings, for example
 
 The commands also appear in the Command Palette. F8 and Shift+F8 still
 navigate changes.
+
+
+External text commands
+----------------------
+Enable External text commands in Tools > Options > Performance. Open
+Tools > Configure External Commands and enter one section per tool.
+For example, if Python 3 is on your PATH as python, try this definition.
+
+    [Command:Format JSON]
+    Executable=python
+    Arguments=-m json.tool
+    Input=Selection
+    Output=NewDocument
+    Encoding=UTF-8
+    Timeout=5000
+
+Select a JSON value in a text tab, choose Tools > Run External Command
+or find External / Format JSON in the Command Palette, then review the
+program, arguments and destination before clicking Run. Unsaved text is
+sent directly to the tool. Install tools separately and only run trusted
+programs. They run with your account permissions and can access files.
+
+Definitions belong to your personal settings. A project cannot supply
+them or run commands automatically. Executable accepts a program on PATH
+or a path without surrounding quotes. The working directory is the
+MadEdit settings folder. Arguments are optional. Use single or double
+quotes around arguments containing spaces. Backslashes are literal.
+There is no implicit shell or project variable expansion.
+
+Input and Encoding are optional and fixed to Selection and UTF-8.
+Choose one Output value per command.
+
+    ReplaceSelection    Replace in the original encoding in one undo step.
+    NewDocument         Open an unsaved UTF-8 tab.
+    OutputPanel         Show the result in a read-only Command Output tab.
+
+Use Tools > Show Command Output to reopen the panel. Use Tools > Cancel
+External Command to stop a job. Only one command runs at a time. Timeout
+is in milliseconds (1 to 60000, default 5000). For a personal key binding
+add a rule in Tools > Context Shortcuts, using the exact command name.
+
+    text,selection | Ctrl-K Ctrl-J | external:Format JSON
+
+Commands require a single selection in text mode below the large-file
+threshold. The original selection, UTF-8 input and UTF-8 output are
+limited to 256 KiB each. The tool must write nonempty UTF-8 text without
+NUL to standard output and exit successfully. Standard error is ignored.
+A changed document, caret or selection invalidates the result. A failed
+conversion leaves the source unchanged. Disabling the feature or
+switching workspaces cancels the job and removes the output panel.
+
 
 Workspace
 ---------

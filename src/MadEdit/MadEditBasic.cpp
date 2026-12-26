@@ -2742,6 +2742,38 @@ void MadEdit::EditLines(Lines action)
     ApplySelections(undo->after);
 }
 
+bool MadEdit::ReplaceSelectedText(const wxString &text)
+{
+    if (!IsSelected() || m_Selections || IsReadOnly() || m_EditMode != emTextMode) return false;
+    const auto version = Document().Version();
+    const MadRegion range{GetSelectionBeginPos(), GetSelectionEndPos()};
+    // Protect malformed input and legacy encodings with ambiguous mappings.
+    // Only touch the selected bytes, even if they span several lines.
+    wxString original;
+    GetSelText(original);
+    vector<ucs4_t> chars;
+    vector<wxByte> bytes;
+    TranslateText(original.c_str(), original.size(), &chars, true);
+    if (!EncodeText(chars, bytes) || wxFileOffset(bytes.size()) != range.end - range.begin) return false;
+    auto line = m_SelectionBegin->iter;
+    auto offset = m_SelectionBegin->linepos;
+    vector<wxByte> raw(bytes.size());
+    for (size_t pos = 0; pos < raw.size(); ++line)
+    {
+        if (line == m_Lines->m_LineList.end() || offset > line->m_Size) return false;
+        const auto count = std::min(raw.size() - pos, size_t(line->m_Size - offset));
+        if (count) line->Get(offset, raw.data() + pos, count);
+        pos += count;
+        offset = 0;
+    }
+    if (raw != bytes) return false;
+    chars.clear();
+    bytes.clear();
+    TranslateText(text.c_str(), text.size(), &chars, true);
+    if (!EncodeText(chars, bytes) || bytes.empty()) return false;
+    return RestoreChange(version, range, {reinterpret_cast<const char *>(bytes.data()), bytes.size()});
+}
+
 bool MadEdit::RestoreChange(uint64_t version, MadRegion range, std::string_view original)
 {
     if (IsReadOnly() || m_EditMode != emTextMode || !IsTextFile() || version != Document().Version() ||

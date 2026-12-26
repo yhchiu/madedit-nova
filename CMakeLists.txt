@@ -78,6 +78,7 @@ add_library(madedit_core OBJECT
     src/MadCompletion.cpp
     src/MadFolding.cpp
     src/MadRecovery.cpp
+    src/MadExternalCommands.cpp
     src/MadBuild.cpp
     src/MadProcess.cpp
     src/MadWorkspace.cpp

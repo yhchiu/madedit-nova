@@ -1558,6 +1558,10 @@ CommandData CommandTable[]=
     { 0, 1, menuBuildOutput, wxT("menuBuildOutput"), _("Show Build Output"), wxT(""), wxITEM_NORMAL, -1, 0, _("Show the last build output")},
     { 0, 1, menuNextBuildError, wxT("menuNextBuildError"), _("Next Build Error"), wxT(""), wxITEM_NORMAL, -1, 0, _("Jump to the next build diagnostic")},
     { 0, 1, menuPreviousBuildError, wxT("menuPreviousBuildError"), _("Previous Build Error"), wxT(""), wxITEM_NORMAL, -1, 0, _("Jump to the previous build diagnostic")},
+    { 0, 1, menuConfigureExternal, wxT("menuConfigureExternal"), _("Configure External Commands..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Edit personal commands for selected text")},
+    { 0, 1, menuRunExternal, wxT("menuRunExternal"), _("Run External Command..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Send selected text to a trusted program")},
+    { 0, 1, menuCancelExternal, wxT("menuCancelExternal"), _("Cancel External Command"), wxT(""), wxITEM_NORMAL, -1, 0, _("Stop the current external text command")},
+    { 0, 1, menuExternalOutput, wxT("menuExternalOutput"), _("Show Command Output"), wxT(""), wxITEM_NORMAL, -1, 0, _("Show the last external command output")},
     { 0, 1, menuContextShortcuts, wxT("menuContextShortcuts"), _("Context Shortcuts..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Set shortcuts and two-key sequences for editing contexts")},
     { 0, 1, menuEditingSettings, wxT("menuEditingSettings"), _("Editing Settings..."), wxT(""), wxITEM_NORMAL, -1, 0, _("View and override settings by language, project or document")},
     { 0,               1, menuOptions,            wxT("menuOptions"),            _("&Options..."),                                   wxT(""),       wxITEM_NORMAL,    -1, 0,                                _("Change the configuration")},
@@ -1907,6 +1911,7 @@ MadEditFrame::MadEditFrame( wxWindow *parent, wxWindowID id, const wxString &tit
     });
     m_Display = std::make_unique<MadDisplay>(*this);
     m_Build.BindCommands();
+    m_External.BindCommands();
 }
 
 MadEditFrame::~MadEditFrame()
@@ -2758,6 +2763,7 @@ void MadEditFrame::MadEditFrameClose(wxCloseEvent& event)
     m_Changes->Stop();
     m_Folding.StopAnalysis();
     m_Recovery.Disable();
+    m_External.Reset();
     m_Build.Reset();
     m_Tasks.Shutdown();
     m_AuiManager.UnInit();
@@ -2927,8 +2933,9 @@ std::vector<MadCommandInfo> MadEditFrame::ListCommands()
         result.push_back({id, original, title,
                           MadEdit::ms_KeyBindings.EffectiveKeys(cd->menu_id, cd->command),
                           CommandEnabled(*this, *cd, checked)});
-        m_Shortcuts.AppendKeys(id, result.back().keys);
     }
+    m_External.Append(result);
+    for (auto &item : result) m_Shortcuts.AppendKeys(item.id, item.keys);
     return result;
 }
 
@@ -2949,6 +2956,7 @@ const CommandData *MadEditFrame::FindCommandById(const wxString &id)
 
 bool MadEditFrame::ExecuteCommand(const wxString &id)
 {
+    if (id.StartsWith("external:")) return m_External.Run(id);
     const auto *cd = FindCommandById(id);
     bool checked;
     if (!cd || !CommandEnabled(*this, *cd, checked)) return false;
@@ -3194,6 +3202,7 @@ void MadEditFrame::ApplyPerformance(MadPerformance options)
     const bool limitsChanged = options.TextLimit(MadSymbols::MaxBytes) !=
                                m_Performance.TextLimit(MadSymbols::MaxBytes);
     const bool refresh = indexing != m_Performance.Enabled(MadFeature::BackgroundIndex) || limitsChanged;
+    if (!options.Enabled(MadFeature::ExternalCommands) || limitsChanged) m_External.Reset();
     m_Performance = options;
     m_Performance.Save(*m_Config);
     m_Recovery.Configure();
@@ -3346,6 +3355,7 @@ bool MadEditFrame::OpenProject(const wxString &file)
 
 void MadEditFrame::UseProject(MadProject project)
 {
+    m_External.Reset();
     m_Build.Reset();
     m_Completion.Cancel();
     m_Shortcuts.Cancel();

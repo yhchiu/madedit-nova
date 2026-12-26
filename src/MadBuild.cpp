@@ -59,31 +59,6 @@ std::vector<Target> Targets(const wxString &definition)
     return result;
 }
 
-// Tokenize before substitution so spaces and quotes in a path cannot add
-// arguments. Backslashes are literal, including in Windows paths.
-bool Arguments(const wxString &line, std::vector<wxString> &args)
-{
-    wxString word;
-    wxChar quote = 0;
-    bool started = false;
-    for (auto c : line)
-    {
-        if (!quote && (c == ' ' || c == '\t'))
-        {
-            if (started) args.push_back(word);
-            started = false;
-            word.clear();
-            continue;
-        }
-        started = true;
-        if (quote && c == quote) quote = 0;
-        else if (!quote && (c == '"' || c == '\'')) quote = c;
-        else word += c;
-    }
-    if (started) args.push_back(word);
-    return !quote && !args.empty() && !args.front().empty() && args.size() <= 512;
-}
-
 struct Command
 {
     wxString directory;
@@ -99,7 +74,7 @@ struct Command
 bool Resolve(const Target &target, const MadProject &project, const wxString &active, Command &command)
 {
     std::vector<wxString> words;
-    if (target.invalid || !Arguments(target.command, words)) return false;
+    if (target.invalid || !MadCommandArguments(target.command, words)) return false;
     wxFileName file(active);
     const auto base = wxFileName(project.file).GetPath();
     auto root = base;

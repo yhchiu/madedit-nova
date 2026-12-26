@@ -209,6 +209,7 @@ public:
     const MadTextMarks &TextMarks() const { return m_TextMarks; }
     void SetGutterMarks(std::vector<MadAnchor> marks);
     void SetDiffMarks(std::vector<MadDiffKind> marks);
+    bool ReplaceSelectedText(const wxString &text);
     bool RestoreChange(uint64_t version, MadRegion range, std::string_view original);
     const std::vector<MadDiffKind> &DiffMarks() const { return m_DiffMarks; }
     const std::vector<MadAnchor> &GutterMarks() const { return m_GutterMarks; }

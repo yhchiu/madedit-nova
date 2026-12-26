@@ -9,6 +9,32 @@
 #define _MADCOMMAND_H_
 
 #include "MadEdit/MadEditCommand.h"
+#include <vector>
+
+// Tokenize before substitution so spaces and quotes in a path cannot add
+// arguments. Backslashes are literal, including in Windows paths.
+inline bool MadCommandArguments(const wxString &line, std::vector<wxString> &args)
+{
+    wxString word;
+    wxChar quote = 0;
+    bool started = false;
+    for (auto c : line)
+    {
+        if (!quote && (c == ' ' || c == '\t'))
+        {
+            if (started) args.push_back(word);
+            started = false;
+            word.clear();
+            continue;
+        }
+        started = true;
+        if (quote && c == quote) quote = 0;
+        else if (!quote && (c == '"' || c == '\'')) quote = c;
+        else word += c;
+    }
+    if (started) args.push_back(word);
+    return !quote && !args.empty() && !args.front().empty() && args.size() <= 512;
+}
 
 struct CommandData
 {

@@ -33,7 +33,7 @@ public:
 enum class MadFeature
 {
     WatchWorkspace, BackgroundIndex, LiveCompletion, CrossFileCompletion, AutoFold,
-    PeriodicRecovery, ColourMinimap, GitStatus, IncrementalDiff, PythonPlugins, Count
+    PeriodicRecovery, ColourMinimap, GitStatus, IncrementalDiff, PythonPlugins, ExternalCommands, Count
 };
 
 enum class MadPerformanceMode { Light, Standard, Developer, Custom };
@@ -62,7 +62,7 @@ public:
             "/MadEdit/WatchWorkspace", "/MadEdit/BackgroundIndex", "/MadEdit/LiveCompletion",
             "/MadEdit/CrossFileCompletion", "/MadEdit/AutoFold", "/MadEdit/PeriodicRecovery",
             "/MadEdit/ColourMinimap", "/MadEdit/GitStatus", "/MadEdit/IncrementalDiff",
-            "/MadEdit/PythonPlugins"
+            "/MadEdit/PythonPlugins", "/MadEdit/ExternalCommands"
         };
         static_assert(std::size(keys) == size_t(Feature::Count));
         return keys[size_t(feature)];
@@ -72,7 +72,7 @@ public:
         return feature == Feature::WatchWorkspace || feature == Feature::BackgroundIndex ||
                feature == Feature::LiveCompletion || feature == Feature::CrossFileCompletion ||
                feature == Feature::AutoFold || feature == Feature::PeriodicRecovery ||
-               feature == Feature::ColourMinimap ||
+               feature == Feature::ColourMinimap || feature == Feature::ExternalCommands ||
                feature == Feature::GitStatus || feature == Feature::IncrementalDiff;
     }
     Mode Selection() const { return mode; }

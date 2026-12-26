@@ -73,7 +73,7 @@ public:
             _("Watch workspace"), _("Background project symbol index"), _("Live completion"),
             _("Cross-file completion"), _("Automatic code folding analysis"), _("Periodic crash recovery"),
             _("Syntax-colored minimap"), _("Automatic Git status updates"), _("Incremental Diff"),
-            _("Python plugins")
+            _("Python plugins"), _("External text commands")
         };
         static_assert(std::size(labels) == size_t(MadFeature::Count));
         for (bool available : {true, false})

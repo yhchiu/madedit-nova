@@ -4180,3 +4180,159 @@ msgstr "建置輸出已截斷。"
 #: src/MadBuild.cpp
 msgid "Cannot open the file named in the build output."
 msgstr "無法開啟建置輸出所列的檔案。"
+
+#: src/MadEditFrame.cpp
+msgid "Configure External Commands..."
+msgstr "設定外部命令..."
+
+#: src/MadEditFrame.cpp
+msgid "Edit personal commands for selected text"
+msgstr "編輯處理選取文字的個人命令"
+
+#: src/MadEditFrame.cpp
+msgid "Run External Command..."
+msgstr "執行外部命令..."
+
+#: src/MadEditFrame.cpp
+msgid "Send selected text to a trusted program"
+msgstr "將選取的文字傳送給信任的程式"
+
+#: src/MadEditFrame.cpp
+msgid "Cancel External Command"
+msgstr "取消外部命令"
+
+#: src/MadEditFrame.cpp
+msgid "Stop the current external text command"
+msgstr "停止執行中的外部文字命令"
+
+#: src/MadEditFrame.cpp
+msgid "Show Command Output"
+msgstr "顯示命令輸出"
+
+#: src/MadEditFrame.cpp
+msgid "Show the last external command output"
+msgstr "顯示上次的外部命令輸出"
+
+#: src/MadOptionsDialog.cpp
+msgid "External text commands"
+msgstr "外部文字命令"
+
+#: src/MadExternalCommands.cpp
+msgid "Invalid or oversized command definitions."
+msgstr "命令定義無效或過長。"
+
+#: src/MadExternalCommands.cpp
+msgid "Invalid command or missing Executable or Output."
+msgstr "命令無效，或缺少 Executable 或 Output。"
+
+#: src/MadExternalCommands.cpp
+msgid "Invalid or duplicate command name on line %d."
+msgstr "第 %d 行的命令名稱無效或重複。"
+
+#: src/MadExternalCommands.cpp
+msgid "Invalid command setting on line %d."
+msgstr "第 %d 行的命令設定無效。"
+
+#: src/MadExternalCommands.cpp
+msgid "Cannot change external commands now."
+msgstr "目前無法變更外部命令。"
+
+#: src/MadExternalCommands.cpp
+msgid "Could not save external commands."
+msgstr "無法儲存外部命令。"
+
+#: src/MadExternalCommands.cpp
+msgid "Configure External Commands"
+msgstr "設定外部命令"
+
+#: src/MadExternalCommands.cpp
+msgid "Only configure trusted tools. Each receives the selection as UTF-8 on standard input."
+msgstr "請只設定信任的工具。工具將從標準輸入接收 UTF-8 編碼的選取文字。"
+
+#: src/MadExternalCommands.cpp
+msgid "External"
+msgstr "外部命令"
+
+#: src/MadExternalCommands.cpp
+msgid "External command cancelled."
+msgstr "已取消外部命令。"
+
+#: src/MadExternalCommands.cpp
+msgid "No applicable command. Check the definitions and read-only status."
+msgstr "沒有適用的命令。請檢查命令定義和唯讀狀態。"
+
+#: src/MadExternalCommands.cpp
+msgid "Choose a command for the selection"
+msgstr "請選擇要處理選取文字的命令"
+
+#: src/MadExternalCommands.cpp
+msgid "External Commands"
+msgstr "外部命令"
+
+#: src/MadExternalCommands.cpp
+msgid "Run only trusted programs. The selection will be sent to this program."
+msgstr "請只執行信任的程式。選取的文字會傳送給下列程式。"
+
+#: src/MadExternalCommands.cpp
+msgid "Replace selection"
+msgstr "取代選取文字"
+
+#: src/MadExternalCommands.cpp
+msgid "New document"
+msgstr "新文件"
+
+#: src/MadExternalCommands.cpp
+msgid "Command Output"
+msgstr "命令輸出"
+
+#: src/MadExternalCommands.cpp
+msgid "Run External Command"
+msgstr "執行外部命令"
+
+#: src/MadExternalCommands.cpp
+msgid "Run"
+msgstr "執行"
+
+#: src/MadExternalCommands.cpp
+msgid "The selection must be valid text up to 256 KiB in UTF-8."
+msgstr "請選取轉成 UTF-8 後不超過 256 KiB 的有效文字。"
+
+#: src/MadExternalCommands.cpp
+msgid "External command timed out."
+msgstr "外部命令執行逾時。"
+
+#: src/MadExternalCommands.cpp
+msgid "Command output exceeds 256 KiB."
+msgstr "命令輸出超過 256 KiB。"
+
+#: src/MadExternalCommands.cpp
+msgid "Cannot run external command. Check the program and arguments."
+msgstr "無法執行外部命令。請檢查程式和參數。"
+
+#: src/MadExternalCommands.cpp
+msgid "External command failed with exit code %d."
+msgstr "外部命令失敗，結束代碼為 %d。"
+
+#: src/MadExternalCommands.cpp
+msgid "Document or selection changed. Command output discarded."
+msgstr "文件或選取範圍已變更，已捨棄命令輸出。"
+
+#: src/MadExternalCommands.cpp
+msgid "Command must return nonempty UTF-8 text."
+msgstr "命令必須傳回非空白的 UTF-8 文字。"
+
+#: src/MadExternalCommands.cpp
+msgid "Cannot schedule external command. Try again later."
+msgstr "無法排程外部命令，請稍後再試。"
+
+#: src/MadExternalCommands.cpp
+msgid "Running external command..."
+msgstr "正在執行外部命令..."
+
+#: src/MadExternalCommands.cpp
+msgid "Cannot replace selection. Check the encoding and read-only status."
+msgstr "無法取代選取文字。請檢查文件編碼和唯讀狀態。"
+
+#: src/MadExternalCommands.cpp
+msgid "External command completed."
+msgstr "外部命令已完成。"

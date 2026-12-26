@@ -4264,6 +4264,184 @@ static void testBuild()
     CHECK(!editor->IsModified() && frame.ExecuteCommand("menuCloseAll"));
 }
 
+static void testExternalCommands()
+{
+    auto &frame = *g_MainFrame;
+    auto &tools = frame.External();
+    auto &keys = frame.Shortcuts();
+    const auto feature = MadFeature::ExternalCommands;
+    CHECK(!frame.Performance().Enabled(feature) && !lookup("menuConfigureExternal").enabled);
+    CHECK(!tools.Save("bad").empty() && !frame.ExecuteCommand("external:Upper"));
+    frame.ToggleFeature(feature);
+    const auto defs = wxString::FromUTF8(
+        "[Command:Upper]\nExecutable=tr\nArguments=a-z A-Z\nInput=Selection\nOutput=ReplaceSelection\nEncoding=UTF-8\n"
+        "[Command:副本]\nExecutable=cat\nOutput=NewDocument\n"
+        "[Command:Panel]\nExecutable=sh\nArguments=-c 'echo ignored >&2; cat'\nOutput=OutputPanel\n"
+        "[Command:Fail]\nExecutable=sh\nArguments=-c 'echo partial; exit 8'\nOutput=ReplaceSelection\n"
+        "[Command:Bad]\nExecutable=printf\nArguments='\\377'\nOutput=ReplaceSelection\n"
+        "[Command:Empty]\nExecutable=true\nOutput=ReplaceSelection\n"
+        "[Command:Null]\nExecutable=printf\nArguments='a\\000b'\nOutput=ReplaceSelection\n"
+        "[Command:Lossy]\nExecutable=printf\nArguments=😀\nOutput=ReplaceSelection\n"
+        "[Command:Flood]\nExecutable=head\nArguments=-c 262145 /dev/zero\nOutput=ReplaceSelection\n"
+        "[Command:Timeout]\nExecutable=sleep\nArguments=3\nTimeout=50\nOutput=ReplaceSelection\n"
+        "[Command:Slow]\nExecutable=sh\nArguments=-c 'sleep 0.2; echo stale'\nOutput=ReplaceSelection\n");
+    struct Dialog : wxModalDialogHook
+    {
+        wxString rules;
+        bool confirm = false;
+        int runs = 0;
+        int Enter(wxDialog *dialog) override
+        {
+            if (auto *box = wxDynamicCast(dialog->FindWindow("ExternalDefinitions"), wxTextCtrl))
+            {
+                box->ChangeValue(rules);
+                return wxID_OK;
+            }
+            CHECK(dialog->GetTitle().StartsWith("Run External Command / "));
+            ++runs;
+            return confirm ? wxID_OK : wxID_CANCEL;
+        }
+    } hook;
+    hook.rules = defs;
+    hook.Register();
+    CHECK(frame.ExecuteCommand("menuConfigureExternal") && !tools.Running());
+    CHECK(!tools.Save(defs + "[Command:Upper]\nExecutable=cat\nOutput=OutputPanel").empty());
+    CHECK(!tools.Save("[Command:bad]\nExecutable=cat\nOutput=WriteFile").empty());
+    CHECK(!tools.Save(defs + "Timeout=60001").empty());
+    CHECK(!tools.Save(defs + "Arguments=bad").empty());
+    CHECK(!tools.Save("[Command:X]\nExecutable=cat\nArguments='oops\nOutput=NewDocument").empty());
+    CHECK(!tools.Save("[Command:X]\nExecutable=cat\nOutput=OutputPanel\nInput=File").empty());
+    const auto folder = wxGetCwd() + "/filter-project";
+    CHECK(wxMkdir(folder));
+    const auto project = folder + "/test.mad-project";
+    writeSample(project, "[Folders]\napp=.\n[Command:Untrusted]\nExecutable=touch\nArguments=marker\nOutput=NewDocument\n");
+    CHECK(frame.OpenProject(project));
+    waitFolder();
+    CHECK(!tools.Running() && !wxFileExists(folder + "/marker") && hook.runs == 0);
+    frame.OpenFile({}, false);
+    auto *edit = g_ActiveMadEdit;
+    edit->SetRecordCaretMovements(false);
+    edit->SetEncoding("BIG5");
+    edit->SetText(L"x中文abz");
+    auto text = [](MadEdit *e) { wxString value; e->GetText(value); return value; };
+    auto select = [&] { edit->SetCaretPosition(7, 1, 7); };
+    auto wait = [&] { waitForUI([&] { return !tools.Running(); }); };
+    auto run = [&](const wxString &id) {
+        CHECK(frame.ExecuteCommand("external:" + id) && tools.Running());
+        CHECK(!frame.ExecuteCommand("external:Upper") && lookup("menuCancelExternal").enabled);
+        wait();
+    };
+    select();
+    CHECK(lookup("external:Upper").enabled && !frame.ExecuteCommand("external:Untrusted"));
+    CHECK(frame.ExecuteCommand("external:Upper") && !tools.Running() && hook.runs == 1);
+    hook.confirm = true;
+    CHECK(keys.Save("text,selection | Ctrl-K Ctrl-B | external:Upper").empty());
+    CHECK(!lookup("external:Upper").keys.empty());
+    auto key = [&](int code) {
+        wxKeyEvent event(wxEVT_CHAR_HOOK);
+        event.m_keyCode = code;
+        event.SetControlDown(true);
+        return keys.Handle(*edit, event);
+    };
+    CHECK(key('K') && key('B') && tools.Running());
+    wait();
+    CHECK(text(edit) == L"x中文ABz" && edit->GetEncodingName() == "BIG5");
+    edit->Undo();
+    CHECK(text(edit) == L"x中文abz" && edit->GetSelectionSize() == 6);
+    edit->Redo();
+    CHECK(text(edit) == L"x中文ABz");
+    edit->Undo();
+
+    const auto revision = edit->Document().Version();
+    for (auto name : {"Fail", "Bad", "Null", "Empty", "Lossy", "Flood", "Timeout"})
+    {
+        run(name);
+        CHECK(edit->Document().Version() == revision && text(edit) == L"x中文abz");
+    }
+    CHECK(frame.GetStatusBar()->GetStatusText().Contains("timed out"));
+    edit->SetReadOnly(true);
+    CHECK(!lookup("external:Upper").enabled && !frame.ExecuteCommand("external:Upper"));
+    run("Panel");
+    auto *panel = wxDynamicCast(frame.m_InfoNotebook->FindWindow("ExternalOutput"), wxTextCtrl);
+    CHECK(panel && !panel->IsEditable() && panel->GetValue() == L"中文ab");
+    CHECK(frame.ExecuteCommand("menuExternalOutput"));
+    edit->SetReadOnly(false);
+    run(L"副本");
+    CHECK(g_ActiveMadEdit != edit && g_ActiveMadEdit->GetEncodingName() == "UTF-8");
+    CHECK(g_ActiveMadEdit->IsModified() && text(g_ActiveMadEdit) == L"中文ab");
+    g_ActiveMadEdit->Undo();
+    CHECK(frame.ExecuteCommand("menuClose") && g_ActiveMadEdit == edit);
+    select();
+    CHECK(frame.ExecuteCommand("external:Slow"));
+    edit->SetCaretPosition(0);
+    wait();
+    CHECK(edit->Document().Version() == revision && text(edit) == L"x中文abz");
+    select();
+    CHECK(frame.ExecuteCommand("external:Slow"));
+    edit->SetCaretPosition(3, 1, 3);
+    CHECK(edit->GetSelectionSize() == 2);
+    wait();
+    CHECK(edit->Document().Version() == revision && text(edit) == L"x中文abz");
+    select();
+    CHECK(frame.ExecuteCommand("external:Slow"));
+    edit->ProcessCommand('a');
+    edit->Undo();
+    select();
+    wait();
+    CHECK(edit->Document().Version() != revision && text(edit) == L"x中文abz");
+    CHECK(frame.ExecuteCommand("external:Slow") && frame.ExecuteCommand("menuCancelExternal"));
+    CHECK(!tools.Running() && frame.ExecuteCommand("external:Slow"));
+    frame.ToggleFeature(feature);
+    CHECK(!tools.Running() && !frame.m_InfoNotebook->FindWindow("ExternalOutput"));
+    CHECK(!frame.ExecuteCommand("external:Upper") && !key('K'));
+    frame.ToggleFeature(feature);
+    CHECK(lookup("external:Upper").enabled && keys.Save("").empty());
+    CHECK(edit->SetSelections({{{{1, 3}, false}, {{3, 5}, false}}}));
+    CHECK(!frame.ExecuteCommand("external:Upper"));
+    edit->CollapseSelections();
+    for (const auto mode : {emHexMode, emColumnMode})
+    {
+        edit->SetEditMode(mode);
+        select();
+        CHECK(!frame.ExecuteCommand("external:Panel"));
+        edit->SetEditMode(emTextMode);
+    }
+    select();
+    const long limit = frame.m_Config->ReadLong("/MadEdit/MaxTextFileSize", 10000000);
+    frame.m_Config->Write("/MadEdit/MaxTextFileSize", long(edit->GetFileSize()));
+    frame.ApplyPerformance(frame.Performance());
+    CHECK(!frame.ExecuteCommand("external:Upper"));
+    frame.m_Config->Write("/MadEdit/MaxTextFileSize", limit);
+    frame.ApplyPerformance(frame.Performance());
+    select();
+    CHECK(lookup("external:Upper").enabled);
+    edit->SetText(L"中文a\r\nb");
+    edit->SelectAll();
+    run("Upper");
+    CHECK(text(edit) == L"中文A\r\nB");
+    edit->Undo();
+    edit->Undo();
+    CHECK(text(edit) == L"x中文abz");
+    // The raw Big5 selection fits, but the UTF-8 sent to the tool would not.
+    wxString large;
+    for (int i = 0; i < 1024; ++i) large += wxString(L'甲', 96) + "\n";
+    edit->SetText(large);
+    edit->SelectAll();
+    CHECK(edit->GetSelectionSize() < 262144 && !frame.ExecuteCommand("external:Upper"));
+    CHECK(!tools.Running() && text(edit) == large);
+    edit->Undo();
+    select();
+    CHECK(frame.ExecuteCommand("external:Slow") && tools.Running());
+    frame.OpenFolder(folder);
+    CHECK(!tools.Running());
+    waitFolder();
+    hook.Unregister();
+    CHECK(text(edit) == L"x中文abz" && tools.Save("").empty());
+    frame.ToggleFeature(feature);
+    edit->Undo();
+    CHECK(!edit->IsModified() && frame.ExecuteCommand("menuCloseAll"));
+}
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -4334,6 +4512,7 @@ public:
             testAutoFolding();
             testViewGroups();
             testBuild();
+            testExternalCommands();
         }
         catch (const std::exception &error)
         {
