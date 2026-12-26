@@ -41,12 +41,34 @@ public:
 protected:
     virtual MadSessionResult Publish(const wxString &pending, const wxString &target);
 
+    MadSessionResult Prepare(const wxString &name = "madedit-session.lock");
+    const wxString directory;
+
 private:
-    MadSessionResult Prepare();
     const bool enabled;
-    const wxString directory, current, pending;
+    const wxString current, pending;
     // SingleInstance can be disabled. Only one instance owns the drafts.
     std::unique_ptr<wxSingleInstanceChecker> lock;
+};
+
+// One independently replaceable v1 batch per dirty document. The UI owns
+// the directory lock and commits only a verified, still-current revision.
+class MadRecoveryStore : public MadSessionStore
+{
+    wxString Path(MadDocumentId id) const;
+public:
+    using MadSessionStore::MadSessionStore;
+    struct Pending
+    {
+        wxString path;
+        MadDocumentId id = 0;
+        ~Pending();
+    };
+    MadSessionResult Open(MadSession &drafts);
+    MadSessionResult Stage(const MadSession &single, Pending &file, uint64_t request,
+                           const std::function<bool()> &cancelled) const;
+    MadSessionResult Commit(Pending &file);
+    MadSessionResult Remove(MadDocumentId id);
 };
 
 #endif

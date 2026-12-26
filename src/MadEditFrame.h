@@ -39,6 +39,7 @@
 #include "MadFolding.h"
 #include "MadNavigation.h"
 #include "MadSession.h"
+#include "MadRecovery.h"
 #include "MadProject.h"
 #include "MadPerformance.h"
 #include "MadSymbolIndex.h"
@@ -280,6 +281,8 @@ public:
 
 private:
     MadTaskQueue m_Tasks;
+    MadRecovery m_Recovery{*this, m_Tasks};
+    friend class MadRecovery;
     MadFolding m_Folding{*this, m_Tasks};
     std::unique_ptr<MadChanges> m_Changes;
     std::unique_ptr<MadDisplay> m_Display;
@@ -339,6 +342,7 @@ public:
     MadShortcuts &Shortcuts() { return m_Shortcuts; }
     MadCompletion &Completion() { return m_Completion; }
     MadFolding &Folding() { return m_Folding; }
+    MadRecovery &Recovery() { return m_Recovery; }
     void OpenFolder(const wxString &root);
     bool OpenProject(const wxString &file);
     const MadProject &Project() const { return m_Project; }

@@ -4052,3 +4052,15 @@ msgstr "合併分頁群組"
 #: src/MadEditFrame.cpp
 msgid "Bring all tabs into a single group"
 msgstr "將全部分頁合併到同一群組"
+
+#: src/MadRecovery.cpp
+msgid "Crash recovery could not start. Check your profile and restart."
+msgstr "無法啟動異常救援。請檢查個人設定資料夾後重新啟動。"
+
+#: src/MadRecovery.cpp
+msgid "This document exceeds the crash recovery budget."
+msgstr "此文件超過異常救援的容量限制。"
+
+#: src/MadRecovery.cpp
+msgid "Could not write the recovery draft. Check free space and permissions."
+msgstr "無法寫入救援草稿。請檢查磁碟可用空間及權限。"

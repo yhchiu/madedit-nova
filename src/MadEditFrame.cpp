@@ -738,6 +738,7 @@ void OnEditStatusChanged(MadEdit *madedit)
 {
     if (g_MainFrame && madedit == g_ActiveMadEdit) g_MainFrame->Completion().Cancel();
     if (g_MainFrame && madedit) g_MainFrame->Settings().Update(*g_MainFrame, *madedit);
+    if (g_MainFrame && madedit) g_MainFrame->Recovery().Changed(*madedit);
     if (g_MainFrame && madedit == g_ActiveMadEdit && g_MainFrame->Performance().Enabled(MadFeature::AutoFold))
         g_MainFrame->Folding().Refresh();
     if (g_MainFrame && g_MainFrame->Changes() && (!madedit || madedit == g_ActiveMadEdit))
@@ -2477,11 +2478,20 @@ void MadEditFrame::RestoreLayout(const wxString &data)
 
 void MadEditFrame::RestoreSession(wxString &reload)
 {
-    if (!m_Config->ReadBool("/MadEdit/HotExit", false) || g_DoNotSaveSettings) return;
-    m_Session = std::make_unique<MadSessionStore>(true);
-    MadSession session;
-    auto status = m_Session->Load(session);
-    if (status == MadSessionResult::Missing) return;
+    if (g_DoNotSaveSettings) return;
+    MadSession session, drafts;
+    auto recovery = m_Recovery.Open(drafts);
+    if (recovery != MadSessionResult::Ok && recovery != MadSessionResult::Disabled)
+    {
+        drafts.tabs.clear();
+        wxMessageBox(SessionProblem(recovery), _("Periodic crash recovery"), wxOK | wxICON_WARNING, this);
+    }
+    auto status = MadSessionResult::Missing;
+    if (m_Config->ReadBool("/MadEdit/HotExit", false))
+    {
+        m_Session = std::make_unique<MadSessionStore>(true);
+        status = m_Session->Load(session);
+    }
     if (status == MadSessionResult::Ok)
     {
         for (const auto &tab : session.tabs)
@@ -2493,14 +2503,40 @@ void MadEditFrame::RestoreSession(wxString &reload)
                 status = MadSessionResult::Unsupported;
         }
     }
-    if (status != MadSessionResult::Ok)
+    if (status != MadSessionResult::Ok && status != MadSessionResult::Missing)
     {
         // Never replace a batch we couldn't restore, including a newer version.
         m_SessionBlocked = true;
         wxMessageBox(SessionProblem(status) + "\n" + _("Hot Exit is unavailable for this session."),
                      _("Hot Exit"), wxOK | wxICON_WARNING, this);
-        return;
+        session = {};
     }
+
+    // A periodic revision can supersede an older Hot Exit draft, including
+    // an unnamed buffer. Keep both storage identities until save or discard.
+    std::set<MadDocumentId> batch;
+    std::map<MadDocumentId, MadDocumentId> slots;
+    for (auto &tab : session.tabs) batch.insert(tab.document.id);
+    for (auto &draft : drafts.tabs)
+    {
+        const auto slot = draft.document.id;
+        auto it = std::find_if(session.tabs.begin(), session.tabs.end(), [&](const auto &tab) {
+            return tab.document.id == slot || (!tab.modified && !draft.document.path.empty() &&
+                SessionPath(tab.document.path) == SessionPath(draft.document.path));
+        });
+        if (it != session.tabs.end())
+        {
+            draft.document.id = it->document.id;
+            slots[draft.document.id] = slot;
+            *it = std::move(draft);
+        }
+        else
+        {
+            slots[slot] = slot;
+            session.tabs.push_back(std::move(draft));
+        }
+    }
+    if (session.tabs.empty()) return;
 
     MadEdit *active = nullptr;
     std::set<wxString> restored;
@@ -2521,7 +2557,8 @@ void MadEditFrame::RestoreSession(wxString &reload)
                 OnEditStatusChanged(g_ActiveMadEdit);
                 conflicts += "\n" + doc.path;
             }
-            m_Restored[g_ActiveMadEdit->Document().Id()] = doc.id;
+            if (batch.count(doc.id)) m_Restored[g_ActiveMadEdit->Document().Id()] = doc.id;
+            if (slots.count(doc.id)) m_Recovery.Track(*g_ActiveMadEdit, slots.at(doc.id));
         }
         else
         {
@@ -2550,7 +2587,8 @@ void MadEditFrame::RestoreSession(wxString &reload)
     if (active) SetPageFocus(GetIdByEdit(active));
     if (!conflicts.empty())
         wxMessageBox(_("The original files changed or are missing. Use Save As to keep these recovered copies.")
-                     + conflicts, _("Hot Exit"), wxOK | wxICON_WARNING, this);
+                     + conflicts, slots.empty() ? _("Hot Exit") : _("Periodic crash recovery"),
+                     wxOK | wxICON_WARNING, this);
 }
 
 MadSessionResult MadEditFrame::SaveSession()
@@ -2592,6 +2630,7 @@ catch (const std::bad_alloc &) { return MadSessionResult::TooLarge; }
 
 bool MadEditFrame::ForgetDraft(MadEdit *editor)
 {
+    if (!m_Recovery.Forget(editor->Document().Id())) return false;
     auto it = m_Restored.find(editor->Document().Id());
     if (it == m_Restored.end()) return true;
     auto status = m_Session->Forget(it->second);
@@ -2710,6 +2749,7 @@ void MadEditFrame::MadEditFrameClose(wxCloseEvent& event)
     m_SymbolIndex.Clear();
     m_Changes->Stop();
     m_Folding.StopAnalysis();
+    m_Recovery.Disable();
     m_Tasks.Shutdown();
     m_AuiManager.UnInit();
     g_MainFrame = nullptr;
@@ -3147,6 +3187,7 @@ void MadEditFrame::ApplyPerformance(MadPerformance options)
     const bool refresh = indexing != m_Performance.Enabled(MadFeature::BackgroundIndex) || limitsChanged;
     m_Performance = options;
     m_Performance.Save(*m_Config);
+    m_Recovery.Configure();
     if (!options.Enabled(MadFeature::WatchWorkspace))
     {
         m_FolderTimer.Stop();
@@ -4209,6 +4250,7 @@ void MadEditFrame::OpenFile(const wxString &filename, bool mustExist, bool prese
             if (auto live = history.lock())
             {
                 live->OnChange(event, madedit->GetFileName());
+                if (g_MainFrame && !event.closed) g_MainFrame->Recovery().Changed(*madedit);
                 if (g_MainFrame) g_MainFrame->Completion().Cancel();
                 if (g_MainFrame && g_ActiveMadEdit == madedit && g_MainFrame->Performance().Enabled(MadFeature::AutoFold))
                 {
@@ -4371,7 +4413,7 @@ bool MadEditFrame::QueryCloseAllFiles(bool exiting)
         {
             for (size_t i = 0; i < m_Notebook->GetPageCount(); ++i)
                 g_FileCaretPosManager.Add(m_Notebook->EditorAt(i));
-            return true;
+            return m_Recovery.Clear();
         }
         if (result != MadSessionResult::Disabled)
             wxMessageBox(SessionProblem(result) + "\n" + _("Hot Exit failed. Please review your unsaved changes."),
@@ -4440,7 +4482,7 @@ bool MadEditFrame::QueryCloseAllFiles(bool exiting)
             return false;
         m_Restored.clear();
     }
-    return true;
+    return m_Recovery.Clear();
 }
 
 //---------------------------------------------------------------------------
@@ -6042,7 +6084,6 @@ void MadEditFrame::OnToolsOptions(wxCommandEvent& event)
         m_Config->Write(wxT("MaxSizeToLoad"), g_OptionsDialog->WxEditMaxSizeToLoad->GetValue());
 
         m_Config->Write(wxT("MaxTextFileSize"), g_OptionsDialog->WxEditMaxTextFileSize->GetValue());
-        ApplyPerformance(g_OptionsDialog->PerformanceOptions());
         m_Config->Write(wxT("DefaultEncoding"), g_OptionsDialog->WxComboBoxEncoding->GetValue());
 
 #ifdef __WXMSW__
@@ -6099,6 +6140,7 @@ void MadEditFrame::OnToolsOptions(wxCommandEvent& event)
 
         m_Config->Write(wxT("ReloadFiles"), g_OptionsDialog->WxCheckBoxReloadFiles->GetValue());
         m_Config->Write("HotExit", g_OptionsDialog->WxCheckBoxHotExit->GetValue());
+        ApplyPerformance(g_OptionsDialog->PerformanceOptions());
         m_Config->Write(wxT("RestoreCaretPos"), g_OptionsDialog->WxCheckBoxRestoreCaretPos->GetValue());
 
 

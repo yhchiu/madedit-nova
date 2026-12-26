@@ -1,6 +1,7 @@
 #include "MadSession.h"
 
 #include <wx/file.h>
+#include <wx/dir.h>
 #include <wx/filename.h>
 #include <wx/log.h>
 #include <wx/stdpaths.h>
@@ -136,14 +137,17 @@ struct Reader
     }
 };
 
-Result Read(const wxString &path, MadSession &session, const std::uint32_t *expected = nullptr)
+Result Read(const wxString &path, MadSession &session, const std::uint32_t *expected = nullptr,
+            const std::function<bool()> &cancelled = {}, size_t limit = MaxFile)
 try
 {
     wxFile file(path);
     if (!file.IsOpened()) return Failure(file.GetLastError());
+    if (cancelled && cancelled()) return Result::Disabled;
     const auto size = file.Length();
     if (size < 40) return Result::Corrupt;
-    if (size > wxFileOffset(MaxFile)) return Result::TooLarge;
+    if (size > wxFileOffset(limit)) return Result::TooLarge;
+    if (cancelled && cancelled()) return Result::Disabled;
     Bytes bytes(static_cast<size_t>(size));
     if (file.Read(bytes.data(), bytes.size()) != size) return Result::IO;
     Reader in{bytes};
@@ -192,6 +196,39 @@ try
 }
 catch (Result result) { return result; }
 catch (const std::bad_alloc &) { return Result::TooLarge; }
+
+Result WriteVerified(const MadSession &session, const wxString &pending,
+                     const std::function<bool()> &cancelled)
+{
+    struct Cleanup
+    {
+        const wxString &path;
+        bool remove = false;
+        ~Cleanup() { if (remove) wxRemoveFile(path); }
+    } cleanup{pending};
+    Result status;
+    std::uint32_t checksum;
+    {
+        Bytes bytes;
+        status = Encode(session, bytes, checksum);
+        if (status != Result::Ok) return status;
+        if (cancelled && cancelled()) return Result::Disabled;
+        wxFile file;
+        if (!file.Open(pending, wxFile::write_excl, 0600)) return Failure(file.GetLastError());
+        cleanup.remove = true;
+        if (cancelled && cancelled()) return Result::Disabled;
+        if (file.Write(bytes.data(), bytes.size()) != bytes.size()) return Failure(file.GetLastError());
+        if (cancelled && cancelled()) return Result::Disabled;
+        if (!file.Flush() || !file.Close())
+            return Failure(file.GetLastError());
+    }
+    if (cancelled && cancelled()) return Result::Disabled;
+    MadSession verified;
+    status = Read(pending, verified, &checksum, cancelled);
+    if (status != Result::Ok) return status;
+    cleanup.remove = false;
+    return Result::Ok;
+}
 }
 
 MadSessionStore::MadSessionStore(bool enabled)
@@ -199,11 +236,11 @@ MadSessionStore::MadSessionStore(bool enabled)
 {}
 
 MadSessionStore::MadSessionStore(bool enabled, const wxString &directory)
-    : enabled(enabled), directory(directory), current(directory + wxFILE_SEP_PATH + "tabs.bin"),
+    : directory(directory), enabled(enabled), current(directory + wxFILE_SEP_PATH + "tabs.bin"),
       pending(directory + wxFILE_SEP_PATH + "tabs.new")
 {}
 
-MadSessionResult MadSessionStore::Prepare()
+MadSessionResult MadSessionStore::Prepare(const wxString &name)
 {
     if (!enabled) return Result::Disabled;
     if (!wxFileName(directory).IsAbsolute()) return Result::Access;
@@ -217,7 +254,7 @@ MadSessionResult MadSessionStore::Prepare()
     if (!lock)
     {
         auto candidate = std::make_unique<wxSingleInstanceChecker>();
-        if (!candidate->Create("madedit-session.lock", directory)) return Result::Access;
+        if (!candidate->Create(name, directory)) return Result::Access;
         if (candidate->IsAnotherRunning()) return Result::InUse;
         lock = std::move(candidate);
     }
@@ -264,28 +301,10 @@ try
     if (session.tabs.empty())
         return committed == Result::Missing || wxRemoveFile(current) ? Result::Ok : Failure(errno);
 
-    struct Cleanup
-    {
-        const wxString &path;
-        bool remove = false;
-        ~Cleanup() { if (remove) wxRemoveFile(path); }
-    } cleanup{pending};
-    std::uint32_t checksum;
-    {
-        Bytes bytes;
-        status = Encode(session, bytes, checksum);
-        if (status != Result::Ok) return status;
-        wxFile file;
-        if (!file.Open(pending, wxFile::write_excl, 0600)) return Failure(file.GetLastError());
-        cleanup.remove = true;
-        if (file.Write(bytes.data(), bytes.size()) != bytes.size() || !file.Flush() || !file.Close())
-            return Failure(file.GetLastError());
-    }
-    MadSession verified;
-    status = Read(pending, verified, &checksum);
+    status = WriteVerified(session, pending, {});
     if (status != Result::Ok) return status;
     status = Publish(pending, current);
-    if (status == Result::Ok) cleanup.remove = false;
+    if (status != Result::Ok) wxRemoveFile(pending);
     return status;
 }
 catch (const std::bad_alloc &) { return Result::TooLarge; }
@@ -301,4 +320,94 @@ MadSessionResult MadSessionStore::Forget(MadDocumentId id)
     session.tabs.erase(it);
     if (session.active == id && !session.tabs.empty()) session.active = session.tabs.front().document.id;
     return Save(session);
+}
+
+wxString MadRecoveryStore::Path(MadDocumentId id) const
+{
+    return directory + wxFILE_SEP_PATH + wxString::Format("draft-%llu.bin", (unsigned long long)id);
+}
+
+MadSessionResult MadRecoveryStore::Open(MadSession &drafts)
+{
+    wxLogNull quiet;
+    auto status = Prepare("madedit-recovery.lock");
+    if (status != Result::Ok) return status;
+    wxDir folder(directory);
+    if (!folder.IsOpened()) return Result::Access;
+    MadSession loaded;
+    size_t remaining = MadSession::MaxBytes;
+    wxString name;
+    for (bool more = folder.GetFirst(&name, "draft-*", wxDIR_FILES); more; more = folder.GetNext(&name))
+    {
+        wxString path = directory + wxFILE_SEP_PATH + name;
+        status = CheckPath(path, false);
+        if (status != Result::Ok) return status;
+        if (name.EndsWith(".new"))
+        {
+            if (!wxRemoveFile(path)) return Failure(errno);
+            continue;
+        }
+        if (!name.EndsWith(".bin")) continue;
+        if (loaded.tabs.size() >= MaxTabs) return Result::TooLarge;
+        MadSession single;
+        status = Read(path, single, nullptr, {}, remaining + 1024 * 1024);
+        if (status != Result::Ok) return status;
+        if (single.tabs.size() != 1 || Path(single.active) != path || !single.tabs.front().modified)
+            return Result::Corrupt;
+        auto &tab = single.tabs.front();
+        if (tab.document.bytes.size() > remaining) return Result::TooLarge;
+        remaining -= tab.document.bytes.size();
+        loaded.tabs.push_back(std::move(tab));
+    }
+    drafts = std::move(loaded);
+    return Result::Ok;
+}
+
+MadRecoveryStore::Pending::~Pending()
+{
+    wxLogNull quiet;
+    if (!path.empty()) wxRemoveFile(path);
+}
+
+MadSessionResult MadRecoveryStore::Stage(const MadSession &single, Pending &file, uint64_t request,
+                                         const std::function<bool()> &cancelled) const
+{
+    wxLogNull quiet;
+    if (single.tabs.size() != 1 || !single.tabs.front().modified) return Result::Corrupt;
+    if (cancelled()) return Result::Disabled;
+    auto status = CheckPath(directory, true);
+    if (status != Result::Ok) return status;
+    auto path = directory + wxFILE_SEP_PATH + wxString::Format("draft-%llu.new", (unsigned long long)request);
+    status = WriteVerified(single, path, cancelled);
+    if (status == Result::Ok)
+    {
+        file.path = path;
+        file.id = single.active;
+    }
+    return status;
+}
+
+MadSessionResult MadRecoveryStore::Commit(Pending &file)
+{
+    wxLogNull quiet;
+    if (file.path.empty() || !file.id) return Result::Missing;
+    if (CheckPath(directory, true) != Result::Ok || CheckPath(file.path, false) != Result::Ok)
+        return Result::Access;
+    auto target = Path(file.id);
+    auto status = CheckPath(target, false);
+    if (status != Result::Ok && status != Result::Missing) return status;
+    status = Publish(file.path, target);
+    if (status == Result::Ok) file.path.clear();
+    return status;
+}
+
+MadSessionResult MadRecoveryStore::Remove(MadDocumentId id)
+{
+    wxLogNull quiet;
+    if (CheckPath(directory, true) != Result::Ok) return Result::Access;
+    auto path = Path(id);
+    auto status = CheckPath(path, false);
+    if (status == Result::Missing) return Result::Ok;
+    if (status != Result::Ok) return status;
+    return wxRemoveFile(path) ? Result::Ok : Failure(errno);
 }

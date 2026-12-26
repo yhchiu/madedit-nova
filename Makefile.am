@@ -51,6 +51,8 @@ madedit_SOURCES =	src/MadAboutDialog.cpp \
 	src/MadCompletion.h \
 	src/MadFolding.cpp \
 	src/MadFolding.h \
+	src/MadRecovery.cpp \
+	src/MadRecovery.h \
 	src/MadWorkspace.cpp \
 	src/MadPerformance.h \
 	src/MadWorkspace.h \

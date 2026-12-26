@@ -8,10 +8,10 @@
 using Result = MadSessionResult;
 #define CHECK(x) do { if (!(x)) { std::cerr << __LINE__ << ": " << #x << '\n'; return 1; } } while (0)
 
-class TestStore : public MadSessionStore
+class TestStore : public MadRecoveryStore
 {
 public:
-    using MadSessionStore::MadSessionStore;
+    using MadRecoveryStore::MadRecoveryStore;
     Result failure = Result::Ok;
 
     Result Publish(const wxString &pending, const wxString &target) override
@@ -124,6 +124,44 @@ int main()
         CHECK(store.Load(loaded) == (offset == 8 ? Result::Unsupported : Result::Corrupt));
         CHECK(loaded.tabs.size() == 1 && loaded.tabs.front().document.id == 13);
     }
+    TestStore recovery(true, root + "/recovery");
+    MadSession single, drafts;
+    single.active = named.document.id;
+    single.tabs.push_back(named);
+    CHECK(recovery.Open(drafts) == Result::Ok && drafts.tabs.empty());
+    auto active = [] { return false; };
+    {
+        MadRecoveryStore::Pending write;
+        CHECK(recovery.Stage(single, write, 1, [] { return true; }) == Result::Disabled);
+        CHECK(write.path.empty() && recovery.Commit(write) == Result::Missing);
+        CHECK(recovery.Stage(single, write, 2, active) == Result::Ok);
+        CHECK(recovery.Commit(write) == Result::Ok);
+    }
+    // A failed publish and an abandoned revision preserve the original v1 record.
+    single.tabs.front().document.bytes.clear();
+    single.tabs.front().caret = 0;
+    {
+        MadRecoveryStore::Pending write;
+        CHECK(recovery.Stage(single, write, 3, active) == Result::Ok);
+        recovery.failure = Result::NoSpace;
+        CHECK(recovery.Commit(write) == Result::NoSpace);
+    }
+    {
+        MadRecoveryStore::Pending write;
+        CHECK(recovery.Stage(single, write, 4, active) == Result::Ok);
+        write.path.clear(); // interrupted after verification
+    }
+    CHECK(recovery.Open(drafts) == Result::Ok && drafts.tabs.size() == 1);
+    CHECK(drafts.tabs.front().document.bytes == named.document.bytes);
+    CHECK(!wxFileExists(root + "/recovery/draft-4.new"));
+    const auto path = root + "/recovery/draft-11.bin";
+    {
+        wxFile incompatible(path, wxFile::read_write);
+        CHECK(incompatible.Seek(8) == 8 && incompatible.Write("X", 1) == 1);
+    }
+    CHECK(recovery.Open(drafts) == Result::Unsupported && wxFileExists(path));
+    CHECK(recovery.Remove(11) == Result::Ok && !wxFileExists(path));
+
     wxFile file(original);
     wxString content;
     CHECK(file.ReadAll(&content) && content == "base");

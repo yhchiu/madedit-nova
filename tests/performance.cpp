@@ -65,7 +65,7 @@ void FeatureCost(MadFeature feature)
     edit->ProcessCommand('x');
     wxTheApp->Yield(true);
     auto inactive = [&] {
-        return !frame.Changes()->Active() && !frame.Watching() && !frame.SymbolIndex().Pending() &&
+        return !frame.Recovery().Pending() && !frame.Changes()->Active() && !frame.Watching() && !frame.SymbolIndex().Pending() &&
                !frame.Folding().Pending() && !frame.Folding().Cached() &&
                !frame.Completion().Cached() && !frame.Completion().Pending() && !frame.Completion().Visible();
     };
@@ -95,6 +95,7 @@ void FeatureCost(MadFeature feature)
     printf("cpu_ms %.3f\n", 1000.0 * (std::clock() - cpu) / CLOCKS_PER_SEC);
     if (feature == MadFeature::BackgroundIndex)
         Check(!frame.SymbolIndex().Pending() && !frame.SymbolIndex().Lookup(frame, nullptr, "test1").empty());
+    if (feature == MadFeature::PeriodicRecovery) Check(frame.Recovery().Count() == 1);
     if (feature == MadFeature::AutoFold) Check(frame.Folding().EndLine(*edit, 0) == 1);
     if (feature == MadFeature::IncrementalDiff) Check(!edit->DiffMarks().empty());
     if (feature == MadFeature::GitStatus) Check(frame.GetStatusBar()->GetFieldsCount() == 8);
@@ -231,6 +232,7 @@ public:
             else if (workload == "live") FeatureCost(MadFeature::LiveCompletion);
             else if (workload == "cross") FeatureCost(MadFeature::CrossFileCompletion);
             else if (workload == "fold") FeatureCost(MadFeature::AutoFold);
+            else if (workload == "recovery") FeatureCost(MadFeature::PeriodicRecovery);
             else if (workload == "git") FeatureCost(MadFeature::GitStatus);
             else Check(workload == "startup");
         }

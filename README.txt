@@ -333,6 +333,26 @@ save prompts let you save, discard or cancel. An unreadable batch is
 preserved and blocks Hot Exit for that run. Keep a private backup of it
 before moving it out of the session folder while MadEdit is closed.
 
+Periodic crash recovery
+-----------------------
+Turn on Periodic crash recovery under Tools > Options > Performance
+to recover modified text after an unexpected stop. It is off in every
+preset. After two seconds without edits, MadEdit writes and verifies
+one private, unencrypted draft per changed document in the recovery
+subdirectory of local user data. Multiple views share a draft. Keep
+this directory private. The last seconds of editing can be lost.
+
+The limit is 4 MiB per document, 64 MiB total and 1,024 drafts. Smaller
+configured text and memory limits still apply. Hex, binary, disk-backed
+documents and "Do not save settings" suspend snapshots. If a file changed
+on disk, recovery opens a detached copy. Use Save As to keep it.
+
+Turning recovery off cancels pending writes and leaves committed drafts
+in place. Saving or explicitly discarding a document removes its draft.
+At a normal exit Hot Exit and the usual save prompts still apply.
+Unreadable or incompatible drafts are preserved. Back them up before
+moving them out of the recovery directory while MadEdit is closed.
+
 ChangeLog:
 ----------
 v0.2.9:
@@ -635,7 +655,7 @@ File > Add Folder to Project offers to save an expanded definition.
 Open it with File > Open Project or return via Switch Workspace.
 Refresh Folder rereads the definition. Switching keeps all tabs and
 unsaved edits. The local profile remembers sidebar visibility and the
-last active tab if still open. Only Hot Exit stores unsaved contents.
+last active tab if still open. Unsaved contents stay in separate private drafts.
 
 The UTF-8 definition uses one unique label per folder. Paths are relative
 to the definition or absolute. For example

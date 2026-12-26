@@ -45,3 +45,9 @@ profile damaged
 run seed
 printf invalid > "$HOME/.madedit/session/tabs.bin"
 run corrupt
+profile recovery
+run recovery-seed
+printf edit > original.txt
+run recovery-reopen
+run both-seed
+run both-reopen

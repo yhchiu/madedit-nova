@@ -47,7 +47,7 @@ public:
         }
         if (auto *message = dynamic_cast<wxMessageDialog *>(dialog))
         {
-            if (message->GetCaption() == "Hot Exit")
+            if (message->GetCaption() == "Hot Exit" || message->GetCaption() == "Periodic crash recovery")
             {
                 ++warnings;
                 return wxID_OK;
@@ -102,6 +102,81 @@ class SessionApp : public MadEditApp
         const std::string base = "\xa4\xa4\r\n", edited = "\xa4\xa4!";
         const std::string draft = "\xef\xbb\xbf草稿";
 
+        const auto recovery = wxStandardPaths::Get().GetUserLocalDataDir() + "/recovery";
+        auto wait = [&] {
+            wxStopWatch elapsed;
+            while (frame->Recovery().Pending() && elapsed.Time() < 8000)
+            {
+                wxTheApp->Yield();
+                wxMilliSleep(10);
+            }
+            CHECK(!frame->Recovery().Pending());
+        };
+        if (step == "recovery-seed")
+        {
+            CHECK(!cfg->ReadBool("/MadEdit/HotExit", false) && !wxDirExists(recovery));
+            writeBytes(original, base);
+            CHECK(g_ActiveMadEdit->LoadFromFile(original, "BIG5"));
+            g_ActiveMadEdit->SetText(L"中!");
+            CHECK(frame->ExecuteCommand("menuAddView") && !frame->Recovery().Pending());
+            g_ActiveMadEdit->SetEditMode(emHexMode);
+            frame->ToggleFeature(MadFeature::PeriodicRecovery);
+            CHECK(!frame->Recovery().Pending());
+            g_ActiveMadEdit->SetEditMode(emTextMode);
+            CHECK(frame->Recovery().Pending());
+            cfg->Write("/MadEdit/MaxTextFileSize", 3L);
+            frame->ApplyPerformance(frame->Performance());
+            CHECK(!frame->Recovery().Pending());
+            cfg->Write("/MadEdit/MaxTextFileSize", 10000000L);
+            frame->ApplyPerformance(frame->Performance());
+            frame->OpenFile("", false);
+            g_ActiveMadEdit->SetText("old");
+            g_ActiveMadEdit->SetText("new");
+            CHECK(frame->Recovery().Pending());
+            wait();
+            CHECK(frame->Recovery().Count() == 2);
+            g_ActiveMadEdit->SetText("unpublished");
+            frame->ToggleFeature(MadFeature::PeriodicRecovery);
+            CHECK(frame->Recovery().Count() == 2 && !frame->Recovery().Pending());
+            CHECK(!wxFileExists(batch));
+            frame->ToggleFeature(MadFeature::PeriodicRecovery);
+            CHECK(frame->Recovery().Pending());
+            // Abrupt stop before the next idle period and normal shutdown.
+            std::_Exit(0);
+        }
+        if (step == "recovery-reopen")
+        {
+            CHECK(choices.warnings == 1 && frame->OpenedFileCount() == 2);
+            CHECK(frame->Recovery().Count() == 2 && !frame->Recovery().Pending());
+            if (content() == "new") frame->SetPageFocus(1);
+            CHECK(content() == edited && g_ActiveMadEdit->GetFileName().empty());
+            choices.answer = wxID_NO;
+            frame->CloseFile(frame->EditorAt(0) == g_ActiveMadEdit ? 0 : 1);
+            CHECK(frame->Recovery().Count() == 1 && readBytes(original) == "edit");
+            CHECK(content() == "new" && g_ActiveMadEdit->IsModified());
+            cfg->Write("/MadEdit/HotExit", true);
+            CHECK(frame->Close() && wxFileExists(batch));
+            return;
+        }
+        if (step == "both-seed")
+        {
+            CHECK(frame->OpenedFileCount() == 1 && content() == "new");
+            g_ActiveMadEdit->SetText("latest");
+            wait();
+            CHECK(frame->Recovery().Count() == 1 && wxFileExists(batch));
+            std::_Exit(0);
+        }
+        if (step == "both-reopen")
+        {
+            CHECK(frame->OpenedFileCount() == 1 && content() == "latest");
+            CHECK(frame->Recovery().Count() == 1 && !frame->Recovery().Pending());
+            frame->ToggleFeature(MadFeature::PeriodicRecovery);
+            choices.destination = saved;
+            CHECK(frame->ExecuteCommand("menuSaveAs"));
+            CHECK(frame->Recovery().Count() == 0 && !wxFileExists(batch));
+            CHECK(readBytes(saved) == "latest" && frame->Close());
+            return;
+        }
         if (step == "seed")
         {
             CHECK(!cfg->ReadBool("/MadEdit/HotExit", false) && !wxDirExists(folder));
@@ -142,9 +217,11 @@ class SessionApp : public MadEditApp
             {
                 choices.skip = true;
                 CHECK(frame->ExecuteCommand("menuOptions") && g_DoNotSaveSettings);
+                frame->ToggleFeature(MadFeature::PeriodicRecovery);
             }
             frame->OpenFile("", false);
             g_ActiveMadEdit->SetText("sensitive");
+            CHECK(!frame->Recovery().Pending() && !wxDirExists(recovery));
             CHECK(!frame->Close() && choices.prompts == 1 && content() == "sensitive");
             choices.answer = wxID_NO;
             CHECK(frame->Close() && choices.prompts == 2);

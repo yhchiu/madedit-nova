@@ -76,7 +76,7 @@ def main():
         parser.error('specify a build directory')
     exe = args.build / 'madedit-performance'
     if args.features:
-        print(json.dumps({feature: sample(exe, feature) for feature in ('watch', 'index', 'git', 'diff', 'live', 'cross', 'fold')},
+        print(json.dumps({feature: sample(exe, feature) for feature in ('watch', 'index', 'git', 'diff', 'live', 'cross', 'fold', 'recovery')},
                          indent=2, sort_keys=True))
         return 0
     first = sample(exe)['startup_ms']
