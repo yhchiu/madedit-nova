@@ -8,7 +8,7 @@
 | [69 F1 和說明選單](issues/69-help.md) | 68 | 完成 |
 | [70 選單和快捷鍵對照](issues/70-reference.md) | 69 | 完成 |
 | [71 繁體中文使用手冊](issues/71-traditional.md) | 70 | 完成 |
-| [72 English user manual](issues/72-english.md) | 71 | 待辦 |
+| [72 English user manual](issues/72-english.md) | 71 | 完成 |
 | [73 專案、建置及設定範例](issues/73-examples.md) | 72 | 待辦 |
 | [74 效能與大型檔案](issues/74-limits.md) | 72 | 待辦 |
 | [75 常見問題及故障排除](issues/75-faq.md) | 73、74 | 待辦 |

@@ -1,3 +1,5 @@
+from collections import Counter
+import re
 import runpy
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -7,6 +9,18 @@ manual = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/manua
 
 
 class ManualTest(unittest.TestCase):
+    def test_editions(self):
+        en, zh = (manual["SOURCE"] / lang for lang in ("en", "zh-TW"))
+        names = sorted(path.name for path in en.glob("*.md"))
+        self.assertEqual(names, sorted(path.name for path in zh.glob("*.md")))
+        for name in names:
+            english, chinese = ((root / name).read_text(encoding="utf-8") for root in (en, zh))
+            with self.subTest(chapter=name):
+                for pattern in [r"\d+(?:,\d{3})*", r"(?:Ctrl|Alt|Shift)\+(?![a-z])[A-Za-z0-9+\[\]/-]+",
+                                r"\]\(([^)]+)\)", r"```[^\n]*\n([\s\S]*?)```", r"^## "]:
+                    self.assertEqual(Counter(re.findall(pattern, english, re.M)),
+                                     Counter(re.findall(pattern, chinese, re.M)), pattern)
+
     def test_offline(self):
         with TemporaryDirectory() as tmp:
             dest = Path(tmp) / "test 說明"
