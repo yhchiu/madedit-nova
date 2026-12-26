@@ -4336,3 +4336,23 @@ msgstr "無法取代選取文字。請檢查文件編碼和唯讀狀態。"
 #: src/MadExternalCommands.cpp
 msgid "External command completed."
 msgstr "外部命令已完成。"
+
+#: src/MadEditFrame.cpp
+msgid "&User Manual"
+msgstr "使用手冊(&U)"
+
+#: src/MadEditFrame.cpp
+msgid "Open the offline user manual"
+msgstr "開啟離線使用手冊"
+
+#: src/MadEditFrame.cpp
+msgid "User Manual"
+msgstr "使用手冊"
+
+#: src/MadEditFrame.cpp
+msgid "User manual not found. Restore the help folder from the MadEdit package."
+msgstr "找不到使用手冊。請從 MadEdit 發行套件還原 help 資料夾。"
+
+#: src/MadEditFrame.cpp
+msgid "Open this file in your browser:"
+msgstr "請用瀏覽器開啟下列檔案。"

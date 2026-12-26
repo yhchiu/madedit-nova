@@ -288,6 +288,25 @@ static void testCommands()
         CHECK(ids.insert(command.id).second);
     }
     CHECK(!g_MainFrame->ExecuteCommand("missing"));
+    CHECK(lookup("menuUserManual").keys[0] == "F1");
+    const wxString root = wxGetCwd() + "/test 說明/";
+    wxArrayString roots;
+    roots.Add(root);
+    const wxString english = root + "help/en/index.html";
+    const wxString chinese = root + "help/zh-TW/index.html";
+    CHECK(FindUserManual("en", roots).empty());
+    for (const auto &file : {english, chinese})
+    {
+        CHECK(wxFileName::Mkdir(wxFileName(file).GetPath(), 0700, wxPATH_MKDIR_FULL));
+        CHECK(wxFile(file, wxFile::write).IsOpened());
+        CHECK(FindUserManual("zh_TW", roots) == file);
+    }
+    CHECK(FindUserManual("en_US", roots) == english);
+    CHECK(FindUserManual("ja_JP", roots) == english);
+    CHECK(FindUserManual("zh_HK", roots) == chinese);
+    CHECK(FindUserManual("zh_CN", roots) == english);
+    roots.Add(wxGetCwd() + "/");
+    CHECK(FindUserManual("zh_TW", roots) == chinese);
     CHECK(lookup("menuWordCount").original == "Word Count");
     CHECK(lookup("menuConvertEncoding").original == "Convert File Encoding...");
     CHECK(!lookup("menuNewLineToWordWrap").enabled);

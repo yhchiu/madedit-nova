@@ -279,6 +279,7 @@ public:
     void OnWindowPreviousWindow(wxCommandEvent& event);
     void OnWindowNextWindow(wxCommandEvent& event);
 
+    void OnUserManual(wxCommandEvent& event);
     void OnHelpAbout(wxCommandEvent& event);
 
 private:
@@ -635,8 +636,11 @@ enum { // menu id
     menuConfigureExternal,
     menuRunExternal,
     menuCancelExternal,
-    menuExternalOutput
+    menuExternalOutput,
+    menuUserManual
 };
+
+wxString FindUserManual(const wxString &language, const wxArrayString &roots);
 
 extern MadEditFrame *g_MainFrame;
 extern void OnReceiveMessage(const wxString& files);

@@ -1190,6 +1190,7 @@ BEGIN_EVENT_TABLE(MadEditFrame,wxFrame)
 	EVT_MENU(menuNextWindow, MadEditFrame::OnWindowNextWindow)
 	EVT_MENU(menuPreviousWindow, MadEditFrame::OnWindowPreviousWindow)
 	// help
+	EVT_MENU(menuUserManual, MadEditFrame::OnUserManual)
 	EVT_MENU(menuAbout, MadEditFrame::OnHelpAbout)
 	////Manual Code End
 	
@@ -1609,6 +1610,7 @@ CommandData CommandTable[]=
 
     // Help
     { 0, 0, 0, 0, _("&Help"), 0, wxITEM_NORMAL, 0, &g_Menu_Help, 0},
+    { 0, 1, menuUserManual, wxT("menuUserManual"), _("&User Manual"), wxT("F1"), wxITEM_NORMAL, -1, 0, _("Open the offline user manual")},
     { 0, 1, menuAbout, wxT("menuAbout"), _("&About MadEdit..."), wxT(""),       wxITEM_NORMAL, Mad_16x15_xpm_idx, 0, wxT("")},
     // end menu
 
@@ -6514,6 +6516,47 @@ void MadEditFrame::OnWindowNextWindow(wxCommandEvent& event)
 
     g_CheckModTimeForReload=true;
     g_ActiveMadEdit->ReloadByModificationTime();
+}
+
+wxString FindUserManual(const wxString &language, const wxArrayString &roots)
+{
+    const bool traditional = language.StartsWith("zh_TW") || language == "zh_HK" ||
+                             language.StartsWith("zh_MO") || language.Contains("@Hant");
+    for (const auto &root : roots)
+    {
+        const wxString help = root + "help/";
+        if (traditional && wxFileExists(help + "zh-TW/index.html"))
+            return help + "zh-TW/index.html";
+        if (wxFileExists(help + "en/index.html"))
+            return help + "en/index.html";
+    }
+    return {};
+}
+
+void MadEditFrame::OnUserManual(wxCommandEvent&)
+{
+    // Look only in application resources, never in the current project.
+    wxArrayString roots;
+    roots.Add(g_MadEditAppDir);
+#ifdef DATA_DIR
+    roots.Add(wxT(DATA_DIR "/madedit/"));
+#endif
+    const auto *locale = wxGetLocale();
+    const auto path = FindUserManual(locale ? locale->GetCanonicalName() : wxString(), roots);
+    if (path.empty())
+    {
+        wxMessageBox(_("User manual not found. Restore the help folder from the MadEdit package."),
+                     _("User Manual"), wxOK | wxICON_WARNING, this);
+        return;
+    }
+    bool launched;
+    {
+        wxLogNull quiet;
+        launched = wxLaunchDefaultApplication(path);
+    }
+    if (!launched)
+        wxMessageBox(_("Open this file in your browser:") + wxString("\n") + path,
+                     _("User Manual"), wxOK | wxICON_WARNING, this);
 }
 
 void MadEditFrame::OnHelpAbout(wxCommandEvent& event)
