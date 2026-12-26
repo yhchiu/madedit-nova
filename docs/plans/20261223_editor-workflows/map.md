@@ -26,7 +26,7 @@
 
 [架構依賴、效能模式及各階段驗收](README.md)
 
-13 前置工程 → 13 → 14 → 15 → 16 → 12 → 17 → 18
+13 前置工程 → 13 → 14 → 15 → 16 → 12 → 17A → 結案
 
 | 階段 | 工作單 | 狀態 |
 | --- | --- | --- |
@@ -48,5 +48,18 @@
 | 16 | [57 定期異常救援](issues/57-periodic-recovery.md) | 完成 |
 | 16 | [58 進階主題與語法彩色縮圖](issues/58-theme-minimap.md) | 完成 |
 | 12 | [59 編輯器建置系統](issues/59-build-system.md) | 完成 |
-| 17 | [60 Python 外掛架構](issues/60-python-plugins.md) | 待辦 |
-| 18 | [61 套件管理](issues/61-package-management.md) | 待辦 |
+| 17A | [60 外部程序文字輸入](issues/60-process-input.md) | 待辦 |
+| 17A | [61 通用外部文字命令](issues/61-external-commands.md) | 待辦 |
+| 17A | [62 回歸驗收與結案](issues/62-closeout.md) | 待辦 |
+
+## 本案不實作的後續構想
+
+依[產品定位](README.md#產品定位與結案範圍)保留重啟條件，不列入 17A 驗收或後續待辦。
+
+| 階段 | 工作單 | 狀態 |
+| --- | --- | --- |
+| 17B | [63 通用外掛 API](issues/63-extension-api.md) | 本案不實作 |
+| 17C | [64 選配 Lua 腳本引擎](issues/64-lua-host.md) | 本案不實作 |
+| 17D | [65 選配外部 Python](issues/65-python-host.md) | 本案不實作 |
+| 18A | [66 本機套件管理](issues/66-local-packages.md) | 本案不實作 |
+| 18B | [67 線上套件管理](issues/67-online-packages.md) | 本案不實作 |
