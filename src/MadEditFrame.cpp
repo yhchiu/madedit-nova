@@ -71,10 +71,8 @@
 
 
 
-#if defined(__linux__)
-#   include "../images/Mad.xpm"
-#elif !defined(__WXMSW__)
-#   include "../images/Mad2.xpm"
+#ifndef __WXMSW__
+#   include "../madedit-nova.xpm"
 #endif
 
 #include "../images/null.xpm"
@@ -145,8 +143,8 @@
 #include "../images/hexmode.xpm"
 #define hexmode_xpm_idx (columnmode_xpm_idx+1)
 
-#include "../images/Mad_16x15.xpm"
-#define Mad_16x15_xpm_idx (hexmode_xpm_idx+1)
+#include "../images/madedit-nova-menu.xpm"
+#define madedit_nova_menu_xpm_idx (hexmode_xpm_idx+1)
 
 #if wxCHECK_VERSION(2,7,0)
     #define GetAccelFromString(x) wxAcceleratorEntry::Create(x)
@@ -1613,7 +1611,7 @@ CommandData CommandTable[]=
     // Help
     { 0, 0, 0, 0, _("&Help"), 0, wxITEM_NORMAL, 0, &g_Menu_Help, 0},
     { 0, 1, menuUserManual, wxT("menuUserManual"), _("&User Manual"), wxT("F1"), wxITEM_NORMAL, -1, 0, _("Open the offline user manual")},
-    { 0, 1, menuAbout, wxT("menuAbout"), _("&About MadEdit Nova..."), wxT(""),       wxITEM_NORMAL, Mad_16x15_xpm_idx, 0, wxT("")},
+    { 0, 1, menuAbout, wxT("menuAbout"), _("&About MadEdit Nova..."), wxT(""),       wxITEM_NORMAL, madedit_nova_menu_xpm_idx, 0, wxT("")},
     // end menu
 
     // begin editor
@@ -1977,10 +1975,8 @@ void MadEditFrame::CreateGUIControls(void)
 
 #if defined(__WXMSW__)
     SetIcon(wxIcon(wxT("appicon")));
-#elif defined(__linux__)
-    SetIcon(wxIcon(Mad_xpm));
 #else
-    SetIcon(wxIcon(Mad2_xpm));
+    SetIcon(wxIcon(madedit_nova_xpm));
 #endif
 
     // load MenuText
@@ -2043,7 +2039,7 @@ void MadEditFrame::CreateGUIControls(void)
     m_ImageList->Add(wxBitmap(textmode_xpm));
     m_ImageList->Add(wxBitmap(columnmode_xpm));
     m_ImageList->Add(wxBitmap(hexmode_xpm));
-    m_ImageList->Add(wxBitmap(Mad_16x15_xpm));
+    m_ImageList->Add(wxBitmap(madedit_nova_menu_xpm));
 
 
     // add menuitems

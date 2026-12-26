@@ -20,6 +20,9 @@ def linux(payload, output, version):
     deb = payload.parent / "deb"
     for folder in ("DEBIAN", "usr/bin", "usr/lib", "usr/share/applications", "usr/share/pixmaps"):
         (deb / folder).mkdir(parents=True)
+    icons = deb / "usr/share/icons/hicolor/256x256/apps"
+    icons.mkdir(parents=True)
+    shutil.copyfile(ROOT / "images/256x256/madedit-nova.png", icons / "madedit-nova.png")
     payload.rename(deb / "usr/lib/madedit-nova")
     (deb / "usr/bin/madedit-nova").symlink_to("../lib/madedit-nova/madedit-nova")
     shutil.copyfile(ROOT / "madedit-nova.desktop", deb / "usr/share/applications/madedit-nova.desktop")

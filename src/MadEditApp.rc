@@ -1,6 +1,6 @@
-appicon ICON "../images/Mad.ico"
+appicon ICON "../images/madedit-nova.ico"
 // Existing file associations refer to icon index 1.
-appicon2 ICON "../images/Mad.ico"
+appicon2 ICON "../images/madedit-nova.ico"
 #include <wx/msw/wx.rc>
 
 #ifdef NOVA_VERSION

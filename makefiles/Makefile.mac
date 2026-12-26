@@ -99,6 +99,7 @@ all: all-before $(BIN) all-after
 
 all-after:
 	python3 ../scripts/manual.py Release/MadEdit\ Nova.app/Contents/Resources/help
+	cp ../images/madedit-nova.icns Release/MadEdit\ Nova.app/Contents/Resources/MadEdit\ Nova.icns
 
 all-before:
 	mkdir -p Release/MadEdit\ Nova.app/Contents/MacOS
@@ -109,7 +110,7 @@ clean: clean-custom
 $(BIN): $(OBJ) | all-before
 	$(CXX) $(LINKOBJ) -o $(BIN) $(LIBS)
 
-./Release/MadEditFrame.o: ../src/MadEditFrame.cpp
+./Release/MadEditFrame.o: ../src/MadEditFrame.cpp ../images/madedit-nova-menu.xpm ../madedit-nova.xpm
 	$(CXX) -c ../src/MadEditFrame.cpp -o ./Release/MadEditFrame.o $(CXXFLAGS)
 
 ./Release/MadEditApp.o: ../src/MadEditApp.cpp
@@ -151,7 +152,7 @@ $(BIN): $(OBJ) | all-before
 ./Release/MadReplaceDialog.o: ../src/MadReplaceDialog.cpp
 	$(CXX) -c ../src/MadReplaceDialog.cpp -o ./Release/MadReplaceDialog.o $(CXXFLAGS)
 
-./Release/MadAboutDialog.o: ../src/MadAboutDialog.cpp
+./Release/MadAboutDialog.o: ../src/MadAboutDialog.cpp ../madedit-nova.xpm
 	$(CXX) -c ../src/MadAboutDialog.cpp -o ./Release/MadAboutDialog.o $(CXXFLAGS)
 
 ./Release/MadPrintout.o: ../src/MadPrintout.cpp

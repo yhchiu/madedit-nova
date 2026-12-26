@@ -110,7 +110,7 @@ clean:
 $(BIN): $(OBJ)
 	$(CPP) $(LINKOBJ) -o "./Release/MadEditNova.exe" $(LIBS)
 
-./Release/MadEditFrame.obj: ../src/MadEditFrame.cpp
+./Release/MadEditFrame.obj: ../src/MadEditFrame.cpp ../images/madedit-nova-menu.xpm
 	$(CPP) -c ../src/MadEditFrame.cpp -o ./Release/MadEditFrame.obj $(CXXFLAGS)
 
 ./Release/MadEditApp.obj: ../src/MadEditApp.cpp
@@ -152,7 +152,7 @@ $(BIN): $(OBJ)
 ./Release/MadReplaceDialog.obj: ../src/MadReplaceDialog.cpp
 	$(CPP) -c ../src/MadReplaceDialog.cpp -o ./Release/MadReplaceDialog.obj $(CXXFLAGS)
 
-./Release/MadAboutDialog.obj: ../src/MadAboutDialog.cpp
+./Release/MadAboutDialog.obj: ../src/MadAboutDialog.cpp ../madedit-nova.xpm
 	$(CPP) -c ../src/MadAboutDialog.cpp -o ./Release/MadAboutDialog.obj $(CXXFLAGS)
 
 ./Release/MadPrintout.obj: ../src/MadPrintout.cpp
@@ -332,5 +332,5 @@ $(BIN): $(OBJ)
 ./Release/nsUTF8Prober.obj: ../charset-detector/src/nsUTF8Prober.cpp ../charset-detector/src/nsUTF8Prober.h ../charset-detector/src/nsCharSetProber.h ../charset-detector/src/nscore.h ../charset-detector/src/nsCodingStateMachine.h ../charset-detector/src/nsPkgInt.h ../charset-detector/src/nscore.h
 	$(CPP) -c ../charset-detector/src/nsUTF8Prober.cpp -o ./Release/nsUTF8Prober.obj $(CXXFLAGS)
 
-./Release/MadEdit_private.res: ../devcpp/MadEdit_private.rc 
+./Release/MadEdit_private.res: ../devcpp/MadEdit_private.rc ../src/MadEditApp.rc ../images/madedit-nova.ico
 	$(WINDRES) -i ../devcpp/MadEdit_private.rc --input-format=rc -o ./Release/MadEdit_private.res -O coff  $(shell $(WXCONFIG) --cppflags)

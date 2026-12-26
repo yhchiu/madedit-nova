@@ -58,46 +58,20 @@ object frmNewForm: TfrmNewForm
       Wx_IDName = 'ID_WXBOXSIZER2'
       Wx_IDValue = 1008
       Wx_Border = 3
-      object WxBoxSizer4: TWxBoxSizer
-        Left = 5
-        Top = 19
-        Width = 58
-        Height = 116
+      object WxStaticBitmap1: TWxStaticBitmap
+        Left = 10
+        Top = 53
+        Width = 48
+        Height = 48
         TabOrder = 1
-        Orientation = wxVertical
-        Wx_Class = 'wxBoxSizer'
+        Picture.Data = {07544269746D617000000000}
+        Wx_Class = 'wxStaticBitmap'
         Wx_ControlOrientation = wxControlVertical
-        Wx_IDName = 'ID_WXBOXSIZER4'
-        Wx_IDValue = 1014
-        Wx_Alignment = [wxALIGN_TOP]
-        object WxStaticBitmap1: TWxStaticBitmap
-          Left = 5
-          Top = 5
-          Width = 48
-          Height = 48
-          TabOrder = 1
-          Picture.Data = {07544269746D617000000000}
-          Wx_Class = 'wxStaticBitmap'
-          Wx_ControlOrientation = wxControlVertical
-          Wx_Enabled = False
-          Wx_GeneralStyle = []
-          Wx_IDName = 'ID_WXSTATICBITMAP1'
-          Wx_IDValue = 1016
-        end
-        object WxStaticBitmap2: TWxStaticBitmap
-          Left = 5
-          Top = 63
-          Width = 48
-          Height = 48
-          TabOrder = 0
-          Picture.Data = {07544269746D617000000000}
-          Wx_Class = 'wxStaticBitmap'
-          Wx_ControlOrientation = wxControlVertical
-          Wx_Enabled = False
-          Wx_GeneralStyle = []
-          Wx_IDName = 'ID_WXSTATICBITMAP2'
-          Wx_IDValue = 1015
-        end
+        Wx_Border = 10
+        Wx_Alignment = [wxALIGN_CENTER_VERTICAL]
+        Wx_GeneralStyle = []
+        Wx_IDName = 'ID_WXSTATICBITMAP1'
+        Wx_IDValue = 1016
       end
       object WxMemo1: TWxMemo
         Left = 70

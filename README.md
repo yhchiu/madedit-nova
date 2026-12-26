@@ -1,3 +1,5 @@
+<img src="images/256x256/madedit-nova.png" width="96" height="96" alt="" align="right">
+
 # MadEdit Nova
 
 **Classic roots. Modern editing.**

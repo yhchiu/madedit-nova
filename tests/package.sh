@@ -26,6 +26,7 @@ case "$target" in
         grep -Fxq 'Icon=madedit-nova' "$root/madedit-nova.desktop"
         cmp "$root/madedit-nova.desktop" deb/usr/share/applications/madedit-nova.desktop
         cmp "$root/madedit-nova.xpm" deb/usr/share/pixmaps/madedit-nova.xpm
+        cmp "$root/images/256x256/madedit-nova.png" deb/usr/share/icons/hicolor/256x256/apps/madedit-nova.png
         diff -r MadEditNova deb/usr/lib/madedit-nova
         strings -eL MadEditNova/madedit-nova | grep -Fx "MadEdit Nova v$version"
         resources=MadEditNova
@@ -48,6 +49,17 @@ case "$target" in
         "$wine" "$base-setup.exe" /S
         diff -r -x Uninstall.exe -x MadEdit.cfg MadEditNova "$installed"
         grep -qx original "$installed/MadEdit.cfg"
+        # The largest icon in each executable is the same PNG shipped on Linux.
+        python3 - "$root/images/256x256/madedit-nova.png" "$installed/MadEditNova.exe" \
+            "$base-setup.exe" "$installed/Uninstall.exe" <<'PYTHON'
+from pathlib import Path
+import sys
+
+icon = Path(sys.argv[1]).read_bytes()
+for exe in sys.argv[2:]:
+    if icon not in Path(exe).read_bytes():
+        sys.exit(f"Missing MadEdit Nova icon in {exe}")
+PYTHON
         key='HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\MadEditNova'
         "$wine" reg.exe query "$key" /v DisplayName | grep -F 'MadEdit Nova'
         echo settings > "$installed/MadEdit.cfg"
@@ -83,6 +95,8 @@ case "$target" in
         [[ $(lipo -archs "$exe") == "${target#macos-}" ]]
         otool -L "$exe" | awk 'NR > 1 && $1 !~ /^\/(System|usr\/lib)\// { print; exit 1 }'
         resources="$app/Contents/Resources"
+        [[ $(plutil -extract CFBundleIconFile raw "$plist") == madedit-nova.icns ]]
+        cmp "$root/images/madedit-nova.icns" "$resources/madedit-nova.icns"
         ;;
     *) echo "Unknown target: $target" >&2; exit 2 ;;
 esac

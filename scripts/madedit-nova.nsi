@@ -2,6 +2,8 @@ Target amd64-unicode
 RequestExecutionLevel user
 Name "MadEdit Nova ${VERSION}"
 OutFile "${OUTPUT}"
+Icon "../images/madedit-nova.ico"
+UninstallIcon "../images/madedit-nova.ico"
 InstallDir "$LOCALAPPDATA\Programs\MadEdit Nova"
 SetCompressor /SOLID lzma
 !define REGKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\MadEditNova"

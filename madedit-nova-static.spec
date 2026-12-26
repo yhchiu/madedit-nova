@@ -44,6 +44,7 @@ rm -rf $RPM_BUILD_ROOT
 %{_bindir}/*
 %{_datadir}/madedit-nova/*
 %{_datadir}/pixmaps/*
+%{_datadir}/icons/hicolor/256x256/apps/madedit-nova.png
 %{_datadir}/applications/*
 %{_datadir}/locale/zh_TW/LC_MESSAGES/madedit-nova.mo
 %{_datadir}/locale/zh_CN/LC_MESSAGES/madedit-nova.mo

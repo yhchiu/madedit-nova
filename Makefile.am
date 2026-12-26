@@ -156,6 +156,7 @@ madedit_nova_SOURCES =	src/MadAboutDialog.cpp \
 
 pixmapsdir = $(datadir)/pixmaps
 pixmaps_DATA = madedit-nova.xpm
+hicolordir = $(datadir)/icons/hicolor/256x256/apps
 
 appdir = $(datadir)/applications
 app_DATA = madedit-nova.desktop
@@ -253,11 +254,11 @@ noinst_HEADERS =	description-pak \
 	images/fontsize.xpm \
 	images/hexmode.xpm \
 	images/indent.xpm \
-	images/Mad.ico \
-	images/Mad2.ico \
-	images/Mad.xpm \
-	images/Mad2.xpm \
-	images/Mad_16x15.xpm \
+	images/madedit-nova.ico \
+	images/madedit-nova.icns \
+	images/madedit-nova.png \
+	images/256x256/madedit-nova.png \
+	images/madedit-nova-menu.xpm \
 	images/new.xpm \
 	images/nowrap.xpm \
 	images/null.xpm \
@@ -789,6 +790,8 @@ check-local: manual
 	python3 "$(top_srcdir)/tests/manual.py"
 
 install-data-local: manual
+	$(mkinstalldirs) "$(DESTDIR)$(hicolordir)"
+	$(INSTALL_DATA) "$(top_srcdir)/images/256x256/madedit-nova.png" "$(DESTDIR)$(hicolordir)/madedit-nova.png"
 	@set -e; for file in $(manual_files); do \
 		path="$(DESTDIR)$(pkgdatadir)/help/$$file"; \
 		$(mkinstalldirs) "$${path%/*}"; \
@@ -796,6 +799,7 @@ install-data-local: manual
 	done
 
 uninstall-local:
+	rm -f "$(DESTDIR)$(hicolordir)/madedit-nova.png"
 	@for file in $(manual_files); do rm -f "$(DESTDIR)$(pkgdatadir)/help/$$file"; done
 
 clean-local:

@@ -127,6 +127,8 @@ if(WIN32)
     target_sources(madedit_core PRIVATE src/MadFileAssociationDialog.cpp)
     target_include_directories(madedit_core PRIVATE src)
     target_sources(madedit-nova PRIVATE src/MadEditApp.rc)
+    set_property(SOURCE src/MadEditApp.rc APPEND PROPERTY OBJECT_DEPENDS
+        "${CMAKE_CURRENT_SOURCE_DIR}/images/madedit-nova.ico")
     target_include_directories(madedit-nova PRIVATE src)
     if(MINGW)
         # Restrict application code to the Windows 7 API. wxWidgets probes
@@ -148,7 +150,10 @@ endif()
 
 set(resources "")
 if(APPLE)
+    target_sources(madedit-nova PRIVATE images/madedit-nova.icns)
+    set_source_files_properties(images/madedit-nova.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
     set_target_properties(madedit-nova PROPERTIES
+        MACOSX_BUNDLE_ICON_FILE "madedit-nova.icns"
         OUTPUT_NAME "MadEdit Nova"
         MACOSX_BUNDLE_BUNDLE_NAME "MadEdit Nova"
         MACOSX_BUNDLE_GUI_IDENTIFIER example.madedit.MadEditNova

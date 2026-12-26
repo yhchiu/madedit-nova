@@ -46,6 +46,7 @@ share/madedit-nova/syntax/syntax_verilog.syn
 share/madedit-nova/syntax/syntax_vhdl.syn
 share/madedit-nova/syntax/syntax_x86asm.syn
 share/madedit-nova/syntax/syntax_xml.syn
+share/icons/hicolor/256x256/apps/madedit-nova.png
 share/pixmaps/madedit-nova.xpm
 @dirrm share/madedit-nova/syntax
 @dirrm share/madedit-nova

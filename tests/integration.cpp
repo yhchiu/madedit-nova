@@ -5,6 +5,7 @@
 #include "MadEdit/MadEdit.h"
 #include "MadQuickPanel.h"
 #include "MadOptionsDialog.h"
+#include "MadAboutDialog.h"
 #include <wx/scrolwin.h>
 #include "MadFindInFilesDialog.h"
 #include "MadChanges.h"
@@ -120,25 +121,32 @@ public:
     }
 };
 
-static void testDesktopIcon()
+static void checkIconPixels(const wxImage &actual, const wxImage &desktop)
 {
     // XPM masks and RGBA images may use different RGB values for transparent pixels.
-    const wxBitmap launcher("madedit-nova.xpm", wxBITMAP_TYPE_XPM);
-    CHECK(launcher.IsOk());
-    const wxIcon icon = g_MainFrame->GetIcons().GetIconOfExactSize(launcher.GetSize());
-    CHECK(icon.IsOk());
-    const wxImage window = wxBitmap(icon).ConvertToImage();
-    const wxImage desktop = launcher.ConvertToImage();
-    CHECK(window.IsOk() && desktop.IsOk() && window.GetSize() == desktop.GetSize());
+    CHECK(actual.IsOk() && actual.GetSize() == desktop.GetSize());
     for (int y = 0; y < desktop.GetHeight(); ++y)
         for (int x = 0; x < desktop.GetWidth(); ++x)
         {
-            CHECK(window.IsTransparent(x, y) == desktop.IsTransparent(x, y));
+            CHECK(actual.IsTransparent(x, y) == desktop.IsTransparent(x, y));
             if (desktop.IsTransparent(x, y)) continue;
-            CHECK(window.GetRed(x, y) == desktop.GetRed(x, y));
-            CHECK(window.GetGreen(x, y) == desktop.GetGreen(x, y));
-            CHECK(window.GetBlue(x, y) == desktop.GetBlue(x, y));
+            CHECK(actual.GetRed(x, y) == desktop.GetRed(x, y));
+            CHECK(actual.GetGreen(x, y) == desktop.GetGreen(x, y));
+            CHECK(actual.GetBlue(x, y) == desktop.GetBlue(x, y));
         }
+}
+
+static void testDesktopIcon()
+{
+    const wxBitmap launcher("madedit-nova.xpm", wxBITMAP_TYPE_XPM);
+    CHECK(launcher.IsOk() && launcher.GetSize() == wxSize(48, 48));
+    const wxImage desktop = launcher.ConvertToImage();
+    CHECK(desktop.IsOk() && desktop.IsTransparent(0, 0) && !desktop.IsTransparent(24, 24));
+    const wxIcon icon = g_MainFrame->GetIcons().GetIconOfExactSize(launcher.GetSize());
+    CHECK(icon.IsOk());
+    checkIconPixels(wxBitmap(icon).ConvertToImage(), desktop);
+    MadAboutDialog about(g_MainFrame);
+    checkIconPixels(about.WxStaticBitmap1->GetBitmap().ConvertToImage(), desktop);
 }
 
 static void testTasks()

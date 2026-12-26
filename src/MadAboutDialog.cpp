@@ -12,8 +12,7 @@
 ////Header Include Start
 ////Header Include End
 
-#include "../images/Mad.xpm"
-#include "../images/Mad2.xpm"
+#include "../madedit-nova.xpm"
 
 //----------------------------------------------------------------------------
 // MadAboutDialog
@@ -55,18 +54,8 @@ void MadAboutDialog::CreateGUIControls(void)
 	WxBoxSizer2 = new wxBoxSizer(wxHORIZONTAL);
 	WxBoxSizer1->Add(WxBoxSizer2, 0, wxALIGN_CENTER | wxALL, 3);
 
-	WxBoxSizer4 = new wxBoxSizer(wxVERTICAL);
-	WxBoxSizer2->Add(WxBoxSizer4, 0, wxALIGN_TOP | wxALL, 5);
-
-	WxStaticBitmap1 = new wxStaticBitmap(this, ID_WXSTATICBITMAP1, wxNullBitmap, wxPoint(5, 5), wxSize(48, 48) );
-	WxStaticBitmap1->Enable(false);
-	WxStaticBitmap1->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer4->Add(WxStaticBitmap1,0,wxALIGN_CENTER | wxALL,5);
-
-	WxStaticBitmap2 = new wxStaticBitmap(this, ID_WXSTATICBITMAP2, wxNullBitmap, wxPoint(5, 63), wxSize(48, 48) );
-	WxStaticBitmap2->Enable(false);
-	WxStaticBitmap2->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer4->Add(WxStaticBitmap2,0,wxALIGN_CENTER | wxALL,5);
+	WxStaticBitmap1 = new wxStaticBitmap(this, ID_WXSTATICBITMAP1, wxBitmap(madedit_nova_xpm));
+	WxBoxSizer2->Add(WxStaticBitmap1, 0, wxALIGN_CENTER_VERTICAL | wxALL, 10);
 
 	WxMemo1 = new wxTextCtrl(this, ID_WXMEMO1, _(""), wxPoint(70, 2), wxSize(350, 150), wxTE_READONLY | wxTE_AUTO_URL | wxTE_MULTILINE, wxDefaultValidator, _("WxMemo1"));
 	WxMemo1->SetMaxLength(0);
@@ -95,11 +84,6 @@ void MadAboutDialog::CreateGUIControls(void)
     //restore wxFont
     #undef wxFont
     
-    WxStaticBitmap1->SetBitmap(wxBitmap(Mad_xpm));
-    WxStaticBitmap1->Enable(true);
-    WxStaticBitmap2->SetBitmap(wxBitmap(Mad2_xpm));
-    WxStaticBitmap2->Enable(true);
-
     WxButtonOK->SetDefault();
     WxButtonOK->SetFocus();
 }
