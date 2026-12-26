@@ -1,5 +1,9 @@
 # MadEdit Nova 程式圖示草案
 
+[第二輪選稿 · B 原案和八款變化的深淺配色](issues/80-caret-variants.md)
+
+## 第一輪
+
 右上角是[現行圖示](../../../images/madedit-nova.png)。六款草案都還沒套用到程式。
 
 ![六款圖示並排，上排依序為摺光 M、游標 m、六角星核，下排為星芒筆尖、文字選取、手寫 M](preview.png)

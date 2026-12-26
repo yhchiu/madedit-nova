@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>MadEdit Nova · B2 切角（深色）</title>
+  <defs>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#656a77"/>
+      <stop offset=".58" stop-color="#272934"/>
+      <stop offset="1" stop-color="#080910"/>
+    </linearGradient>
+    <linearGradient id="graphite" x1=".35" y1="0" x2=".62" y2="1">
+      <stop stop-color="#383a43"/>
+      <stop offset=".55" stop-color="#202129"/>
+      <stop offset="1" stop-color="#121218"/>
+    </linearGradient>
+    <linearGradient id="paper" x2="0" y2="1">
+      <stop stop-color="#fff"/>
+      <stop offset="1" stop-color="#e8e8ec"/>
+    </linearGradient>
+    <linearGradient id="amber" x2=".2" y2="1">
+      <stop stop-color="#ffb32e"/>
+      <stop offset="1" stop-color="#ff5817"/>
+    </linearGradient>
+  </defs>
+  <rect x="9" y="9" width="238" height="238" rx="56" fill="url(#edge)"/>
+  <rect x="11" y="11" width="234" height="230" rx="54" fill="url(#graphite)"/>
+  <path fill="url(#paper)" d="M36 176V80H65V91L76 80H102L113 91L124 80H158L176 98V176H146V107H121V176H91V107H66V176Z"/>
+  <rect x="192" y="64" width="24" height="128" fill="url(#amber)"/>
+</svg>

@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>MadEdit Nova · B4 工字游標（淺色）</title>
+  <defs>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#c6c4c0"/>
+      <stop offset=".55" stop-color="#c4c2be"/>
+      <stop offset="1" stop-color="#aaa8a6"/>
+    </linearGradient>
+    <linearGradient id="porcelain" x1=".35" y1="0" x2=".62" y2="1">
+      <stop stop-color="#fffefa"/>
+      <stop offset=".55" stop-color="#faf9f6"/>
+      <stop offset="1" stop-color="#eceae7"/>
+    </linearGradient>
+    <linearGradient id="ink" x2="0" y2="1">
+      <stop stop-color="#393a42"/>
+      <stop offset="1" stop-color="#15161c"/>
+    </linearGradient>
+    <linearGradient id="amber" x2=".2" y2="1">
+      <stop stop-color="#ff8c13"/>
+      <stop offset="1" stop-color="#ed470a"/>
+    </linearGradient>
+  </defs>
+  <rect x="9" y="9" width="238" height="238" rx="56" fill="url(#edge)"/>
+  <rect x="11" y="11" width="234" height="230" rx="54" fill="url(#porcelain)"/>
+  <path fill="url(#ink)" d="M35 174V84H60V95C65 87 74 82 85 82C97 82 105 87 109 97C115 88 125 82 137 82C156 82 166 95 166 117V174H140V122C140 112 136 107 128 107C120 107 114 113 114 125V174H88V122C88 112 84 107 76 107C68 107 61 114 61 125V174Z"/>
+  <path fill="url(#amber)" d="M172 54H178Q192 54 198 63Q204 54 218 54H224V69H218Q206 69 206 83V173Q206 187 218 187H224V202H218Q204 202 198 193Q192 202 178 202H172V187H178Q190 187 190 173V83Q190 69 178 69H172Z"/>
+</svg>

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>MadEdit Nova · B5 星芒游標（淺色）</title>
+  <defs>
+    <linearGradient id="edge" x2="0" y2="1">
+      <stop stop-color="#c6c4c0"/>
+      <stop offset=".55" stop-color="#c4c2be"/>
+      <stop offset="1" stop-color="#aaa8a6"/>
+    </linearGradient>
+    <linearGradient id="porcelain" x1=".35" y1="0" x2=".62" y2="1">
+      <stop stop-color="#fffefa"/>
+      <stop offset=".55" stop-color="#faf9f6"/>
+      <stop offset="1" stop-color="#eceae7"/>
+    </linearGradient>
+    <linearGradient id="ink" x2="0" y2="1">
+      <stop stop-color="#393a42"/>
+      <stop offset="1" stop-color="#15161c"/>
+    </linearGradient>
+    <linearGradient id="amber" x2=".2" y2="1">
+      <stop stop-color="#ff8c13"/>
+      <stop offset="1" stop-color="#ed470a"/>
+    </linearGradient>
+  </defs>
+  <rect x="9" y="9" width="238" height="238" rx="56" fill="url(#edge)"/>
+  <rect x="11" y="11" width="234" height="230" rx="54" fill="url(#porcelain)"/>
+  <path fill="url(#ink)" d="M39 180V90H66V101C71 93 80 88 92 88C105 88 113 93 118 103C124 94 134 88 147 88C167 88 178 101 178 123V180H150V128C150 118 146 113 138 113C130 113 123 119 123 131V180H95V128C95 118 91 113 83 113C74 113 67 120 67 131V180Z"/>
+  <path fill="url(#amber)" d="M197 41Q200 30 203 41C208 59 213 64 231 69Q242 72 231 75C213 80 208 85 203 103Q200 114 197 103C192 85 187 80 169 75Q158 72 169 69C187 64 192 59 197 41Z"/>
+  <rect x="190" y="118" width="20" height="72" rx="4" fill="url(#amber)"/>
+</svg>
