@@ -579,11 +579,21 @@ document, or use the wheel. Scrolling preserves the caret and selection.
 The overview follows wrapped and folded rows. Long documents show a
 moving slice. The preference persists and is suspended in Hex mode.
 
+For syntax colors, also enable the minimap color option in Tools >
+Options > Performance. This is off in every preset. Visible rows fill
+in gradually, up to 64 per refresh. Lines over 512 bytes and documents
+over 2 MiB use the plain overview. Smaller configured file limits still
+apply. Hiding the minimap releases cached colors.
+
 View > Dark Theme applies a dark palette to open and new documents,
 tabs, the Side Bar, search results and quick panels. MadEdit remembers
 the preference and requests dark native controls where supported by
 the desktop. Turn it off to return to the system appearance and your
 syntax colors. Printing and saved syntax schemes keep their own colors.
+
+View > High Contrast Theme uses brighter syntax colors on black.
+Turn it off to restore the previous palette, or select Dark Theme
+directly. These preferences also apply to new windows and the minimap.
 
 F11 (View > Full Screen) expands the window and keeps the toolbars,
 tabs and panels. Press F11 again or Esc in the editor to return.

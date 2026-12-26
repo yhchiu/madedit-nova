@@ -1202,7 +1202,20 @@ const MadAttributes *MadSyntax::DisplayAttributes(MadAttributeElement ae) const
         colors[aeLineNumber].bgcolor = wxColour("#242E3C");
         return colors;
     }();
-    return &palette[ae];
+    if (!s_HighContrast) return &palette[ae];
+    static const auto contrast = [] {
+        std::array<MadAttributes, aeNone> colors;
+        const char *ink[] = {
+            "#FFFFFF", "#FFFFFF", "#B8C4CC", "#FFE478", "#93FF8B", "#50EAFF",
+            "#65FFF4", "#FFACDC", "#D2D8E0", "#6594CE", "#FFDE52"
+        };
+        static_assert(sizeof(ink) / sizeof(*ink) == aeNone);
+        for (int i = 0; i < aeNone; ++i) colors[i].color = wxColour(ink[i]);
+        colors[aeText].bgcolor = wxColour("#000000");
+        colors[aeLineNumber].bgcolor = wxColour("#101010");
+        return colors;
+    }();
+    return &contrast[ae];
 }
 
 void MadSyntax::SetAttributes(MadAttributeElement ae, const MadSyntaxKeyword *keyword)
@@ -1216,7 +1229,11 @@ void MadSyntax::SetAttributes(MadAttributeElement ae, const MadSyntaxKeyword *ke
         static const wxColour groups[] = {
             wxColour("#C5A4FF"), wxColour("#7BC4FF"), wxColour("#F2A1B9"), wxColour("#7FD6C1")
         };
-        nw_Color = groups[(keyword - m_CustomKeyword.data()) % WXSIZEOF(groups)];
+        static const wxColour bright[] = {
+            wxColour("#F6B7FF"), wxColour("#79DCFF"), wxColour("#FFB3C2"), wxColour("#80FFBF")
+        };
+        const auto index = (keyword - m_CustomKeyword.data()) % WXSIZEOF(groups);
+        nw_Color = s_HighContrast ? bright[index] : groups[index];
         nw_BgColor = DisplayAttributes(aeText)->bgcolor;
     }
     if (ae != aeSpace && ae != aeActiveLine && ae != aeBookmark)

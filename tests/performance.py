@@ -47,6 +47,8 @@ def sample(binary, workload='startup'):
             for i in range(1000):
                 body = 'void test%d() {\n  return;\n}\n' if workload == 'fold' else 'void test%d() {}\n'
                 (folder / ('sample%d.cpp' % i)).write_text(body % i)
+            if workload == 'minimap':
+                (folder / 'sample0.cpp').write_text('int value = 42; // sample\n' * 4001)
             if workload == 'git':
                 subprocess.run(['git', 'init', '-q'], env=env, cwd=folder, check=True)
         result = subprocess.run(['./madedit'], env=env, cwd=tmp, check=True,
@@ -76,7 +78,7 @@ def main():
         parser.error('specify a build directory')
     exe = args.build / 'madedit-performance'
     if args.features:
-        print(json.dumps({feature: sample(exe, feature) for feature in ('watch', 'index', 'git', 'diff', 'live', 'cross', 'fold', 'recovery')},
+        print(json.dumps({feature: sample(exe, feature) for feature in ('watch', 'index', 'git', 'diff', 'live', 'cross', 'fold', 'recovery', 'minimap')},
                          indent=2, sort_keys=True))
         return 0
     first = sample(exe)['startup_ms']

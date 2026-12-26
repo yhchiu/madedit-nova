@@ -1,6 +1,7 @@
 // Runs only under tests/performance.py with a fresh profile and synthetic files.
 #include "MadEditApp.h"
 #include "MadEditFrame.h"
+#include "MadDisplay.h"
 #include "MadChanges.h"
 #include "MadEdit/MadEdit.h"
 #include <algorithm>
@@ -64,8 +65,13 @@ void FeatureCost(MadFeature feature)
     auto *edit = g_ActiveMadEdit;
     edit->ProcessCommand('x');
     wxTheApp->Yield(true);
+    if (feature == MadFeature::ColourMinimap)
+    {
+        Check(frame.ExecuteCommand("menuMinimap"));
+        wxTheApp->Yield(true);
+    }
     auto inactive = [&] {
-        return !frame.Recovery().Pending() && !frame.Changes()->Active() && !frame.Watching() && !frame.SymbolIndex().Pending() &&
+        return !frame.Display().CachedRows() && !frame.Recovery().Pending() && !frame.Changes()->Active() && !frame.Watching() && !frame.SymbolIndex().Pending() &&
                !frame.Folding().Pending() && !frame.Folding().Cached() &&
                !frame.Completion().Cached() && !frame.Completion().Pending() && !frame.Completion().Visible();
     };
@@ -95,6 +101,7 @@ void FeatureCost(MadFeature feature)
     printf("cpu_ms %.3f\n", 1000.0 * (std::clock() - cpu) / CLOCKS_PER_SEC);
     if (feature == MadFeature::BackgroundIndex)
         Check(!frame.SymbolIndex().Pending() && !frame.SymbolIndex().Lookup(frame, nullptr, "test1").empty());
+    if (feature == MadFeature::ColourMinimap) Check(frame.Display().CachedRows() > 64);
     if (feature == MadFeature::PeriodicRecovery) Check(frame.Recovery().Count() == 1);
     if (feature == MadFeature::AutoFold) Check(frame.Folding().EndLine(*edit, 0) == 1);
     if (feature == MadFeature::IncrementalDiff) Check(!edit->DiffMarks().empty());
@@ -233,6 +240,7 @@ public:
             else if (workload == "cross") FeatureCost(MadFeature::CrossFileCompletion);
             else if (workload == "fold") FeatureCost(MadFeature::AutoFold);
             else if (workload == "recovery") FeatureCost(MadFeature::PeriodicRecovery);
+            else if (workload == "minimap") FeatureCost(MadFeature::ColourMinimap);
             else if (workload == "git") FeatureCost(MadFeature::GitStatus);
             else Check(workload == "startup");
         }

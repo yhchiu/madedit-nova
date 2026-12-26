@@ -676,6 +676,7 @@ void ApplySyntaxAttributes(MadSyntax *syn)
         MadEdit *me=g_MainFrame->m_Notebook->EditorAt(id);
         me->ApplySyntaxAttributes(syn, true);
     }
+    g_MainFrame->Display().RefreshMinimap();
 }
 
 void OnEditSelectionChanged(MadEdit *madedit)
@@ -1526,6 +1527,7 @@ CommandData CommandTable[]=
     { 0, 1, menuDiffIndex, wxT("menuDiffIndex"), _("Diff Against Git Index"), wxT(""), wxITEM_CHECK, -1, 0, _("Compare edits to the staged file")},
     { 0, 1, menuMinimap, wxT("menuMinimap"), _("Minimap"), wxT(""), wxITEM_CHECK, -1, 0, _("Show or hide the document overview")},
     { 0, 1, menuDarkTheme, wxT("menuDarkTheme"), _("Dark Theme"), wxT(""), wxITEM_CHECK, -1, 0, _("Use dark colors for the editor and workspace")},
+    { 0, 1, menuHighContrast, wxT("menuHighContrast"), _("High Contrast Theme"), wxT(""), wxITEM_CHECK, -1, 0, _("Use a black background and brighter syntax and panel colors")},
     { 0, 1, menuFullScreen, wxT("menuFullScreen"), _("Full Screen"), wxT("F11"), wxITEM_CHECK, -1, 0, _("Toggle full screen and keep the workspace visible")},
     { 0, 1, menuFocusMode, wxT("menuFocusMode"), _("Distraction Free Mode"), wxT("Shift-F11"), wxITEM_CHECK, -1, 0, _("Hide the workspace and center the editor")},
     { 0, 1, menuAddView, wxT("menuAddView"), _("Add View"), wxT(""), wxITEM_NORMAL, -1, 0, _("Add a column for the same document")},
@@ -3188,6 +3190,7 @@ void MadEditFrame::ApplyPerformance(MadPerformance options)
     m_Performance = options;
     m_Performance.Save(*m_Config);
     m_Recovery.Configure();
+    m_Display->RefreshMinimap();
     if (!options.Enabled(MadFeature::WatchWorkspace))
     {
         m_FolderTimer.Stop();
@@ -4251,6 +4254,9 @@ void MadEditFrame::OpenFile(const wxString &filename, bool mustExist, bool prese
             {
                 live->OnChange(event, madedit->GetFileName());
                 if (g_MainFrame && !event.closed) g_MainFrame->Recovery().Changed(*madedit);
+                if (g_MainFrame && !event.closed && g_ActiveMadEdit == madedit &&
+                    g_MainFrame->Performance().Enabled(MadFeature::ColourMinimap))
+                    g_MainFrame->Display().Edited(event);
                 if (g_MainFrame) g_MainFrame->Completion().Cancel();
                 if (g_MainFrame && g_ActiveMadEdit == madedit && g_MainFrame->Performance().Enabled(MadFeature::AutoFold))
                 {

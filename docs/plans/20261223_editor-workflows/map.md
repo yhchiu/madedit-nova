@@ -46,7 +46,7 @@
 | 15 | [55 可選的自動摺疊分析](issues/55-fold-analysis.md) | 完成 |
 | 16 | [56 多群組與配置還原](issues/56-view-groups.md) | 完成 |
 | 16 | [57 定期異常救援](issues/57-periodic-recovery.md) | 完成 |
-| 16 | [58 進階主題與語法彩色縮圖](issues/58-theme-minimap.md) | 待辦 |
+| 16 | [58 進階主題與語法彩色縮圖](issues/58-theme-minimap.md) | 完成 |
 | 12 | [59 編輯器建置系統（延後）](issues/59-build-system.md) | 延後 |
 | 17 | [60 Python 外掛架構](issues/60-python-plugins.md) | 待辦 |
 | 18 | [61 套件管理](issues/61-package-management.md) | 待辦 |

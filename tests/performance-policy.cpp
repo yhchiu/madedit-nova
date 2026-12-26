@@ -38,6 +38,7 @@ int main()
         CHECK(p.Enabled(F::GitStatus) == (mode == M::Developer || mode == M::Custom));
         CHECK(!p.Selected(F::PythonPlugins));
         CHECK(!p.Selected(F::PeriodicRecovery) && p.Available(F::PeriodicRecovery));
+        CHECK(!p.Selected(F::ColourMinimap) && p.Available(F::ColourMinimap));
         CHECK(p.Enabled(F::LiveCompletion) == p.Enabled(F::GitStatus));
         CHECK(p.Enabled(F::CrossFileCompletion) == p.Enabled(F::GitStatus));
         CHECK(p.Enabled(F::AutoFold) == p.Enabled(F::GitStatus));

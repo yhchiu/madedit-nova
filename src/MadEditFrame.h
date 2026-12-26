@@ -343,6 +343,7 @@ public:
     MadCompletion &Completion() { return m_Completion; }
     MadFolding &Folding() { return m_Folding; }
     MadRecovery &Recovery() { return m_Recovery; }
+    MadDisplay &Display() { return *m_Display; }
     void OpenFolder(const wxString &root);
     bool OpenProject(const wxString &file);
     const MadProject &Project() const { return m_Project; }

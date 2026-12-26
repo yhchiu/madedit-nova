@@ -346,7 +346,7 @@ private:
     bool            m_FixedWidthMode;
 
     bool            m_RepaintAll;
-    bool            m_LastDarkTheme = false;
+    int             m_LastTheme = 0;
     bool            m_RepaintSelection;
 
 

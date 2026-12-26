@@ -4,6 +4,8 @@
 #include "MadEdit/MadEdit.h"
 #include <wx/dcbuffer.h>
 #include <algorithm>
+#include <map>
+#include <vector>
 #include <tuple>
 
 extern MadEdit *g_ActiveMadEdit;
@@ -15,8 +17,8 @@ class DarkTabs final : public wxAuiSimpleTabArt
 public:
     DarkTabs()
     {
-        SetColour(wxColour("#262F3E"));
-        SetActiveColour(wxColour("#435570"));
+        SetColour(wxColour(MadSyntax::HighContrast() ? "#000000" : "#262F3E"));
+        SetActiveColour(wxColour(MadSyntax::HighContrast() ? "#175C98" : "#435570"));
 #if wxCHECK_VERSION(3, 4, 0)
         InitBitmaps();
 #endif
@@ -68,6 +70,116 @@ class MadMinimap final : public wxWindow
     MadDocumentId dragging = 0;
     std::tuple<MadDocumentId, uint64_t, int, int, int, int, int, int, wxColour, wxColour> last;
 
+    // Absolute, unfolded row IDs let adjacent slices reuse the same ink.
+    // Store only visible spans, never a bitmap or a copy of the document.
+    struct Span { int x, end; wxColour ink; };
+    struct Sample { bool plain = false; std::vector<Span> spans; };
+    std::map<int, Sample> samples;
+    std::tuple<MadDocumentId, wxString, wxString, int, int, int, int, int, int> key;
+    uint64_t revision = 0;
+    int resume = 0;
+
+    static bool Allowed(MadEdit &edit)
+    {
+        if (!g_MainFrame) return false;
+        const auto &options = g_MainFrame->Performance();
+        return options.Enabled(MadFeature::ColourMinimap) &&
+               options.AllowsText(edit.GetFileSize(), edit.IsTextFile(),
+                                  edit.GetEditMode() == emHexMode, 2 * 1024 * 1024);
+    }
+
+    static void Decode(MadEdit &edit, MadLineIterator line, int subrow, Sample &sample)
+    {
+        // The editor tokenizer starts with the stored multiline state.
+        // Bound the cost of seeking through preceding wraps of a long line.
+        if (line->m_Size > 512) { sample.plain = true; return; }
+        auto *syntax = edit.GetSyntax();
+        syntax->InitNextWord2(line, 0);
+        const int tab = std::max(1, int(edit.GetTabColumns()));
+        for (int part = 0; part <= subrow; ++part)
+        {
+            int x = 0;
+            do
+            {
+                int width;
+                int length = syntax->NextWord(width);
+                if (!length) return;
+                if (part != subrow) continue;
+                for (int j = 0; j < length && x < 160; ++j)
+                {
+                    const auto ch = edit.m_WordBuffer[j];
+                    if (ch == '\t') { x += tab - x % tab; continue; }
+                    if (ch > ' ')
+                    {
+                        auto &spans = sample.spans;
+                        if (!spans.empty() && spans.back().end == x && spans.back().ink == syntax->nw_Color)
+                            ++spans.back().end;
+                        else spans.push_back({x, x + 1, syntax->nw_Color});
+                    }
+                    x += ch >= 0x2e80 ? 2 : 1;
+                }
+            } while (syntax->nw_LineWidth && x < 160);
+        }
+    }
+
+    void ColourSection(MadEdit &edit, const Strip &strip, bool moved)
+    {
+        if (!Allowed(edit))
+        {
+            if (!samples.empty()) Reset();
+            return;
+        }
+        auto current = std::make_tuple(edit.Document().Id(), edit.GetSyntaxTitle(), edit.GetEncodingName(),
+            edit.m_ClientWidth, edit.m_TextFontHeight, int(edit.GetWordWrapMode()), int(edit.GetTabColumns()),
+            MadSyntax::ThemeId(), int(edit.GetMaxColumns()));
+        if (key != current || revision != edit.Document().Version())
+        {
+            samples.clear();
+            key = current;
+            revision = edit.Document().Version();
+            moved = true;
+            Refresh(false);
+        }
+        if (moved)
+        {
+            resume = 0;
+            for (auto it = samples.begin(); it != samples.end(); )
+            {
+                const int visible = edit.VisibleRow(it->first);
+                if (visible < strip.first || visible >= strip.first + strip.count ||
+                    edit.DocumentRow(visible) != it->first) it = samples.erase(it);
+                else ++it;
+            }
+        }
+        // Use the existing minimap refresh cadence. One pass colours at
+        // most 64 missing rows, and idle frames with a full cache do no work.
+        int start = -1, end = 0, budget = 64;
+        MadLineIterator line;
+        int base = -1;
+        for (; resume < strip.count && budget; ++resume)
+        {
+            const int row = edit.DocumentRow(strip.first + resume);
+            if (samples.count(row)) continue;
+            if (base < 0 || row - base > 128)
+            {
+                wxFileOffset offset;
+                base = row;
+                edit.GetLineByRow(line, offset, base);
+            }
+            while (row - base >= int(line->RowCount()))
+            {
+                base += int(line->RowCount());
+                ++line;
+            }
+            Decode(edit, line, row - base, samples[row]);
+            if (start == -1) start = resume;
+            end = resume + 1;
+            --budget;
+        }
+        if (start >= 0)
+            RefreshRect(wxRect(0, start * strip.pitch, GetClientSize().x, (end - start) * strip.pitch), false);
+    }
+
     void Scroll(int y, int wheel = 0)
     {
         auto *edit = TextView();
@@ -116,12 +228,17 @@ class MadMinimap final : public wxWindow
         // Seek once near the editor's cached top line. Walk only this slice
         // and stop decoding each wrapped row at the edge of the strip.
         MadLineIterator line;
-        int base = edit->DocumentRow(strip.first);
+        const auto damage = GetUpdateRegion().GetBox();
+        const int first = std::clamp(damage.y / strip.pitch, 0, strip.count - 1);
+        const int limit = std::min(strip.count, damage.GetBottom() / strip.pitch + 1);
+        const bool coloured = !samples.empty() && Allowed(*edit) &&
+            std::get<0>(key) == edit->Document().Id() && revision == edit->Document().Version();
+        int base = edit->DocumentRow(strip.first + first);
         wxFileOffset offset;
         edit->GetLineByRow(line, offset, base);
         auto *lines = edit->m_Lines;
         const int tab = std::max(1, int(edit->GetTabColumns()));
-        for (int i = 0; i < strip.count; ++i)
+        for (int i = first; i < limit; ++i)
         {
             const int row = edit->DocumentRow(strip.first + i);
             while (row - base >= int(line->RowCount()))
@@ -134,6 +251,22 @@ class MadMinimap final : public wxWindow
             {
                 dc.SetPen(wxPen(accent, 2));
                 dc.DrawLine(0, y, size.x, y);
+            }
+            if (coloured)
+            {
+                auto found = samples.find(row);
+                if (found != samples.end() && !found->second.plain)
+                {
+                    for (const auto &span : found->second.spans)
+                    {
+                        if (span.x >= size.x - 8) break;
+                        dc.SetPen(wxPen(span.ink));
+                        int right = std::min(span.end, size.x - 8);
+                        if (right == span.x + 1) dc.DrawPoint(span.x + 4, y);
+                        else dc.DrawLine(span.x + 4, y, right + 4, y);
+                    }
+                    continue;
+                }
             }
             auto start = line->m_RowIndices[row - base].m_Start;
             auto end = line->m_RowIndices[row - base + 1].m_Start;
@@ -163,7 +296,7 @@ public:
         SetBackgroundStyle(wxBG_STYLE_PAINT);
         SetCursor(wxCursor(wxCURSOR_HAND));
         Bind(wxEVT_PAINT, &MadMinimap::Paint, this);
-        Bind(wxEVT_SIZE, [this](wxSizeEvent &e) { Refresh(false); e.Skip(); });
+        Bind(wxEVT_SIZE, [this](wxSizeEvent &e) { Reset(); Refresh(false); e.Skip(); });
         Bind(wxEVT_LEFT_DOWN, [this](wxMouseEvent &e) {
             auto *edit = TextView();
             if (!edit || edit->m_LoadingFile || edit->InPrinting()) return;
@@ -197,6 +330,41 @@ public:
         if (HasCapture()) ReleaseMouse();
     }
 
+    void Reset()
+    {
+        if (!samples.empty()) Refresh(false);
+        samples.clear();
+        key = {};
+        last = {};
+        resume = 0;
+    }
+
+    size_t CachedRows() const { return samples.size(); }
+
+    bool HasColour(int row, const wxColour &colour) const
+    {
+        auto it = samples.find(row);
+        return it != samples.end() && std::any_of(it->second.spans.begin(), it->second.spans.end(),
+            [&](const Span &span) { return span.ink == colour; });
+    }
+
+    void Edited(const MadDocumentChange &change)
+    {
+        if (samples.empty() || std::get<0>(key) != change.id) return;
+        auto *edit = TextView();
+        if (!edit || !IsShownOnScreen() || !Allowed(*edit) || change.reset ||
+            change.before != revision || change.edits.empty()) { Reset(); return; }
+        // An edit can change the lexer state of all following lines.
+        wxFileOffset from = edit->GetFileSize();
+        for (const auto &delta : change.edits) from = std::min(from, delta.position);
+        MadLineIterator line;
+        int row;
+        edit->GetLineByPos(line, from, row);
+        samples.erase(samples.lower_bound(row), samples.end());
+        revision = change.after;
+        resume = 0;
+    }
+
     void Sync(MadEdit &edit)
     {
         if (edit.m_LoadingFile || edit.InPrinting()) return;
@@ -204,11 +372,13 @@ public:
         auto state = std::make_tuple(edit.Document().Id(), edit.Document().Version(),
             edit.m_TopRow, edit.m_VisibleRowCount, edit.VisibleRows(),
             edit.m_CaretPos.rowid, edit.m_ClientWidth, int(edit.GetTabColumns()), attr->color, attr->bgcolor);
-        if (state != last)
+        const bool moved = state != last;
+        if (moved)
         {
             last = state;
             Refresh(false);
         }
+        ColourSection(edit, Strip(edit, GetClientSize().y), moved);
     }
 };
 
@@ -231,12 +401,23 @@ MadDisplay::MadDisplay(MadEditFrame &owner) : frame(owner), minimap(new MadMinim
     }, menuMinimap);
     Bind(wxEVT_TIMER, [this](wxTimerEvent &) { SyncMinimap(); });
     frame.Bind(wxEVT_MENU, [this](wxCommandEvent &) {
-        bool dark = !MadSyntax::DarkTheme();
+        bool dark = !MadSyntax::DarkTheme() || MadSyntax::HighContrast();
+        frame.m_Config->Write("/MadEdit/HighContrast", false);
         frame.m_Config->Write("/MadEdit/DarkTheme", dark);
         NativeTheme(dark);
         ApplyTheme(dark);
     }, menuDarkTheme);
-    frame.Bind(wxEVT_UPDATE_UI, [](wxUpdateUIEvent &e) { e.Check(MadSyntax::DarkTheme()); }, menuDarkTheme);
+    frame.Bind(wxEVT_UPDATE_UI, [](wxUpdateUIEvent &e) {
+        e.Check(MadSyntax::DarkTheme() && !MadSyntax::HighContrast());
+    }, menuDarkTheme);
+    frame.Bind(wxEVT_MENU, [this](wxCommandEvent &) {
+        const bool contrast = !MadSyntax::HighContrast();
+        const bool dark = frame.m_Config->ReadBool("/MadEdit/DarkTheme", false);
+        frame.m_Config->Write("/MadEdit/HighContrast", contrast);
+        NativeTheme(dark || contrast);
+        ApplyTheme(dark, contrast);
+    }, menuHighContrast);
+    frame.Bind(wxEVT_UPDATE_UI, [](wxUpdateUIEvent &e) { e.Check(MadSyntax::HighContrast()); }, menuHighContrast);
     frame.Bind(wxEVT_MENU, [this](wxCommandEvent &) {
         if (focused) FocusMode(false);
         else FullScreen(!frame.IsFullScreen());
@@ -251,7 +432,9 @@ MadDisplay::MadDisplay(MadEditFrame &owner) : frame(owner), minimap(new MadMinim
         e.Check(focused);
         e.Enable(focused || g_ActiveMadEdit);
     }, menuFocusMode);
-    if (frame.m_Config->ReadBool("/MadEdit/DarkTheme", false)) ApplyTheme(true);
+    const bool contrast = frame.m_Config->ReadBool("/MadEdit/HighContrast", false);
+    const bool dark = frame.m_Config->ReadBool("/MadEdit/DarkTheme", false);
+    if (dark || contrast) ApplyTheme(dark, contrast);
     SyncMinimap();
 }
 
@@ -266,14 +449,21 @@ void MadDisplay::NativeTheme(bool dark)
 
 void MadDisplay::PanelColours(wxWindow &window)
 {
+    if (MadSyntax::HighContrast())
+    {
+        window.SetBackgroundColour(*wxBLACK);
+        window.SetForegroundColour(*wxWHITE);
+        return;
+    }
     bool dark = MadSyntax::DarkTheme();
     window.SetBackgroundColour(dark ? wxColour("#242E3C") : wxNullColour);
     window.SetForegroundColour(dark ? wxColour("#DCE3EE") : wxNullColour);
 }
 
-void MadDisplay::ApplyTheme(bool dark)
+void MadDisplay::ApplyTheme(bool dark, bool contrast)
 {
-    MadSyntax::SetDarkTheme(dark);
+    MadSyntax::SetTheme(dark, contrast);
+    dark = MadSyntax::DarkTheme();
     auto *book = wxDynamicCast(frame.FindWindow(MadEditFrame::ID_NOTEBOOK), wxAuiNotebook);
     auto *dock = new wxAuiDefaultDockArt;
     if (dark)
@@ -283,7 +473,7 @@ void MadDisplay::ApplyTheme(bool dark)
         for (int region : {wxAUI_DOCKART_BACKGROUND_COLOUR, wxAUI_DOCKART_BORDER_COLOUR,
                            wxAUI_DOCKART_SASH_COLOUR, wxAUI_DOCKART_INACTIVE_CAPTION_COLOUR,
                            wxAUI_DOCKART_INACTIVE_CAPTION_GRADIENT_COLOUR})
-            dock->SetColour(region, wxColour("#262F3E"));
+            dock->SetColour(region, wxColour(contrast ? "#000000" : "#262F3E"));
         dock->SetColour(wxAUI_DOCKART_ACTIVE_CAPTION_COLOUR, wxColour("#435570"));
         dock->SetColour(wxAUI_DOCKART_ACTIVE_CAPTION_GRADIENT_COLOUR, wxColour("#33435B"));
         dock->SetColour(wxAUI_DOCKART_ACTIVE_CAPTION_TEXT_COLOUR, wxColour("#F4F7FA"));
@@ -311,7 +501,7 @@ void MadDisplay::ApplyTheme(bool dark)
         edit->Refresh(false);
     }
     frame.m_AuiManager.Update();
-    minimap->Refresh(false);
+    RefreshMinimap();
 }
 
 void MadDisplay::SyncMinimap()
@@ -327,7 +517,26 @@ void MadDisplay::SyncMinimap()
         pane.Show(edit != nullptr);
         frame.m_AuiManager.Update();
     }
-    if (edit) minimap->Sync(*edit);
+    if (edit && minimap->IsShownOnScreen() && !frame.IsIconized()) minimap->Sync(*edit);
+    else minimap->Reset();
+}
+
+void MadDisplay::RefreshMinimap()
+{
+    minimap->Reset();
+    if (enabled) SyncMinimap();
+}
+
+void MadDisplay::Edited(const MadDocumentChange &change)
+{
+    if (enabled) minimap->Edited(change);
+}
+
+size_t MadDisplay::CachedRows() const { return minimap->CachedRows(); }
+
+bool MadDisplay::HasColour(int row, const wxColour &colour) const
+{
+    return minimap->HasColour(row, colour);
 }
 
 bool MadDisplay::FullScreen(bool show)

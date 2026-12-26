@@ -1,6 +1,7 @@
 // Exercise the actual frame, syntax loader and renderer with isolated settings.
 #include "MadEditApp.h"
 #include "MadEditFrame.h"
+#include "MadDisplay.h"
 #include "MadEdit/MadEdit.h"
 #include "MadQuickPanel.h"
 #include "MadOptionsDialog.h"
@@ -2929,6 +2930,67 @@ static void testMinimap()
     CHECK(frame->ExecuteCommand("menuCloseAll"));
 }
 
+static void testColourMinimap()
+{
+    auto &frame = *g_MainFrame;
+    auto &display = frame.Display();
+    auto previous = frame.Performance();
+    auto &pane = frame.m_AuiManager.GetPane("minimap");
+    CHECK(!pane.IsShown() && !display.CachedRows());
+    auto path = wxGetCwd() + "/colour.cpp";
+    wxString source = L"int value = 42; // 中文\n    /* one\n     two */\nreturn 7;\n";
+    for (int i = 0; i < 800; ++i) source += "return 2;\n";
+    writeSample(path, source);
+    frame.OpenFile(path, true);
+    auto &edit = *g_ActiveMadEdit;
+    auto attr = [&](MadAttributeElement kind) { return edit.GetSyntax()->DisplayAttributes(kind)->color; };
+    frame.ToggleFeature(MadFeature::ColourMinimap);
+    CHECK(!pane.IsShown() && !display.CachedRows());
+    CHECK(frame.ExecuteCommand("menuMinimap"));
+    CHECK(display.CachedRows() <= 64);
+    waitForUI([&] { return display.CachedRows() >= 65; });
+    CHECK(display.HasColour(0, attr(aeNumber)) && display.HasColour(0, attr(aeComment)));
+    CHECK(display.HasColour(2, attr(aeComment)));
+    CHECK(frame.ExecuteCommand("menuAddView") && frame.ExecuteCommand("menuAddView"));
+    edit.SetCaretPosition(0);
+    CHECK(edit.FoldBlock());
+    waitForUI([&] { return !display.HasColour(2, attr(aeComment)) && display.HasColour(3, attr(aeNumber)); });
+    CHECK(frame.ExecuteCommand("menuUnfoldAll"));
+    waitForUI([&] { return display.HasColour(2, attr(aeComment)); });
+    CHECK(frame.ExecuteCommand("menuOtherView"));
+    const auto original = attr(aeNumber);
+    CHECK(frame.ExecuteCommand("menuHighContrast"));
+    CHECK(MadSyntax::HighContrast() && frame.m_Config->ReadBool("/MadEdit/HighContrast", false));
+    CHECK(attr(aeText) == *wxWHITE && attr(aeNumber) != original);
+    waitForUI([&] { return display.HasColour(0, attr(aeNumber)); });
+    CHECK(!display.HasColour(0, original));
+    CHECK(frame.ExecuteCommand("menuHighContrast") && attr(aeNumber) == original);
+    edit.SetCaretPosition(0);
+    edit.ProcessCommand('/');
+    edit.ProcessCommand('/');
+    waitForUI([&] { return display.HasColour(0, attr(aeComment)) && !display.HasColour(0, original); });
+    for (int i = 0; edit.IsModified() && i < 2; ++i) edit.Undo();
+    CHECK(!edit.IsModified());
+    waitForUI([&] { return display.HasColour(0, original); });
+    CHECK(frame.ExecuteCommand("menuHexMode"));
+    waitForUI([&] { return !pane.IsShown() && !display.CachedRows(); });
+    CHECK(frame.ExecuteCommand("menuTextMode"));
+    waitForUI([&] { return pane.IsShown() && display.CachedRows(); });
+    const long limit = frame.m_Config->ReadLong("/MadEdit/MaxTextFileSize", 10000000);
+    frame.m_Config->Write("/MadEdit/MaxTextFileSize", long(edit.GetFileSize()));
+    frame.ApplyPerformance(frame.Performance());
+    CHECK(pane.IsShown() && !display.CachedRows());
+    frame.m_Config->Write("/MadEdit/MaxTextFileSize", limit);
+    frame.ApplyPerformance(frame.Performance());
+    waitForUI([&] { return display.CachedRows() > 0; });
+    CHECK(frame.ExecuteCommand("menuMinimap") && !display.CachedRows());
+    CHECK(frame.ExecuteCommand("menuMinimap"));
+    waitForUI([&] { return display.CachedRows() > 0; });
+    frame.ApplyPerformance(previous);
+    CHECK(pane.IsShown() && !display.CachedRows());
+    CHECK(frame.ExecuteCommand("menuMinimap") && frame.ExecuteCommand("menuCloseAll"));
+}
+
 static void testDarkTheme()
 {
     auto *frame = g_MainFrame;
@@ -2954,6 +3016,12 @@ static void testDarkTheme()
     for (auto attr : {aeText, aeNumber, aeString, aeComment, aeLineNumber, aeDirective})
         CHECK(syntax->DisplayAttributes(attr)->color.GetLuminance() > 0.25);
     MadSyntaxTest::checkPrinting(syntax, paper);
+    CHECK(frame->ExecuteCommand("menuHighContrast"));
+    CHECK(MadSyntax::HighContrast() && tree->GetBackgroundColour() == *wxBLACK);
+    CHECK(syntax->DisplayAttributes(aeText)->bgcolor == *wxBLACK);
+    CHECK(syntax->GetAttributes(aeText)->bgcolor == paper);
+    MadSyntaxTest::checkPrinting(syntax, paper);
+    CHECK(frame->ExecuteCommand("menuHighContrast") && !MadSyntax::HighContrast());
     CHECK(syntax->DisplayAttributes(aeText)->bgcolor == dark);
     testQuickPanel();
     frame->OpenFile("", false);
@@ -4088,6 +4156,7 @@ public:
             testChangeActions();
             testVersionComparison();
             testMinimap();
+            testColourMinimap();
             testDarkTheme();
             testFullScreen();
             testFocusMode();

@@ -251,7 +251,8 @@ bool MadEditApp::OnInit()
 
 
     // create the main frame
-    if (cfg->ReadBool("/MadEdit/DarkTheme", false)) MadDisplay::NativeTheme(true);
+    if (cfg->ReadBool("/MadEdit/DarkTheme", false) || cfg->ReadBool("/MadEdit/HighContrast", false))
+        MadDisplay::NativeTheme(true);
     MadEditFrame *myFrame = new MadEditFrame(NULL, 1 , wxEmptyString, pos, size);
     SetTopWindow(myFrame);
 

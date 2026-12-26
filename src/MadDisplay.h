@@ -6,13 +6,15 @@
 
 class MadEditFrame;
 class MadMinimap;
+struct MadDocumentChange;
 
 enum
 {
     menuMinimap = 3300,
     menuDarkTheme,
     menuFullScreen,
-    menuFocusMode
+    menuFocusMode,
+    menuHighContrast
 };
 
 class MadDisplay : public wxEvtHandler
@@ -22,7 +24,7 @@ class MadDisplay : public wxEvtHandler
     wxTimer timer{this};
     bool enabled;
     void SyncMinimap();
-    void ApplyTheme(bool dark);
+    void ApplyTheme(bool dark, bool contrast = false);
     wxRect windowed;
     bool maximized = false;
     bool FullScreen(bool show);
@@ -37,6 +39,10 @@ public:
     static void NativeTheme(bool dark);
     static void PanelColours(wxWindow &window);
     bool InFocusMode() const { return focused; }
+    void RefreshMinimap();
+    void Edited(const MadDocumentChange &change);
+    size_t CachedRows() const;
+    bool HasColour(int row, const wxColour &colour) const;
     void Stop();
 };
 

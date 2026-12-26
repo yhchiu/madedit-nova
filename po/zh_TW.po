@@ -4064,3 +4064,11 @@ msgstr "此文件超過異常救援的容量限制。"
 #: src/MadRecovery.cpp
 msgid "Could not write the recovery draft. Check free space and permissions."
 msgstr "無法寫入救援草稿。請檢查磁碟可用空間及權限。"
+
+#: src/MadEditFrame.cpp
+msgid "High Contrast Theme"
+msgstr "高對比主題"
+
+#: src/MadEditFrame.cpp
+msgid "Use a black background and brighter syntax and panel colors"
+msgstr "使用黑色背景及更明亮的語法與面板配色"

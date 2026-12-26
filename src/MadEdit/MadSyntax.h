@@ -128,9 +128,11 @@ public:
 private:
     friend class MadEdit;
     friend class MadSyntaxTest;
+    friend class MadMinimap;
     friend class MadLines;
     MadAttributes m_SystemAttributes[aeNone];
     inline static bool s_DarkTheme = false;
+    inline static bool s_HighContrast = false;
     bool m_Printing = false;
 
     void  ParseSyntax(const wxString &filename);
@@ -212,7 +214,13 @@ public:
         return (uc < 0x100 && m_Delimiter.Find(wxChar(uc))<0 && !IsSpace(uc));
     }
 
-    static void SetDarkTheme(bool dark) { s_DarkTheme = dark; }
+    static void SetTheme(bool dark, bool contrast)
+    {
+        s_HighContrast = contrast;
+        s_DarkTheme = dark || contrast;
+    }
+    static bool HighContrast() { return s_HighContrast; }
+    static int ThemeId() { return s_HighContrast ? 2 : int(s_DarkTheme); }
     static bool DarkTheme() { return s_DarkTheme; }
     const MadAttributes *DisplayAttributes(MadAttributeElement ae) const;
     void SetAttributes(MadAttributeElement ae, const MadSyntaxKeyword *keyword = nullptr);

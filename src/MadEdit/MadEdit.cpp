@@ -9897,9 +9897,9 @@ void MadEdit::OnPaint(wxPaintEvent &evt)
     }
     else
     {
-        if (m_LastDarkTheme != MadSyntax::DarkTheme())
+        if (m_LastTheme != MadSyntax::ThemeId())
         {
-            m_LastDarkTheme = MadSyntax::DarkTheme();
+            m_LastTheme = MadSyntax::ThemeId();
             m_RepaintAll = true;
         }
         if(m_EditMode!=emHexMode)
