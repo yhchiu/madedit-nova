@@ -25,6 +25,7 @@ struct MadViewState
     std::optional<MadDirectedRegion> selection;
     int top = -1, horizontal = 0;
     int line = 0; // optional one-based destination
+    int column = 0; // optional one-based character offset on that line
     MadSelections selections;
 
     bool SamePosition(const MadViewState &other) const

@@ -689,6 +689,59 @@ when they return. Watched updates reuse unchanged symbol revisions.
 Use Refresh Folder if both size and timestamp were preserved.
 
 
+Project builds
+--------------
+Edit the UTF-8 .mad-project file, save it, and choose File > Refresh
+Folder to reload its definition. Add one default target or several
+named targets. For example, with the app folder defined above
+
+    [Build]
+    Command=cmake --build build
+
+    [Build:Check current file]
+    Root=app
+    WorkingDir=.
+    Command=g++ -fsyntax-only "${file}"
+
+Select Tools > Build, choose a target and review its working directory,
+program and arguments. Only confirm commands from projects you trust.
+Opening or refreshing a project never launches a command. Save your
+source files first if you want the build to see the latest changes.
+
+The default working directory is the project definition's directory.
+Root chooses a folder label from [Folders]. WorkingDir may be absolute
+or relative to that base. In both Command and WorkingDir use ${root}
+for the base and ${project_dir} for the directory of the definition.
+A named editor tab also supplies ${file}, ${file_dir}, ${file_name}
+and ${file_base_name} (the name without the last extension).
+
+Install the required tools separately. Use a program on PATH or a path
+to an executable. Enclose arguments containing spaces in single or double
+quotes. Backslashes are literal. Substitution preserves each argument.
+There is no implicit shell, redirection, glob expansion or interactive
+input. Use a build tool or an explicit script interpreter for scripts.
+Limits are 64 targets, 512 arguments and 32 KiB per expanded command.
+
+Tools > Cancel Build stops the current build. Opening another workspace
+or refreshing the definition also cancels the build and clears its results.
+Tools > Show Build Output reopens the last output tab. It combines stdout
+and stderr, expects UTF-8, and displays up to 256 KiB or 4,096 lines.
+Extra output is drained so the program can finish. Double-click a diagnostic
+or use Next Build Error and Previous Build Error. Paths are relative to
+the working directory unless absolute. Recognized locations include
+file:line:column:, file:line:, file(line,column): and file(line):.
+Line numbers and character columns start at one.
+
+Use Tools > Context Shortcuts for personal bindings, for example
+
+    project,text | Ctrl-K Ctrl-B | menuBuild
+    project | Ctrl-K Ctrl-C | menuCancelBuild
+    project | Ctrl-K Ctrl-N | menuNextBuildError
+    project | Ctrl-K Ctrl-P | menuPreviousBuildError
+
+The commands also appear in the Command Palette. F8 and Shift+F8 still
+navigate changes.
+
 Workspace
 ---------
 Choose File > Open Folder, then use Goto Anything to match relative

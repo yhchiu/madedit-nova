@@ -86,8 +86,8 @@ imm32.dll
     ImmGetCompositionStringW ImmGetContext ImmReleaseContext
 
 kernel32.dll
-    AttachConsole CloseHandle CompareStringEx CopyFileW CreateDirectoryW CreateEventA
-    CreateEventW CreateFileW CreateHardLinkW CreateMutexW CreatePipe CreateProcessW
+    AssignProcessToJobObject AttachConsole CloseHandle CompareStringEx CopyFileW CreateDirectoryW CreateEventA
+    CreateEventW CreateFileW CreateHardLinkW CreateJobObjectW CreateMutexW CreatePipe CreateProcessW
     CreateSemaphoreA CreateSemaphoreW CreateThread CreateToolhelp32Snapshot
     DeleteCriticalSection DeleteFileW DuplicateHandle EnterCriticalSection
     EnumResourceNamesW ExpandEnvironmentStringsW FileTimeToSystemTime FindClose
@@ -117,7 +117,7 @@ kernel32.dll
     SetHandleInformation SetLastError SetNamedPipeHandleState SetProcessAffinityMask
     SetSystemTime SetThreadContext SetThreadExecutionState SetThreadPreferredUILanguages
     SetThreadPriority SetUnhandledExceptionFilter SizeofResource Sleep SuspendThread
-    TerminateProcess TerminateThread TlsAlloc TlsFree TlsGetValue TlsSetValue
+    TerminateJobObject TerminateProcess TerminateThread TlsAlloc TlsFree TlsGetValue TlsSetValue
     TryEnterCriticalSection VirtualProtect VirtualQuery WaitForMultipleObjects
     WaitForSingleObject WideCharToMultiByte WriteConsoleW WriteFile __C_specific_handler
 

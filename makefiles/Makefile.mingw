@@ -37,6 +37,8 @@ OBJ  = ./Release/MadEditFrame.obj \
        ./Release/MadCompletion.obj \
        ./Release/MadFolding.obj \
        ./Release/MadRecovery.obj \
+       ./Release/MadBuild.obj \
+       ./Release/MadProcess.obj \
        ./Release/MadWorkspace.obj \
        ./Release/MadSideBar.obj \
        ./Release/MadSymbols.obj \
@@ -199,6 +201,12 @@ $(BIN): $(OBJ)
 
 ./Release/MadRecovery.obj: ../src/MadRecovery.cpp
 	$(CPP) -c ../src/MadRecovery.cpp -o ./Release/MadRecovery.obj $(CXXFLAGS)
+
+./Release/MadBuild.obj: ../src/MadBuild.cpp
+	$(CPP) -c ../src/MadBuild.cpp -o ./Release/MadBuild.obj $(CXXFLAGS)
+
+./Release/MadProcess.obj: ../src/MadProcess.cpp
+	$(CPP) -c ../src/MadProcess.cpp -o ./Release/MadProcess.obj $(CXXFLAGS)
 
 ./Release/MadWorkspace.obj: ../src/MadWorkspace.cpp
 	$(CPP) -c ../src/MadWorkspace.cpp -o ./Release/MadWorkspace.obj $(CXXFLAGS)

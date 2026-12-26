@@ -2788,7 +2788,27 @@ void MadEdit::Visit(const MadViewState &target)
     m_SelFirstRow = INT_MAX;
     m_SelLastRow = -1;
     if (target.line)
+    {
         GoToLine(target.line);
+        if (target.column > 0 && IsTextFile() && GetEditMode() != emHexMode)
+        {
+            // Diagnostic columns count decoded characters. Keep byte offsets
+            // at character boundaries even in legacy and multibyte files.
+            auto line = m_CaretPos.iter;
+            auto offset = line->m_RowIndices.front().m_Start;
+            m_Lines->InitNextUChar(line, offset);
+            MadUCQueue chars;
+            for (int i = 1; i < target.column; ++i)
+            {
+                if (!(m_Lines->*m_Lines->NextUChar)(chars)) break;
+                auto ch = chars.back();
+                if (ch.first == '\r' || ch.first == '\n') break;
+                offset += ch.second;
+                chars.clear();
+            }
+            SetCaretPosition(m_CaretPos.pos - m_CaretPos.linepos + offset);
+        }
+    }
     else if (!target.selections || !SetSelections(*target.selections))
         SetCaretPosition(target.caret.pos, target.selection ? target.selection->Start() : -1,
                          target.selection ? target.selection->Finish() : -1);

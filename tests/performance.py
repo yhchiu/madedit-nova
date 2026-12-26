@@ -49,6 +49,9 @@ def sample(binary, workload='startup'):
                 (folder / ('sample%d.cpp' % i)).write_text(body % i)
             if workload == 'minimap':
                 (folder / 'sample0.cpp').write_text('int value = 42; // sample\n' * 4001)
+            if workload == 'build':
+                (root / 'bench.mad-project').write_text('[Folders]\napp=features\n[Build]\nCommand=cat output.txt\n')
+                (root / 'output.txt').write_text('features/sample0.cpp:1:2: error: fixture\n' * 8192)
             if workload == 'git':
                 subprocess.run(['git', 'init', '-q'], env=env, cwd=folder, check=True)
         result = subprocess.run(['./madedit'], env=env, cwd=tmp, check=True,
@@ -78,7 +81,7 @@ def main():
         parser.error('specify a build directory')
     exe = args.build / 'madedit-performance'
     if args.features:
-        print(json.dumps({feature: sample(exe, feature) for feature in ('watch', 'index', 'git', 'diff', 'live', 'cross', 'fold', 'recovery', 'minimap')},
+        print(json.dumps({feature: sample(exe, feature) for feature in ('watch', 'index', 'git', 'diff', 'live', 'cross', 'fold', 'recovery', 'minimap', 'build')},
                          indent=2, sort_keys=True))
         return 0
     first = sample(exe)['startup_ms']

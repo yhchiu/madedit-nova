@@ -4102,6 +4102,168 @@ static void testViewGroups()
     CHECK(frame.ExecuteCommand("menuCloseAll"));
 }
 
+static void testBuild()
+{
+    auto &frame = *g_MainFrame;
+    auto &build = frame.Build();
+    const auto home = wxGetCwd();
+    const auto base = home + "/build project";
+    const auto work = base + L"/工具/output";
+    const auto project = base + "/sample.mad-project";
+    const auto source = base + L"/src/中文 file.cpp";
+    const auto other = base + L"/工具/other.cpp";
+    CHECK(wxMkdir(base) && wxMkdir(base + "/src") && wxMkdir(base + L"/工具") && wxMkdir(work));
+    writeSample(source, L"abc\n中文x\n");
+    writeSample(other, "1234\n");
+    writeSample(base + "/fixture.sh", wxString::FromUTF8(
+        "set -eu\n"
+        "test \"$2\" = '中文 file.cpp'\n"
+        "test \"$3\" = 'a b'\n"
+        "test \"$4\" = ';'\n"
+        "test -f \"$1\"\n"
+        "printf ran > marker\n"
+        "printf 'ok\\n'\n"
+        "printf '../../src/中文 file.cpp:2:3: error: test\\n' >&2\n"
+        "printf '../other.cpp(1,2): error: test\\r\\n'\n"
+        "printf 'last line'\n"
+        "exit 7\n"));
+    writeSample(base + "/wait.sh",
+        "(sleep 1; printf stale > escaped) &\n"
+        "printf 'waiting\\n'\n"
+        "wait\n");
+    writeSample(base + "/large.sh", "i=0; while [ $i -lt 5500 ]; do echo row; i=$((i+1)); done\n"
+                                  "head -c 300000 /dev/zero\n");
+    writeSample(project, wxString::FromUTF8(
+        "[Folders]\napp=src\ntools=工具\n"
+        "[Build]\nRoot=tools\nWorkingDir=output\nCommand=sh ../../fixture.sh ${file} ${file_name} 'a b' ;\n"
+        "[Build:Success]\nCommand=printf 'hello world'\n"
+        "[Build:Stop]\nRoot=tools\nWorkingDir=output\nCommand=sh ../../wait.sh\n"
+        "[Build:Flood]\nCommand=sh large.sh\n"
+        "[Build:Missing]\nCommand=missing-madedit-executable\n"
+        "[Build:Invalid]\nRoot=absent\nCommand=echo ignored\n"
+        "[Build:Bad quote]\nCommand=echo 'oops\n"
+        "[Build:Bad directory]\nWorkingDir=missing\nCommand=touch unexpected\n"
+        "[Build:Compiler]\nRoot=app\nCommand=g++ -fsyntax-only diagnostic.cpp\n"));
+    auto text = [&] {
+        auto *result = wxDynamicCast(frame.m_InfoNotebook->FindWindow("BuildOutput"), wxTextCtrl);
+        return result ? result->GetValue() : wxString();
+    };
+    CHECK(frame.OpenProject(project));
+    waitFolder();
+    frame.OpenFile(source, true);
+    auto *editor = g_ActiveMadEdit;
+    editor->SetCaretPosition(0);
+    editor->ProcessCommand('!');
+    CHECK(!wxFileExists(work + "/marker") && !build.Running() && !lookup("menuBuildOutput").enabled);
+    CHECK(!lookup("menuCancelBuild").enabled && !lookup("menuNextBuildError").enabled);
+    struct Choose : wxModalDialogHook
+    {
+        int index = 0, seen = 0;
+        bool cancel = true;
+        wxString command;
+        int Enter(wxDialog *dialog) override
+        {
+            CHECK(dialog->GetTitle() == "Build Project");
+            auto *choice = wxDynamicCast(dialog->FindWindow("BuildTarget"), wxChoice);
+            auto *info = wxDynamicCast(dialog->FindWindow("BuildCommand"), wxTextCtrl);
+            CHECK(choice && choice->GetCount() == 9 && info && !info->IsEditable());
+            choice->SetSelection(index);
+            wxCommandEvent select(wxEVT_CHOICE, choice->GetId());
+            choice->ProcessWindowEvent(select);
+            command = info->GetValue();
+            CHECK(dialog->FindWindow(wxID_OK)->IsEnabled() == (index != 5 && index != 6));
+            ++seen;
+            return cancel ? wxID_CANCEL : wxID_OK;
+        }
+    } hook;
+    hook.Register();
+    CHECK(frame.ExecuteCommand("menuBuild") && hook.seen == 1);
+    CHECK(!build.Running() && !wxFileExists(work + "/marker"));
+    CHECK(hook.command.Contains(work) && hook.command.Contains(source));
+    hook.index = 5;
+    CHECK(frame.ExecuteCommand("menuBuild") && !build.Running());
+    hook.index = 6;
+    CHECK(frame.ExecuteCommand("menuBuild") && !build.Running());
+    hook.cancel = false;
+    hook.index = 0;
+    auto &keys = frame.Shortcuts();
+    CHECK(keys.Save("project,text | Ctrl-K Ctrl-B | menuBuild").empty());
+    auto key = [&](int code) {
+        wxKeyEvent event(wxEVT_CHAR_HOOK);
+        event.m_keyCode = code;
+        event.SetControlDown(true);
+        return keys.Handle(*editor, event);
+    };
+    CHECK(key('K') && key('B') && build.Running());
+    CHECK(lookup("menuNextChange").keys.Index("F8") != wxNOT_FOUND);
+    CHECK(lookup("menuPreviousChange").keys.Index("Shift-F8") != wxNOT_FOUND);
+    CHECK(!frame.ExecuteCommand("menuBuild") && lookup("menuCancelBuild").enabled);
+    CHECK(keys.Save("").empty());
+    waitForUI([&] { return !build.Running(); });
+    CHECK(wxGetCwd() == home && wxFileExists(work + "/marker"));
+    CHECK(editor->IsModified() && diskBytes(source) == "abc\n中文x\n");
+    CHECK(text().Contains("ok\n") && text().Contains("last line") && text().Contains("exit code 7"));
+    CHECK(build.Count() == 2 && frame.ExecuteCommand("menuNextBuildError"));
+    CHECK(g_ActiveMadEdit == editor && editor->GetCaretPosition() == 11);
+    CHECK(frame.ExecuteCommand("menuNextBuildError"));
+    CHECK(g_ActiveMadEdit->GetFileName() == other && g_ActiveMadEdit->GetCaretPosition() == 1);
+    CHECK(frame.ExecuteCommand("menuPreviousBuildError") && g_ActiveMadEdit == editor);
+    CHECK(frame.ExecuteCommand("menuShowFindInFilesResults") && frame.m_InfoNotebook->GetSelection() == 0);
+    CHECK(frame.ExecuteCommand("menuBuildOutput") && frame.m_InfoNotebook->GetSelection() == 1);
+    auto *output = wxDynamicCast(frame.m_InfoNotebook->FindWindow("BuildOutput"), wxTextCtrl);
+    CHECK(output);
+    output->SetInsertionPoint(output->XYToPosition(0, 3));
+    wxKeyEvent enter(wxEVT_KEY_DOWN);
+    enter.m_keyCode = WXK_RETURN;
+    CHECK(output->ProcessWindowEvent(enter) && g_ActiveMadEdit->GetFileName() == other);
+    CHECK(frame.ExecuteCommand("menuPreviousBuildError") && g_ActiveMadEdit == editor);
+    auto run = [&](int index) {
+        hook.index = index;
+        CHECK(frame.ExecuteCommand("menuBuild"));
+        waitForUI([&] { return !build.Running(); });
+    };
+    run(1);
+    CHECK(!build.Count() && text().Contains("hello world") && text().Contains("Build succeeded."));
+    run(4);
+    CHECK(text().Contains("Cannot launch"));
+    run(7);
+    CHECK(!wxFileExists(base + "/unexpected") && !wxFileExists(home + "/unexpected"));
+    CHECK(text().Contains("failed"));
+    run(3);
+    CHECK(text().size() < 30000 && text().Contains("truncated") && text().Contains("succeeded"));
+    wxString compiler;
+    if (wxFindFileInPath(&compiler, wxGetenv("PATH"), "g++"))
+    {
+        const auto fixture = base + "/src/diagnostic.cpp";
+        writeSample(fixture, "int first;\n#error deliberate diagnostic\n");
+        run(8);
+        CHECK(text().Contains("deliberate diagnostic") && build.Count());
+        CHECK(frame.ExecuteCommand("menuNextBuildError"));
+        CHECK(g_ActiveMadEdit->GetFileName() == fixture);
+        CHECK(g_ActiveMadEdit->GetLineByPos(g_ActiveMadEdit->GetCaretPosition()) == 1);
+        frame.SetPageFocus(GetIdByEdit(editor));
+    }
+    auto start = [&] {
+        hook.index = 2;
+        CHECK(frame.ExecuteCommand("menuBuild"));
+        waitForUI([&] { return text().Contains("waiting"); });
+        CHECK(build.Running());
+    };
+    start();
+    CHECK(frame.ExecuteCommand("menuCancelBuild") && !build.Running());
+    CHECK(text().Contains("cancelled") && !lookup("menuCancelBuild").enabled);
+    start();
+    frame.OpenFolder(base);
+    hook.Unregister();
+    CHECK(!build.Running() && !build.Count() && !lookup("menuBuild").enabled);
+    CHECK(!lookup("menuBuildOutput").enabled && frame.m_InfoNotebook->GetPageCount() == 1);
+    wxStopWatch wait;
+    waitForUI([&] { return wait.Time() > 1200; });
+    CHECK(!wxFileExists(work + "/escaped") && text().empty());
+    editor->Undo();
+    CHECK(!editor->IsModified() && frame.ExecuteCommand("menuCloseAll"));
+}
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -4171,6 +4333,7 @@ public:
             testSavedEditing();
             testAutoFolding();
             testViewGroups();
+            testBuild();
         }
         catch (const std::exception &error)
         {

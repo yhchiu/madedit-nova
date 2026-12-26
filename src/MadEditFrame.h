@@ -34,6 +34,7 @@
 
 #include <wx/aui/aui.h> // wxAUI
 #include "MadCommand.h"
+#include "MadBuild.h"
 #include "MadShortcuts.h"
 #include "MadCompletion.h"
 #include "MadFolding.h"
@@ -281,6 +282,7 @@ public:
 
 private:
     MadTaskQueue m_Tasks;
+    MadBuild m_Build{*this, m_Tasks};
     MadRecovery m_Recovery{*this, m_Tasks};
     friend class MadRecovery;
     MadFolding m_Folding{*this, m_Tasks};
@@ -344,6 +346,7 @@ public:
     MadFolding &Folding() { return m_Folding; }
     MadRecovery &Recovery() { return m_Recovery; }
     MadDisplay &Display() { return *m_Display; }
+    MadBuild &Build() { return m_Build; }
     void OpenFolder(const wxString &root);
     bool OpenProject(const wxString &file);
     const MadProject &Project() const { return m_Project; }
@@ -620,7 +623,12 @@ enum { // menu id
     menuCloseView,
     menuGroupRight,
     menuGroupBelow,
-    menuMergeGroups
+    menuMergeGroups,
+    menuBuild,
+    menuCancelBuild,
+    menuBuildOutput,
+    menuNextBuildError,
+    menuPreviousBuildError
 };
 
 extern MadEditFrame *g_MainFrame;

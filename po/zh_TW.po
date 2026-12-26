@@ -4072,3 +4072,111 @@ msgstr "高對比主題"
 #: src/MadEditFrame.cpp
 msgid "Use a black background and brighter syntax and panel colors"
 msgstr "使用黑色背景及更明亮的語法與面板配色"
+
+#: src/MadEditFrame.cpp
+msgid "Build..."
+msgstr "建置..."
+
+#: src/MadEditFrame.cpp
+msgid "Choose and run a project build command"
+msgstr "選擇並執行專案建置命令"
+
+#: src/MadEditFrame.cpp
+msgid "Cancel Build"
+msgstr "取消建置"
+
+#: src/MadEditFrame.cpp
+msgid "Stop the current project build"
+msgstr "停止目前的專案建置"
+
+#: src/MadEditFrame.cpp
+msgid "Show Build Output"
+msgstr "顯示建置輸出"
+
+#: src/MadEditFrame.cpp
+msgid "Show the last build output"
+msgstr "顯示上次建置的輸出"
+
+#: src/MadEditFrame.cpp
+msgid "Next Build Error"
+msgstr "下一個建置錯誤"
+
+#: src/MadEditFrame.cpp
+msgid "Jump to the next build diagnostic"
+msgstr "跳至下一個建置診斷位置"
+
+#: src/MadEditFrame.cpp
+msgid "Previous Build Error"
+msgstr "上一個建置錯誤"
+
+#: src/MadEditFrame.cpp
+msgid "Jump to the previous build diagnostic"
+msgstr "跳至上一個建置診斷位置"
+
+#: src/MadBuild.cpp
+msgid "Build"
+msgstr "建置"
+
+#: src/MadBuild.cpp
+msgid "Working directory"
+msgstr "工作目錄"
+
+#: src/MadBuild.cpp
+msgid "Program and arguments"
+msgstr "程式與參數"
+
+#: src/MadBuild.cpp
+msgid "Build cancelled."
+msgstr "已取消建置。"
+
+#: src/MadBuild.cpp
+msgid "Add a [Build] section with Command to the project, then refresh the folder."
+msgstr "請在專案檔的 [Build] 區段加入 Command，然後重新整理資料夾。"
+
+#: src/MadBuild.cpp
+msgid "Build Project"
+msgstr "建置專案"
+
+#: src/MadBuild.cpp
+msgid "Run only trusted project commands. Unsaved changes are not written to disk."
+msgstr "請只執行信任的專案命令。尚未儲存的變更不會寫入磁碟。"
+
+#: src/MadBuild.cpp
+msgid "Invalid command, folder or variable. File variables require a named tab."
+msgstr "命令、資料夾或變數無效。使用檔案變數時，請選取已有檔名的分頁。"
+
+#: src/MadBuild.cpp
+msgid "Build Output"
+msgstr "建置輸出"
+
+#: src/MadBuild.cpp
+msgid "Build process failed."
+msgstr "建置程序失敗。"
+
+#: src/MadBuild.cpp
+msgid "Cannot launch the build program. Check the command and working directory."
+msgstr "無法啟動建置程式，請檢查命令及工作目錄。"
+
+#: src/MadBuild.cpp
+msgid "Build failed with exit code %d."
+msgstr "建置失敗，結束代碼為 %d。"
+
+#: src/MadBuild.cpp
+msgid "Build succeeded."
+msgstr "建置成功。"
+
+#: src/MadBuild.cpp
+msgid "Building..."
+msgstr "正在建置..."
+
+#: src/MadBuild.cpp
+msgid "Cannot schedule the build. Try again later."
+msgstr "無法排程建置工作，請稍後再試。"
+
+#: src/MadBuild.cpp
+msgid "Build output truncated."
+msgstr "建置輸出已截斷。"
+
+#: src/MadBuild.cpp
+msgid "Cannot open the file named in the build output."
+msgstr "無法開啟建置輸出所列的檔案。"

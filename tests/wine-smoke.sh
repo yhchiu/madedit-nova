@@ -40,6 +40,7 @@ trap cleanup EXIT
 trap 'exit 1' HUP INT TERM
 
 cp MadEdit.exe "$work/"
+if [ -f process-tests.exe ]; then cp process-tests.exe "$work/"; fi
 cd "$work"
 printf 'abc\r\n' > first.txt
 printf '[MadEdit]\r\nDarkTheme=1\r\nMinimap=1\r\n' > MadEdit.cfg
@@ -49,6 +50,7 @@ printf '[MadEdit]\r\nDarkTheme=1\r\nMinimap=1\r\n' > MadEdit.cfg
 "$2" winecfg.exe -v "$3" >>wine.log 2>&1
 "$2" cmd.exe /c ver >>wine.log 2>&1
 grep -Fq "$expected" wine.log
+if [ -f process-tests.exe ]; then "$2" ./process-tests.exe >>wine.log 2>&1; fi
 "$2" ./MadEdit.exe first.txt >>wine.log 2>&1 &
 pid=$!
 main=$(timeout 45 xdotool search --sync --onlyvisible --limit 1 --name 'MadEdit - .*first[.]txt')

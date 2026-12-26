@@ -17,6 +17,7 @@ class MadProject
 {
     wxString extra;
     std::string original;
+    friend class MadBuild; // read preserved build sections only on user request
     bool Parse(const std::string &bytes);
 public:
     struct View

@@ -10,6 +10,7 @@
 #include <fstream>
 #include <stdexcept>
 #include <unistd.h>
+#include <wx/modalhook.h>
 
 extern MadEdit *g_ActiveMadEdit;
 
@@ -71,7 +72,8 @@ void FeatureCost(MadFeature feature)
         wxTheApp->Yield(true);
     }
     auto inactive = [&] {
-        return !frame.Display().CachedRows() && !frame.Recovery().Pending() && !frame.Changes()->Active() && !frame.Watching() && !frame.SymbolIndex().Pending() &&
+        return !frame.Build().Running() && !frame.Display().CachedRows() && !frame.Recovery().Pending() &&
+               !frame.Changes()->Active() && !frame.Watching() && !frame.SymbolIndex().Pending() &&
                !frame.Folding().Pending() && !frame.Folding().Cached() &&
                !frame.Completion().Cached() && !frame.Completion().Pending() && !frame.Completion().Visible();
     };
@@ -115,6 +117,48 @@ void FeatureCost(MadFeature feature)
     printf("after_extra_mib %.3f\n", Resident() - initial);
     edit->Undo();
     Check(!edit->IsModified());
+}
+
+void BuildCost()
+{
+    auto &frame = *g_MainFrame;
+    Check(frame.OpenProject(wxGetCwd() + "/bench.mad-project"));
+    auto start = Clock::now();
+    while (frame.Workspace().Scanning() && Elapsed(start) < 10000)
+    {
+        wxTheApp->Yield(true);
+        wxMilliSleep(10);
+    }
+    Check(frame.Workspace().Paths().size() == 1000 && !frame.Build().Running());
+    Check(!frame.m_InfoNotebook->FindWindow("BuildOutput"));
+    struct Launch : wxModalDialogHook
+    {
+        int Enter(wxDialog *dialog) override
+        {
+            Check(dialog->GetTitle() == "Build Project");
+            return wxID_OK;
+        }
+    } launch;
+    const double initial = Resident();
+    double peak = initial;
+    launch.Register();
+    start = Clock::now();
+    auto cpu = std::clock();
+    Check(frame.ExecuteCommand("menuBuild"));
+    launch.Unregister();
+    while (frame.Build().Running() && Elapsed(start) < 10000)
+    {
+        wxTheApp->Yield(true);
+        peak = std::max(peak, Resident());
+        wxMilliSleep(5);
+    }
+    Check(!frame.Build().Running() && frame.Build().Count() == 4096);
+    printf("cpu_ms %.3f\n", 1000.0 * (std::clock() - cpu) / CLOCKS_PER_SEC);
+    printf("sampled_peak_extra_mib %.3f\n", peak - initial);
+    frame.Build().Reset();
+    wxTheApp->Yield(true);
+    Check(!frame.Build().Count() && !frame.m_InfoNotebook->FindWindow("BuildOutput"));
+    printf("after_extra_mib %.3f\n", Resident() - initial);
 }
 
 void Workloads()
@@ -233,6 +277,7 @@ public:
             printf("startup_ms %.4f\n", Elapsed(start));
             const wxString workload = wxGetenv("MADEDIT_BENCHMARK");
             if (workload == "full") Workloads();
+            else if (workload == "build") BuildCost();
             else if (workload == "watch") FeatureCost(MadFeature::WatchWorkspace);
             else if (workload == "index") FeatureCost(MadFeature::BackgroundIndex);
             else if (workload == "diff") FeatureCost(MadFeature::IncrementalDiff);

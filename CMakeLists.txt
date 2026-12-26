@@ -78,6 +78,8 @@ add_library(madedit_core OBJECT
     src/MadCompletion.cpp
     src/MadFolding.cpp
     src/MadRecovery.cpp
+    src/MadBuild.cpp
+    src/MadProcess.cpp
     src/MadWorkspace.cpp
     src/MadSideBar.cpp
     src/MadSymbolIndex.cpp
@@ -153,7 +155,15 @@ endforeach()
 
 if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
     enable_testing()
+    if(MINGW OR NOT CMAKE_CROSSCOMPILING)
+        add_executable(process-tests tests/process.cpp src/MadProcess.cpp)
+        target_compile_features(process-tests PRIVATE cxx_std_17)
+        target_include_directories(process-tests PRIVATE src)
+        add_dependencies(madedit process-tests)
+    endif()
     if(MINGW)
+        target_link_options(process-tests PRIVATE -static -municode)
+        target_compile_definitions(process-tests PRIVATE WINVER=0x0601 _WIN32_WINNT=0x0601)
         add_test(NAME windows7-runtime COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/windows7-runtime.sh"
                  $<TARGET_FILE:madedit>)
         add_test(NAME wine-smoke COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/wine-smoke.sh" win7)
@@ -168,7 +178,9 @@ if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
                      "${CMAKE_SYSROOT}")
             set_tests_properties(debian10-smoke PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 110)
         endif()
-        add_executable(git-tests tests/git.cpp src/MadGit.cpp)
+        add_test(NAME process COMMAND process-tests)
+        set_tests_properties(process PROPERTIES TIMEOUT 20)
+        add_executable(git-tests tests/git.cpp src/MadGit.cpp src/MadProcess.cpp)
         target_compile_features(git-tests PRIVATE cxx_std_17)
         target_include_directories(git-tests PRIVATE src)
         add_dependencies(madedit git-tests)

@@ -1553,6 +1553,11 @@ CommandData CommandTable[]=
 
     // Tools
     { 0, 0, 0, 0, _("&Tools"), 0, wxITEM_NORMAL, 0, &g_Menu_Tools, 0},
+    { 0, 1, menuBuild, wxT("menuBuild"), _("Build..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Choose and run a project build command")},
+    { 0, 1, menuCancelBuild, wxT("menuCancelBuild"), _("Cancel Build"), wxT(""), wxITEM_NORMAL, -1, 0, _("Stop the current project build")},
+    { 0, 1, menuBuildOutput, wxT("menuBuildOutput"), _("Show Build Output"), wxT(""), wxITEM_NORMAL, -1, 0, _("Show the last build output")},
+    { 0, 1, menuNextBuildError, wxT("menuNextBuildError"), _("Next Build Error"), wxT(""), wxITEM_NORMAL, -1, 0, _("Jump to the next build diagnostic")},
+    { 0, 1, menuPreviousBuildError, wxT("menuPreviousBuildError"), _("Previous Build Error"), wxT(""), wxITEM_NORMAL, -1, 0, _("Jump to the previous build diagnostic")},
     { 0, 1, menuContextShortcuts, wxT("menuContextShortcuts"), _("Context Shortcuts..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Set shortcuts and two-key sequences for editing contexts")},
     { 0, 1, menuEditingSettings, wxT("menuEditingSettings"), _("Editing Settings..."), wxT(""), wxITEM_NORMAL, -1, 0, _("View and override settings by language, project or document")},
     { 0,               1, menuOptions,            wxT("menuOptions"),            _("&Options..."),                                   wxT(""),       wxITEM_NORMAL,    -1, 0,                                _("Change the configuration")},
@@ -1901,6 +1906,7 @@ MadEditFrame::MadEditFrame( wxWindow *parent, wxWindowID id, const wxString &tit
         event.Skip();
     });
     m_Display = std::make_unique<MadDisplay>(*this);
+    m_Build.BindCommands();
 }
 
 MadEditFrame::~MadEditFrame()
@@ -2752,6 +2758,7 @@ void MadEditFrame::MadEditFrameClose(wxCloseEvent& event)
     m_Changes->Stop();
     m_Folding.StopAnalysis();
     m_Recovery.Disable();
+    m_Build.Reset();
     m_Tasks.Shutdown();
     m_AuiManager.UnInit();
     g_MainFrame = nullptr;
@@ -3339,6 +3346,7 @@ bool MadEditFrame::OpenProject(const wxString &file)
 
 void MadEditFrame::UseProject(MadProject project)
 {
+    m_Build.Reset();
     m_Completion.Cancel();
     m_Shortcuts.Cancel();
     const auto &path = project.file.empty() ? project.roots.front().path : project.file;
@@ -4004,6 +4012,7 @@ bool MadEditFrame::GoToFindResult(wxTreeItemId item)
 
 void MadEditFrame::ResetFindInFilesResults()
 {
+    m_InfoNotebook->SetSelection(0);
     m_FindInFilesResults->DeleteAllItems();
     m_FindInFilesResults->AddRoot(wxT("Root"));
 }
@@ -5755,9 +5764,15 @@ void MadEditFrame::OnSearchShowFindInFilesResults(wxCommandEvent& event)
     if (InFocusMode())
     {
         ExecuteCommand("menuFocusMode");
-        if (m_AuiManager.GetPane(m_InfoNotebook).IsShown()) return;
+        if (m_AuiManager.GetPane(m_InfoNotebook).IsShown())
+        {
+            m_InfoNotebook->SetSelection(0);
+            return;
+        }
     }
-    if(m_AuiManager.GetPane(m_InfoNotebook).IsShown())
+    const bool selected = m_InfoNotebook->GetSelection() == 0;
+    m_InfoNotebook->SetSelection(0);
+    if(selected && m_AuiManager.GetPane(m_InfoNotebook).IsShown())
     {
         m_AuiManager.GetPane(m_InfoNotebook).Hide();
     }
