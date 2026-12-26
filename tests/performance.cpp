@@ -190,6 +190,20 @@ void Workloads()
         Check(command && command->menu_id == menuDuplicateLines);
     }, 1000, 95);
     Check(shortcuts.Save("").empty());
+
+    const auto initial = Resident();
+    const auto id = edit->Document().Id();
+    for (int i = 0; i < 10; ++i)
+    {
+        for (int n = 1; n < 4; ++n) edit->SplitView();
+        wxTheApp->Yield(true);
+        Check(edit->ViewCount() == 4 && edit->Document().Id() == id && frame.OpenedFileCount() == 1);
+        if (!i) printf("four_views_extra_mib %.3f\n", Resident() - initial);
+        edit->SingleView();
+        wxTheApp->Yield(true);
+        Check(!edit->IsSplit());
+    }
+    printf("views_after_cycles_mib %.3f\n", Resident() - initial);
 }
 }
 

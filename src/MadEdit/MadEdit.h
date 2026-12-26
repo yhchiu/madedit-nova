@@ -29,6 +29,7 @@
 #include "MadUndo.h"
 #include "MadMatches.h"
 #include "../MadDiff.h"
+#include "../MadNavigation.h"
 #include "ucs4_t.h"
 
 
@@ -230,9 +231,17 @@ private:
     friend class MadMouseMotionTimer;
 
     friend class MadRegionTest;
-    wxWindow *m_OtherPane = nullptr;
-    wxScrollBar *m_OtherScroll = nullptr;
-    std::unique_ptr<MadViewState> m_OtherView;
+    struct ViewPane
+    {
+        MadViewState state;
+        wxWindow *window = nullptr;
+        wxScrollBar *scroll = nullptr;
+    };
+    vector<ViewPane> m_Views;
+    size_t m_ActiveView = 0;
+    void ActivateView(size_t index);
+    void LayoutViews();
+    void RefreshViews();
     void PaintOtherView(wxPaintEvent &event);
     void UpdateOtherView(const MadDocumentChange &event);
     void ActivateOtherView(wxMouseEvent &event);
@@ -875,7 +884,12 @@ public: // basic functions
     void Redo();
 
     MadViewState CaptureView();
-    bool IsSplit() const { return m_OtherPane != nullptr; }
+    bool IsSplit() const { return !m_Views.empty(); }
+    size_t ViewCount() const { return IsSplit() ? m_Views.size() : 1; }
+    void CloseView();
+    void EnsureViews();
+    wxString ViewLayout();
+    bool RestoreViews(const wxString &layout);
     void SplitView();
     void SwitchView();
     void SingleView();

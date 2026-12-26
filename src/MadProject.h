@@ -23,6 +23,7 @@ public:
     {
         wxString active;
         bool sidebar = true;
+        wxString layout;
     };
     MadSettings::Values settings;
     bool SaveSettings(const MadSettings::Values &values);

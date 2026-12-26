@@ -529,16 +529,26 @@ Boost: http://www.boost.org
 Open Clip Art Library: http://www.openclipart.org
 
 
-Two views of one document
--------------------------
+Tab groups and document views
+-----------------------------
 Choose View > Split View (Ctrl+Alt+2) to see two locations in a text
 tab. Click either side to edit, or press Ctrl+Alt+0 to switch without
 moving the caret. Each side keeps its selections and scroll position.
 Edits, undo, redo, bookmarks, folding and saving use the same document.
 
-View > Single View (Ctrl+Alt+1) keeps the active side. Switching to
-Column or Hex mode also closes the split. Hot Exit restores the active
-position in one tab.
+View > Add View creates up to four columns. Close View removes just the
+current column until the last view closes the file with the usual save
+prompt. Single View (Ctrl+Alt+1) keeps the active column. Switching to
+Column or Hex mode also closes the split.
+
+Use View > Move Tab to New Group on Right or Move Tab to New Group Below
+to place different tabs side by side. Drag tabs between groups or use
+Merge Tab Groups. A layout records tab groups, the active column and
+each column's caret and scroll position. Selections remain in memory only.
+On reopening a project or restarting with file reload or Hot Exit,
+MadEdit applies the private layout to matching open tabs. It does not
+open files from the layout. Inactive pages defer creating extra windows
+until shown. Layouts support up to 16 groups and 1,024 tabs.
 
 
 Display

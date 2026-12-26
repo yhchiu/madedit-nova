@@ -49,6 +49,7 @@
 #include <wx/sizer.h>
 #include <wx/textdlg.h>
 #include <wx/choicdlg.h>
+#include <wx/aui/serializer.h>
 #include <wx/tokenzr.h>
 #include <wx/msgdlg.h>
 #include <wx/dnd.h>
@@ -500,6 +501,10 @@ public:
         editor = new MadEdit(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxWANTS_CHARS);
         editor->SetMinSize(wxSize(0, 0));
         GetSizer()->Add(editor, 1, wxEXPAND);
+        Bind(wxEVT_SHOW, [this](wxShowEvent &event) {
+            if (event.IsShown()) editor->EnsureViews();
+            event.Skip();
+        });
     }
 
     bool Layout() override
@@ -1522,6 +1527,11 @@ CommandData CommandTable[]=
     { 0, 1, menuDarkTheme, wxT("menuDarkTheme"), _("Dark Theme"), wxT(""), wxITEM_CHECK, -1, 0, _("Use dark colors for the editor and workspace")},
     { 0, 1, menuFullScreen, wxT("menuFullScreen"), _("Full Screen"), wxT("F11"), wxITEM_CHECK, -1, 0, _("Toggle full screen and keep the workspace visible")},
     { 0, 1, menuFocusMode, wxT("menuFocusMode"), _("Distraction Free Mode"), wxT("Shift-F11"), wxITEM_CHECK, -1, 0, _("Hide the workspace and center the editor")},
+    { 0, 1, menuAddView, wxT("menuAddView"), _("Add View"), wxT(""), wxITEM_NORMAL, -1, 0, _("Add a column for the same document")},
+    { 0, 1, menuCloseView, wxT("menuCloseView"), _("Close View"), wxT(""), wxITEM_NORMAL, -1, 0, _("Close this view or the last view and its file")},
+    { 0, 1, menuGroupRight, wxT("menuGroupRight"), _("Move Tab to New Group on Right"), wxT(""), wxITEM_NORMAL, -1, 0, _("Split this tab into a group on the right")},
+    { 0, 1, menuGroupBelow, wxT("menuGroupBelow"), _("Move Tab to New Group Below"), wxT(""), wxITEM_NORMAL, -1, 0, _("Split this tab into a group below")},
+    { 0, 1, menuMergeGroups, wxT("menuMergeGroups"), _("Merge Tab Groups"), wxT(""), wxITEM_NORMAL, -1, 0, _("Bring all tabs into a single group")},
     { 0, 1, menuSplitView, wxT("menuSplitView"), _("Split View"), wxT("Ctrl-Alt-2"), wxITEM_NORMAL, -1, 0, _("Show two views of the current document")},
     { 0, 1, menuOtherView, wxT("menuOtherView"), _("Focus Other View"), wxT("Ctrl-Alt-0"), wxITEM_NORMAL, -1, 0, _("Edit in the other view")},
     { 0, 1, menuSingleView, wxT("menuSingleView"), _("Single View"), wxT("Ctrl-Alt-1"), wxITEM_NORMAL, -1, 0, _("Keep only the active view")},
@@ -1810,6 +1820,37 @@ MadEditFrame::MadEditFrame( wxWindow *parent, wxWindowID id, const wxString &tit
         else if (event.GetId() == menuOtherView) g_ActiveMadEdit->SwitchView();
         else g_ActiveMadEdit->SingleView();
     }, menuSplitView, menuSingleView);
+
+    Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent &event) {
+        auto *edit = g_ActiveMadEdit;
+        bool enabled = edit && !Previewing();
+        if (enabled && event.GetId() == menuAddView)
+            enabled = edit->IsTextFile() && edit->GetEditMode() == emTextMode && edit->ViewCount() < 4;
+        if (enabled && event.GetId() == menuMergeGroups)
+            enabled = m_Notebook->GetAllTabCtrls().size() > 1;
+        if (enabled && (event.GetId() == menuGroupBelow || event.GetId() == menuGroupRight))
+        {
+            auto current = m_Notebook->GetPagePosition(m_Notebook->GetSelection());
+            enabled = current && current.tabCtrl->GetPageCount() > 1;
+        }
+        event.Enable(enabled);
+    }, menuAddView, menuMergeGroups);
+    Bind(wxEVT_MENU, [this](wxCommandEvent &event) {
+        if (!g_ActiveMadEdit || Previewing()) return;
+        const int page = m_Notebook->GetSelection();
+        switch (event.GetId())
+        {
+        case menuAddView: g_ActiveMadEdit->SplitView(); break;
+        case menuCloseView:
+            if (g_ActiveMadEdit->IsSplit()) g_ActiveMadEdit->CloseView();
+            else CloseFile(page);
+            break;
+        case menuGroupRight: m_Notebook->Split(page, wxRIGHT); break;
+        case menuGroupBelow: m_Notebook->Split(page, wxBOTTOM); break;
+        case menuMergeGroups: m_Notebook->UnsplitAll(); break;
+        }
+        if (event.GetId() >= menuGroupRight) SetPageFocus(page);
+    }, menuAddView, menuMergeGroups);
 
     m_NewFileCount=0;
     m_Config=wxConfigBase::Get(false);
@@ -2313,6 +2354,127 @@ wxString SessionPath(const wxString &path)
 
 extern bool g_DoNotSaveSettings;
 
+namespace
+{
+struct TabLayout : wxAuiBookSerializer, wxAuiBookDeserializer
+{
+    std::vector<wxAuiTabLayoutInfo> groups;
+    void BeforeSaveNotebook(const wxString &) override {}
+    void SaveNotebookTabControl(const wxAuiTabLayoutInfo &group) override { groups.push_back(group); }
+    std::vector<wxAuiTabLayoutInfo> LoadNotebookTabs(const wxString &) override { return groups; }
+};
+}
+
+// Layouts describe already-open documents only. A config entry cannot
+// cause a file to open or override an active draft with a copy from disk.
+wxString MadEditFrame::CaptureLayout()
+{
+    if (g_DoNotSaveSettings || !OpenedFileCount() || OpenedFileCount() > 1024) return {};
+    TabLayout layout;
+    m_Notebook->SaveLayout("book", layout);
+    if (layout.groups.size() > 16) return {};
+    bool multiple = layout.groups.size() > 1;
+    wxString data = "v1";
+    for (auto &group : layout.groups)
+    {
+        data += wxString::Format("|g %d %d %d %d %d %d", group.dock_direction, group.dock_layer,
+                                 group.dock_row, group.dock_pos, group.dock_proportion, group.dock_size);
+        if (group.pages.empty())
+            for (int i = 0; i < OpenedFileCount(); ++i) group.pages.push_back(i);
+        for (int i : group.pages)
+        {
+            auto *editor = EditorAt(i);
+            auto key = SessionPath(editor->GetFileName());
+            if (key.empty())
+            {
+                if (!m_Config->ReadBool("/MadEdit/HotExit", false)) continue;
+                key = wxString::Format("#%llu", static_cast<unsigned long long>(editor->Document().Id()));
+            }
+            if (key.Contains("\n") || key.Contains("\r")) continue;
+            key.Replace("%", "%25");
+            key.Replace("|", "%7C");
+            multiple |= editor->IsSplit();
+            data += wxString::Format("|p%d ", group.active == i) + editor->ViewLayout() + " " + key;
+            if (data.size() > 256 * 1024) return {};
+        }
+    }
+    return multiple ? data : wxString();
+}
+
+void MadEditFrame::RestoreLayout(const wxString &data)
+{
+    if (g_DoNotSaveSettings || data.size() > 256 * 1024 || !data.StartsWith("v1|") ||
+        !OpenedFileCount()) return;
+    std::map<wxString, int> open;
+    for (int i = 0; i < OpenedFileCount(); ++i)
+    {
+        auto *editor = EditorAt(i);
+        const auto name = SessionPath(editor->GetFileName());
+        if (!name.empty()) open.emplace(name, i);
+        else
+        {
+            auto found = m_Restored.find(editor->Document().Id());
+            if (found != m_Restored.end())
+                open.emplace(wxString::Format("#%llu", static_cast<unsigned long long>(found->second)), i);
+        }
+    }
+    TabLayout layout;
+    std::map<int, wxString> views;
+    int centers = 0;
+    wxStringTokenizer lines(data.Mid(3), "|");
+    while (lines.HasMoreTokens())
+    {
+        auto line = lines.GetNextToken();
+        if (line.StartsWith("g "))
+        {
+            if (layout.groups.size() >= 16) return;
+            auto fields = wxSplit(line.Mid(2), ' ', 0);
+            if (fields.size() != 6) return;
+            auto &group = layout.groups.emplace_back();
+            int *values[] = {&group.dock_direction, &group.dock_layer, &group.dock_row,
+                             &group.dock_pos, &group.dock_proportion, &group.dock_size};
+            for (size_t i = 0; i < fields.size(); ++i)
+            {
+                long value;
+                const long limit[] = {wxAUI_DOCK_CENTER, 32, 32, 32768, 1000000, 32768};
+                if (!fields[i].ToLong(&value) || value < 0 || value > limit[i]) return;
+                *values[i] = int(value);
+            }
+            if (!group.dock_direction) return;
+            if (group.dock_direction == wxAUI_DOCK_CENTER) ++centers;
+        }
+        else
+        {
+            if (layout.groups.empty() || (!line.StartsWith("p0 ") && !line.StartsWith("p1 "))) return;
+            auto &group = layout.groups.back();
+            const auto item = line.Mid(3);
+            auto key = item.AfterFirst(' ');
+            key.Replace("%7C", "|");
+            key.Replace("%25", "%");
+            auto found = open.find(key);
+            if (found == open.end()) continue;
+            const int page = found->second;
+            if (!views.emplace(page, item.BeforeFirst(' ')).second) return;
+            if (group.pages.empty() || line[1] == '1') group.active = page;
+            group.pages.push_back(page);
+        }
+    }
+    if (centers != 1 || views.empty()) return;
+    auto &groups = layout.groups;
+    groups.erase(std::remove_if(groups.begin(), groups.end(), [](const auto &g) {
+        return g.pages.empty();
+    }), groups.end());
+    if (std::none_of(groups.begin(), groups.end(), [](const auto &g) {
+        return g.dock_direction == wxAUI_DOCK_CENTER;
+    })) groups.front().dock_direction = wxAUI_DOCK_CENTER;
+    const int selected = m_Notebook->GetSelection();
+    if (groups.size() > 1 || m_Notebook->GetAllTabCtrls().size() > 1)
+        m_Notebook->LoadLayout("book", layout);
+    for (const auto &item : views)
+        EditorAt(item.first)->RestoreViews(item.second);
+    if (selected >= 0) SetPageFocus(selected);
+}
+
 void MadEditFrame::RestoreSession(wxString &reload)
 {
     if (!m_Config->ReadBool("/MadEdit/HotExit", false) || g_DoNotSaveSettings) return;
@@ -2461,6 +2623,12 @@ void MadEditFrame::MadEditFrameClose(wxCloseEvent& event)
 
 
     RememberProject();
+    if (!g_DoNotSaveSettings)
+    {
+        const bool restore = m_Config->ReadBool("/MadEdit/ReloadFiles", true) ||
+                             m_Config->ReadBool("/MadEdit/HotExit", false);
+        m_Config->Write("/MadEdit/ViewLayout", restore ? CaptureLayout() : wxString());
+    }
     m_Display->Stop();
     // save ReloadFilesList
     wxString files;
@@ -2590,9 +2758,9 @@ void MadEditFrame::MadEditFrameKeyDown(wxKeyEvent& event)
 void MadEditFrame::SetPageFocus(int pageId)
 {
     int selid=m_Notebook->GetSelection();
-    if(pageId!=selid && pageId>=0 && pageId<int(m_Notebook->GetPageCount()))
+    if(pageId>=0 && pageId<int(m_Notebook->GetPageCount()))
     {
-        m_Notebook->SetSelection(pageId);
+        if (pageId != selid) m_Notebook->SetSelection(pageId);
 
         MadEdit *cme=m_Notebook->EditorAt(m_Notebook->GetSelection());
         if(cme!=g_ActiveMadEdit)
@@ -3097,6 +3265,7 @@ void MadEditFrame::RememberProject()
     auto view = m_Project.Recall(*m_Config);
     if (!InFocusMode()) view.sidebar = m_AuiManager.GetPane(m_SideBar).IsShown();
     view.active = g_ActiveMadEdit ? g_ActiveMadEdit->GetFileName() : wxString();
+    view.layout = CaptureLayout();
     m_Project.Remember(*m_Config, view);
 }
 
@@ -3141,6 +3310,7 @@ void MadEditFrame::UseProject(MadProject project)
     m_Project = std::move(project);
     RefreshWorkspace();
     m_Settings.WorkspaceChanged(*this);
+    if (!same) RestoreLayout(view.layout);
     if (!same && !view.active.empty())
     {
         int page;
@@ -3552,6 +3722,7 @@ void MadEditFrame::OnNotebookPageChanged(wxAuiNotebookEvent& event)
 {
     m_Notebook->ConnectMouseClick();
     g_ActiveMadEdit=m_Notebook->EditorAt(m_Notebook->GetSelection());
+    if (g_ActiveMadEdit) g_ActiveMadEdit->EnsureViews();
     m_Folding.Refresh();
     if (g_SearchDialog && !Previewing()) g_SearchDialog->RequestUpdate();
 

@@ -284,6 +284,8 @@ bool MadEditApp::OnInit()
         OnReceiveMessage(filenames);
     }
 
+    if (cfg->ReadBool("/MadEdit/ReloadFiles", true) || cfg->ReadBool("/MadEdit/HotExit", false))
+        myFrame->RestoreLayout(cfg->Read("/MadEdit/ViewLayout", ""));
     if(myFrame->OpenedFileCount()==0)
     {
         myFrame->OpenFile(wxEmptyString, false);

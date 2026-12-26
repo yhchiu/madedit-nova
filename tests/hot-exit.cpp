@@ -112,6 +112,8 @@ class SessionApp : public MadEditApp
             CHECK(g_ActiveMadEdit->LoadFromFile(original, "BIG5"));
             g_ActiveMadEdit->SetText(L"中!");
             CHECK(content() == edited);
+            g_ActiveMadEdit->SetCaretPosition(0);
+            CHECK(frame->ExecuteCommand("menuAddView") && frame->ExecuteCommand("menuAddView"));
             g_ActiveMadEdit->SetCaretPosition(2);
             frame->OpenFile("", false);
             g_ActiveMadEdit->SetEncoding("UTF-8");
@@ -168,6 +170,12 @@ class SessionApp : public MadEditApp
         CHECK(content() == edited && g_ActiveMadEdit->IsModified());
         CHECK(g_ActiveMadEdit->GetEncodingName() == "BIG5" && g_ActiveMadEdit->GetCaretPosition() == 2);
         CHECK(conflict ? g_ActiveMadEdit->GetFileName().empty() : g_ActiveMadEdit->GetFileName() == original);
+        if (step == "reopen")
+        {
+            CHECK(g_ActiveMadEdit->ViewCount() == 3);
+            CHECK(frame->ExecuteCommand("menuOtherView") && g_ActiveMadEdit->GetCaretPosition() == 0);
+            CHECK(frame->ExecuteCommand("menuOtherView") && frame->ExecuteCommand("menuOtherView"));
+        }
         g_ActiveMadEdit->SetText("temporary");
         g_ActiveMadEdit->Undo();
         CHECK(content() == edited && g_ActiveMadEdit->IsModified());

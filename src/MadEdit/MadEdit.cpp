@@ -2019,7 +2019,7 @@ void MadEdit::SetDiffMarks(std::vector<MadDiffKind> marks)
     m_DiffMarks = std::move(marks);
     m_RepaintAll = true;
     Refresh(false);
-    if (IsSplit()) m_OtherPane->Refresh(false);
+    if (IsSplit()) RefreshViews();
 }
 
 void MadEdit::SetGutterMarks(std::vector<MadAnchor> marks)
@@ -9385,137 +9385,238 @@ void MadEdit::OnKillFocus(wxFocusEvent &evt)
 }
 
 
-// Only the active side owns input, undo and file state. The other side
-// paints the same rows with its own byte anchors. Switching sides moves
-// the input window so commands, IME and clipboard always use the same tab.
+// A split tab has one input window and one document. Passive columns
+// keep only view anchors until their page is shown.
 void MadEdit::SplitView()
 {
-    if (IsSplit() || m_SingleLineMode || m_EditMode != emTextMode || !IsTextFile()) return;
-    auto *layout = GetContainingSizer();
-    if (!layout) return;
-    m_OtherView = std::make_unique<MadViewState>(CaptureView());
-    m_OtherPane = new wxWindow(GetParent(), wxID_ANY);
-    m_OtherPane->SetName("OtherView");
-    m_OtherPane->SetCanFocus(false);
-    m_OtherPane->DisableFocusFromKeyboard();
-    m_OtherPane->SetMinSize(wxSize(0, 0));
-    m_OtherPane->SetBackgroundStyle(wxBG_STYLE_PAINT);
-    m_OtherPane->SetCursor(wxCursor(wxCURSOR_IBEAM));
-    m_OtherPane->Bind(wxEVT_PAINT, &MadEdit::PaintOtherView, this);
-    m_OtherPane->Bind(wxEVT_LEFT_DOWN, &MadEdit::ActivateOtherView, this);
-    m_OtherPane->Bind(wxEVT_MOUSEWHEEL, &MadEdit::ScrollOtherView, this);
-    m_OtherScroll = new wxScrollBar(m_OtherPane, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxSB_VERTICAL);
-    for (const auto &type : {wxEVT_SCROLL_TOP, wxEVT_SCROLL_BOTTOM, wxEVT_SCROLL_LINEUP,
-         wxEVT_SCROLL_LINEDOWN, wxEVT_SCROLL_PAGEUP, wxEVT_SCROLL_PAGEDOWN,
-         wxEVT_SCROLL_THUMBTRACK, wxEVT_SCROLL_THUMBRELEASE, wxEVT_SCROLL_CHANGED})
-        m_OtherScroll->Bind(type, &MadEdit::OnOtherScroll, this);
-    layout->Add(m_OtherPane, 1, wxEXPAND);
-    GetParent()->Layout();
+    if (ViewCount() >= 4 || m_SingleLineMode || m_EditMode != emTextMode || !IsTextFile() ||
+        !GetContainingSizer()) return;
+    if (!IsSplit()) m_Views.emplace_back();
+    m_Views.push_back({CaptureView()});
+    EnsureViews();
     SetFocus();
+}
+
+void MadEdit::EnsureViews()
+{
+    bool changed = false;
+    for (size_t i = 0; i < m_Views.size(); ++i)
+    {
+        auto &view = m_Views[i];
+        if (i == m_ActiveView || view.window) continue;
+        changed = true;
+        auto *pane = view.window = new wxWindow(GetParent(), wxID_ANY);
+        pane->SetName("OtherView");
+        pane->SetCanFocus(false);
+        pane->DisableFocusFromKeyboard();
+        pane->SetMinSize(wxSize(0, 0));
+        pane->SetBackgroundStyle(wxBG_STYLE_PAINT);
+        pane->SetCursor(wxCursor(wxCURSOR_IBEAM));
+        pane->Bind(wxEVT_PAINT, &MadEdit::PaintOtherView, this);
+        pane->Bind(wxEVT_LEFT_DOWN, &MadEdit::ActivateOtherView, this);
+        pane->Bind(wxEVT_MOUSEWHEEL, &MadEdit::ScrollOtherView, this);
+        view.scroll = new wxScrollBar(pane, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxSB_VERTICAL);
+        for (const auto &type : {wxEVT_SCROLL_TOP, wxEVT_SCROLL_BOTTOM, wxEVT_SCROLL_LINEUP,
+             wxEVT_SCROLL_LINEDOWN, wxEVT_SCROLL_PAGEUP, wxEVT_SCROLL_PAGEDOWN,
+             wxEVT_SCROLL_THUMBTRACK, wxEVT_SCROLL_THUMBRELEASE, wxEVT_SCROLL_CHANGED})
+            view.scroll->Bind(type, &MadEdit::OnOtherScroll, this);
+    }
+    if (changed) LayoutViews();
+}
+
+void MadEdit::LayoutViews()
+{
+    auto *layout = GetParent()->GetSizer();
+    layout->Clear(false);
+    if (!IsSplit()) layout->Add(this, 1, wxEXPAND);
+    for (auto &view : m_Views) layout->Add(view.window ? view.window : this, 1, wxEXPAND);
+    GetParent()->Layout();
+    RefreshViews();
+}
+
+void MadEdit::RefreshViews()
+{
+    for (auto &view : m_Views)
+        if (view.window) view.window->Refresh(false);
 }
 
 void MadEdit::SingleView()
 {
     if (!IsSplit()) return;
-    GetContainingSizer()->Detach(m_OtherPane);
-    m_OtherPane->Destroy();
-    m_OtherPane = nullptr;
-    m_OtherScroll = nullptr;
-    m_OtherView.reset();
-    GetParent()->Layout();
-    SetFocus();
+    for (auto &view : m_Views)
+        if (view.window) view.window->Destroy();
+    m_Views.clear();
+    m_ActiveView = 0;
+    LayoutViews();
+}
+
+void MadEdit::CloseView()
+{
+    if (!IsSplit() || HasCapture()) return;
+    const auto closing = m_ActiveView;
+    SwitchView();
+    m_Views[closing].window->Destroy();
+    m_Views.erase(m_Views.begin() + closing);
+    if (closing < m_ActiveView) --m_ActiveView;
+    if (m_Views.size() == 1) m_Views.clear();
+    LayoutViews();
 }
 
 void MadEdit::SwitchView()
 {
-    if (!IsSplit() || HasCapture()) return;
-    if (g_MainFrame) g_MainFrame->Shortcuts().Cancel();
-    auto target = CaptureView();
-    std::swap(target, *m_OtherView);
+    if (IsSplit()) ActivateView((m_ActiveView + 1) % m_Views.size());
+}
+
+void MadEdit::ActivateView(size_t index)
+{
+    if (!IsSplit() || HasCapture() || index == m_ActiveView) return;
+    EnsureViews();
+    if (g_MainFrame)
+    {
+        g_MainFrame->Shortcuts().Cancel();
+        g_MainFrame->Completion().Cancel();
+    }
+    auto target = std::move(m_Views[index].state);
+    m_Views[m_ActiveView] = {CaptureView(), m_Views[index].window, m_Views[index].scroll};
+    m_Views[index] = {};
+    m_ActiveView = index;
     m_Fields.clear();
     m_AutoCompleteRightChar = 0;
-    auto *layout = GetContainingSizer();
-    const bool left = layout->GetItem(size_t(0))->GetWindow() == this;
-    layout->Detach(this);
-    layout->Insert(left ? 1 : 0, this, 1, wxEXPAND);
-    GetParent()->Layout();
+    LayoutViews();
     Visit(target);
-    m_OtherPane->Refresh(false);
     SetFocus();
 }
 
 void MadEdit::ActivateOtherView(wxMouseEvent &event)
 {
-    if (!IsSplit() || HasCapture()) return;
-    SwitchView();
-    OnMouseLeftDown(event);
-    // The original event belongs to the inactive window. Native default
-    // handling would give that window focus after it moved to the other side.
-    event.Skip(false);
+    if (HasCapture()) return;
+    for (size_t i = 0; i < m_Views.size(); ++i)
+        if (m_Views[i].window == event.GetEventObject())
+        {
+            ActivateView(i);
+            OnMouseLeftDown(event);
+            event.Skip(false);
+            return;
+        }
 }
 
 void MadEdit::ScrollOtherView(wxMouseEvent &event)
 {
-    if (!IsSplit()) return;
-    m_OtherView->top += event.GetWheelRotation() < 0 ? 3 : -3;
-    m_OtherPane->Refresh(false);
+    for (auto &view : m_Views)
+        if (view.window == event.GetEventObject())
+        {
+            view.state.top += event.GetWheelRotation() < 0 ? 3 : -3;
+            view.window->Refresh(false);
+        }
 }
 
 void MadEdit::OnOtherScroll(wxScrollEvent &event)
 {
-    if (!IsSplit()) return;
-    m_OtherView->top = event.GetPosition();
-    m_OtherPane->Refresh(false);
+    for (auto &view : m_Views)
+        if (view.scroll == event.GetEventObject())
+        {
+            view.state.top = event.GetPosition();
+            view.window->Refresh(false);
+        }
 }
 
 void MadEdit::UpdateOtherView(const MadDocumentChange &event)
 {
-    auto &view = *m_OtherView;
-    if (event.reset)
+    for (size_t i = 0; i < m_Views.size(); ++i)
     {
-        view = CaptureView();
-        return;
-    }
-    auto selections = view.selections ? std::make_shared<MadSelectionSet>(*view.selections) : nullptr;
-    for (const auto &change : event.edits)
-    {
-        view.caret.Apply(change);
-        if (view.selection) view.selection->range.Apply(change);
-        if (selections)
-            for (auto &item : selections->items)
-            {
-                auto &range = item.range;
-                if (range.begin == range.end)
+        if (i == m_ActiveView) continue;
+        auto &view = m_Views[i].state;
+        if (event.reset)
+        {
+            view = CaptureView();
+            continue;
+        }
+        auto selections = view.selections ? std::make_shared<MadSelectionSet>(*view.selections) : nullptr;
+        for (const auto &change : event.edits)
+        {
+            view.caret.Apply(change);
+            if (view.selection) view.selection->range.Apply(change);
+            if (selections)
+                for (auto &item : selections->items)
                 {
-                    MadAnchor caret{range.begin};
-                    caret.Apply(change);
-                    range = {caret.pos, caret.pos};
+                    auto &range = item.range;
+                    if (range.begin == range.end)
+                    {
+                        MadAnchor caret{range.begin};
+                        caret.Apply(change);
+                        range = {caret.pos, caret.pos};
+                    }
+                    else range.Apply(change);
                 }
-                else range.Apply(change);
-            }
+        }
+        if (selections)
+        {
+            selections->Normalize();
+            view.selections = selections;
+        }
     }
-    if (selections)
+    RefreshViews();
+}
+
+wxString MadEdit::ViewLayout()
+{
+    wxString layout = wxString::Format("%u", unsigned(m_ActiveView));
+    const auto active = CaptureView();
+    for (size_t i = 0; i < ViewCount(); ++i)
     {
-        selections->Normalize();
-        view.selections = selections;
+        const auto &view = i == m_ActiveView ? active : m_Views[i].state;
+        layout += wxString::Format(",%lld,%d,%d", static_cast<long long>(view.caret.pos), view.top, view.horizontal);
     }
-    m_OtherPane->Refresh(false);
+    return layout;
+}
+
+bool MadEdit::RestoreViews(const wxString &layout)
+{
+    if (m_EditMode != emTextMode || !IsTextFile() || m_SingleLineMode || !GetContainingSizer()) return false;
+    const auto fields = wxSplit(layout, ',', 0);
+    long active;
+    if (fields.size() < 4 || fields.size() > 13 || fields.size() % 3 != 1 ||
+        !fields[0].ToLong(&active) || active < 0 || size_t(active) >= fields.size() / 3) return false;
+    vector<ViewPane> panes(fields.size() / 3);
+    for (size_t i = 0; i < panes.size(); ++i)
+    {
+        long long caret;
+        long top, horizontal;
+        if (!fields[i * 3 + 1].ToLongLong(&caret) || caret < 0 ||
+            !fields[i * 3 + 2].ToLong(&top) || top < 0 ||
+            !fields[i * 3 + 3].ToLong(&horizontal) || horizontal < 0 || horizontal > 10000000) return false;
+        auto &state = panes[i].state;
+        state.caret.pos = std::min<wxFileOffset>(caret, GetFileSize());
+        state.top = int(std::min<long>(top, std::max(0, VisibleRows() - 1)));
+        state.horizontal = int(horizontal);
+    }
+    SingleView();
+    auto state = std::move(panes[active].state);
+    if (panes.size() > 1)
+    {
+        m_Views = std::move(panes);
+        m_ActiveView = active;
+        if (GetParent()->IsShownOnScreen()) EnsureViews();
+    }
+    Visit(state);
+    return true;
 }
 
 void MadEdit::PaintOtherView(wxPaintEvent &event)
 {
     auto *pane = static_cast<wxWindow *>(event.GetEventObject());
     wxAutoBufferedPaintDC dc(pane);
-    if (pane != m_OtherPane || InPrinting() || m_EditMode != emTextMode || m_LoadingFile) return;
-    auto &view = *m_OtherView;
+    auto it = std::find_if(m_Views.begin(), m_Views.end(), [pane](const ViewPane &v) { return v.window == pane; });
+    if (it == m_Views.end() || InPrinting() || m_EditMode != emTextMode || m_LoadingFile) return;
+    auto &view = it->state;
     const int rows = VisibleRow(m_Lines->m_RowCount);
     if (rows < 1 || m_RowHeight <= 0) return;
     view.top = std::clamp(view.top, 0, rows - 1);
     const auto size = pane->GetClientSize();
     const int width = std::max(1, size.x - m_VSBWidth);
     const int page = std::max(1, size.y / m_RowHeight);
-    m_OtherScroll->SetSize(width, 0, m_VSBWidth, size.y);
-    m_OtherScroll->SetScrollbar(view.top, page, rows + page - 1, page);
+    it->scroll->SetSize(width, 0, m_VSBWidth, size.y);
+    it->scroll->SetScrollbar(view.top, page, rows + page - 1, page);
     const int count = std::min(page + 1, rows - view.top);
     const auto bg = m_Syntax->DisplayAttributes(aeText)->bgcolor;
     dc.SetBackground(wxBrush(bg));
@@ -9618,7 +9719,8 @@ void MadEdit::OnSize(wxSizeEvent &evt)
         m_OldHeight=h;
     }
 
-    if(!m_Painted)
+    // A restored split can already have a viewport before its first paint.
+    if(!m_Painted && !IsSplit())
     {
         m_TopRow =0;
         m_DrawingXPos=0;
@@ -9813,7 +9915,7 @@ void MadEdit::OnPaint(wxPaintEvent &evt)
 
             if(m_RepaintAll || HasFolds())
             {
-                if (IsSplit()) m_OtherPane->Refresh(false);
+                if (IsSplit()) RefreshViews();
                 // update ValidPos
                 m_UpdateValidPos=-1;
 

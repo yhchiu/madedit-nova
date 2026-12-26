@@ -3956,6 +3956,84 @@ static void testAutoFolding()
     CHECK(frame.ExecuteCommand("menuCloseAll"));
 }
 
+static void testViewGroups()
+{
+    auto &frame = *g_MainFrame;
+    const auto root = wxGetCwd() + "/groups";
+    CHECK(wxMkdir(root));
+    const auto path = root + "/one file.txt", other = root + "/two.txt";
+    const auto project = root + "/views.mad-project";
+    writeSample(project, "[Folders]\napp=.\n");
+    // Keep horizontal scrolling valid at both windowed and full-screen widths.
+    writeSample(path, "abcdefgh" + wxString('w', 300) + wxString('\n', 200));
+    writeSample(other, "other\n");
+    CHECK(frame.OpenProject(project));
+    frame.OpenFile(path, true);
+    auto *edit = g_ActiveMadEdit;
+    edit->SetRecordCaretMovements(false);
+    const auto id = edit->Document().Id();
+    const auto size = edit->GetFileSize();
+    for (int i = 0; i < 3; ++i) CHECK(frame.ExecuteCommand("menuAddView"));
+    CHECK(edit->ViewCount() == 4 && !lookup("menuAddView").enabled);
+    CHECK(frame.OpenedFileCount() == 1 && edit->GetFileSize() == size);
+    for (int i = 0; i < 4; ++i)
+    {
+        auto view = edit->CaptureView();
+        view.caret.pos = 2 * i;
+        view.top = 10 * i;
+        edit->Visit(view);
+        edit->SwitchView();
+    }
+    edit->ProcessCommand('X');
+    for (int i = 1; i < 4; ++i)
+    {
+        edit->SwitchView();
+        CHECK(edit->GetCaretPosition() == 2 * i + 1 && edit->CaptureView().top == 10 * i);
+    }
+    CHECK(frame.ExecuteCommand("menuUndo") && !edit->IsModified());
+    CHECK(frame.ExecuteCommand("menuRedo") && frame.ExecuteCommand("menuSave"));
+    CHECK(edit->GetFileSize() == size + 1 && diskBytes(path).front() == 'X');
+    edit->SetWordWrapMode(wwmNoWrap);
+    auto active = edit->CaptureView();
+    active.top = 15;
+    active.horizontal = 20;
+    edit->Visit(active);
+    const auto positions = edit->ViewLayout();
+    CHECK(!edit->RestoreViews("9,-1,1,0") && positions == edit->ViewLayout());
+    CHECK(frame.ExecuteCommand("menuFocusMode") && frame.ExecuteCommand("menuFocusMode"));
+    CHECK(edit->ViewCount() == 4 && frame.FindDocument(id) == edit);
+    frame.OpenFile(other, true);
+    auto *second = g_ActiveMadEdit;
+    CHECK(frame.ExecuteCommand("menuGroupRight"));
+    auto *book = wxDynamicCast(frame.FindWindow(MadEditFrame::ID_NOTEBOOK), wxAuiNotebook);
+    CHECK(book->GetAllTabCtrls().size() == 2 && frame.OpenedFileCount() == 2);
+    auto layout = frame.CaptureLayout();
+    CHECK(!layout.empty() && layout.Contains("one file.txt"));
+    frame.OpenFolder(root);
+    CHECK(diskBytes(project) == "[Folders]\napp=.\n");
+    CHECK(frame.ExecuteCommand("menuMergeGroups"));
+    edit->SingleView();
+    CHECK(book->GetAllTabCtrls().size() == 1);
+    CHECK(frame.OpenProject(project));
+    CHECK(book->GetAllTabCtrls().size() == 2 && edit->ViewCount() == 4);
+    CHECK(edit->ViewLayout() == positions);
+    CHECK(frame.ExecuteCommand("menuMergeGroups"));
+    frame.SetPageFocus(GetIdByEdit(edit));
+    edit->ProcessCommand('!');
+    CHECK(g_ActiveMadEdit == edit);
+    for (int n = 3; n > 0; --n)
+    {
+        CHECK(frame.ExecuteCommand("menuCloseView"));
+        CHECK(g_ActiveMadEdit == edit && int(edit->ViewCount()) == n && edit->IsModified());
+    }
+    CHECK(frame.ExecuteCommand("menuUndo") && !edit->IsModified());
+    CHECK(frame.ExecuteCommand("menuCloseView") && !frame.FindDocument(id));
+    CHECK(g_ActiveMadEdit == second && frame.OpenedFileCount() == 1);
+    frame.RestoreLayout(layout);
+    CHECK(frame.OpenedFileCount() == 1 && book->GetAllTabCtrls().size() == 1);
+    CHECK(frame.ExecuteCommand("menuCloseAll"));
+}
+
 class IntegrationApp : public MadEditApp
 {
 public:
@@ -4023,6 +4101,7 @@ public:
             testCompletions();
             testSavedEditing();
             testAutoFolding();
+            testViewGroups();
         }
         catch (const std::exception &error)
         {

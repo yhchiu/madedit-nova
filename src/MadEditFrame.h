@@ -344,6 +344,8 @@ public:
     const MadProject &Project() const { return m_Project; }
     void RefreshWorkspace();
     void RestoreSession(wxString &reload);
+    wxString CaptureLayout();
+    void RestoreLayout(const wxString &data);
     bool ForgetDraft(MadEdit *editor);
     int OpenedFileCount();
     MadEdit *EditorAt(size_t index);
@@ -608,7 +610,12 @@ enum { // menu id
     menuContextShortcuts,
     menuSaveMacro,
     menuRunSavedMacro,
-    menuDeleteMacro
+    menuDeleteMacro,
+    menuAddView,
+    menuCloseView,
+    menuGroupRight,
+    menuGroupBelow,
+    menuMergeGroups
 };
 
 extern MadEditFrame *g_MainFrame;

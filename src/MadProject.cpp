@@ -213,10 +213,12 @@ void MadProject::Remember(wxConfigBase &config, const View &view) const
         {
             config.Read(key + "Active", &previous.active);
             config.Read(key + "Sidebar", &previous.sidebar);
+            config.Read(key + "Layout", &previous.layout);
         }
         config.Write(key + "File", path);
         config.Write(key + "Active", current.active);
         config.Write(key + "Sidebar", current.sidebar);
+        config.Write(key + "Layout", current.layout);
         if (last) break;
         path = old;
         current = previous;
@@ -235,6 +237,7 @@ MadProject::View MadProject::Recall(wxConfigBase &config) const
         if (!Same(old, file)) continue;
         config.Read(key + "Active", &view.active);
         config.Read(key + "Sidebar", &view.sidebar);
+        config.Read(key + "Layout", &view.layout);
         break;
     }
     return view;

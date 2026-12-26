@@ -4012,3 +4012,43 @@ msgstr "要刪除這個已儲存的巨集嗎？"
 #: src/MadEditFrame.cpp
 msgid "Cannot run this macro. Check the commands and the active document."
 msgstr "無法執行此巨集。請檢查指令和目前文件。"
+
+#: src/MadEditFrame.cpp
+msgid "Add View"
+msgstr "新增視圖"
+
+#: src/MadEditFrame.cpp
+msgid "Add a column for the same document"
+msgstr "為同一份文件新增並排視圖"
+
+#: src/MadEditFrame.cpp
+msgid "Close View"
+msgstr "關閉視圖"
+
+#: src/MadEditFrame.cpp
+msgid "Close this view or the last view and its file"
+msgstr "關閉目前視圖，若為最後一個視圖則關閉文件"
+
+#: src/MadEditFrame.cpp
+msgid "Move Tab to New Group on Right"
+msgstr "將分頁移至右側新群組"
+
+#: src/MadEditFrame.cpp
+msgid "Split this tab into a group on the right"
+msgstr "將目前分頁移到右側群組"
+
+#: src/MadEditFrame.cpp
+msgid "Move Tab to New Group Below"
+msgstr "將分頁移至下方新群組"
+
+#: src/MadEditFrame.cpp
+msgid "Split this tab into a group below"
+msgstr "將目前分頁移到下方群組"
+
+#: src/MadEditFrame.cpp
+msgid "Merge Tab Groups"
+msgstr "合併分頁群組"
+
+#: src/MadEditFrame.cpp
+msgid "Bring all tabs into a single group"
+msgstr "將全部分頁合併到同一群組"
