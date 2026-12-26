@@ -160,7 +160,16 @@ pixmaps_DATA = madedit.xpm
 appdir = $(datadir)/applications
 app_DATA = madedit.desktop
 
-EXTRA_DIST = m4/ChangeLog  $(pixmaps_DATA) $(app_DATA) $(TESTS) \
+include $(top_srcdir)/makefiles/manual.mk
+
+EXTRA_DIST = makefiles/manual.mk $(manual_sources) $(addprefix docs/manual/,$(manual_assets)) \
+	scripts/manual.py scripts/manual-keys.py scripts/manual-capture.sh \
+	tests/manual.py tests/manual-smoke.sh scripts/debian10.py \
+	cmake/debian10.cmake cmake/debian10-packages.txt tests/debian10-sysroot.py \
+	tests/debian10-runtime.sh tests/debian10-smoke.sh tests/windows7-runtime.sh \
+	tests/windows7-imports.txt tests/process.cpp tests/performance-policy.cpp \
+	tests/performance.cpp tests/performance.py \
+	m4/ChangeLog  $(pixmaps_DATA) $(app_DATA) $(TESTS) \
 	CMakeLists.txt cmake/mingw64.cmake scripts/build.sh \
 	tests/build-script.sh tests/wine-smoke.sh \
 	tests/git.cpp tests/git.sh tests/git-fixture.sh tests/symbols.cpp tests/diff.cpp tests/fuzzy-match.cpp tests/match-state.cpp tests/session.cpp tests/integration.cpp tests/integration.sh \
@@ -767,6 +776,29 @@ noinst_HEADERS =	description-pak \
 DOMAIN = madedit
 podir = $(top_srcdir)/po
 LINGUAS = @ALL_LINGUAS@
+
+.PHONY: manual
+manual:
+	python3 "$(top_srcdir)/scripts/manual-keys.py" --check
+	python3 "$(top_srcdir)/scripts/manual.py" help
+
+all-local: manual
+
+check-local: manual
+	python3 "$(top_srcdir)/tests/manual.py"
+
+install-data-local: manual
+	@set -e; for file in $(manual_files); do \
+		path="$(DESTDIR)$(pkgdatadir)/help/$$file"; \
+		$(mkinstalldirs) "$${path%/*}"; \
+		$(INSTALL_DATA) "help/$$file" "$$path"; \
+	done
+
+uninstall-local:
+	@for file in $(manual_files); do rm -f "$(DESTDIR)$(pkgdatadir)/help/$$file"; done
+
+clean-local:
+	@for file in $(manual_files); do rm -f "help/$$file"; done
 
 loc:
 	@linguas='$(LINGUAS)'; \

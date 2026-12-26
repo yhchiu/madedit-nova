@@ -9,6 +9,29 @@ Encodings, Column/Hex Modes, and a Plugin system(not work yet).
 In HexMode, MadEdit can open large files which size is up to 32GB (INT_MAX*16).
 
 
+User manual / 使用手冊
+----------------------
+Press F1 or use Help > User Manual in the main window. The desktop
+opens the installed offline HTML in its default application. No server,
+Python runtime or network connection is needed to read the manual.
+Keep the entire help directory with the package. You can also open
+help/en/index.html or help/zh-TW/index.html directly in a browser.
+Use browser Find to search the entire edition, including shortcut tables.
+
+主視窗按 F1 或選「求助 > 使用手冊」。可直接開啟 help/zh-TW/index.html。
+請保留整個 help 目錄。頁首可切換英文，瀏覽器的尋找可搜尋整本手冊。
+
+Build the manual alone from the checkout with Python 3.8 or later.
+
+    python3 scripts/manual.py build/help
+    python3 scripts/manual-keys.py --check
+    python3 tests/manual.py
+
+Markdown sources and screenshot instructions are in docs/manual/.
+CMake builds the manual with the madedit target. macOS installs it in
+MadEdit.app/Contents/Resources/help. Autotools installs it under
+share/madedit/help. The optional example commands need their own tools.
+
 Desktop release targets
 -----------------------
 The Linux x86-64 package targets Debian 10 (Buster) with glibc 2.28,
@@ -23,8 +46,8 @@ and server releases. Server Core and 32-bit Windows are outside scope.
 Building desktop packages on Linux
 ----------------------------------
 Run scripts/build.sh from a checkout with Bash, CMake 3.22 or later,
-Ninja, curl, file and flock. On an x86-64 Linux host the Linux target
-also needs Python 3.8 or later, dpkg-deb, pkg-config and GNU binutils.
+Ninja, Python 3.8 or later, curl, file and flock. On an x86-64 Linux host
+the Linux target also needs dpkg-deb, pkg-config and GNU binutils.
 Windows x64 needs Boost headers including Xpressive and the
 x86_64-w64-mingw32 GCC, G++, windres, strip and objdump tools. On Debian the
 packages for these two targets are
@@ -41,7 +64,7 @@ Linux, Windows, macOS order.
 
 With no argument the script builds all three on Linux. It stops at the
 first failure and leaves completed packages in dist/. Copy each whole
-directory to keep the syntax files and translations with the program.
+directory to keep syntax files, translations and help with the program.
 
     dist/linux-x86_64/madedit
     dist/windows-x86_64/MadEdit.exe
@@ -108,7 +131,8 @@ with a GUI before release. Wine can expose newer APIs in both modes.
 
 Building MadEdit with Autotools
 -------------------------------
-Use wxWidgets 3.4.0 or newer with AUI, core, net, base and IPC enabled.
+Use Python 3.8 or later to build the manual and wxWidgets 3.4.0 or
+newer with AUI, core, net, base and IPC enabled.
 MadEdit uses the AUI and clipboard implementations from wxWidgets. The
 old wxAUI and GTK 2 sources are no longer part of the build.
 

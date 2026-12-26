@@ -137,20 +137,38 @@ if(WIN32 OR APPLE)
     set_target_properties(madedit PROPERTIES OUTPUT_NAME MadEdit)
 endif()
 
-set(resources ".")
+set(resources "")
 if(APPLE)
     set_target_properties(madedit PROPERTIES
         MACOSX_BUNDLE_BUNDLE_NAME MadEdit
         MACOSX_BUNDLE_GUI_IDENTIFIER example.madedit.MadEdit
         MACOSX_BUNDLE_BUNDLE_VERSION "${PROJECT_VERSION}"
         MACOSX_BUNDLE_SHORT_VERSION_STRING "${PROJECT_VERSION}")
-    set(resources "MadEdit.app/Contents/Resources")
+    set(resources "MadEdit.app/Contents/Resources/")
 endif()
+# Generate static resources on the build host, including for cross builds.
+find_program(MANUAL_PYTHON NAMES python3 NO_CMAKE_FIND_ROOT_PATH REQUIRED)
+set(help_dir "${CMAKE_CURRENT_BINARY_DIR}/help")
+add_custom_target(manual
+    COMMAND "${MANUAL_PYTHON}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/manual-keys.py" --check
+    COMMAND "${MANUAL_PYTHON}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/manual.py" "${help_dir}"
+    COMMENT "Building the offline MadEdit manuals" VERBATIM)
+add_dependencies(madedit manual)
+
 install(TARGETS madedit RUNTIME DESTINATION . BUNDLE DESTINATION .)
-install(DIRECTORY syntax/ DESTINATION "${resources}/syntax"
+# Install only the documentation assets tracked by the source tree.
+set(help_files en/index.html zh-TW/index.html manual.css)
+file(GLOB_RECURSE help_assets CONFIGURE_DEPENDS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}/docs/manual"
+     docs/manual/images/*.png docs/manual/examples/*.txt docs/manual/examples/*.ini
+     docs/manual/examples/*.mad-project docs/manual/examples/*.py docs/manual/examples/*.json)
+foreach(asset IN LISTS help_files help_assets)
+    get_filename_component(subdir "${asset}" DIRECTORY)
+    install(FILES "${help_dir}/${asset}" DESTINATION "${resources}help/${subdir}")
+endforeach()
+install(DIRECTORY syntax/ DESTINATION "${resources}syntax"
         FILES_MATCHING PATTERN "*.syn" PATTERN "*.sch" PATTERN "*.list")
 foreach(locale it_IT ja_JP zh_CN zh_TW)
-    install(FILES "po/${locale}.gmo" DESTINATION "${resources}/locale/${locale}/LC_MESSAGES"
+    install(FILES "po/${locale}.gmo" DESTINATION "${resources}locale/${locale}/LC_MESSAGES"
             RENAME madedit.mo)
 endforeach()
 

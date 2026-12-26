@@ -13,5 +13,5 @@
 | [74 效能與大型檔案](issues/74-limits.md) | 72 | 完成 |
 | [75 常見問題及故障排除](issues/75-faq.md) | 73、74 | 完成 |
 | [76 新功能圖文操作教學](issues/76-tutorials.md) | 73、74 | 完成 |
-| [77 發行與離線安裝](issues/77-distribution.md) | 75、76 | 待辦 |
+| [77 發行與離線安裝](issues/77-distribution.md) | 75、76 | 完成 |
 | [78 全套回歸與驗收紀錄](issues/78-verification.md) | 77 | 待辦 |

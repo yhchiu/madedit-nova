@@ -81,7 +81,7 @@ build_target() (
             program=madedit
             format='ELF'
             if [[ $cpu == x86_64 ]]; then
-                require python3 dpkg-deb curl pkg-config readelf
+                require dpkg-deb curl pkg-config readelf
                 check_memory
                 sysroot=$(python3 "$root/scripts/debian10.py" "$deps")
                 boost=${boost:-$sysroot/usr/include}
@@ -163,7 +163,7 @@ for target in "$@"; do
 done
 if [[ $JOBS != 1 ]]; then echo "Only JOBS=1 is supported." >&2; exit 2; fi
 
-require cmake ninja file nice
+require cmake ninja file nice python3
 export TMPDIR="$root/build/tmp" CMAKE_BUILD_PARALLEL_LEVEL=1 MAKEFLAGS=-j1
 mkdir -p "$TMPDIR"
 runner=(nice -n 15)

@@ -97,6 +97,9 @@ RM = rm -f
 
 all: all-before $(BIN) all-after
 
+all-after:
+	python3 ../scripts/manual.py Release/MadEdit.app/Contents/Resources/help
+
 all-before:
 	mkdir -p Release/MadEdit.app/Contents/MacOS
 

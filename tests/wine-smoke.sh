@@ -54,6 +54,12 @@ if [ -f process-tests.exe ]; then "$2" ./process-tests.exe >>wine.log 2>&1; fi
 "$2" ./MadEdit.exe first.txt >>wine.log 2>&1 &
 pid=$!
 main=$(timeout 45 xdotool search --sync --onlyvisible --limit 1 --name 'MadEdit - .*first[.]txt')
+# This private copy contains just the executable. Missing help must be
+# recoverable on both minimum Windows versions without starting a browser.
+xdotool windowfocus --sync "$main" key F1
+notice=$(timeout 10 xdotool search --sync --onlyvisible --limit 1 --name '^User Manual$')
+xdotool windowfocus --sync "$notice" key Return
+timeout 5 sh -c 'while xdotool search --onlyvisible --name "^User Manual$" >/dev/null; do sleep .1; done'
 # Exercise nested full screen and distraction free transitions with the
 # native menu temporarily hidden. The original view must retain focus.
 xdotool windowfocus --sync "$main" key --delay 220 F11 shift+F11 ctrl+Home

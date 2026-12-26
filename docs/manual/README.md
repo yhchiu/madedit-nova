@@ -9,3 +9,7 @@ Run `python3 scripts/manual-keys.py` after changing the command table, default k
 ## Reproducing the tour
 
 Use a Linux package built from this checkout, a C compiler, pkg-config, GTK 3 development files, Xvfb, xauth and xdotool. Run `sh scripts/manual-capture.sh dist/linux-x86_64 build/help-images` from the checkout. The script uses a temporary profile and example copy, and captures unmodified X11 client windows with GDK. The extra bindings in that profile only automate menu selection. Inspect each PNG for content, legibility and private data before copying into images. Check both editions against the resulting states.
+
+## Packaging
+
+Add each new source page and shared asset to makefiles/manual.mk for Autotools. Reference each asset from the manual so the offline converter copies it. For a new asset type update the CMake installation patterns. Inspect the installed help tree and run tests/manual-smoke.sh with the Linux package directory.

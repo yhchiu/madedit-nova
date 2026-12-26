@@ -6552,7 +6552,7 @@ void MadEditFrame::OnUserManual(wxCommandEvent&)
     bool launched;
     {
         wxLogNull quiet;
-        launched = wxLaunchDefaultApplication(path);
+        launched = wxLaunchDefaultApplication(wxFileName(path).GetFullPath());
     }
     if (!launched)
         wxMessageBox(_("Open this file in your browser:") + wxString("\n") + path,

@@ -117,9 +117,9 @@ if __name__ == "__main__":
     args = parser.parse_args()
     for lang in ("en", "zh-TW"):
         path = ROOT / "docs/manual" / lang / "90-keys.md"
-        expected = chapter(lang == "zh-TW").encode()
+        expected = chapter(lang == "zh-TW")
         if args.check:
-            if path.read_bytes() != expected:
+            if path.read_text(encoding="utf-8") != expected:
                 raise SystemExit("Refresh the keyboard tables with scripts/manual-keys.py")
         else:
-            path.write_bytes(expected)
+            path.write_bytes(expected.encode("utf-8"))

@@ -16,7 +16,7 @@ Source0: %{name}-%{version}.tar.gz
 Packager: Alston Chen <madedit@gmail.com>
 BuildRoot: %{_builddir}/%{name}-%{version}-root
 
-BuildRequires: boost-devel, wxGTK-devel >= 3.4.0
+BuildRequires: python3, boost-devel, wxGTK-devel >= 3.4.0
 Requires: wxGTK >= 3.4.0
 
 Docdir: %{prefix}/share/doc

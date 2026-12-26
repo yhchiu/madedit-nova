@@ -97,6 +97,9 @@ RM = rm -f
 
 all: all-before Release/MadEdit.exe all-after
 
+all-after:
+	python3 ../scripts/manual.py Release/help
+
 all-before:
 	mkdir -p Release
 

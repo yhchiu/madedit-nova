@@ -34,6 +34,8 @@ install:
 	$(INSTALL_DATA) locale/zh_TW/madedit.mo $(mo_zh_TW_dir)
 	$(MKDIR) $(mo_ja_JP_dir)
 	$(INSTALL_DATA) locale/ja_JP/madedit.mo $(mo_ja_JP_dir)
+	$(MKDIR) $(data_dir)/help
+	cp -R help/. $(data_dir)/help/
 	$(MKDIR) $(data_dir)/syntax
 	$(INSTALL_DATA) syntax/* $(data_dir)/syntax
 
