@@ -2,7 +2,7 @@
 
 [文件目錄](../README.md) · [English](../en/build.md)
 
-若只想使用編輯器，可直接到 [GitHub Releases](https://github.com/yhchiu/madedit-nova/releases) 下載。要自行編譯，請先取得原始碼，接著在專案根目錄執行下列指令。
+若只想使用編輯器，可到 [GitHub Releases](https://github.com/yhchiu/madedit-nova/releases) 下載。要自行編譯，請在包含 `CMakeLists.txt` 的專案根目錄操作。若已解壓原始碼或取得專案副本，可略過下列下載步驟。
 
 ```sh
 git clone https://github.com/yhchiu/madedit-nova.git

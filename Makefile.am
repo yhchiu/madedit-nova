@@ -165,6 +165,8 @@ include $(top_srcdir)/makefiles/manual.mk
 
 EXTRA_DIST = LICENSE makefiles/manual.mk $(manual_sources) $(addprefix docs/manual/,$(manual_assets)) \
 	docs/README.md .github/workflows/release.yml tests/release.py \
+	docs/images/edit-en.png docs/images/edit-zh-TW.png \
+	docs/images/hex-en.png docs/images/hex-zh-TW.png \
 	docs/en/autotools.md docs/en/build.md docs/en/credits.md \
 	docs/en/history.md docs/en/manual.md docs/en/packaging.md \
 	docs/en/releases.md docs/en/testing.md docs/en/upgrading.md \
@@ -185,7 +187,7 @@ EXTRA_DIST = LICENSE makefiles/manual.mk $(manual_sources) $(addprefix docs/manu
 	tests/hot-exit.cpp tests/hot-exit.sh
 
 noinst_HEADERS =	description-pak \
-	README.md README.txt \
+	README.md README.zh-TW.md \
 	autogen.sh \
 	chmod_644_all_files.sh \
 	madedit-nova.spec \

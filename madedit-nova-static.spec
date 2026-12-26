@@ -40,7 +40,7 @@ rm -rf $RPM_BUILD_ROOT
 
 %files
 %defattr(-,root,root,0755)
-%doc README.txt
+%doc README.md README.zh-TW.md
 %{_bindir}/*
 %{_datadir}/madedit-nova/*
 %{_datadir}/pixmaps/*

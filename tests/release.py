@@ -67,6 +67,10 @@ esac
                 packages[name] = hashlib.sha256(name.encode()).hexdigest()
                 (self.work / name).write_text(name)
         self.assertEqual(len(packages), 8)
+        for readme in ("README.md", "README.zh-TW.md"):
+            text = (ROOT / readme).read_text(encoding="utf-8")
+            for name in packages:
+                self.assertIn(f"`{name.split('-', 2)[2]}`", text, readme)
         (self.work / "unrelated.log").touch()
         published = self.work / "published"
         for name in packages:

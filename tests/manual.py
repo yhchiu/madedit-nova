@@ -79,16 +79,34 @@ class ManualTest(unittest.TestCase):
 
     def test_project_links(self):
         docs = ROOT / "docs"
-        pages = [docs / "README.md", *docs.glob("en/*.md"), *docs.glob("zh-TW/*.md")]
+        pages = [ROOT / "README.md", ROOT / "README.zh-TW.md", docs / "README.md",
+                 *docs.glob("en/*.md"), *docs.glob("zh-TW/*.md")]
         for page in pages:
             body = page.read_text(encoding="utf-8")
-            for target in re.findall(r"\]\(([^)]+)\)", body):
+            targets = re.findall(r"\]\(([^)]+)\)", body)
+            targets.extend(re.findall(r'<img src="([^"]+)"', body))
+            for target in targets:
                 if target.startswith("https://"):
                     continue
-                with self.subTest(page=page.name, target=target):
+                with self.subTest(page=page, target=target):
                     path = (page.parent / target).resolve()
                     self.assertIn(ROOT, path.parents)
                     self.assertTrue(path.is_file())
+
+    def test_readme_editions(self):
+        en = (ROOT / "README.md").read_text(encoding="utf-8")
+        zh = (ROOT / "README.zh-TW.md").read_text(encoding="utf-8")
+        for body, other in ((en, "README.zh-TW.md"), (zh, "README.md")):
+            self.assertIn(f"]({other})", body)
+            self.assertIn("](LICENSE)", body)
+            self.assertIn("](https://github.com/yhchiu/madedit-nova/releases)", body)
+            pictures = re.findall(r"!\[([^\]]*)\]\(([^)]+)\)", body)
+            self.assertGreaterEqual(len(pictures), 2)
+            for alt, path in pictures:
+                self.assertTrue(alt.strip())
+                self.assertTrue((ROOT / path).read_bytes().startswith(b"\x89PNG\r\n\x1a\n"))
+        keys = r"\b(?:(?:Ctrl|Alt)\+(?:Shift\+)?[A-Za-z0-9]+|F1|Esc|Tab)\b"
+        self.assertCountEqual(re.findall(keys, en), re.findall(keys, zh))
 
     def test_brand_in_catalogs(self):
         for locale in ("it_IT", "ja_JP", "zh_CN", "zh_TW"):

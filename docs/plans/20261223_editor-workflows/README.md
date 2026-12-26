@@ -2,7 +2,7 @@
 
 [工作單及進度](map.md) · [既有共用規格](../20261220_sublime-text-3-2-2/spec.md)
 
-**已於 17A 結案。** [結案決定、效能數據與測試限制](issues/62-closeout.md) · [外部文字命令使用說明](../../../README.txt#L746)
+**已於 17A 結案。** [結案決定、效能數據與測試限制](issues/62-closeout.md) · [外部文字命令使用說明](../../manual/zh-TW/65-tools.md)
 
 ## 交付順序與依賴
 

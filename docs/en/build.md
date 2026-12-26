@@ -2,7 +2,7 @@
 
 [Documentation](../README.md) · [繁體中文](../zh-TW/build.md)
 
-Use [GitHub Releases](https://github.com/yhchiu/madedit-nova/releases) for ready-to-run packages. To build your own copy, get the source and run the commands below from the repository root.
+Use [GitHub Releases](https://github.com/yhchiu/madedit-nova/releases) for ready-to-run packages. To compile the editor, start in the directory containing `CMakeLists.txt`. If you already have a source archive or checkout, skip the clone step.
 
 ```sh
 git clone https://github.com/yhchiu/madedit-nova.git

@@ -12,7 +12,7 @@
 
 ## 重現方式
 
-1. 依 README.txt 準備建置相依，執行 `./tests/build-script.sh` 和 `./scripts/build.sh linux windows`。
+1. 依[建置說明](../../../zh-TW/build.md)準備建置相依，執行 `./tests/build-script.sh` 和 `./scripts/build.sh linux windows`。
 2. 分別以 `ctest --test-dir build/linux-debian10-x86_64 --output-on-failure` 和 `ctest --test-dir build/windows-x86_64 --output-on-failure` 測試。需安裝 Xvfb、xauth、xdotool 和 Wine，確認桌面測試沒有略過。
 3. 單獨更新文件時執行 `python3 scripts/manual-keys.py --check` 和 `python3 tests/manual.py`。執行 `python3 scripts/manual.py build/help`，整包搬移 help 後離線開啟 en/index.html 和 zh-TW/index.html。
 4. Autotools 在已設定的獨立目錄執行 `make check-local`、以暫存 DESTDIR 安裝和移除說明，執行 `make dist`，解壓後重複文件測試並比對產物。
