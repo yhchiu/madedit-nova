@@ -63,6 +63,33 @@ def files(folder):
 
 
 class ManualTest(unittest.TestCase):
+    def test_project_guides(self):
+        docs = ROOT / "docs"
+        index = (docs / "README.md").read_text(encoding="utf-8")
+        names = {page.name for page in (docs / "en").glob("*.md")}
+        self.assertEqual(names, {page.name for page in (docs / "zh-TW").glob("*.md")})
+        for name in names:
+            blocks = []
+            for lang, other in (("en", "zh-TW"), ("zh-TW", "en")):
+                body = (docs / lang / name).read_text(encoding="utf-8")
+                self.assertIn(f"]({lang}/{name})", index)
+                self.assertIn(f"](../{other}/{name})", body)
+                blocks.append(re.findall(r"```[^\n]*\n([\s\S]*?)```", body))
+            self.assertEqual(blocks[0], blocks[1], name)
+
+    def test_project_links(self):
+        docs = ROOT / "docs"
+        pages = [docs / "README.md", *docs.glob("en/*.md"), *docs.glob("zh-TW/*.md")]
+        for page in pages:
+            body = page.read_text(encoding="utf-8")
+            for target in re.findall(r"\]\(([^)]+)\)", body):
+                if target.startswith("https://"):
+                    continue
+                with self.subTest(page=page.name, target=target):
+                    path = (page.parent / target).resolve()
+                    self.assertIn(ROOT, path.parents)
+                    self.assertTrue(path.is_file())
+
     def test_brand_in_catalogs(self):
         for locale in ("it_IT", "ja_JP", "zh_CN", "zh_TW"):
             with self.subTest(locale=locale), (ROOT / f"po/{locale}.gmo").open("rb") as data:

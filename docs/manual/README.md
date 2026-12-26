@@ -23,19 +23,3 @@ Press F1 in the main window or choose Help → User Manual for the offline editi
 | [常見問題與故障排除](zh-TW/80-faq.md) | [Troubleshooting by symptom](en/80-faq.md) |
 | [局部按鍵、滑鼠與個人快捷鍵](zh-TW/89-input.md) | [Local keys, mouse and custom bindings](en/89-input.md) |
 | [選單、指令與快捷鍵對照](zh-TW/90-keys.md) | [Menu commands and keyboard reference](en/90-keys.md) |
-
-## Editing the manual
-
-Run `python3 scripts/manual.py build/help` from the checkout and open `build/help/zh-TW/index.html` or `build/help/en/index.html`. Use a dedicated output directory. Run `python3 tests/manual.py` to check the chapter lists, keys, local links and assets.
-
-Each NN-topic.md starts with one # title. File order sets the contents. Use ## for sections, one paragraph per line, blank lines between paragraphs, hyphen lists, fenced code, inline backticks and simple pipe tables. For chapter links use the local Markdown filename. Put shared screenshots in images and samples in examples. Link them with relative paths, for example `../images/selection.png`. The converter escapes HTML and rejects external links and missing files. Use plain UTF-8 text for menu paths and keys.
-
-Run `python3 scripts/manual-keys.py` after changing the command table, default keys, navigation overrides or Traditional Chinese catalog. Commit both generated 90-keys.md files. Use `--check` to detect drift. Review dialog and mouse handlers separately for 89-input.md.
-
-## Reproducing the tour
-
-Use a Linux package built from this checkout, a C compiler, pkg-config, GTK 3 development files, Xvfb, xauth and xdotool. Run `sh scripts/manual-capture.sh dist/linux-x86_64 build/help-images` from the checkout. The script uses a temporary profile and example copy, and captures unmodified X11 client windows with GDK. The extra bindings in that profile only automate menu selection. Inspect each PNG for content, legibility and private data before copying into images. Check both editions against the resulting states.
-
-## Packaging
-
-Add each new source page and shared asset to makefiles/manual.mk for Autotools. Reference each asset from the manual so the offline converter copies it. For a new asset type update the CMake installation patterns. Inspect the installed help tree and run tests/manual-smoke.sh with the Linux package directory.

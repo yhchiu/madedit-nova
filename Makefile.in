@@ -473,6 +473,13 @@ app_DATA = madedit-nova.desktop
 include $(top_srcdir)/makefiles/manual.mk
 
 EXTRA_DIST = LICENSE makefiles/manual.mk $(manual_sources) $(addprefix docs/manual/,$(manual_assets)) \
+	docs/README.md .github/workflows/release.yml tests/release.py \
+	docs/en/autotools.md docs/en/build.md docs/en/credits.md \
+	docs/en/history.md docs/en/manual.md docs/en/packaging.md \
+	docs/en/releases.md docs/en/testing.md docs/en/upgrading.md \
+	docs/zh-TW/autotools.md docs/zh-TW/build.md docs/zh-TW/credits.md \
+	docs/zh-TW/history.md docs/zh-TW/manual.md docs/zh-TW/packaging.md \
+	docs/zh-TW/releases.md docs/zh-TW/testing.md docs/zh-TW/upgrading.md \
 	scripts/manual.py scripts/manual-keys.py scripts/manual-capture.sh \
 	tests/manual.py tests/manual-smoke.sh scripts/debian10.py \
 	cmake/debian10.cmake cmake/debian10-packages.txt tests/debian10-sysroot.py \
