@@ -31,7 +31,7 @@
 #: src/MadAboutDialog.cpp:67
 msgid ""
 msgstr ""
-"Project-Id-Version: MadEdit 0.2.8beta\n"
+"Project-Id-Version: MadEdit Nova\n"
 "Report-Msgid-Bugs-To: madedit@gmail.com\n"
 "POT-Creation-Date: 2009-01-13 16:28+0800\n"
 "PO-Revision-Date: 2007-10-09 04:40+0900\n"
@@ -1163,8 +1163,8 @@ msgid "E&xit"
 msgstr "終了(&X)"
 
 #: src/MadEditFrame.cpp:1156
-msgid "Quit MadEdit"
-msgstr "MadEdit を終了"
+msgid "Quit MadEdit Nova"
+msgstr "MadEdit Nova を終了"
 
 #: src/MadEditFrame.cpp:1159
 msgid "&Edit"
@@ -1991,8 +1991,8 @@ msgid "&Help"
 msgstr "ヘルプ(&H)"
 
 #: src/MadEditFrame.cpp:1461
-msgid "&About MadEdit..."
-msgstr "MadEdit について(&A)..."
+msgid "&About MadEdit Nova..."
+msgstr "MadEdit Nova について(&A)..."
 
 #: src/MadEditFrame.cpp:1465
 msgid "Move caret left one char"
@@ -2143,8 +2143,8 @@ msgid "Toggle Insert/Overwrite Mode"
 msgstr "挿入/上書きモードの切替"
 
 #: src/MadEditFrame.cpp:1641
-msgid "MadEdit"
-msgstr "MadEdit"
+msgid "MadEdit Nova"
+msgstr "MadEdit Nova"
 
 #: src/MadEditFrame.cpp:1983
 msgid "New File"
@@ -2347,8 +2347,8 @@ msgid "Go To Position"
 msgstr "位置の移動"
 
 #: src/MadEditFrame.cpp:4894
-msgid "Press OK to visit our HomePage."
-msgstr "OK でホームページに移動します"
+msgid "Based on the original MadEdit editor."
+msgstr "オリジナルの MadEdit エディターを基にしています。"
 
 #: src/MadFileAssociationDialog.cpp:323
 #, fuzzy
@@ -2943,16 +2943,16 @@ msgid "WxComboBoxLanguage"
 msgstr "WxComboBoxLanguage"
 
 #: src/MadOptionsDialog.cpp:238
-msgid "Language of User Interface (must restart MadEdit)"
-msgstr "ユーザーインターフェース言語 (MadEdit の再起動が必要)"
+msgid "Language of User Interface (must restart MadEdit Nova)"
+msgstr "ユーザーインターフェース言語 (MadEdit Nova の再起動が必要)"
 
 #: src/MadOptionsDialog.cpp:238
 msgid "WxStaticText16"
 msgstr "WxStaticText16"
 
 #: src/MadOptionsDialog.cpp:244
-msgid "Single Instance (must restart MadEdit)"
-msgstr "複数起動を禁止 (MadEdit の再起動が必要)"
+msgid "Single Instance (must restart MadEdit Nova)"
+msgstr "複数起動を禁止 (MadEdit Nova の再起動が必要)"
 
 #: src/MadOptionsDialog.cpp:244
 msgid "WxCheckBoxSingleInstance"
@@ -2990,7 +2990,7 @@ msgstr "テキストファイルとして読み込む最大サイズ"
 
 #: src/MadOptionsDialog.cpp:275
 msgid ""
-"Use this encoding to create new file or when MadEdit cannot determine the "
+"Use this encoding to create new file or when MadEdit Nova cannot determine the "
 "encoding of old file"
 msgstr ""
 "新規ファイルを作成時、エンコード設定がされていない場合は、以前のファイルのエ"
@@ -3018,9 +3018,9 @@ msgstr "WxCheckBoxRestoreCaretPos"
 
 #: src/MadOptionsDialog.cpp:287
 msgid ""
-"Do not save settings to MadEdit.cfg when MadEdit closed (this session only)"
+"Do not save settings when closing MadEdit Nova (this session only)"
 msgstr ""
-"MadEdit を閉じる時に、設定を MadEdit.cfg に保存しない(このセッションのみ)"
+"MadEdit Nova を閉じる時に、設定を MadEdit.cfg に保存しない(このセッションのみ)"
 
 #: src/MadOptionsDialog.cpp:287
 msgid "WxCheckBoxDoNotSaveSettings"
@@ -3035,8 +3035,8 @@ msgid "WxEditMaxLineLength"
 msgstr "WxEditMaxLineLength"
 
 #: src/MadOptionsDialog.cpp:303
-msgid "Max line length before Line-Wrap (must restart MadEdit)"
-msgstr "行折返し最大長 (MadEdit の再起動が必要)"
+msgid "Max line length before Line-Wrap (must restart MadEdit Nova)"
+msgstr "行折返し最大長 (MadEdit Nova の再起動が必要)"
 
 #: src/MadOptionsDialog.cpp:309
 msgid "WxEditMaxColumns"
@@ -3386,8 +3386,8 @@ msgid "WxButtonShowInMenu"
 msgstr "WxButtonShowInMenu"
 
 #: src/MadOptionsDialog.cpp:560
-msgid "Reset all keys to default (must restart MadEdit)"
-msgstr "すべてのキーを初期値にリセット (MadEdit の再起動が必要)"
+msgid "Reset all keys to default (must restart MadEdit Nova)"
+msgstr "すべてのキーを初期値にリセット (MadEdit Nova の再起動が必要)"
 
 #: src/MadOptionsDialog.cpp:560
 msgid "WxCheckBoxResetAllKeys"
@@ -3545,10 +3545,10 @@ msgstr "システムデフォルト"
 
 #: src/MadOptionsDialog.cpp:701
 msgid ""
-"Add MadEdit to the RightClickMenu of Explorer(Deselect to Remove the Entry "
+"Add MadEdit Nova to the RightClickMenu of Explorer(Deselect to Remove the Entry "
 "from Windows Registry)"
 msgstr ""
-"MadEdit のメニューをエクスプローラに追加(削除する時は、レジストリエントリを手"
+"MadEdit Nova のメニューをエクスプローラに追加(削除する時は、レジストリエントリを手"
 "動で除去する必要があります)"
 
 #: src/MadOptionsDialog.cpp:725
@@ -3690,5 +3690,5 @@ msgid "Word Count (Selected Text)"
 msgstr "単語数 (選択テキスト)"
 
 #: src/MadAboutDialog.cpp:82
-msgid "About MadEdit"
-msgstr "MadEdit について..."
+msgid "About MadEdit Nova"
+msgstr "MadEdit Nova について..."

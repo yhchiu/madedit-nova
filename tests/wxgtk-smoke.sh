@@ -79,7 +79,7 @@ printf '[MadEdit]\nIncrementalDiff=1\n' > "$HOME/.madedit/madedit.cfg"
 printf '[ContextShortcuts]\nBindings=text | Ctrl-K Ctrl-D | menuDuplicateLines\n' >> "$HOME/.madedit/madedit.cfg"
 ./madedit "$work/first.txt" > "$log" 2>&1 &
 pid=$!
-main=$(wait_window 'MadEdit - .*first[.]txt')
+main=$(wait_window 'MadEdit Nova - .*first[.]txt')
 xdotool windowfocus --sync "$main"
 xdotool key ctrl+Home
 xdotool type --delay 60 'hello'
@@ -283,7 +283,7 @@ sed -i -e 's/^Ctrl-W=.*/Ctrl-W= * menuWordCount/' -e '/^ReloadFilesList=/d' "$co
 for mode in enable restore; do
     ./madedit "$work/first.txt" >> "$log" 2>&1 &
     pid=$!
-    main=$(wait_window 'MadEdit - .*first[.]txt')
+    main=$(wait_window 'MadEdit Nova - .*first[.]txt')
     xdotool windowfocus --sync "$main"
     if [ "$mode" = enable ]; then
         check_dialog 'Word Count' ctrl+w
@@ -301,7 +301,7 @@ for mode in enable restore; do
             xdotool windowfocus --sync "$main" key ctrl+p
             panel=$(wait_window '^Goto Anything$')
             xdotool windowfocus --sync "$panel" type --delay 50 'first.txt:2'
-            test "$(wait_window 'MadEdit - .*first[.]txt')" = "$main"
+            test "$(wait_window 'MadEdit Nova - .*first[.]txt')" = "$main"
             xdotool key "$action"
             timeout 5 sh -c 'while xdotool search --onlyvisible --name "^Goto Anything$" >/dev/null; do sleep .1; done'
             if [ "$action" = Escape ]; then
@@ -362,7 +362,7 @@ grep -q '^Ctrl-Shift-P= .*menuCommandPalette$' "$config"
 sed -i 's/^Ctrl-Shift-P=.*/Ctrl-Shift-P= menuFind/' "$config"
 ./madedit "$work/first.txt" >> "$log" 2>&1 &
 pid=$!
-main=$(wait_window 'MadEdit - .*first[.]txt')
+main=$(wait_window 'MadEdit Nova - .*first[.]txt')
 check_dialog Search ctrl+shift+p
 check_dialog 'Command Palette' alt+t p
 xdotool windowfocus --sync "$main" key --delay 100 alt+f x
@@ -382,7 +382,7 @@ printf '[MadEdit]\nHotExit=1\nReloadFiles=1\nWindowWidth=930\nWindowHeight=600\n
 printf 'original' > "$HOME/base.txt"
 ./madedit "$HOME/base.txt" >> "$log" 2>&1 &
 pid=$!
-main=$(wait_window 'MadEdit - .*base[.]txt')
+main=$(wait_window 'MadEdit Nova - .*base[.]txt')
 # Type with the surrounding controls hidden and restore them by keyboard.
 xdotool windowfocus --sync "$main" key --delay 180 shift+F11 ctrl+Home
 sleep .4
@@ -409,11 +409,11 @@ grep -q '^WindowWidth=930$' "$HOME/.madedit/madedit.cfg"
 grep -q '^WindowHeight=600$' "$HOME/.madedit/madedit.cfg"
 ./madedit >> "$log" 2>&1 &
 pid=$!
-main=$(wait_window 'MadEdit - .*NoName1[*]')
+main=$(wait_window 'MadEdit Nova - .*NoName1[*]')
 xdotool windowfocus --sync "$main" key --delay 100 F6
-wait_window 'MadEdit - .*NoName2[*]' >/dev/null
+wait_window 'MadEdit Nova - .*NoName2[*]' >/dev/null
 xdotool key --delay 100 F6
-wait_window 'MadEdit - .*base[.]txt[*]' >/dev/null
+wait_window 'MadEdit Nova - .*base[.]txt[*]' >/dev/null
 printf 'original' | cmp - "$HOME/base.txt"
 xdotool key --delay 100 ctrl+s alt+f x
 timeout 10 tail --pid="$pid" -f /dev/null
@@ -428,7 +428,7 @@ mkdir -p "$HOME"
 printf 'int run();\nint test(){ return run(); }\nint run(){ return 1; }\n' > "$HOME/test.cpp"
 ./madedit "$HOME/test.cpp" >> "$log" 2>&1 &
 pid=$!
-main=$(wait_window 'MadEdit - .*test[.]cpp')
+main=$(wait_window 'MadEdit Nova - .*test[.]cpp')
 xdotool windowfocus --sync "$main" key --delay 100 ctrl+Home Right Right Right Right F12
 check_dialog 'Goto References' shift+F12
 xdotool windowfocus --sync "$main" type 'x'
@@ -445,7 +445,7 @@ printf '[MadEdit]\nLiveCompletion=1\n' > "$HOME/.madedit/madedit.cfg"
 cp "$work/.XCompose" "$HOME/.XCompose"
 ./madedit "$HOME/complete.txt" >> "$log" 2>&1 &
 pid=$!
-main=$(wait_window 'MadEdit - .*complete[.]txt')
+main=$(wait_window 'MadEdit Nova - .*complete[.]txt')
 xdotool windowfocus --sync "$main" key --delay 60 ctrl+End a l
 sleep .5
 xdotool key --delay 70 Down Tab space a l
@@ -463,7 +463,7 @@ printf 'z' > "$HOME/macro.txt"
 printf '[MadEdit]\nLiveCompletion=0\n' > "$HOME/.madedit/madedit.cfg"
 ./madedit "$HOME/macro.txt" >> "$log" 2>&1 &
 pid=$!
-main=$(wait_window 'MadEdit - .*macro[.]txt')
+main=$(wait_window 'MadEdit Nova - .*macro[.]txt')
 xdotool windowfocus --sync "$main" key --delay 120 ctrl+Home ctrl+alt+m a b ctrl+alt+m ctrl+shift+p
 xdotool windowfocus --sync "$(wait_window '^Command Palette$')" type --delay 40 'save macro'
 xdotool key Return
@@ -480,7 +480,7 @@ printf 'abz' | cmp - "$HOME/macro.txt"
 grep -q '^demo=v1 U+61 U+62' "$HOME/.madedit/madedit.cfg"
 ./madedit "$HOME/macro.txt" >> "$log" 2>&1 &
 pid=$!
-main=$(wait_window 'MadEdit - .*macro[.]txt')
+main=$(wait_window 'MadEdit Nova - .*macro[.]txt')
 xdotool windowfocus --sync "$main" key --delay 120 ctrl+End ctrl+shift+p
 xdotool windowfocus --sync "$(wait_window '^Command Palette$')" type --delay 40 'run saved macro'
 xdotool key Return

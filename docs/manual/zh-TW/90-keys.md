@@ -349,7 +349,7 @@
 | 功能 | Windows | Linux | 指令代號 |
 | --- | --- | --- | --- |
 | 使用手冊 | F1 | F1 | menuUserManual |
-| 關於 MadEdit ... | — | — | menuAbout |
+| 關於 MadEdit Nova ... | — | — | menuAbout |
 
 ## 編輯器
 

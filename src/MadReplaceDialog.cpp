@@ -498,12 +498,12 @@ void MadReplaceDialog::WxButtonReplaceClick(wxCommandEvent& event)
         {
             if(!StrToInt64(WxEditFrom->GetValue(), from))
             {
-                wxMessageBox(_("The value of 'From' is incorrect."), wxT("MadEdit"), wxOK|wxICON_WARNING);
+                wxMessageBox(_("The value of 'From' is incorrect."), wxT("MadEdit Nova"), wxOK|wxICON_WARNING);
                 return;
             }
             if(!StrToInt64(WxEditTo->GetValue(), to))
             {
-                wxMessageBox(_("The value of 'To' is incorrect."), wxT("MadEdit"), wxOK|wxICON_WARNING);
+                wxMessageBox(_("The value of 'To' is incorrect."), wxT("MadEdit Nova"), wxOK|wxICON_WARNING);
                 return;
             }
 
@@ -532,7 +532,7 @@ void MadReplaceDialog::WxButtonReplaceClick(wxCommandEvent& event)
         case RR_REP_NNEXT:
         case RR_NREP_NNEXT:
             {
-                wxMessageDialog dlg(this, _("Cannot find the matched string.\nReplace is finished."), wxT("MadEdit"));
+                wxMessageDialog dlg(this, _("Cannot find the matched string.\nReplace is finished."), wxT("MadEdit Nova"));
                 dlg.ShowModal();
                 m_FindText->SetFocus();
             }
@@ -580,12 +580,12 @@ void MadReplaceDialog::WxButtonReplaceAllClick(wxCommandEvent& event)
         {
             if(!StrToInt64(WxEditFrom->GetValue(), from))
             {
-                wxMessageBox(_("The value of 'From' is incorrect."), wxT("MadEdit"), wxOK|wxICON_WARNING);
+                wxMessageBox(_("The value of 'From' is incorrect."), wxT("MadEdit Nova"), wxOK|wxICON_WARNING);
                 return;
             }
             if(!StrToInt64(WxEditTo->GetValue(), to))
             {
-                wxMessageBox(_("The value of 'To' is incorrect."), wxT("MadEdit"), wxOK|wxICON_WARNING);
+                wxMessageBox(_("The value of 'To' is incorrect."), wxT("MadEdit Nova"), wxOK|wxICON_WARNING);
                 return;
             }
 
@@ -615,7 +615,7 @@ void MadReplaceDialog::WxButtonReplaceAllClick(wxCommandEvent& event)
             else
                 msg=wxString::Format(_("%d string(s) were replaced."), count);
 
-            wxMessageDialog dlg(this, msg, wxT("MadEdit"));
+            wxMessageDialog dlg(this, msg, wxT("MadEdit Nova"));
             dlg.ShowModal();
         }
 

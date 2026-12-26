@@ -1,4 +1,5 @@
 from collections import Counter
+import gettext
 from html.parser import HTMLParser
 import re
 import runpy
@@ -62,6 +63,15 @@ def files(folder):
 
 
 class ManualTest(unittest.TestCase):
+    def test_brand_in_catalogs(self):
+        for locale in ("it_IT", "ja_JP", "zh_CN", "zh_TW"):
+            with self.subTest(locale=locale), (ROOT / f"po/{locale}.gmo").open("rb") as data:
+                catalog = gettext.GNUTranslations(data)
+                for label in ("About MadEdit Nova", "&About MadEdit Nova...", "Quit MadEdit Nova"):
+                    translated = catalog.gettext(label)
+                    self.assertNotEqual(translated, label)
+                    self.assertIn("MadEdit Nova", translated)
+
     def test_editions(self):
         en, zh = (manual["SOURCE"] / lang for lang in ("en", "zh-TW"))
         index = (manual["SOURCE"] / "README.md").read_text(encoding="utf-8")

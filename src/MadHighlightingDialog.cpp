@@ -973,7 +973,7 @@ void MadHighlightingDialog::WxButtonLoadClick(wxCommandEvent& event)
     }
     else
     {
-        wxMessageBox(_("Cannot load this scheme."), wxT("MadEdit"), wxICON_WARNING|wxOK);
+        wxMessageBox(_("Cannot load this scheme."), wxT("MadEdit Nova"), wxICON_WARNING|wxOK);
     }
 }
 
@@ -996,7 +996,7 @@ void MadHighlightingDialog::WxButtonSaveClick(wxCommandEvent& event)
     }
     else
     {
-        wxMessageBox(_("Cannot save to the scheme."), wxT("MadEdit"), wxICON_WARNING|wxOK);
+        wxMessageBox(_("Cannot save to the scheme."), wxT("MadEdit Nova"), wxICON_WARNING|wxOK);
     }
 }
 
@@ -1018,6 +1018,6 @@ void MadHighlightingDialog::WxButtonDeleteClick(wxCommandEvent& event)
     }
     else
     {
-        wxMessageBox(_("Cannot delete this scheme."), wxT("MadEdit"), wxICON_WARNING|wxOK);
+        wxMessageBox(_("Cannot delete this scheme."), wxT("MadEdit Nova"), wxICON_WARNING|wxOK);
     }
 }

@@ -3,7 +3,7 @@ object frmNewForm: TfrmNewForm
   Top = 8
   AutoScroll = False
   BorderIcons = [biSystemMenu, biMinimize]
-  Caption = 'MadEdit'
+  Caption = 'MadEdit Nova'
   ClientHeight = 455
   ClientWidth = 482
   Color = clAppWorkSpace

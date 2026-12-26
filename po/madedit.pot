@@ -1150,7 +1150,7 @@ msgid "E&xit"
 msgstr ""
 
 #: src/MadEditFrame.cpp:1156
-msgid "Quit MadEdit"
+msgid "Quit MadEdit Nova"
 msgstr ""
 
 #: src/MadEditFrame.cpp:1159
@@ -1955,7 +1955,7 @@ msgid "&Help"
 msgstr ""
 
 #: src/MadEditFrame.cpp:1461
-msgid "&About MadEdit..."
+msgid "&About MadEdit Nova..."
 msgstr ""
 
 #: src/MadEditFrame.cpp:1465
@@ -2107,7 +2107,7 @@ msgid "Toggle Insert/Overwrite Mode"
 msgstr ""
 
 #: src/MadEditFrame.cpp:1641
-msgid "MadEdit"
+msgid "MadEdit Nova"
 msgstr ""
 
 #: src/MadEditFrame.cpp:1983
@@ -2304,7 +2304,7 @@ msgid "Go To Position"
 msgstr ""
 
 #: src/MadEditFrame.cpp:4893
-msgid "Press OK to visit our HomePage."
+msgid "Based on the original MadEdit editor."
 msgstr ""
 
 #: src/MadFileAssociationDialog.cpp:323
@@ -2882,7 +2882,7 @@ msgid "WxComboBoxLanguage"
 msgstr ""
 
 #: src/MadOptionsDialog.cpp:238
-msgid "Language of User Interface (must restart MadEdit)"
+msgid "Language of User Interface (must restart MadEdit Nova)"
 msgstr ""
 
 #: src/MadOptionsDialog.cpp:238
@@ -2890,7 +2890,7 @@ msgid "WxStaticText16"
 msgstr ""
 
 #: src/MadOptionsDialog.cpp:244
-msgid "Single Instance (must restart MadEdit)"
+msgid "Single Instance (must restart MadEdit Nova)"
 msgstr ""
 
 #: src/MadOptionsDialog.cpp:244
@@ -2929,7 +2929,7 @@ msgstr ""
 
 #: src/MadOptionsDialog.cpp:275
 msgid ""
-"Use this encoding to create new file or when MadEdit cannot determine the "
+"Use this encoding to create new file or when MadEdit Nova cannot determine the "
 "encoding of old file"
 msgstr ""
 
@@ -2955,7 +2955,7 @@ msgstr ""
 
 #: src/MadOptionsDialog.cpp:287
 msgid ""
-"Do not save settings to MadEdit.cfg when MadEdit closed (this session only)"
+"Do not save settings when closing MadEdit Nova (this session only)"
 msgstr ""
 
 #: src/MadOptionsDialog.cpp:287
@@ -2971,7 +2971,7 @@ msgid "WxEditMaxLineLength"
 msgstr ""
 
 #: src/MadOptionsDialog.cpp:303
-msgid "Max line length before Line-Wrap (must restart MadEdit)"
+msgid "Max line length before Line-Wrap (must restart MadEdit Nova)"
 msgstr ""
 
 #: src/MadOptionsDialog.cpp:309
@@ -3322,7 +3322,7 @@ msgid "WxButtonShowInMenu"
 msgstr ""
 
 #: src/MadOptionsDialog.cpp:560
-msgid "Reset all keys to default (must restart MadEdit)"
+msgid "Reset all keys to default (must restart MadEdit Nova)"
 msgstr ""
 
 #: src/MadOptionsDialog.cpp:560
@@ -3481,7 +3481,7 @@ msgstr ""
 
 #: src/MadOptionsDialog.cpp:701
 msgid ""
-"Add MadEdit to the RightClickMenu of Explorer(Deselect to Remove the Entry "
+"Add MadEdit Nova to the RightClickMenu of Explorer(Deselect to Remove the Entry "
 "from Windows Registry)"
 msgstr ""
 
@@ -3622,5 +3622,5 @@ msgid "Word Count (Selected Text)"
 msgstr ""
 
 #: src/MadAboutDialog.cpp:82
-msgid "About MadEdit"
+msgid "About MadEdit Nova"
 msgstr ""

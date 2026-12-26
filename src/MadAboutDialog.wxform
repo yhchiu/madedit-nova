@@ -3,7 +3,7 @@ object frmNewForm: TfrmNewForm
   Top = 8
   AutoScroll = False
   BorderIcons = [biSystemMenu, biMinimize]
-  Caption = 'About MadEdit'
+  Caption = 'About MadEdit Nova'
   ClientHeight = 222
   ClientWidth = 431
   Color = clBtnFace
@@ -19,7 +19,6 @@ object frmNewForm: TfrmNewForm
   OnCreate = FormCreate
   OnDestroy = FormDestroy
   OnResize = FormResize
-  EVT_CLOSE = 'MadAboutDialogClose'
   Wx_ICON.Data = {07544269746D617000000000}
   Wx_Name = 'MadAboutDialog'
   Wx_IDName = 'ID_DIALOG1'
@@ -151,28 +150,6 @@ object frmNewForm: TfrmNewForm
         Wx_Hidden = False
         Wx_IDName = 'wxID_OK'
         Wx_IDValue = 1012
-        Wx_Border = 4
-      end
-      object WxButtonCancel: TWxButton
-        Left = 102
-        Top = 4
-        Width = 90
-        Height = 30
-        Caption = '&Cancel'
-        TabOrder = 1
-        Wx_BKColor = clBlack
-        Wx_ButtonStyle = []
-        Wx_Class = 'wxButton'
-        Wx_ControlOrientation = wxControlVertical
-        Wx_Default = False
-        Wx_EventList.Strings = (
-          'EVT_BUTTON:OnClick'
-          'EVT_UPDATE_UI:OnUpdateUI')
-        Wx_FGColor = clBlack
-        Wx_GeneralStyle = []
-        Wx_Hidden = False
-        Wx_IDName = 'wxID_CANCEL'
-        Wx_IDValue = 1013
         Wx_Border = 4
       end
     end

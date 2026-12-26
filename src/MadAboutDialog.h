@@ -43,7 +43,7 @@
 class MadAboutDialog : public wxDialog
 {
 public:
-    MadAboutDialog( wxWindow *parent, wxWindowID id = 1, const wxString &title = wxT("About MadEdit"),
+    MadAboutDialog( wxWindow *parent, wxWindowID id = 1, const wxString &title = wxT("About MadEdit Nova"),
         const wxPoint& pos = wxDefaultPosition,
         const wxSize& size = wxDefaultSize,
         long style = MadAboutDialog_STYLE);
@@ -55,7 +55,6 @@ public:
   //wx-devcpp will remove them. Try adding the custom code 
   //after the block.
   ////GUI Control Declaration Start
-		wxButton *WxButtonCancel;
 		wxButton *WxButtonOK;
 		wxBoxSizer *WxBoxSizer3;
 		wxTextCtrl *WxMemo1;
@@ -84,7 +83,6 @@ public:
    }; //End of Enum
 
 public:
-    void MadAboutDialogClose(wxCloseEvent& event);
     void CreateGUIControls(void);
 
 };

@@ -258,7 +258,7 @@ bool MadSearchDialog::SearchText(Action requested)
     ShowCount();
     if (action == Action::Count)
         wxMessageBox(wxString::Format(_("'%s' was found %d times."), query.text.c_str(),
-                     int(matches->size())), wxT("MadEdit"), wxOK);
+                     int(matches->size())), wxT("MadEdit Nova"), wxOK);
     return true;
 }
 
@@ -504,12 +504,12 @@ void MadSearchDialog::WxButtonFindNextClick(wxCommandEvent& event)
         {
             if(!StrToInt64(WxEditFrom->GetValue(), from))
             {
-                wxMessageBox(_("The value of 'From' is incorrect."), wxT("MadEdit"), wxOK|wxICON_WARNING);
+                wxMessageBox(_("The value of 'From' is incorrect."), wxT("MadEdit Nova"), wxOK|wxICON_WARNING);
                 return;
             }
             if(!StrToInt64(WxEditTo->GetValue(), to))
             {
-                wxMessageBox(_("The value of 'To' is incorrect."), wxT("MadEdit"), wxOK|wxICON_WARNING);
+                wxMessageBox(_("The value of 'To' is incorrect."), wxT("MadEdit Nova"), wxOK|wxICON_WARNING);
                 return;
             }
 
@@ -592,12 +592,12 @@ void MadSearchDialog::WxButtonFindPrevClick(wxCommandEvent& event)
         {
             if(!StrToInt64(WxEditFrom->GetValue(), from))
             {
-                wxMessageBox(_("The value of 'From' is incorrect."), wxT("MadEdit"), wxOK|wxICON_WARNING);
+                wxMessageBox(_("The value of 'From' is incorrect."), wxT("MadEdit Nova"), wxOK|wxICON_WARNING);
                 return;
             }
             if(!StrToInt64(WxEditTo->GetValue(), to))
             {
-                wxMessageBox(_("The value of 'To' is incorrect."), wxT("MadEdit"), wxOK|wxICON_WARNING);
+                wxMessageBox(_("The value of 'To' is incorrect."), wxT("MadEdit Nova"), wxOK|wxICON_WARNING);
                 return;
             }
 
@@ -886,12 +886,12 @@ void MadSearchDialog::WxButtonCountClick(wxCommandEvent& event)
         {
             if(!StrToInt64(WxEditFrom->GetValue(), from))
             {
-                wxMessageBox(_("The value of 'From' is incorrect."), wxT("MadEdit"), wxOK|wxICON_WARNING);
+                wxMessageBox(_("The value of 'From' is incorrect."), wxT("MadEdit Nova"), wxOK|wxICON_WARNING);
                 return;
             }
             if(!StrToInt64(WxEditTo->GetValue(), to))
             {
-                wxMessageBox(_("The value of 'To' is incorrect."), wxT("MadEdit"), wxOK|wxICON_WARNING);
+                wxMessageBox(_("The value of 'To' is incorrect."), wxT("MadEdit Nova"), wxOK|wxICON_WARNING);
                 return;
             }
 
@@ -919,6 +919,6 @@ void MadSearchDialog::WxButtonCountClick(wxCommandEvent& event)
     {
         wxString msg;
         msg.Printf(_("'%s' was found %d times."), text.c_str(), count);
-        wxMessageBox(msg, wxT("MadEdit"), wxOK);
+        wxMessageBox(msg, wxT("MadEdit Nova"), wxOK);
     }
 }

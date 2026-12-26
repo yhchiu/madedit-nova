@@ -3180,7 +3180,7 @@ bool MadEdit::SaveToFile(const wxString &filename)
     if(m_Lines->SaveToFile(filename, tempdir)==false)
     {
         wxMessageDialog dlg(this, wxString(_("Cannot save this file:")) +wxT("\n\n") + filename,
-                            wxT("MadEdit"), wxOK|wxICON_ERROR );
+                            wxT("MadEdit Nova"), wxOK|wxICON_ERROR );
         dlg.ShowModal();
 
         return false;
@@ -3210,7 +3210,7 @@ int MadEdit::Save(bool ask, const wxString &title, bool saveas) // return YES, N
     if(m_Modified && ask) //ask the user to save this file
     {
         wxMessageDialog dlg(this, wxString(_("Do you want to save this file?")) +wxT("\n\n") + filename,
-            wxT("MadEdit"), wxYES_NO|wxCANCEL|wxICON_QUESTION );
+            wxT("MadEdit Nova"), wxYES_NO|wxCANCEL|wxICON_QUESTION );
 
         ret=dlg.ShowModal();
     }
@@ -3264,7 +3264,7 @@ bool MadEdit::Reload()
 
     if(m_Modified)
     {
-        wxMessageDialog dlg(this, _("Do you want to discard changes?"), wxT("MadEdit"), wxYES_NO|wxICON_QUESTION );
+        wxMessageDialog dlg(this, _("Do you want to discard changes?"), wxT("MadEdit Nova"), wxYES_NO|wxICON_QUESTION );
         if(dlg.ShowModal()!=wxID_YES)
         {
             return false;
@@ -3301,7 +3301,7 @@ bool MadEdit::ReloadByModificationTime()
     wxMessageDialog dlg(this,
         wxString(_("This file has been changed by another application."))+ wxT("\n")+
         wxString(_("Do you want to reload it?"))+ wxT("\n\n")+ m_Lines->m_Name,
-        wxT("MadEdit"), wxYES_NO|wxICON_QUESTION );
+        wxT("MadEdit Nova"), wxYES_NO|wxICON_QUESTION );
     if(dlg.ShowModal()!=wxID_YES)
     {
         return false;
@@ -3546,7 +3546,7 @@ bool MadEdit::StringToHex(wxString ws, vector<wxByte> &hex)
         if(len<2)
         {
             wxMessageDialog dlg(NULL, errmsg+wxT("\n\n")+ws,
-                            wxT("MadEdit"), wxOK|wxICON_ERROR );
+                            wxT("MadEdit Nova"), wxOK|wxICON_ERROR );
             dlg.ShowModal();
             return false;
         }
@@ -3558,7 +3558,7 @@ bool MadEdit::StringToHex(wxString ws, vector<wxByte> &hex)
         if(b0<0 || b1<0)
         {
             wxMessageDialog dlg(NULL, errmsg+wxT("\n\n")+ws,
-                            wxT("MadEdit"), wxOK|wxICON_ERROR );
+                            wxT("MadEdit Nova"), wxOK|wxICON_ERROR );
             dlg.ShowModal();
             return false;
         }

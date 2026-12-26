@@ -158,8 +158,7 @@
 #ifndef MADEDIT_VERSION
 #define MADEDIT_VERSION "0.2.9"
 #endif
-wxString g_MadEdit_Version(wxT("MadEdit v") wxT(MADEDIT_VERSION));
-wxString g_MadEdit_URL(wxT("http://madedit.sourceforge.net/wiki"));
+wxString g_MadEdit_Version(wxT("MadEdit Nova v") wxT(MADEDIT_VERSION));
 
 
 extern wxString g_MadEditAppDir, g_MadEditHomeDir;
@@ -802,7 +801,7 @@ void OnEditStatusChanged(MadEdit *madedit)
         {
             if(filename.IsEmpty())
                 filename=title;
-            g_MainFrame->SetTitle(wxString(wxT("MadEdit - ["))+ filename +wxString(wxT("] ")));
+            g_MainFrame->SetTitle(wxString(wxT("MadEdit Nova - ["))+ filename +wxString(wxT("] ")));
 
             wxString enc=madedit->GetEncodingName();
             if(madedit->HasBOM())
@@ -1217,7 +1216,7 @@ CommandData CommandTable[]=
     { 0, 1, menuOpen,         wxT("menuOpen"),         _("&Open File..."),     wxT("Ctrl-O"),       wxITEM_NORMAL,    fileopen_xpm_idx,  0,                        _("Open an existing file")},
     { 0, 1, menuOpenFolder, wxT("menuOpenFolder"), _("Open Folder..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Browse files in a folder")},
     { 0, 1, menuSwitchWorkspace, wxT("menuSwitchWorkspace"), _("Switch Workspace..."), wxT("Ctrl-Alt-P"), wxITEM_NORMAL, -1, 0, _("Choose a recent folder without closing tabs")},
-    { 0, 1, menuOpenProject, wxT("menuOpenProject"), _("Open Project..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Open a MadEdit project")},
+    { 0, 1, menuOpenProject, wxT("menuOpenProject"), _("Open Project..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Open a MadEdit Nova project")},
     { 0, 1, menuSaveProjectAs, wxT("menuSaveProjectAs"), _("Save Project As..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Save the workspace folders as a project")},
     { 0, 1, menuAddProjectFolder, wxT("menuAddProjectFolder"), _("Add Folder to Project..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Add a folder and save the project")},
     { 0, 1, menuWatchWorkspace, wxT("menuWatchWorkspace"), _("Watch Workspace"), wxT(""), wxITEM_CHECK, -1, 0, _("Monitor folder and file changes")},
@@ -1242,7 +1241,7 @@ CommandData CommandTable[]=
     { 0, 1, 0,                0,                       0,                      0,                   wxITEM_SEPARATOR, -1,                0,                        0},
     { 0, 1, menuRecentFiles,  wxT("menuRecentFiles"),  _("Recent Files"),      wxT(""),             wxITEM_NORMAL,    -1,                &g_Menu_File_RecentFiles, 0},
     { 0, 1, 0,                0,                       0,                      0,                   wxITEM_SEPARATOR, -1,                0,                        0},
-    { 0, 1, menuExit,         wxT("menuExit"),         _("E&xit"),             wxT(""),             wxITEM_NORMAL,    quit_xpm_idx,      0,                        _("Quit MadEdit")},
+    { 0, 1, menuExit,         wxT("menuExit"),         _("E&xit"),             wxT(""),             wxITEM_NORMAL,    quit_xpm_idx,      0,                        _("Quit MadEdit Nova")},
 
     // Edit
     { 0, 0, 0, 0, _("&Edit"), 0, wxITEM_NORMAL, 0, &g_Menu_Edit, 0},
@@ -1614,7 +1613,7 @@ CommandData CommandTable[]=
     // Help
     { 0, 0, 0, 0, _("&Help"), 0, wxITEM_NORMAL, 0, &g_Menu_Help, 0},
     { 0, 1, menuUserManual, wxT("menuUserManual"), _("&User Manual"), wxT("F1"), wxITEM_NORMAL, -1, 0, _("Open the offline user manual")},
-    { 0, 1, menuAbout, wxT("menuAbout"), _("&About MadEdit..."), wxT(""),       wxITEM_NORMAL, Mad_16x15_xpm_idx, 0, wxT("")},
+    { 0, 1, menuAbout, wxT("menuAbout"), _("&About MadEdit Nova..."), wxT(""),       wxITEM_NORMAL, Mad_16x15_xpm_idx, 0, wxT("")},
     // end menu
 
     // begin editor
@@ -1941,7 +1940,7 @@ void MadEditFrame::CreateGUIControls(void)
 	WxToolBar1->Realize();
 	SetToolBar(WxToolBar1);
 	SetStatusBar(WxStatusBar1);
-	SetTitle(_("MadEdit"));
+	SetTitle(_("MadEdit Nova"));
 	SetIcon(wxNullIcon);
 	SetSize(8,8,490,487);
 	Center();
@@ -1974,7 +1973,7 @@ void MadEditFrame::CreateGUIControls(void)
     WxToolBar1->Realize();
     this->SetToolBar(WxToolBar1);
     this->SetStatusBar(WxStatusBar1);
-    this->SetTitle(wxT("MadEdit "));
+    this->SetTitle(wxT("MadEdit Nova "));
 
 #if defined(__WXMSW__)
     SetIcon(wxIcon(wxT("appicon")));
@@ -3245,7 +3244,7 @@ void MadEditFrame::OnFolder(wxCommandEvent &event)
 {
     if (event.GetId() == menuOpenProject)
     {
-        wxFileDialog dialog(this, _("Open Project"), {}, {}, _("MadEdit projects (*.mad-project)|*.mad-project"),
+        wxFileDialog dialog(this, _("Open Project"), {}, {}, _("MadEdit Nova projects (*.mad-project)|*.mad-project"),
                             wxFD_OPEN | wxFD_FILE_MUST_EXIST);
         if (dialog.ShowModal() == wxID_OK) OpenProject(dialog.GetPath());
         return;
@@ -3271,7 +3270,7 @@ void MadEditFrame::OnFolder(wxCommandEvent &event)
         }
         wxFileName name(project.file);
         wxFileDialog save(this, _("Save Project As"), name.GetPath(), name.GetFullName(),
-                          _("MadEdit projects (*.mad-project)|*.mad-project"), wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
+                          _("MadEdit Nova projects (*.mad-project)|*.mad-project"), wxFD_SAVE | wxFD_OVERWRITE_PROMPT);
         if (save.ShowModal() == wxID_OK)
         {
             if (project.SaveAs(save.GetPath())) OpenProject(save.GetPath());
@@ -3344,7 +3343,7 @@ bool MadEditFrame::OpenProject(const wxString &file)
     MadProject project;
     if (!project.Load(file))
     {
-        SetStatusText(_("Invalid or unreadable MadEdit project."));
+        SetStatusText(_("Invalid or unreadable MadEdit Nova project."));
         return false;
     }
     auto first = std::find_if(project.roots.begin(), project.roots.end(),
@@ -3822,7 +3821,7 @@ void MadEditFrame::OnNotebookPageChanged(wxAuiNotebookEvent& event)
         if(g_ActiveMadEdit->IsModified() && title[title.Len()-1]!=wxT('*'))
             title += wxT('*');
 
-        SetTitle(wxString(wxT("MadEdit - ["))+ title +wxString(wxT("] ")));
+        SetTitle(wxString(wxT("MadEdit Nova - ["))+ title +wxString(wxT("] ")));
 
         OnEditSelectionChanged(g_ActiveMadEdit);
         OnEditStatusChanged(g_ActiveMadEdit);
@@ -3834,7 +3833,7 @@ void MadEditFrame::OnNotebookPageChanged(wxAuiNotebookEvent& event)
     }
     else
     {
-        SetTitle(wxString(wxT("MadEdit ")));
+        SetTitle(wxString(wxT("MadEdit Nova ")));
     }
 }
 
@@ -3863,7 +3862,7 @@ void MadEditFrame::UpdateAfterPageClose()
     if(m_Notebook->GetPageCount()==0)
     {
         g_ActiveMadEdit=NULL;
-        SetTitle(wxString(wxT("MadEdit ")));
+        SetTitle(wxString(wxT("MadEdit Nova ")));
         OnEditSelectionChanged(NULL);
         OnEditStatusChanged(NULL);
     }
@@ -3885,7 +3884,7 @@ void MadEditFrame::UpdateAfterPageClose()
             if(g_ActiveMadEdit->IsModified() && title[title.Len()-1]!=wxT('*'))
                 title += wxT('*');
 
-            SetTitle(wxString(wxT("MadEdit - ["))+ title +wxString(wxT("] ")));
+            SetTitle(wxString(wxT("MadEdit Nova - ["))+ title +wxString(wxT("] ")));
         }
         if (!m_PreviewDepth) g_ActiveMadEdit->ReloadByModificationTime();
     }
@@ -4399,7 +4398,7 @@ void MadEditFrame::OpenFile(const wxString &filename, bool mustExist, bool prese
     if(g_ActiveMadEdit->IsModified() && title[title.Len()-1]!=wxT('*'))
         title += wxT('*');
 
-    SetTitle(wxString(wxT("MadEdit - ["))+ title +wxString(wxT("] ")));
+    SetTitle(wxString(wxT("MadEdit Nova - ["))+ title +wxString(wxT("] ")));
 }
 
 void MadEditFrame::CloseFile(int pageId)
@@ -5037,7 +5036,7 @@ void MadEditFrame::OnFileCloseAll(wxCommandEvent& event)
         m_PageClosing=false;
 
         g_ActiveMadEdit=NULL;
-        SetTitle(wxString(wxT("MadEdit ")));
+        SetTitle(wxString(wxT("MadEdit Nova ")));
         OnEditSelectionChanged(NULL);
         OnEditStatusChanged(NULL);
     }
@@ -5096,7 +5095,7 @@ void MadEditFrame::OnFilePrintPreview(wxCommandEvent& event)
     }
     else
     {
-        wxPreviewFrame *frame = new wxPreviewFrame(preview, this, _T("MadEdit Print Preview"),
+        wxPreviewFrame *frame = new wxPreviewFrame(preview, this, _T("MadEdit Nova Print Preview"),
             wxPoint(0, 0),
 #ifdef __WXMSW__
             wxSize(600, 720)
@@ -6125,7 +6124,7 @@ void MadEditFrame::OnToolsOptions(wxCommandEvent& event)
 #ifdef __WXMSW__
         if(g_OptionsDialog->WxCheckBoxRightClickMenu->GetValue())
         {
-            wxRegKey *pRegKey = new wxRegKey(wxT("HKEY_CLASSES_ROOT\\*\\shell\\MadEdit\\command"));
+            wxRegKey *pRegKey = new wxRegKey(wxT("HKEY_CURRENT_USER\\Software\\Classes\\*\\shell\\MadEdit Nova\\command"));
             pRegKey->Create();
             wxString exepath=GetExecutablePath();
             pRegKey->SetValue(wxEmptyString, wxString(wxT('"'))+exepath+wxString(wxT("\" \"%1\"")));
@@ -6133,7 +6132,7 @@ void MadEditFrame::OnToolsOptions(wxCommandEvent& event)
         }
         else
         {
-            wxRegKey *pRegKey = new wxRegKey(wxT("HKEY_CLASSES_ROOT\\*\\shell\\MadEdit"));
+            wxRegKey *pRegKey = new wxRegKey(wxT("HKEY_CURRENT_USER\\Software\\Classes\\*\\shell\\MadEdit Nova"));
             pRegKey->DeleteSelf();
             delete pRegKey;
         }
@@ -6548,7 +6547,7 @@ void MadEditFrame::OnUserManual(wxCommandEvent&)
     const auto path = FindUserManual(locale ? locale->GetCanonicalName() : wxString(), roots);
     if (path.empty())
     {
-        wxMessageBox(_("User manual not found. Restore the help folder from the MadEdit package."),
+        wxMessageBox(_("User manual not found. Restore the help folder from the MadEdit Nova package."),
                      _("User Manual"), wxOK | wxICON_WARNING, this);
         return;
     }
@@ -6565,41 +6564,8 @@ void MadEditFrame::OnUserManual(wxCommandEvent&)
 void MadEditFrame::OnHelpAbout(wxCommandEvent& event)
 {
     MadAboutDialog dlg(this);
-    dlg.WxMemo1->AppendText(g_MadEdit_Version + wxT("\n\n")+
-                            g_MadEdit_URL + wxT("\n\n")+
-                            _("Press OK to visit our HomePage."));
-
-    if(dlg.ShowModal()==wxID_OK)
-    {
-#ifdef __WXGTK__
-        const wxChar *browsers[]=
-        {
-            wxT("/usr/bin/firefox"),
-            wxT("/usr/bin/mozilla"),
-            wxT("/usr/kde/3.5/bin/konqueror"),
-            wxT("/usr/kde/3.4/bin/konqueror"),
-            wxT("/usr/kde/3.3/bin/konqueror"),
-            wxT("/usr/kde/3.2/bin/konqueror"),
-        };
-        int idx=0;
-        int count=sizeof(browsers)/sizeof(browsers[0]);
-        do
-        {
-            if(wxFileExists(wxString(browsers[idx])))
-                break;
-        }while(++idx < count);
-
-        if(idx < count)
-        {
-            wxExecute(wxString(browsers[idx]) +wxT(' ') +g_MadEdit_URL);
-        }
-        else
-        {
-            wxLaunchDefaultBrowser(g_MadEdit_URL);
-        }
-#else
-        wxLaunchDefaultBrowser(g_MadEdit_URL);
-#endif
-    }
+    dlg.WxMemo1->AppendText(g_MadEdit_Version + wxT("\n\nClassic roots. Modern editing.\n\n") +
+                            _("Based on the original MadEdit editor."));
+    dlg.ShowModal();
 }
 

@@ -109,6 +109,15 @@ void DeleteConfig()
 
 bool MadEditApp::OnInit()
 {
+    // Keep the pre-Nova wx paths for preferences, sessions and recovery
+    // independent of the executable or bundle name.
+#if defined(__WXMSW__) || defined(__WXOSX__)
+    SetAppName("MadEdit");
+#else
+    SetAppName("madedit");
+#endif
+    SetAppDisplayName("MadEdit Nova");
+
 #ifdef __WXOSX__
     g_MadEditAppDir = wxStandardPaths::Get().GetResourcesDir() + wxFILE_SEP_PATH;
 #else

@@ -5,7 +5,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: MadEdit 0.2.7\n"
+"Project-Id-Version: MadEdit Nova\n"
 "Report-Msgid-Bugs-To: madedit@gmail.com\n"
 "POT-Creation-Date: 2007-10-08 01:25+0800\n"
 "PO-Revision-Date: 2007-02-27 12:31+0100\n"
@@ -1127,8 +1127,8 @@ msgid "E&xit"
 msgstr "&Esci"
 
 #: src/MadEditFrame.cpp:1156
-msgid "Quit MadEdit"
-msgstr "Chiude MadEdit"
+msgid "Quit MadEdit Nova"
+msgstr "Chiude MadEdit Nova"
 
 #: src/MadEditFrame.cpp:1159
 msgid "&Edit"
@@ -1938,8 +1938,8 @@ msgid "&Help"
 msgstr "&Aiuto"
 
 #: src/MadEditFrame.cpp:1461
-msgid "&About MadEdit..."
-msgstr "&A proposito di MadEdit..."
+msgid "&About MadEdit Nova..."
+msgstr "&A proposito di MadEdit Nova..."
 
 #: src/MadEditFrame.cpp:1465
 msgid "Move caret left one char"
@@ -2090,8 +2090,8 @@ msgid "Toggle Insert/Overwrite Mode"
 msgstr "Commuta Modalità Inserimento/Sovrascrittura"
 
 #: src/MadEditFrame.cpp:1641
-msgid "MadEdit"
-msgstr "MadEdit"
+msgid "MadEdit Nova"
+msgstr "MadEdit Nova"
 
 #: src/MadEditFrame.cpp:1983
 msgid "New File"
@@ -2291,8 +2291,8 @@ msgid "Go To Position"
 msgstr "Va alla Posizione"
 
 #: src/MadEditFrame.cpp:4893
-msgid "Press OK to visit our HomePage."
-msgstr "Premi OK per visitare il Sito."
+msgid "Based on the original MadEdit editor."
+msgstr "Basato sull’editor originale MadEdit."
 
 #: src/MadFileAssociationDialog.cpp:323
 msgid "Associated File Types:"
@@ -2871,16 +2871,16 @@ msgid "WxComboBoxLanguage"
 msgstr "WxComboBoxLanguage"
 
 #: src/MadOptionsDialog.cpp:238
-msgid "Language of User Interface (must restart MadEdit)"
-msgstr "Linguaggio Interfaccia (Riavviare MadEdit)"
+msgid "Language of User Interface (must restart MadEdit Nova)"
+msgstr "Linguaggio Interfaccia (Riavviare MadEdit Nova)"
 
 #: src/MadOptionsDialog.cpp:238
 msgid "WxStaticText16"
 msgstr "WxStaticText16"
 
 #: src/MadOptionsDialog.cpp:244
-msgid "Single Instance (must restart MadEdit)"
-msgstr "Singlola Istanza di MadEdit (Riavviare MadEdit)"
+msgid "Single Instance (must restart MadEdit Nova)"
+msgstr "Singlola Istanza di MadEdit Nova (Riavviare MadEdit Nova)"
 
 #: src/MadOptionsDialog.cpp:244
 msgid "WxCheckBoxSingleInstance"
@@ -2920,7 +2920,7 @@ msgstr "Dimensione Massima del File di Testo Caricabile"
 
 #: src/MadOptionsDialog.cpp:275
 msgid ""
-"Use this encoding to create new file or when MadEdit cannot determine the "
+"Use this encoding to create new file or when MadEdit Nova cannot determine the "
 "encoding of old file"
 msgstr ""
 "Codifica Caratteri usata per un Nuovo File o per un File con Codifica non "
@@ -2948,7 +2948,7 @@ msgstr "WxCheckBoxRestoreCaretPos"
 
 #: src/MadOptionsDialog.cpp:287
 msgid ""
-"Do not save settings to MadEdit.cfg when MadEdit closed (this session only)"
+"Do not save settings when closing MadEdit Nova (this session only)"
 msgstr ""
 "DisabilitazioneTEMPORANEA (solo Sessione Corrente) del Salvataggio "
 "Automatico di Fine Sessione delle Impostazioni (File MadEdit.cfg)"
@@ -2966,10 +2966,10 @@ msgid "WxEditMaxLineLength"
 msgstr "WxEditMaxLineLength"
 
 #: src/MadOptionsDialog.cpp:303
-msgid "Max line length before Line-Wrap (must restart MadEdit)"
+msgid "Max line length before Line-Wrap (must restart MadEdit Nova)"
 msgstr ""
 "Dimensine massima della Linea oltre la quale viene Forzato l'Accapo "
-"Automatico (Riavviare MadEdit)"
+"Automatico (Riavviare MadEdit Nova)"
 
 #: src/MadOptionsDialog.cpp:309
 msgid "WxEditMaxColumns"
@@ -3319,8 +3319,8 @@ msgid "WxButtonShowInMenu"
 msgstr "WxButtonShowInMenu"
 
 #: src/MadOptionsDialog.cpp:560
-msgid "Reset all keys to default (must restart MadEdit)"
-msgstr "Ripristina Scorciatoie Predefinite (Riavviare MadEdit)"
+msgid "Reset all keys to default (must restart MadEdit Nova)"
+msgstr "Ripristina Scorciatoie Predefinite (Riavviare MadEdit Nova)"
 
 #: src/MadOptionsDialog.cpp:560
 msgid "WxCheckBoxResetAllKeys"
@@ -3483,10 +3483,10 @@ msgstr "Di Sistema"
 
 #: src/MadOptionsDialog.cpp:701
 msgid ""
-"Add MadEdit to the RightClickMenu of Explorer(Deselect to Remove the Entry "
+"Add MadEdit Nova to the RightClickMenu of Explorer(Deselect to Remove the Entry "
 "from Windows Registry)"
 msgstr ""
-"Aggiungi MadEdit al Menu Contestuale di Explorer (Deselezionare per "
+"Aggiungi MadEdit Nova al Menu Contestuale di Explorer (Deselezionare per "
 "Eliminare la Voce nei Registri di Windows)"
 
 #: src/MadOptionsDialog.cpp:725
@@ -3626,5 +3626,5 @@ msgid "Word Count (Selected Text)"
 msgstr "Conteggio Parole (Testo Selezionato)"
 
 #: src/MadAboutDialog.cpp:82
-msgid "About MadEdit"
-msgstr "A proposito di MadEdit..."
+msgid "About MadEdit Nova"
+msgstr "A proposito di MadEdit Nova..."

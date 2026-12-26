@@ -62,7 +62,7 @@ shot() {
 }
 "$2/madedit" "$work/demo/src/report.py" &
 pid=$!
-main=$(window '^MadEdit - .*report[.]py')
+main=$(window '^MadEdit Nova - .*report[.]py')
 focus "$main"
 keys F4
 focus "$(window '^Open Project$')"

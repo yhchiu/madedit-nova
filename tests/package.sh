@@ -23,12 +23,12 @@ case "$target" in
         cmp "$root/madedit.desktop" deb/usr/share/applications/madedit.desktop
         cmp "$root/madedit.xpm" deb/usr/share/pixmaps/madedit.xpm
         diff -r MadEdit deb/usr/lib/madedit
-        strings -eL MadEdit/madedit | grep -Fx "MadEdit v$version"
+        strings -eL MadEdit/madedit | grep -Fx "MadEdit Nova v$version"
         resources=MadEdit
         ;;
     windows-x86_64)
         cmake -E tar xf "$base-portable.zip"
-        strings -el MadEdit/MadEdit.exe | grep -Fx "MadEdit v$version"
+        strings -el MadEdit/MadEdit.exe | grep -Fx "MadEdit Nova v$version"
         export HOME="$work" WINEPREFIX="$work/prefix" WINEDEBUG=-all
         export WINEDLLOVERRIDES='mscoree,mshtml='
         wine=$(command -v wine64 || command -v wine || echo /usr/lib/wine/wine64)

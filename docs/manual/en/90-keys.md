@@ -349,7 +349,7 @@ Enable this option under Tools to redirect just these keys. Turn it off to resto
 | Action | Windows | Linux | Command ID |
 | --- | --- | --- | --- |
 | User Manual | F1 | F1 | menuUserManual |
-| About MadEdit... | — | — | menuAbout |
+| About MadEdit Nova... | — | — | menuAbout |
 
 ## Editor
 

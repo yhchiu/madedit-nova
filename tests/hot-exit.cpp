@@ -328,10 +328,12 @@ class SessionApp : public MadEditApp
 public:
     bool OnInit() override
     {
-        SetAppName("madedit");
         CHECK(wxGetEnv("MADEDIT_TEST_STEP", &step));
         choices.Register();
-        return MadEditApp::OnInit();
+        if (!MadEditApp::OnInit()) return false;
+        CHECK(GetAppDisplayName() == "MadEdit Nova");
+        CHECK(GetAppName() == "madedit");
+        return true;
     }
     int OnRun() override
     {

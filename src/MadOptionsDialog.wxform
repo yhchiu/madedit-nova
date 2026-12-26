@@ -140,7 +140,7 @@ object frmNewForm: TfrmNewForm
               Top = 5
               Width = 239
               Height = 17
-              Caption = 'Language of User Interface (must restart MadEdit)'
+              Caption = 'Language of User Interface (must restart MadEdit Nova)'
               TabOrder = 1
               Wx_BGColor = clBlack
               Wx_Class = 'wxStaticText'
@@ -171,7 +171,7 @@ object frmNewForm: TfrmNewForm
               Top = 2
               Width = 300
               Height = 20
-              Caption = 'Single Instance (must restart MadEdit)'
+              Caption = 'Single Instance (must restart MadEdit Nova)'
               TabOrder = 0
               Wx_BGColor = clBlack
               Wx_CheckBoxStyle = []
@@ -357,7 +357,7 @@ object frmNewForm: TfrmNewForm
               Width = 451
               Height = 17
               Caption = 
-                'Use this encoding to create new file or when MadEdit cannot dete' +
+                'Use this encoding to create new file or when MadEdit Nova cannot dete' +
                 'rmine the encoding of old file'
               TabOrder = 1
               Wx_BGColor = clBlack
@@ -428,8 +428,7 @@ object frmNewForm: TfrmNewForm
               Width = 400
               Height = 20
               Caption = 
-                'Do not save settings to MadEdit.cfg when MadEdit closed (this se' +
-                'ssion only)'
+                'Do not save settings when closing MadEdit Nova (this session only)'
               TabOrder = 0
               Wx_BGColor = clBlack
               Wx_CheckBoxStyle = []
@@ -518,7 +517,7 @@ object frmNewForm: TfrmNewForm
               Width = 300
               Height = 17
               AutoSize = False
-              Caption = 'Max line length before Line-Wrap (must restart MadEdit)'
+              Caption = 'Max line length before Line-Wrap (must restart MadEdit Nova)'
               TabOrder = 1
               Wx_BGColor = clBlack
               Wx_Class = 'wxStaticText'
@@ -2045,7 +2044,7 @@ object frmNewForm: TfrmNewForm
                 Top = 5
                 Width = 250
                 Height = 17
-                Caption = 'Reset all keys to default (must restart MadEdit)'
+                Caption = 'Reset all keys to default (must restart MadEdit Nova)'
                 TabOrder = 0
                 Wx_BGColor = clBlack
                 Wx_CheckBoxStyle = []

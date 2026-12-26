@@ -5,7 +5,7 @@
 #
 msgid ""
 msgstr ""
-"Project-Id-Version: MadEdit 0.2.8\n"
+"Project-Id-Version: MadEdit Nova\n"
 "Report-Msgid-Bugs-To: madedit@gmail.com\n"
 "POT-Creation-Date: 2007-10-08 01:25+0800\n"
 "PO-Revision-Date: 2006-05-05 19:36+0800\n"
@@ -1127,8 +1127,8 @@ msgid "E&xit"
 msgstr "結束(&X)"
 
 #: src/MadEditFrame.cpp:1156
-msgid "Quit MadEdit"
-msgstr "離開 MadEdit"
+msgid "Quit MadEdit Nova"
+msgstr "離開 MadEdit Nova"
 
 #: src/MadEditFrame.cpp:1159
 msgid "&Edit"
@@ -1932,8 +1932,8 @@ msgid "&Help"
 msgstr "求助(&H)"
 
 #: src/MadEditFrame.cpp:1461
-msgid "&About MadEdit..."
-msgstr "關於 MadEdit (&A)..."
+msgid "&About MadEdit Nova..."
+msgstr "關於 MadEdit Nova (&A)..."
 
 #: src/MadEditFrame.cpp:1465
 msgid "Move caret left one char"
@@ -2084,8 +2084,8 @@ msgid "Toggle Insert/Overwrite Mode"
 msgstr "切換插入/覆寫模式"
 
 #: src/MadEditFrame.cpp:1641
-msgid "MadEdit"
-msgstr "MadEdit"
+msgid "MadEdit Nova"
+msgstr "MadEdit Nova"
 
 #: src/MadEditFrame.cpp:1983
 msgid "New File"
@@ -2285,8 +2285,8 @@ msgid "Go To Position"
 msgstr "跳到檔案位置"
 
 #: src/MadEditFrame.cpp:4893
-msgid "Press OK to visit our HomePage."
-msgstr "按「確定」可以參觀我們的網頁."
+msgid "Based on the original MadEdit editor."
+msgstr "以原版 MadEdit 編輯器為基礎開發。"
 
 #: src/MadFileAssociationDialog.cpp:323
 msgid "Associated File Types:"
@@ -2865,7 +2865,7 @@ msgid "WxComboBoxLanguage"
 msgstr "WxComboBoxLanguage"
 
 #: src/MadOptionsDialog.cpp:238
-msgid "Language of User Interface (must restart MadEdit)"
+msgid "Language of User Interface (must restart MadEdit Nova)"
 msgstr ""
 
 #: src/MadOptionsDialog.cpp:238
@@ -2873,8 +2873,8 @@ msgid "WxStaticText16"
 msgstr "WxStaticText16"
 
 #: src/MadOptionsDialog.cpp:244
-msgid "Single Instance (must restart MadEdit)"
-msgstr "只執行MadEdit一次，不要重覆開啟MadEdit (需要重新啟動)"
+msgid "Single Instance (must restart MadEdit Nova)"
+msgstr "只允許執行一個 MadEdit Nova (需要重新啟動)"
 
 #: src/MadOptionsDialog.cpp:244
 msgid "WxCheckBoxSingleInstance"
@@ -2912,7 +2912,7 @@ msgstr "以文字檔方式開啟的最大檔案長度，超過時以十六進位
 
 #: src/MadOptionsDialog.cpp:275
 msgid ""
-"Use this encoding to create new file or when MadEdit cannot determine the "
+"Use this encoding to create new file or when MadEdit Nova cannot determine the "
 "encoding of old file"
 msgstr "開啟新檔或無法判斷檔案的編碼時，使用此編碼"
 
@@ -2938,7 +2938,7 @@ msgstr "WxCheckBoxRestoreCaretPos"
 
 #: src/MadOptionsDialog.cpp:287
 msgid ""
-"Do not save settings to MadEdit.cfg when MadEdit closed (this session only)"
+"Do not save settings when closing MadEdit Nova (this session only)"
 msgstr "程式結束時不要把選項回存到 MadEdit.cfg (只對這次執行有效)"
 
 #: src/MadOptionsDialog.cpp:287
@@ -2954,7 +2954,7 @@ msgid "WxEditMaxLineLength"
 msgstr "WxEditMaxLineLength"
 
 #: src/MadOptionsDialog.cpp:303
-msgid "Max line length before Line-Wrap (must restart MadEdit)"
+msgid "Max line length before Line-Wrap (must restart MadEdit Nova)"
 msgstr "每行最大長度，超過會自動折行(需要重新啟動)"
 
 #: src/MadOptionsDialog.cpp:309
@@ -3305,7 +3305,7 @@ msgid "WxButtonShowInMenu"
 msgstr "WxButtonShowInMenu"
 
 #: src/MadOptionsDialog.cpp:560
-msgid "Reset all keys to default (must restart MadEdit)"
+msgid "Reset all keys to default (must restart MadEdit Nova)"
 msgstr "還原所有按鍵為原始設定(需要重新啟動)"
 
 #: src/MadOptionsDialog.cpp:560
@@ -3464,10 +3464,10 @@ msgstr "系統預設"
 
 #: src/MadOptionsDialog.cpp:701
 msgid ""
-"Add MadEdit to the RightClickMenu of Explorer(Deselect to Remove the Entry "
+"Add MadEdit Nova to the RightClickMenu of Explorer(Deselect to Remove the Entry "
 "from Windows Registry)"
 msgstr ""
-"將 MadEdit 加入到檔案總管的右鍵選單中(取消選取會把寫入註冊表中的資訊移除)"
+"將 MadEdit Nova 加入到檔案總管的右鍵選單中(取消選取會把寫入註冊表中的資訊移除)"
 
 #: src/MadOptionsDialog.cpp:725
 msgid "Commands"
@@ -3606,8 +3606,8 @@ msgid "Word Count (Selected Text)"
 msgstr "計算字數 (所選取的文字)"
 
 #: src/MadAboutDialog.cpp:82
-msgid "About MadEdit"
-msgstr "關於 MadEdit"
+msgid "About MadEdit Nova"
+msgstr "關於 MadEdit Nova"
 
 #: src/MadOptionsDialog.cpp
 msgid "Performance"
@@ -3694,8 +3694,8 @@ msgid "Add Folder to Project..."
 msgstr "新增資料夾到專案..."
 
 #: src/MadEditFrame.cpp
-msgid "Open a MadEdit project"
-msgstr "開啟 MadEdit 專案"
+msgid "Open a MadEdit Nova project"
+msgstr "開啟 MadEdit Nova 專案"
 
 #: src/MadEditFrame.cpp
 msgid "Save the workspace folders as a project"
@@ -3718,8 +3718,8 @@ msgid "Add Folder to Project"
 msgstr "新增資料夾到專案"
 
 #: src/MadEditFrame.cpp
-msgid "MadEdit projects (*.mad-project)|*.mad-project"
-msgstr "MadEdit 專案 (*.mad-project)|*.mad-project"
+msgid "MadEdit Nova projects (*.mad-project)|*.mad-project"
+msgstr "MadEdit Nova 專案 (*.mad-project)|*.mad-project"
 
 #: src/MadEditFrame.cpp
 msgid "Cannot add this folder. Check for duplicates and the project limit."
@@ -3730,8 +3730,8 @@ msgid "Cannot save the project."
 msgstr "無法儲存專案。"
 
 #: src/MadEditFrame.cpp
-msgid "Invalid or unreadable MadEdit project."
-msgstr "MadEdit 專案格式錯誤或無法讀取。"
+msgid "Invalid or unreadable MadEdit Nova project."
+msgstr "MadEdit Nova 專案格式錯誤或無法讀取。"
 
 #: src/MadEditFrame.cpp
 msgid "No project folders are available."
@@ -4350,8 +4350,8 @@ msgid "User Manual"
 msgstr "使用手冊"
 
 #: src/MadEditFrame.cpp
-msgid "User manual not found. Restore the help folder from the MadEdit package."
-msgstr "找不到使用手冊。請從 MadEdit 發行套件還原 help 資料夾。"
+msgid "User manual not found. Restore the help folder from the MadEdit Nova package."
+msgstr "找不到使用手冊。請從 MadEdit Nova 發行套件還原 help 資料夾。"
 
 #: src/MadEditFrame.cpp
 msgid "Open this file in your browser:"

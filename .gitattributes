@@ -5,3 +5,4 @@ src/**/*.rc whitespace=cr-at-eol
 syntax/extension.list whitespace=cr-at-eol
 makefiles/Makefile.mac whitespace=cr-at-eol
 makefiles/Makefile.mingw whitespace=cr-at-eol
+src/*.wxform whitespace=cr-at-eol

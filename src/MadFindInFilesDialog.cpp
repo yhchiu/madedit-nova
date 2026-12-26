@@ -806,7 +806,7 @@ void MadFindInFilesDialog::FindReplaceInFiles(bool bReplace)
         if(!wxDirExists(str))
         {
             dialog.Update(max);
-            wxMessageBox(_("The selected directory does not exist."), wxT("MadEdit"), wxOK|wxICON_ERROR);
+            wxMessageBox(_("The selected directory does not exist."), wxT("MadEdit Nova"), wxOK|wxICON_ERROR);
             return;
         }
         m_RecentFindDir->AddFileToHistory(str);
@@ -1045,7 +1045,7 @@ void MadFindInFilesDialog::FindReplaceInFiles(bool bReplace)
 #ifdef SHOW_RESULT_COUNT
     wxString smsg;
     smsg.Printf(_("%d results"), ResultCount);
-    wxMessageBox(smsg.c_str(), wxT("MadEdit"), wxOK);
+    wxMessageBox(smsg.c_str(), wxT("MadEdit Nova"), wxOK);
 #endif
 }
 

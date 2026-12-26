@@ -26,11 +26,15 @@ touch help/en/index.html
 start() {
     "$app/madedit" &
     pid=$!
-    main=$(xdotool search --sync --onlyvisible --limit 1 --name '^MadEdit')
+    main=$(xdotool search --sync --onlyvisible --limit 1 --name '^MadEdit Nova')
     xdotool windowfocus --sync "$main"
     sleep .3
 }
 start
+xdotool key --delay 120 alt+h a
+about=$(xdotool search --sync --onlyvisible --limit 1 --name '^About MadEdit Nova$')
+xdotool windowfocus "$about" key Return
+xdotool windowfocus --sync "$main"
 xdotool key F1
 timeout 6 sh -c 'until test -s opened; do sleep .1; done'
 xdotool key --delay 120 alt+h u

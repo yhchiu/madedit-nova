@@ -25,7 +25,6 @@ BEGIN_EVENT_TABLE(MadAboutDialog,wxDialog)
 	////Manual Code Start
 	////Manual Code End
 	
-	EVT_CLOSE(MadAboutDialog::MadAboutDialogClose)
 END_EVENT_TABLE()
     ////Event Table End
 
@@ -83,11 +82,7 @@ void MadAboutDialog::CreateGUIControls(void)
 	WxButtonOK->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
 	WxBoxSizer3->Add(WxButtonOK,0,wxALIGN_CENTER | wxALL,4);
 
-	WxButtonCancel = new wxButton(this, wxID_CANCEL, _("&Cancel"), wxPoint(102, 4), wxSize(90, 30), 0, wxDefaultValidator, _("WxButtonCancel"));
-	WxButtonCancel->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer3->Add(WxButtonCancel,0,wxALIGN_CENTER | wxALL,4);
-
-	SetTitle(_("About MadEdit"));
+	SetTitle(_("About MadEdit Nova"));
 	SetIcon(wxNullIcon);
 	
 	GetSizer()->Layout();
@@ -105,14 +100,6 @@ void MadAboutDialog::CreateGUIControls(void)
     WxStaticBitmap2->SetBitmap(wxBitmap(Mad2_xpm));
     WxStaticBitmap2->Enable(true);
 
-    SetDefaultItem(WxButtonCancel);
-    WxButtonCancel->SetFocus();
+    WxButtonOK->SetDefault();
+    WxButtonOK->SetFocus();
 }
-
-void MadAboutDialog::MadAboutDialogClose(wxCloseEvent& event)
-{
-    // --> Don't use Close with a wxDialog,
-    // use Destroy instead.
-    Destroy();
-}
-

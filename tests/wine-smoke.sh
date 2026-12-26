@@ -57,7 +57,7 @@ grep -Fq "$expected" wine.log
 if [ -f process-tests.exe ]; then "$2" ./process-tests.exe >>wine.log 2>&1; fi
 "$2" ./MadEdit.exe first.txt >>wine.log 2>&1 &
 pid=$!
-main=$(timeout 45 xdotool search --sync --onlyvisible --limit 1 --name 'MadEdit - .*first[.]txt')
+main=$(timeout 45 xdotool search --sync --onlyvisible --limit 1 --name 'MadEdit Nova - .*first[.]txt')
 # This private copy contains just the executable. Missing help must be
 # recoverable on both minimum Windows versions without starting a browser.
 xdotool windowfocus --sync "$main" key F1
@@ -81,4 +81,7 @@ timeout 15 tail --pid="$pid" -f /dev/null
 wait "$pid"
 pid=
 printf 'xhelloabcq\r\n' | cmp - first.txt
-test -s MadEdit.cfg
+# The renamed program must save back into the same portable profile.
+grep -q '^WindowWidth=' MadEdit.cfg
+grep -q '^DarkTheme=1' MadEdit.cfg
+test ! -e MadEditNova.cfg

@@ -124,7 +124,7 @@ bool DetectType(wxString type)
 void AddType(wxString type)
 {
     wxString value;
-    wxString madedit_type = wxString(wxT("MadEdit")) + type;
+    wxString madedit_type = wxString(wxT("MadEditNova")) + type;
 
     wxRegKey *pRegKey = new wxRegKey(wxString(wxT("HKEY_CLASSES_ROOT\\")) + type);
     if(!pRegKey->Exists()) pRegKey->Create();
@@ -133,7 +133,7 @@ void AddType(wxString type)
     {
         if(!value.IsEmpty()) //save old default value
         {
-            pRegKey->SetValue(wxT("Old_Default"), value);
+            pRegKey->SetValue(wxT("MadEditNova_Previous"), value);
 
             //if(type == wxT(".txt"))
             //{
@@ -187,24 +187,24 @@ void RemoveType(wxString type)
     if(type.IsEmpty()) return;
 
     wxString value, old_default;
-    wxString madedit_type = wxString(wxT("MadEdit")) + type;
+    wxString madedit_type = wxString(wxT("MadEditNova")) + type;
 
     wxRegKey *pRegKey = new wxRegKey(wxString(wxT("HKEY_CLASSES_ROOT\\")) + type);
     if(pRegKey->Exists())
     {
-        pRegKey->QueryValue(wxT("Old_Default"), old_default);
+        pRegKey->QueryValue(wxT("MadEditNova_Previous"), old_default);
         pRegKey->QueryValue(wxEmptyString, value);
     }
-    if(!old_default.IsEmpty())
+    if(value == madedit_type && !old_default.IsEmpty())
     {
-        pRegKey->DeleteValue(wxT("Old_Default"));
+        pRegKey->DeleteValue(wxT("MadEditNova_Previous"));
         pRegKey->SetValue(wxEmptyString, old_default);
     }
     else if(!value.IsEmpty())
     {
         if(value == madedit_type)
         {
-            pRegKey->DeleteSelf();
+            pRegKey->DeleteValue(wxEmptyString);
         }
     }
     delete pRegKey;
