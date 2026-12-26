@@ -1,21 +1,79 @@
 from collections import Counter
+from html.parser import HTMLParser
 import re
 import runpy
+import struct
+import subprocess
+import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-manual = runpy.run_path(str(Path(__file__).resolve().parents[1] / "scripts/manual.py"))
+ROOT = Path(__file__).resolve().parents[1]
+manual = runpy.run_path(str(ROOT / "scripts/manual.py"))
+
+
+class Page(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.ids = []
+        self.targets = []
+        self.images = []
+
+    def handle_starttag(self, tag, attrs):
+        data = dict(attrs)
+        if "id" in data:
+            self.ids.append(data["id"])
+        for key in ("href", "src"):
+            if key in data:
+                self.targets.append(data[key])
+        if tag == "img":
+            self.images.append((data["src"], data["alt"]))
+
+
+def check_runtime_keys(path):
+    # Compare the actual wxGTK command registry, including every unbound ID,
+    # with the Linux column a reader sees. Modifier order is immaterial.
+    def normalize(key, separator):
+        codes = {"DEL": "DELETE", "INS": "INSERT", "BACK": "BACKSPACE",
+                 "PGUP": "PAGEUP", "PGDN": "PAGEDOWN", "KP_ENTER": "NUMENTER"}
+        return tuple(sorted(codes.get(k, k) for k in key.upper().split(separator)))
+
+    actual, documented = {}, {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        ident, keys = line.split("\t")
+        actual[ident] = {normalize(k, "-") for k in keys.split(",") if k}
+    reference = ROOT / "docs/manual/en/90-keys.md"
+    for line in reference.read_text(encoding="utf-8").splitlines():
+        cells = line.split(" | ")
+        if len(cells) != 4 or cells[2] == "Unavailable":
+            continue
+        ident = cells[-1].strip(" |")
+        if ident.startswith(("menu", "ec")):
+            documented[ident] = {normalize(k, "+") for k in cells[2].split(", ") if k != "—"}
+    for ident in sorted(actual.keys() | documented.keys()):
+        if actual.get(ident) != documented.get(ident):
+            raise SystemExit(f"{ident}: actual {actual.get(ident)}, documented {documented.get(ident)}")
+    print(f"Verified {len(actual)} commands and {sum(map(len, actual.values()))} bindings")
+
+
+def files(folder):
+    return {f.relative_to(folder): f.read_bytes() for f in folder.rglob("*") if f.is_file()}
 
 
 class ManualTest(unittest.TestCase):
     def test_editions(self):
         en, zh = (manual["SOURCE"] / lang for lang in ("en", "zh-TW"))
+        index = (manual["SOURCE"] / "README.md").read_text(encoding="utf-8")
         names = sorted(path.name for path in en.glob("*.md"))
         self.assertEqual(names, sorted(path.name for path in zh.glob("*.md")))
+        self.assertEqual(re.findall(r"\]\(([^)]+\.md)\)", index),
+                         [f"{lang}/{name}" for name in names for lang in ("zh-TW", "en")])
         for name in names:
             english, chinese = ((root / name).read_text(encoding="utf-8") for root in (en, zh))
             with self.subTest(chapter=name):
+                for lang, content in [("zh-TW", chinese), ("en", english)]:
+                    self.assertIn(f"[{content.splitlines()[0][2:]}]({lang}/{name})", index)
                 for pattern in [r"\d+(?:,\d{3})*", r"(?:Ctrl|Alt|Shift)\+(?![a-z])[A-Za-z0-9+\[\]/-]+",
                                 r"\]\(([^)]+)\)", r"```[^\n]*\n([\s\S]*?)```", r"^## "]:
                     self.assertEqual(Counter(re.findall(pattern, english, re.M)),
@@ -30,6 +88,35 @@ class ManualTest(unittest.TestCase):
                 self.assertIn('href="#00-start"', page)
                 self.assertNotIn("https://", page)
                 self.assertNotIn("<script", page)
+                parsed = Page()
+                parsed.feed(page)
+                self.assertEqual(len(set(parsed.ids)), len(parsed.ids))
+                self.assertEqual(len(parsed.images), 9)
+                for target in parsed.targets:
+                    if target.startswith("#"):
+                        self.assertIn(target[1:], parsed.ids)
+                    else:
+                        asset = (dest / lang / target).resolve()
+                        self.assertIn(dest.resolve(), asset.parents)
+                        self.assertTrue(asset.is_file(), target)
+                for source, alt in parsed.images:
+                    self.assertTrue(alt.strip())
+                    data = (dest / lang / source).read_bytes()
+                    self.assertTrue(data.startswith(b"\x89PNG\r\n\x1a\n"))
+                    width, height = struct.unpack(">II", data[16:24])
+                    self.assertGreaterEqual(width, 500)
+                    self.assertGreaterEqual(height, 200)
+
+    def test_reference(self):
+        subprocess.run([sys.executable, str(ROOT / "scripts/manual-keys.py"), "--check"], check=True)
+        manifest = (ROOT / "makefiles/manual.mk").read_text(encoding="utf-8").split()
+        for source in manual["SOURCE"].rglob("*.md"):
+            self.assertIn(source.relative_to(ROOT).as_posix(), manifest)
+        with TemporaryDirectory() as tmp:
+            manual["build"](Path(tmp))
+            self.assertEqual(set(f.as_posix() for f in files(Path(tmp))),
+                             {item for item in manifest if item.startswith(("images/", "examples/"))}
+                             | {"en/index.html", "zh-TW/index.html", "manual.css"})
 
     def test_markdown(self):
         with TemporaryDirectory() as tmp:
@@ -45,4 +132,17 @@ class ManualTest(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    if sys.argv[1:2] == ["--keys"]:
+        check_runtime_keys(Path(sys.argv[2]))
+    else:
+        if sys.argv[1:] == ["--install"]:
+            sys.argv.pop()
+            with TemporaryDirectory() as tmp:
+                dest = Path(tmp) / "MadEdit 說明"
+                expected = Path(tmp) / "expected"
+                subprocess.run(["cmake", "--install", ".", "--prefix", str(dest)],
+                               check=True, stdout=subprocess.DEVNULL)
+                manual["build"](expected)
+                if files(dest / "help") != files(expected):
+                    raise SystemExit("Installed help differs from the Markdown build")
+        unittest.main()

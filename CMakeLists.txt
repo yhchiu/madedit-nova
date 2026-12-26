@@ -175,6 +175,8 @@ endforeach()
 if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
     enable_testing()
     if(MINGW OR NOT CMAKE_CROSSCOMPILING)
+        add_test(NAME manual-offline COMMAND "${MANUAL_PYTHON}"
+                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/manual.py" --install)
         add_executable(process-tests tests/process.cpp src/MadProcess.cpp)
         target_compile_features(process-tests PRIVATE cxx_std_17)
         target_include_directories(process-tests PRIVATE src)
@@ -189,6 +191,9 @@ if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
         add_test(NAME wine-nt62-smoke COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/wine-smoke.sh" win8)
         set_tests_properties(wine-smoke wine-nt62-smoke PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 140)
     elseif(NOT CMAKE_CROSSCOMPILING)
+        add_test(NAME manual-smoke COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/tests/manual-smoke.sh"
+                 "$<TARGET_FILE_DIR:madedit>")
+        set_tests_properties(manual-smoke PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 55)
         if(MADEDIT_DEBIAN10)
             add_test(NAME debian10-sysroot COMMAND python3 "${CMAKE_CURRENT_SOURCE_DIR}/tests/debian10-sysroot.py")
             add_test(NAME debian10-runtime COMMAND "${CMAKE_CURRENT_SOURCE_DIR}/tests/debian10-runtime.sh"

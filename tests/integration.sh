@@ -15,5 +15,7 @@ cp "$(dirname "$0")/../madedit.xpm" "$work/app/"
 if command -v git >/dev/null; then
     sh "$(dirname "$0")/git-fixture.sh" "$work/app/git-project"
 fi
+tests=$(cd "$(dirname "$0")" && pwd)
 cd "$work/app"
 xvfb-run -a ./madedit-integration
+python3 "$tests/manual.py" --keys factory-keys.tsv

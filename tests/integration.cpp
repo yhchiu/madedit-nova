@@ -282,11 +282,15 @@ static MadCommandInfo lookup(const wxString &id)
 static void testCommands()
 {
     std::set<wxString> ids;
+    wxFile keymap("factory-keys.tsv", wxFile::write);
+    CHECK(keymap.IsOpened());
     for (const auto &command : g_MainFrame->ListCommands())
     {
         CHECK(!command.id.empty() && !command.title.empty());
         CHECK(ids.insert(command.id).second);
+        CHECK(keymap.Write(command.id + "\t" + wxJoin(command.keys, ',') + "\n", wxConvUTF8));
     }
+    CHECK(keymap.Close());
     CHECK(!g_MainFrame->ExecuteCommand("missing"));
     CHECK(lookup("menuUserManual").keys[0] == "F1");
     const wxString root = wxGetCwd() + "/test 說明/";
