@@ -48,7 +48,7 @@
 | 16 | [57 定期異常救援](issues/57-periodic-recovery.md) | 完成 |
 | 16 | [58 進階主題與語法彩色縮圖](issues/58-theme-minimap.md) | 完成 |
 | 12 | [59 編輯器建置系統](issues/59-build-system.md) | 完成 |
-| 17A | [60 外部程序文字輸入](issues/60-process-input.md) | 待辦 |
+| 17A | [60 外部程序文字輸入](issues/60-process-input.md) | 完成 |
 | 17A | [61 通用外部文字命令](issues/61-external-commands.md) | 待辦 |
 | 17A | [62 回歸驗收與結案](issues/62-closeout.md) | 待辦 |
 

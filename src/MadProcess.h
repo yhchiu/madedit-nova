@@ -13,6 +13,7 @@ using Stop = std::function<bool()>;
 using Consume = std::function<bool(const char *, size_t)>;
 constexpr int Failed = -1, Unavailable = -2;
 int Run(const std::vector<std::string> &args, const std::string &directory,
-        bool mergeErrors, const Stop &stop, const Consume &consume);
+        bool mergeErrors, const Stop &stop, const Consume &consume,
+        const std::string &input = {});
 }
 #endif

@@ -21,6 +21,15 @@ int main(int argc, char **argv)
     {
         if (argc == 2)
         {
+            const auto mode = fs::path(argv[1]).u8string();
+            if (mode == "echo")
+            {
+                std::cout << std::string(128 * 1024, 'x') << std::flush;
+                std::cerr << "diagnostic";
+                std::cout << std::cin.rdbuf();
+                return 0;
+            }
+            if (mode == "skip") return 0;
             std::cout << "ready\n" << std::flush;
             std::this_thread::sleep_for(std::chrono::seconds(10));
             return 2;
@@ -58,5 +67,27 @@ int main(int argc, char **argv)
     CHECK(output.find("ready") != std::string::npos && Clock::now() - start < std::chrono::seconds(5));
     CHECK(MadProcess::Run({exe, "wait"}, dir.u8string(), true, [] { return true; }, capture)
           == MadProcess::Failed);
+    // Both directions exceed typical pipe buffers. The child writes first.
+    std::string payload(512 * 1024, 'a');
+    payload += u8"中文";
+    auto deadline = Clock::now() + std::chrono::seconds(8);
+    auto expired = [&] { return Clock::now() >= deadline; };
+    for (const auto &cwd : {dir.u8string(), std::string()})
+    {
+        output.clear();
+        CHECK(MadProcess::Run({exe, "echo"}, cwd, false, expired, capture, payload) == 0);
+        CHECK(output == std::string(128 * 1024, 'x') + payload);
+    }
+    output.clear();
+    CHECK(MadProcess::Run({exe, "echo"}, dir.u8string(), false, expired, capture, {}) == 0);
+    CHECK(output == std::string(128 * 1024, 'x'));
+    CHECK(MadProcess::Run({exe, "skip"}, dir.u8string(), false, expired, capture, payload)
+          == MadProcess::Failed);
+    CHECK(MadProcess::Run({exe, "echo"}, dir.u8string(), false, expired,
+          [](const char *, size_t) { return false; }, payload) == MadProcess::Failed);
+    output.clear();
+    CHECK(MadProcess::Run({exe, "wait"}, dir.u8string(), false,
+          [&] { return !output.empty() || expired(); }, capture, payload) == MadProcess::Failed);
+    CHECK(!expired() && output.find("ready") != std::string::npos);
     return 0;
 }

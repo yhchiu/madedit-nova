@@ -3,6 +3,7 @@
 #include <algorithm>
 #ifdef _WIN32
 #include <windows.h>
+#include <mutex>
 #else
 #include <cerrno>
 #include <cstdlib>
@@ -11,6 +12,7 @@
 #include <signal.h>
 #include <spawn.h>
 #include <sys/wait.h>
+#include <sys/socket.h>
 #include <unistd.h>
 extern char **environ;
 #endif
@@ -46,7 +48,7 @@ std::wstring Quote(const std::wstring &arg)
 #else
 // Debian 10's posix_spawn has no chdir action. Prepare the executable
 // search before fork and use only async-signal-safe calls in the child.
-pid_t Spawn(char **argv, const std::string &directory, int writer, bool mergeErrors)
+pid_t Spawn(char **argv, const std::string &directory, int writer, bool mergeErrors, int input)
 {
     if (directory.empty())
     {
@@ -56,7 +58,8 @@ pid_t Spawn(char **argv, const std::string &directory, int writer, bool mergeErr
         pid_t pid = -1;
         if (!posix_spawnattr_init(&attr))
         {
-            if (!posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null", O_RDONLY, 0) &&
+            if (!(input >= 0 ? posix_spawn_file_actions_adddup2(&actions, input, STDIN_FILENO) :
+                  posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null", O_RDONLY, 0)) &&
                 !posix_spawn_file_actions_adddup2(&actions, writer, STDOUT_FILENO) &&
                 !(mergeErrors ? posix_spawn_file_actions_adddup2(&actions, writer, STDERR_FILENO) :
                   posix_spawn_file_actions_addopen(&actions, STDERR_FILENO, "/dev/null", O_WRONLY, 0)) &&
@@ -96,8 +99,20 @@ pid_t Spawn(char **argv, const std::string &directory, int writer, bool mergeErr
     {
         if (setpgid(0, 0) || chdir(cwd) || dup2(writer, STDOUT_FILENO) < 0 ||
             (mergeErrors && dup2(writer, STDERR_FILENO) < 0)) _exit(126);
-        close(STDIN_FILENO);
-        if (open("/dev/null", O_RDONLY) != STDIN_FILENO) _exit(126);
+        if (!mergeErrors)
+        {
+            close(STDERR_FILENO);
+            if (open("/dev/null", O_WRONLY) != STDERR_FILENO) _exit(126);
+        }
+        if (input >= 0)
+        {
+            if (dup2(input, STDIN_FILENO) < 0) _exit(126);
+        }
+        else
+        {
+            close(STDIN_FILENO);
+            if (open("/dev/null", O_RDONLY) != STDIN_FILENO) _exit(126);
+        }
         for (int fd = 3; fd < FD_SETSIZE; ++fd) close(fd);
         execv(exe, argv);
         _exit(127);
@@ -109,10 +124,12 @@ pid_t Spawn(char **argv, const std::string &directory, int writer, bool mergeErr
 }
 
 int Run(const std::vector<std::string> &args, const std::string &directory,
-        bool mergeErrors, const Stop &stop, const Consume &consume)
+        bool mergeErrors, const Stop &stop, const Consume &consume,
+        const std::string &input)
 {
     if (args.empty() || args.front().empty() || (stop && stop())) return Failed;
     char buffer[16384];
+    size_t sent = 0;
     bool ok = true;
     auto running = [&] { return ok && !(stop && stop()); };
     auto receive = [&](size_t n) {
@@ -141,7 +158,17 @@ int Run(const std::vector<std::string> &args, const std::string &directory,
         line += Quote(fs::u8path(arg).wstring());
     }
     SECURITY_ATTRIBUTES sa{sizeof(sa), nullptr, TRUE};
-    Handle reader, writer, null, job;
+    // Keep concurrent launches from inheriting each other's child ends.
+    static std::mutex launch;
+    std::unique_lock<std::mutex> lock(launch);
+    Handle reader, writer, null, job, source, sink;
+    if (!input.empty())
+    {
+        DWORD mode = PIPE_NOWAIT;
+        if (!CreatePipe(&source.value, &sink.value, &sa, 0) ||
+            !SetHandleInformation(sink.value, HANDLE_FLAG_INHERIT, 0) ||
+            !SetNamedPipeHandleState(sink.value, &mode, nullptr, nullptr)) return Failed;
+    }
     if (!CreatePipe(&reader.value, &writer.value, &sa, 0) ||
         !SetHandleInformation(reader.value, HANDLE_FLAG_INHERIT, 0)) return Failed;
     null.value = CreateFileW(L"NUL", GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
@@ -150,7 +177,7 @@ int Run(const std::vector<std::string> &args, const std::string &directory,
     STARTUPINFOW startup{};
     startup.cb = sizeof(startup);
     startup.dwFlags = STARTF_USESTDHANDLES;
-    startup.hStdInput = null.value;
+    startup.hStdInput = source.value ? source.value : null.value;
     startup.hStdOutput = writer.value;
     startup.hStdError = mergeErrors ? writer.value : null.value;
     PROCESS_INFORMATION process{};
@@ -166,6 +193,9 @@ int Run(const std::vector<std::string> &args, const std::string &directory,
         return Unavailable;
     Handle child{process.hProcess}, thread{process.hThread};
     writer.Close();
+    source.Close();
+    null.Close();
+    lock.unlock();
     if (job.value && (!AssignProcessToJobObject(job.value, child.value) ||
                       ResumeThread(thread.value) == DWORD(-1)))
     {
@@ -174,11 +204,24 @@ int Run(const std::vector<std::string> &args, const std::string &directory,
     }
     while (running())
     {
+        DWORD written = 0;
+        if (sink.value)
+        {
+            if (!WriteFile(sink.value, input.data() + sent,
+                           DWORD(std::min<size_t>(16384, input.size() - sent)), &written, nullptr))
+            {
+                ok = false;
+                break;
+            }
+            sent += written;
+            if (sent == input.size()) sink.Close();
+        }
         DWORD ready = 0;
         if (!PeekNamedPipe(reader.value, nullptr, 0, nullptr, &ready, nullptr))
         {
-            ok = GetLastError() == ERROR_BROKEN_PIPE;
-            break;
+            if (GetLastError() != ERROR_BROKEN_PIPE) { ok = false; break; }
+            if (!sink.value || WaitForSingleObject(child.value, written ? 0 : 15) == WAIT_OBJECT_0) break;
+            continue;
         }
         if (ready)
         {
@@ -186,13 +229,13 @@ int Run(const std::vector<std::string> &args, const std::string &directory,
             if (!ReadFile(reader.value, buffer, sizeof(buffer), &n, nullptr)) { ok = false; break; }
             receive(n);
         }
-        else if (WaitForSingleObject(child.value, 15) == WAIT_OBJECT_0)
+        else if (WaitForSingleObject(child.value, written ? 0 : 15) == WAIT_OBJECT_0)
         {
             if (!PeekNamedPipe(reader.value, nullptr, 0, nullptr, &ready, nullptr) || !ready) break;
         }
     }
     while (running() && WaitForSingleObject(child.value, 15) == WAIT_TIMEOUT) {}
-    if (!running())
+    if (!running() || sent != input.size())
     {
         if (job.value) TerminateJobObject(job.value, 1);
         else TerminateProcess(child.value, 1);
@@ -213,37 +256,82 @@ int Run(const std::vector<std::string> &args, const std::string &directory,
     fcntl(fd[0], F_SETFD, FD_CLOEXEC);
     fcntl(fd[1], F_SETFD, FD_CLOEXEC);
 #endif
-    pid_t pid = Spawn(argv.data(), directory, fd[1], mergeErrors);
+    // A local socket pair suppresses SIGPIPE per write without changing
+    // signal handling for the editor or for other worker threads.
+    int channel[2] = {-1, -1};
+    if (!input.empty())
+    {
+#ifdef __linux__
+        bool failed = socketpair(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0, channel) != 0;
+#else
+        bool failed = socketpair(AF_UNIX, SOCK_STREAM, 0, channel) != 0 ||
+                      fcntl(channel[0], F_SETFD, FD_CLOEXEC) || fcntl(channel[1], F_SETFD, FD_CLOEXEC);
+#endif
+#ifdef SO_NOSIGPIPE
+        int enabled = 1;
+        failed = failed || setsockopt(channel[1], SOL_SOCKET, SO_NOSIGPIPE, &enabled, sizeof(enabled));
+#endif
+        if (failed)
+        {
+            for (int handle : channel) if (handle >= 0) close(handle);
+            close(fd[0]);
+            close(fd[1]);
+            return Failed;
+        }
+    }
+    pid_t pid = Spawn(argv.data(), directory, fd[1], mergeErrors, channel[0]);
+    if (channel[0] >= 0) close(channel[0]);
+    int sink = channel[1];
     close(fd[1]);
-    if (pid < 0) { close(fd[0]); return Unavailable; }
+    if (pid < 0)
+    {
+        if (sink >= 0) close(sink);
+        close(fd[0]);
+        return Unavailable;
+    }
     int code = 0;
     bool finished = false;
     while (running())
     {
-        pollfd stream{fd[0], POLLIN, 0};
-        int ready = poll(&stream, 1, 20);
+        pollfd streams[] = {{fd[0], POLLIN, 0}, {sink, POLLOUT, 0}};
+        int ready = poll(streams, 2, 20);
         if (ready < 0 && errno == EINTR) continue;
         if (ready < 0) break;
-        if (!ready) continue;
+        if (!ready && fd[0] >= 0) continue;
+        if (streams[1].revents)
         {
+            int flags = MSG_DONTWAIT;
+#ifdef MSG_NOSIGNAL
+            flags |= MSG_NOSIGNAL;
+#endif
+            auto n = send(sink, input.data() + sent, input.size() - sent, flags);
+            if (n < 0 && errno != EINTR && errno != EAGAIN && errno != EWOULDBLOCK) break;
+            if (n > 0) sent += size_t(n);
+            if (sent == input.size()) { close(sink); sink = -1; }
+        }
+        if (fd[0] >= 0)
+        {
+            if (!streams[0].revents) continue;
             auto n = read(fd[0], buffer, sizeof(buffer));
             if (n < 0 && errno == EINTR) continue;
             if (n < 0) break;
             if (n) { receive(size_t(n)); continue; }
+            close(fd[0]);
+            fd[0] = -1;
         }
         auto child = waitpid(pid, &code, WNOHANG);
         if (child == pid) { finished = true; break; }
         if (child < 0 && errno != EINTR) { ok = false; finished = true; break; }
-        poll(nullptr, 0, 15);
     }
-    close(fd[0]);
+    if (fd[0] >= 0) close(fd[0]);
+    if (sink >= 0) close(sink);
     if (!finished)
     {
         kill(-pid, SIGKILL);
         while (waitpid(pid, &code, 0) < 0 && errno == EINTR) {}
         return Failed;
     }
-    return ok && WIFEXITED(code) ? WEXITSTATUS(code) : Failed;
+    return ok && sent == input.size() && WIFEXITED(code) ? WEXITSTATUS(code) : Failed;
 #endif
 }
 }
