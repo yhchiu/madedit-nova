@@ -1,4 +1,4 @@
-# MadEdit 使用手冊 · User manual
+# MadEdit Nova 使用手冊 · User manual
 
 在主視窗按 F1 或選「求助 → 使用手冊」開啟離線版。用瀏覽器的「尋找」查整本，或從下表閱讀 Markdown 原文。
 
@@ -6,7 +6,7 @@ Press F1 in the main window or choose Help → User Manual for the offline editi
 
 | 繁體中文 | English |
 | --- | --- |
-| [MadEdit 使用手冊](zh-TW/00-start.md) | [MadEdit user manual](en/00-start.md) |
+| [MadEdit Nova 使用手冊](zh-TW/00-start.md) | [MadEdit Nova user manual](en/00-start.md) |
 | [圖解實作 · 重新命名函式並檢查差異](zh-TW/05-tour.md) | [Illustrated tour · rename a function and inspect the changes](en/05-tour.md) |
 | [檔案、分頁與列印](zh-TW/10-files.md) | [Files, tabs and printing](en/10-files.md) |
 | [文字、區塊與十六進位編輯](zh-TW/20-edit.md) | [Text, column and hexadecimal editing](en/20-edit.md) |

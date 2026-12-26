@@ -95,6 +95,12 @@ class ManualTest(unittest.TestCase):
             manual["build"](dest)
             for lang in manual["LANGUAGES"]:
                 page = (dest / lang / "index.html").read_text(encoding="utf-8")
+                self.assertIn("<title>MadEdit Nova · ", page)
+                self.assertIn('class="head">MadEdit Nova', page)
+                for launcher in ("MadEditNova.exe", "./madedit-nova", "MadEdit Nova.app"):
+                    self.assertIn(launcher, page)
+                self.assertIn("~/.madedit/madedit.cfg", page)
+                self.assertIn("[MadEdit]", page)
                 self.assertIn('href="#00-start"', page)
                 self.assertNotIn("https://", page)
                 self.assertNotIn("<script", page)

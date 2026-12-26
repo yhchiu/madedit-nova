@@ -1,4 +1,4 @@
-"""Build two searchable offline pages from MadEdit's Markdown subset."""
+"""Build two searchable offline pages from MadEdit Nova's Markdown subset."""
 import argparse
 from html import escape
 from pathlib import Path
@@ -104,8 +104,8 @@ def build(output):
         page = f"""<!doctype html>
 <html lang="{lang}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MadEdit · {top}</title><link rel="stylesheet" href="../manual.css"></head>
-<body id="top"><div class="head">MadEdit
+<title>MadEdit Nova · {top}</title><link rel="stylesheet" href="../manual.css"></head>
+<body id="top"><div class="head">MadEdit Nova
 <a lang="{other}" href="../{other}/index.html">{LANGUAGES[other]}</a></div>
 <h1>{top}</h1><ol>{''.join(contents)}</ol>
 {''.join(body)}

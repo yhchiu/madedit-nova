@@ -1,4 +1,4 @@
-# MadEdit 使用手冊
+# MadEdit Nova 使用手冊
 
 從目錄跳到想做的工作，或用瀏覽器的「尋找」查整本手冊的選單、按鍵和指令代號。頁首可切換語言。閱讀、列印與搜尋都能離線完成。
 
@@ -10,8 +10,10 @@
 
 ## 安裝、啟動與求助
 
-Windows x64 請用 Windows 7 SP1、Windows Server 2012 含圖形桌面或相容環境，執行 MadEdit.exe。Linux x86-64 發行版以 Debian 10 的 GTK 3.24、X11 為基準，執行 ./madedit。解壓時保留 syntax、locale、help 的相對位置。Windows 請選有寫入權限的目錄保存個人設定。
+macOS 請依處理器選擇 Apple Silicon 或 Intel 版本，開啟 MadEdit Nova.app。若從舊版升級，請先關閉舊版，並閱讀[設定與復原](60-settings.md)。
+
+Windows x64 請用 Windows 7 SP1、Windows Server 2012 含圖形桌面或相容環境，執行 MadEditNova.exe。Linux x86-64 發行版以 Debian 10 的 GTK 3.24、X11 為基準，執行 ./madedit-nova。解壓時保留 syntax、locale、help 的相對位置。Windows 請選有寫入權限的目錄保存個人設定。
 
 可把多個檔名作為命令列參數，含空白的路徑各自加引號。也可以從檔案管理員拖入檔案。Tools → Options → General 可切換介面語言及 Single Instance，重新啟動後生效。單一執行個體會把後續開檔要求交給原視窗。
 
-主視窗按 F1 或選「求助 → 使用手冊」（Help → User Manual）。繁中介面優先讀繁中，其他語系或缺繁中頁時讀英文。Help → About MadEdit... 可查版本。在[快捷鍵表](90-keys.md)依指令代號查繁中介面實際標籤，尚無翻譯者沿用英文。個人配置見[局部按鍵](89-input.md)。
+主視窗按 F1 或選「求助 → 使用手冊」（Help → User Manual）。繁中介面優先讀繁中，其他語系或缺繁中頁時讀英文。Help → About MadEdit Nova... 可查版本。在[快捷鍵表](90-keys.md)依指令代號查繁中介面實際標籤，尚無翻譯者沿用英文。個人配置見[局部按鍵](89-input.md)。

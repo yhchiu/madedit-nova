@@ -1,6 +1,6 @@
 # 圖解實作 · 重新命名函式並檢查差異
 
-使用全新的[範例專案](70-examples.md)副本。開啟 demo.mad-project 和 src/report.py。以下是 Linux 上實際執行 MadEdit 的英文介面。無須安裝建置工具。練習途中先不儲存。
+使用全新的[範例專案](70-examples.md)副本。開啟 demo.mad-project 和 src/report.py。以下是 Linux 上實際執行 MadEdit Nova 的英文介面。無須安裝建置工具。練習途中先不儲存。
 
 ## 準備畫面
 

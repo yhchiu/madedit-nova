@@ -11,6 +11,6 @@
 
 ## 分開加入個人設定
 
-[personal.ini](../examples/personal.ini) 是設定片段。先關閉 MadEdit 並備份設定檔，只把需要的項目併入同名區段。重開 report.py，從 Insert Snippet... 插入 trace。在第一欄輸入 items，兩處應同步更新。復原測試編輯。
+[personal.ini](../examples/personal.ini) 是設定片段。先關閉 MadEdit Nova 並備份設定檔，只把需要的項目併入同名區段。重開 report.py，從 Insert Snippet... 插入 trace。在第一欄輸入 items，兩處應同步更新。復原測試編輯。
 
 接著啟用 External text commands，把 [commands.txt](../examples/commands.txt) 貼入 Configure External Commands...。Ctrl-K 沒有被使用時，把 [keys.txt](../examples/keys.txt) 加進 Context Shortcuts。回 stock.json 全選，按 Ctrl+K 再按 Ctrl+J。檢查預覽再執行。新開的未存文件會顯示排版後的選取文字，原檔不變。在專案文字檔用 Ctrl+K 再 Ctrl+B 可開建置。移除命令前先刪規則。若要還原全部個人設定，關閉程式後放回備份。

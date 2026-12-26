@@ -1,13 +1,11 @@
-			=================================
-					MadEdit v0.2.9
-			=================================
-About:
------
-MadEdit is a cross-platform Text/Hex Editor written in C++ & wxWidgets.
-MadEdit supports many useful functions, e.g. SyntaxHighlightings, WordWraps, 
-Encodings, Column/Hex Modes, and a Plugin system(not work yet).
-In HexMode, MadEdit can open large files which size is up to 32GB (INT_MAX*16).
+MadEdit Nova
+============
+Classic roots. Modern editing.
 
+MadEdit Nova is a cross-platform text and hex editor written in C++ with
+wxWidgets. It continues the original MadEdit editor with multiple carets,
+project navigation, split views and Git support. The repository name and
+Linux command are madedit-nova. Package filenames start with MadEditNova-.
 
 User manual / 使用手冊
 ----------------------
@@ -28,9 +26,9 @@ Build the manual alone from the checkout with Python 3.8 or later.
     python3 tests/manual.py
 
 Markdown sources and screenshot instructions are in docs/manual/.
-CMake builds the manual with the madedit target. macOS installs it in
-MadEdit.app/Contents/Resources/help. Autotools installs it under
-share/madedit/help. The optional example commands need their own tools.
+CMake builds the manual with the madedit-nova target. macOS installs it in
+MadEdit Nova.app/Contents/Resources/help. Autotools installs it under
+share/madedit-nova/help. The optional example commands need their own tools.
 
 Desktop release targets
 -----------------------
@@ -45,14 +43,14 @@ and server releases. Server Core and 32-bit Windows are outside scope.
 
 GitHub Releases
 ---------------
-The Desktop release workflow builds installers and portable archives
+The MadEdit Nova desktop release workflow builds installers and portable archives
 for Linux x86-64, Windows x64, macOS Apple Silicon and macOS Intel.
 Only a newly pushed vMAJOR.MINOR.PATCH tag publishes a release. Normal
 branch pushes, tag deletions and prerelease tags do not publish.
 
 Enable GitHub Actions and allow the publish job to write repository
 contents. It uses the built-in GitHub token. To test the workflow from
-the default branch, choose Actions > Desktop release > Run workflow.
+the default branch, choose Actions > MadEdit Nova desktop release > Run workflow.
 This builds version 0.0.0 and keeps the downloads as workflow artifacts
 for seven days, even when you select a tag for the test.
 
@@ -96,9 +94,9 @@ With no argument the script builds all three on Linux. It stops at the
 first failure and leaves completed packages in dist/. Copy each whole
 directory to keep syntax files, translations and help with the program.
 
-    dist/linux-x86_64/madedit
-    dist/windows-x86_64/MadEdit.exe
-    dist/macos-arm64/MadEdit.app
+    dist/linux-x86_64/madedit-nova
+    dist/windows-x86_64/MadEditNova.exe
+    open "dist/macos-arm64/MadEdit Nova.app"
 
 On x86-64, the Linux build downloads about 104 MiB from the Debian
 archive on first use. It checks the pinned Buster package index and
@@ -174,27 +172,27 @@ portable editor stay out of dist/release/.
     ./tests/package.sh linux-x86_64 0.2.10
     ./tests/package.sh windows-x86_64 0.2.10
 
-The Linux .deb adds a desktop launcher and /usr/bin/madedit. Extract the
-portable .tar.gz and run MadEdit/madedit on a compatible GTK 3 desktop.
+The Linux .deb adds a desktop launcher and /usr/bin/madedit-nova. Extract the
+portable .tar.gz and run MadEditNova/madedit-nova on a compatible GTK 3 desktop.
 The Windows installer needs NSIS with the amd64-unicode target to build
-(tested with NSIS 3.11). It installs under %LOCALAPPDATA%\Programs\MadEdit
+(tested with NSIS 3.11). It installs under %LOCALAPPDATA%\Programs\MadEdit Nova
 for the current user. Extract the portable .zip into a writable directory
-and run MadEdit.exe. The Windows package test installs and uninstalls
+and run MadEditNova.exe. The Windows package test installs and uninstalls
 in a temporary Wine prefix under Xvfb.
 
 On a Mac, use the native packaging tools to create an installer for
-/Applications and a zip containing MadEdit.app. Substitute x86_64 for
+/Applications and a zip containing MadEdit Nova.app. Substitute x86_64 for
 arm64 in both commands on an Intel Mac.
 
     MADEDIT_VERSION=0.2.10 ./scripts/build.sh macos
     python3 scripts/package.py macos-arm64
     ./tests/package.sh macos-arm64 0.2.10
 
-Building MadEdit with Autotools
--------------------------------
+Building MadEdit Nova with Autotools
+------------------------------------
 Use Python 3.8 or later to build the manual and wxWidgets 3.4.0 or
 newer with AUI, core, net, base and IPC enabled.
-MadEdit uses the AUI and clipboard implementations from wxWidgets. The
+MadEdit Nova uses the AUI and clipboard implementations from wxWidgets. The
 old wxAUI and GTK 2 sources are no longer part of the build.
 
 On Linux, install wxGTK 3.4 development files, a C++17 compiler, GNU Make,
@@ -202,25 +200,25 @@ gettext and Boost headers including Xpressive. From the source directory
 run the following commands.
 
     wx-config --version
-    mkdir build
+    mkdir -p build
     cd build
     ../configure
     make
     make check
-    ./madedit
+    ./madedit-nova
 
 The Linux GUI test uses Xvfb, xauth, xdotool and GNU coreutils. It runs
 with a temporary home directory and skips if these tools are missing.
 
 If your system provides an older wxWidgets, install the GTK 3 development
 files, CMake and Ninja. Unpack the official wxWidgets-3.4.0.tar.bz2 source
-release alongside the MadEdit source directory. From the MadEdit source
+release alongside the MadEdit Nova source directory. From the MadEdit Nova source
 directory you can build just the required libraries locally.
 
     cmake -S ../wxWidgets-3.4.0 -B ../wx-build -G Ninja \
         -DCMAKE_BUILD_TYPE=Release -DwxUSE_WEBVIEW=OFF -DwxUSE_STC=OFF
     nice -n 15 cmake --build ../wx-build --target wxaui wxnet -j1
-    mkdir build
+    mkdir -p build
     cd build
     ../configure --with-wx-config="$PWD/../../wx-build/wx-config"
     make
@@ -234,24 +232,26 @@ The macOS and MSYS2 MinGW makefiles under makefiles/ use wx-config.
 Set WXCONFIG to select a specific installation. The Dev-C++ and Visual
 Studio 2003/2005 projects are historical and target older toolchains.
 
-Syntax files, Locale files and Settings:
----------------------------------------
-  Syntax files: in the path $(MadEditConfigPath)/syntax/
-  Locale files: in the path $(MadEditConfigPath)/locale/
-  
-  $(MadEditConfigPath) are the one of below paths:
-    1. MadEdit execution file directory : Windows and Linux
-    2. $(HOME)/.madedit/ : Linux
-    3. /usr/share/madedit/ : Linux
-  
-  If MadEdit does not find any files in those paths, 
-  MadEdit can also execute standalone by using default settings.
-  
-  When quit MadEdit, MadEdit will save the settings to:
-    1. $(HOME)/.madedit/madedit.cfg: Linux
-    2. $(MadEdit execution file directory)/MadEdit.cfg: Windows
-  And FontWidth.dat will also be saved to the same path.
-  FontWidth.dat is Cache of Font-Width-Data, it can speed-up MadEdit a lot.
+Resources and upgrades from MadEdit
+------------------------------------
+Close the original editor before starting MadEdit Nova. Back up your
+settings and drafts before switching. Project files keep the .mad-project
+extension. Do not rename the [MadEdit] section or existing profile files.
+
+Linux keeps ~/.madedit/madedit.cfg. macOS keeps MadEdit.cfg in the MadEdit
+folder under the user's Library/Application Support directory. Windows
+uses MadEdit.cfg beside MadEditNova.exe. The Windows installer copies
+%LOCALAPPDATA%\Programs\MadEdit\MadEdit.cfg if the new installation does
+not already have settings. For a portable install, copy your settings
+and custom syntax files into the new folder with both editors closed.
+Re-enable Explorer integration in Nova if you use it. FontWidth.dat
+is a cache and can be rebuilt.
+
+Keep syntax, locale and help together beside the executable or inside
+MadEdit Nova.app/Contents/Resources. Autotools installs syntax and help
+under share/madedit-nova and translations under share/locale. The new
+catalog name is madedit-nova.mo. Run make -C po update-po in a configured
+build directory to refresh translation sources explicitly.
 
 
 Selecting and editing lines
@@ -381,7 +381,7 @@ under [Macros]. Use Run Saved Macro to choose one to replay or Delete
 Saved Macro to remove it. Names can contain up to 64 letters, digits,
 spaces, hyphens or underscores. Only explicitly saved recordings persist.
 Saving also stores typed characters, so avoid recording sensitive text.
-MadEdit checks the entire recording against the supported editing commands
+MadEdit Nova checks the entire recording against the supported editing commands
 before playback. Project files cannot supply or start a recording.
 
 
@@ -405,24 +405,24 @@ changes and unnamed drafts across a normal exit. It is off by default.
 "Do not save settings" skips Hot Exit for the current run. Closing a
 single modified tab still asks whether to save.
 
-Drafts contain unencrypted file bytes. MadEdit stores them in the session
+Drafts contain unencrypted file bytes. MadEdit Nova stores them in the session
 subdirectory of your local user data folder (normally ~/.madedit/session
 on Linux and the user's local application data folder on Windows).
-Do not share this directory. If a file changes or disappears, MadEdit
+Do not share this directory. If a file changes or disappears, MadEdit Nova
 opens a separate recovered copy. Use Save As to choose a destination.
 
-The batch can hold up to 1,024 tabs and 64 MiB of content. MadEdit also
+The batch can hold up to 1,024 tabs and 64 MiB of content. MadEdit Nova also
 checks the configured memory and text size limits. If a modified tab
 depends on disk-backed data or the batch cannot be verified, the usual
 save prompts let you save, discard or cancel. An unreadable batch is
 preserved and blocks Hot Exit for that run. Keep a private backup of it
-before moving it out of the session folder while MadEdit is closed.
+before moving it out of the session folder while MadEdit Nova is closed.
 
 Periodic crash recovery
 -----------------------
 Turn on Periodic crash recovery under Tools > Options > Performance
 to recover modified text after an unexpected stop. It is off in every
-preset. After two seconds without edits, MadEdit writes and verifies
+preset. After two seconds without edits, MadEdit Nova writes and verifies
 one private, unencrypted draft per changed document in the recovery
 subdirectory of local user data. Multiple views share a draft. Keep
 this directory private. The last seconds of editing can be lost.
@@ -436,7 +436,7 @@ Turning recovery off cancels pending writes and leaves committed drafts
 in place. Saving or explicitly discarding a document removes its draft.
 At a normal exit Hot Exit and the usual save prompts still apply.
 Unreadable or incompatible drafts are preserved. Back them up before
-moving them out of the recovery directory while MadEdit is closed.
+moving them out of the recovery directory while MadEdit Nova is closed.
 
 ChangeLog:
 ----------
@@ -618,16 +618,16 @@ v0.0.9:
 
 License:
 -------
-MadEdit is released under the GNU General Public License.
+MadEdit Nova is released under the GNU General Public License.
 
 
-Author:
-------
+Original MadEdit author
+-----------------------
 Alston Chen <madedit@gmail.com>
 
 
-Links:
------
+Original project and libraries
+------------------------------
 MadEdit: http://sourceforge.net/projects/madedit/
 wxWidgets: http://www.wxwidgets.org
 Boost: http://www.boost.org
@@ -651,7 +651,7 @@ to place different tabs side by side. Drag tabs between groups or use
 Merge Tab Groups. A layout records tab groups, the active column and
 each column's caret and scroll position. Selections remain in memory only.
 On reopening a project or restarting with file reload or Hot Exit,
-MadEdit applies the private layout to matching open tabs. It does not
+MadEdit Nova applies the private layout to matching open tabs. It does not
 open files from the layout. Inactive pages defer creating extra windows
 until shown. Layouts support up to 16 groups and 1,024 tabs.
 
@@ -671,7 +671,7 @@ over 2 MiB use the plain overview. Smaller configured file limits still
 apply. Hiding the minimap releases cached colors.
 
 View > Dark Theme applies a dark palette to open and new documents,
-tabs, the Side Bar, search results and quick panels. MadEdit remembers
+tabs, the Side Bar, search results and quick panels. MadEdit Nova remembers
 the preference and requests dark native controls where supported by
 the desktop. Turn it off to return to the system appearance and your
 syntax colors. Printing and saved syntax schemes keep their own colors.
@@ -682,7 +682,7 @@ directly. These preferences also apply to new windows and the minimap.
 
 F11 (View > Full Screen) expands the window and keeps the toolbars,
 tabs and panels. Press F11 again or Esc in the editor to return.
-Esc clears snippet fields or extra carets first. Closing MadEdit while
+Esc clears snippet fields or extra carets first. Closing MadEdit Nova while
 in full screen preserves the previous window size and position.
 
 Shift+F11 (View > Distraction Free Mode) centers a single editor on
@@ -851,7 +851,7 @@ programs. They run with your account permissions and can access files.
 Definitions belong to your personal settings. A project cannot supply
 them or run commands automatically. Executable accepts a program on PATH
 or a path without surrounding quotes. The working directory is the
-MadEdit settings folder. Arguments are optional. Use single or double
+MadEdit Nova settings folder. Arguments are optional. Use single or double
 quotes around arguments containing spaces. Backslashes are literal.
 There is no implicit shell or project variable expansion.
 

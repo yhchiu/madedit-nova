@@ -1,4 +1,4 @@
-# MadEdit user manual
+# MadEdit Nova user manual
 
 Use the contents to jump to a task, or use your browser's Find command to look up a menu label, key or command ID anywhere in this manual. The language link opens the other edition. You can read, print and search offline.
 
@@ -10,8 +10,10 @@ Menu paths use the English interface. Three dots indicate that a command opens a
 
 ## Install, start and get help
 
-On x64 Windows run MadEdit.exe on Windows 7 SP1, Windows Server 2012 with a graphical desktop or a compatible later release. The Linux x86-64 package targets Debian 10 with GTK 3.24 and X11. Run ./madedit. Keep the syntax, locale and help folders beside the executable. Choose a writable directory for personal settings on Windows.
+On macOS, choose the Apple Silicon or Intel build and open MadEdit Nova.app. When upgrading, close the previous editor and review [settings and recovery](60-settings.md) first.
+
+On x64 Windows run MadEditNova.exe on Windows 7 SP1, Windows Server 2012 with a graphical desktop or a compatible later release. The Linux x86-64 package targets Debian 10 with GTK 3.24 and X11. Run ./madedit-nova. Keep the syntax, locale and help folders beside the executable. Choose a writable directory for personal settings on Windows.
 
 Pass one or more filenames on the command line, quoting each path that contains spaces. You can also drop files from your file manager. Change interface language or Single Instance under Tools → Options → General and restart. In single-instance mode subsequent launches pass files to the running window.
 
-Press F1 in the main window or choose Help → User Manual. A Traditional Chinese interface prefers that edition. Other languages and missing translations fall back to English. Check your version under Help → About MadEdit... See the [key tables](90-keys.md) for command IDs and [local keys](89-input.md) for custom bindings.
+Press F1 in the main window or choose Help → User Manual. A Traditional Chinese interface prefers that edition. Other languages and missing translations fall back to English. Check your version under Help → About MadEdit Nova... See the [key tables](90-keys.md) for command IDs and [local keys](89-input.md) for custom bindings.

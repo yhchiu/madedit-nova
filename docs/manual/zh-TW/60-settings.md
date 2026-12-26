@@ -2,7 +2,9 @@
 
 ## 個人設定
 
-Tools → Options 按 OK 套用。Linux 通常寫入 ~/.madedit/madedit.cfg，Windows 寫入程式旁的 MadEdit.cfg。FontWidth.dat 是字寬快取。手動改設定請先結束程式並備份。若用 MadEdit 自己改，勾 General 當次不儲存設定，避免離開時覆蓋手動變更。這會一併略過當次 Hot Exit 和定期救援。
+MadEdit Nova 沿用原版 MadEdit 的設定區段 [MadEdit] 和草稿位置。升級前請關閉舊版並備份設定與草稿。macOS 沿用使用者 Library/Application Support 下的 MadEdit 資料夾。Windows 安裝程式會在新目錄沒有設定檔時，從舊版預設安裝目錄複製 MadEdit.cfg。可攜版請自行把設定檔放在 MadEditNova.exe 旁。
+
+Tools → Options 按 OK 套用。Linux 通常寫入 ~/.madedit/madedit.cfg，Windows 寫入程式旁的 MadEdit.cfg。FontWidth.dat 是字寬快取。手動改設定請先結束程式並備份。若用 MadEdit Nova 自己改，勾 General 當次不儲存設定，避免離開時覆蓋手動變更。這會一併略過當次 Hot Exit 和定期救援。
 
 - General 管理語言、單一執行個體、把游標移動記入復原清單、載入與文字大小上限、預設編碼、重開檔案、Hot Exit 和還原游標。若 Ctrl+Z 只移動游標，可檢查記錄游標的選項。
 - Edit 設定強制折行前的最長行長（重啟生效）、指定欄折行的寬度、Tab 與縮排欄數、空白代替 Tab、自動縮排、字元配對、滑鼠複製和中鍵貼上。日期格式可用選單插入代碼，例如 %Y-%m-%d %H:%M:%S，或選用英文名稱。

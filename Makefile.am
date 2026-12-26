@@ -177,7 +177,7 @@ EXTRA_DIST = makefiles/manual.mk $(manual_sources) $(addprefix docs/manual/,$(ma
 	tests/hot-exit.cpp tests/hot-exit.sh
 
 noinst_HEADERS =	description-pak \
-	README.txt \
+	README.md README.txt \
 	autogen.sh \
 	chmod_644_all_files.sh \
 	madedit-nova.spec \
