@@ -8,7 +8,7 @@ Summary: Text and hex editor with project navigation
 Name: %{name}
 Version: %{version}
 Release: %{release}
-License: GPL
+License: GPL-2.0-only
 Group: Applications/Editors
 Source0: %{name}-%{version}.tar.gz
 BuildRoot: %{_builddir}/%{name}-%{version}-root

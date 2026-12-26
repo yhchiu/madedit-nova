@@ -101,6 +101,7 @@ PYTHON
     *) echo "Unknown target: $target" >&2; exit 2 ;;
 esac
 
+cmp "$root/LICENSE" "$resources/LICENSE"
 for file in help/{en,zh-TW}/index.html help/manual.css syntax/{extension.list,syntax_cpp.syn} \
             locale/{it_IT,ja_JP,zh_CN,zh_TW}/LC_MESSAGES/madedit-nova.mo; do
     [[ -s $resources/$file ]] || { echo "Missing $file" >&2; exit 1; }

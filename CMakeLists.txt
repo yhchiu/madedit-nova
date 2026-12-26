@@ -174,6 +174,7 @@ add_custom_target(manual
 add_dependencies(madedit-nova manual)
 
 install(TARGETS madedit-nova RUNTIME DESTINATION . BUNDLE DESTINATION .)
+install(FILES LICENSE DESTINATION "${resources}.")
 # Install only the documentation assets tracked by the source tree.
 set(help_files en/index.html zh-TW/index.html manual.css)
 file(GLOB_RECURSE help_assets CONFIGURE_DEPENDS RELATIVE "${CMAKE_CURRENT_SOURCE_DIR}/docs/manual"

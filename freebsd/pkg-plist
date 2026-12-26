@@ -4,6 +4,7 @@ share/locale/zh_TW/LC_MESSAGES/madedit-nova.mo
 share/locale/it_IT/LC_MESSAGES/madedit-nova.mo
 share/locale/ja_JP/LC_MESSAGES/madedit-nova.mo
 share/applications/madedit-nova.desktop
+share/madedit-nova/LICENSE
 share/madedit-nova/syntax/Dark.sch
 share/madedit-nova/syntax/DarkBlue.sch
 share/madedit-nova/syntax/extension.list
