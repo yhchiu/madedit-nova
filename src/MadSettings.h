@@ -20,6 +20,11 @@ public:
         Values user, language, project, document;
         bool member = false;
         Resolved Resolve() const;
+        bool operator==(const Layers &other) const
+        {
+            return user == other.user && language == other.language && project == other.project &&
+                   document == other.document && member == other.member;
+        }
     };
     struct Definition
     {

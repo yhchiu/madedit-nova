@@ -4115,3 +4115,31 @@ msgstr ""
 #: src/MadEditFrame.cpp
 msgid "Sublime Navigation Shortcuts"
 msgstr ""
+
+#: src/MadUtils.cpp
+msgid "Unsaved settings"
+msgstr ""
+
+#: src/MadUtils.cpp
+msgid "Save your changes before closing?"
+msgstr ""
+
+#: src/MadUtils.cpp
+msgid "Keep these changes in Options? They will be saved when you apply or confirm Options."
+msgstr ""
+
+#: src/MadUtils.cpp
+msgid "&Keep changes"
+msgstr ""
+
+#: src/MadUtils.cpp
+msgid "&Save changes"
+msgstr ""
+
+#: src/MadUtils.cpp
+msgid "&Discard changes"
+msgstr ""
+
+#: src/MadUtils.cpp
+msgid "Continue &editing"
+msgstr ""

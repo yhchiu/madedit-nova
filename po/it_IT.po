@@ -3976,3 +3976,31 @@ msgstr "Applicare queste scorciatoie? Disattivare questa opzione per ripristinar
 #: src/MadEditFrame.cpp
 msgid "Sublime Navigation Shortcuts"
 msgstr "Scorciatoie di navigazione Sublime"
+
+#: src/MadUtils.cpp
+msgid "Unsaved settings"
+msgstr "Impostazioni non salvate"
+
+#: src/MadUtils.cpp
+msgid "Save your changes before closing?"
+msgstr "Salvare le modifiche prima di chiudere?"
+
+#: src/MadUtils.cpp
+msgid "Keep these changes in Options? They will be saved when you apply or confirm Options."
+msgstr "Mantenere le modifiche nelle Opzioni? Verranno salvate quando si applicano o si confermano le Opzioni."
+
+#: src/MadUtils.cpp
+msgid "&Keep changes"
+msgstr "&Mantieni modifiche"
+
+#: src/MadUtils.cpp
+msgid "&Save changes"
+msgstr "&Salva modifiche"
+
+#: src/MadUtils.cpp
+msgid "&Discard changes"
+msgstr "Sc&arta modifiche"
+
+#: src/MadUtils.cpp
+msgid "Continue &editing"
+msgstr "Continua a mo&dificare"

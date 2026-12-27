@@ -3956,3 +3956,31 @@ msgstr "要应用以下快捷键吗？关闭此选项即可恢复原有快捷键
 #: src/MadEditFrame.cpp
 msgid "Sublime Navigation Shortcuts"
 msgstr "Sublime 导航快捷键"
+
+#: src/MadUtils.cpp
+msgid "Unsaved settings"
+msgstr "未保存的设置"
+
+#: src/MadUtils.cpp
+msgid "Save your changes before closing?"
+msgstr "关闭前要保存更改吗？"
+
+#: src/MadUtils.cpp
+msgid "Keep these changes in Options? They will be saved when you apply or confirm Options."
+msgstr "要将更改带回“选项”吗？在“选项”中单击“应用”或“确定”后才会保存。"
+
+#: src/MadUtils.cpp
+msgid "&Keep changes"
+msgstr "保留更改(&K)"
+
+#: src/MadUtils.cpp
+msgid "&Save changes"
+msgstr "保存更改(&S)"
+
+#: src/MadUtils.cpp
+msgid "&Discard changes"
+msgstr "放弃更改(&D)"
+
+#: src/MadUtils.cpp
+msgid "Continue &editing"
+msgstr "继续编辑(&E)"

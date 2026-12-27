@@ -241,8 +241,7 @@ bool MadSettings::Commit(MadEditFrame &frame, MadEdit &editor, const Layers &lay
             auto value = (*layer)[i];
             if (value && !Describe(i).Valid(*value)) return false;
         }
-    if (layers.user == before.user && layers.language == before.language &&
-        layers.project == before.project && layers.document == before.document) return true;
+    if (layers == before) return true;
     const bool projectChanged = before.project != layers.project;
     if (projectChanged && (!before.member || !frame.m_Project.SaveSettings(layers.project))) return false;
     const auto syntax = editor.GetSyntaxTitle();
@@ -359,6 +358,8 @@ bool MadSettings::Draft::Edit(wxWindow &parent)
                     0, wxALL, gap);
     layout->Add(dialog.CreateSeparatedButtonSizer(wxOK | wxCANCEL), 0, wxALL | wxEXPAND, gap);
     dialog.SetSizerAndFit(layout);
+    // Compare with the layers on entry, including any pending outer edits.
+    MadDialog::GuardUnsaved(dialog, [&] { return !(draft == layers); }, wxID_OK, nested);
     update();
     while (dialog.ShowModal() == wxID_OK)
     {

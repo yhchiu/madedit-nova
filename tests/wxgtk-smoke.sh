@@ -113,7 +113,15 @@ xdotool windowfocus --sync "$layers" key Escape
 # the original contextual chord available below.
 xdotool windowfocus --sync "$options" key ctrl+f
 xdotool type --delay 45 ResetKeys
-xdotool key --delay 160 Return space alt+o
+xdotool key --delay 160 Return space Escape
+unsaved=$(wait_window '^Unsaved settings$')
+# The default response keeps the draft. The explicit save route must
+# still show the separate warning about resetting all shortcuts.
+xdotool windowfocus --sync "$unsaved" key Return
+timeout 5 sh -c 'while xdotool search --onlyvisible --name "^Unsaved settings$" >/dev/null; do sleep .1; done'
+xdotool windowfocus --sync "$options" key Escape
+unsaved=$(wait_window '^Unsaved settings$')
+xdotool windowfocus --sync "$unsaved" key alt+s
 review=$(wait_window '^Confirm changes$')
 xdotool windowfocus --sync "$review" key Return
 options=$(wait_window '^Options$')

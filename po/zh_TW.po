@@ -4832,3 +4832,31 @@ msgstr "要套用下列快捷鍵嗎？關閉此選項即可恢復原本的快捷
 #: src/MadEditFrame.cpp
 msgid "Sublime Navigation Shortcuts"
 msgstr "Sublime 導覽快捷鍵"
+
+#: src/MadUtils.cpp
+msgid "Unsaved settings"
+msgstr "尚未儲存的設定"
+
+#: src/MadUtils.cpp
+msgid "Save your changes before closing?"
+msgstr "關閉前要儲存變更嗎？"
+
+#: src/MadUtils.cpp
+msgid "Keep these changes in Options? They will be saved when you apply or confirm Options."
+msgstr "要將變更帶回「選項」嗎？在「選項」按「套用」或「確定」後才會儲存。"
+
+#: src/MadUtils.cpp
+msgid "&Keep changes"
+msgstr "保留變更(&K)"
+
+#: src/MadUtils.cpp
+msgid "&Save changes"
+msgstr "儲存變更(&S)"
+
+#: src/MadUtils.cpp
+msgid "&Discard changes"
+msgstr "放棄變更(&D)"
+
+#: src/MadUtils.cpp
+msgid "Continue &editing"
+msgstr "繼續編輯(&E)"

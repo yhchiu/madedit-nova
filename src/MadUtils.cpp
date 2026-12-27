@@ -25,6 +25,45 @@
 
 #include "MadUtils.h"
 
+void MadDialog::GuardUnsaved(wxDialog &dialog, std::function<bool()> changed, int okId, bool nested)
+{
+    // Only user-initiated dismissal checks the snapshot. Forward Save to
+    // the real OK button so validation and any risk review still run.
+    auto close = [&dialog, changed, okId, nested] {
+        if (changed())
+        {
+            wxMessageDialog prompt(&dialog, nested ?
+                _("Keep these changes in Options? They will be saved when you apply or confirm Options.") :
+                _("Save your changes before closing?"),
+                _("Unsaved settings"), wxYES_NO | wxCANCEL | wxCANCEL_DEFAULT | wxICON_QUESTION);
+            prompt.SetYesNoCancelLabels(nested ? _("&Keep changes") : _("&Save changes"),
+                                        _("&Discard changes"), _("Continue &editing"));
+            const int result = prompt.ShowModal();
+            if (result == wxID_YES)
+            {
+                auto *ok = dialog.FindWindow(okId);
+                if (!ok || !ok->IsEnabled()) return;
+                wxCommandEvent click(wxEVT_BUTTON, okId);
+                click.SetEventObject(ok);
+                ok->GetEventHandler()->ProcessEvent(click);
+                return;
+            }
+            if (result != wxID_NO) return;
+        }
+        dialog.EndModal(wxID_CANCEL);
+    };
+    dialog.Bind(wxEVT_BUTTON, [close](wxCommandEvent &) { close(); }, wxID_CANCEL);
+    dialog.Bind(wxEVT_CLOSE_WINDOW, [&dialog, close](wxCloseEvent &event) {
+        if (!event.CanVeto() || !dialog.IsModal())
+        {
+            event.Skip();
+            return;
+        }
+        event.Veto();
+        close();
+    });
+}
+
 bool MadDialog::Confirm(wxWindow *parent, const wxString &message)
 {
     wxMessageDialog dialog(wxGetTopLevelParent(parent), message, _("Confirm changes"),

@@ -3426,6 +3426,40 @@ struct ConfirmHook : wxModalDialogHook
     }
 };
 
+// Run the actual dialog event loop. Returning Cancel from a modal hook
+// would bypass user dismissal events entirely.
+struct SettingsCloseHook : wxModalDialogHook
+{
+    int prompts = 0;
+    int answer = wxID_CANCEL;
+    bool nested = false;
+    std::function<void(wxDialog *)> run;
+    int Enter(wxDialog *dialog) override
+    {
+        if (auto *prompt = dynamic_cast<wxMessageDialog *>(dialog))
+        {
+            if (prompt->GetCaption() != "Unsaved settings") return wxID_NONE;
+            CHECK(prompt->GetMessageDialogStyle() & wxCANCEL_DEFAULT);
+            CHECK(prompt->GetMessageDialogStyle() & wxYES_NO);
+            CHECK(prompt->GetMessage().Contains("in Options") == nested);
+            ++prompts;
+            return answer;
+        }
+        CHECK(run);
+        dialog->CallAfter([this, dialog] { run(dialog); });
+        return wxID_NONE;
+    }
+};
+
+static void pressDialogButton(wxDialog *dialog, int id)
+{
+    auto *button = dialog->FindWindow(id);
+    CHECK(button && button->IsEnabled());
+    wxCommandEvent click(wxEVT_BUTTON, id);
+    click.SetEventObject(button);
+    button->ProcessWindowEvent(click);
+}
+
 static void clickSetting(wxWindow *dialog, const wxString &name)
 {
     auto *button = dialog->FindWindow(name);
@@ -3900,6 +3934,114 @@ static void testInheritedOptions()
     CHECK(settings.Save(frame, draft));
 }
 
+static void testUnsavedOptions()
+{
+    using F = MadSettings;
+    auto &frame = *g_MainFrame;
+    CHECK(frame.ExecuteCommand("menuNew"));
+    auto *editor = g_ActiveMadEdit;
+    auto initial = frame.Settings().Begin(frame, editor);
+    CHECK(!initial.layers.user[F::AutoIndent] && editor->GetAutoIndent());
+    SettingsCloseHook hook;
+    hook.Register();
+    auto open = [&](std::function<void(MadOptionsDialog *)> run) {
+        hook.run = [run](wxDialog *dialog) {
+            auto *options = dynamic_cast<MadOptionsDialog *>(dialog);
+            CHECK(options);
+            run(options);
+        };
+        CHECK(frame.ExecuteCommand("menuOptions"));
+    };
+    open([&](MadOptionsDialog *options) {
+        CHECK(!options->HasUnsavedChanges());
+        for (auto *field : {options->WxEditHeaderCenter, options->WxEditFooterRight,
+                            options->WxEditDateTime, options->WxEditMaxSizeToLoad})
+        {
+            const auto old = field->GetValue();
+            field->ChangeValue("changed");
+            CHECK(options->HasUnsavedChanges());
+            field->ChangeValue(old);
+        }
+        auto *autoIndent = options->WxCheckBoxAutoIndent;
+        autoIndent->SetValue(false);
+        options->Close();
+        CHECK(hook.prompts == 1 && options->IsModal() && !autoIndent->IsChecked());
+        autoIndent->SetValue(true);
+        auto *width = options->WxEditTabColumns;
+        width->ChangeValue("0" + width->GetValue());
+        CHECK(!options->HasUnsavedChanges());
+        pressDialogButton(options, wxID_CANCEL);
+    });
+    CHECK(hook.prompts == 1 && frame.Settings().Get(frame, *editor) == initial.layers);
+    hook.answer = wxID_NO;
+    open([](MadOptionsDialog *options) {
+        options->WxEditTabColumns->Clear();
+        CHECK(options->HasUnsavedChanges());
+        options->Close();
+    });
+    CHECK(hook.prompts == 2 && frame.Settings().Get(frame, *editor) == initial.layers);
+    hook.answer = wxID_YES;
+    open([](MadOptionsDialog *options) {
+        options->WxCheckBoxAutoIndent->SetValue(false);
+        pressDialogButton(options, wxID_CANCEL);
+    });
+    CHECK(hook.prompts == 3 && !editor->GetAutoIndent());
+    CHECK(frame.Settings().Save(frame, initial));
+
+    // Saving from the close prompt still runs the high-risk review. A
+    // declined review keeps the same draft and the original snapshot.
+    ConfirmHook review;
+    review.Register();
+    int visits = 0;
+    open([&](MadOptionsDialog *options) {
+        CHECK(++visits <= 2);
+        auto *trim = wxDynamicCast(options->FindWindow("TrimTrailingSpacesOnSave"), wxCheckBox);
+        CHECK(trim);
+        if (visits == 1)
+        {
+            trim->SetValue(true);
+            options->WxCheckBoxAutoIndent->SetValue(false);
+        }
+        else
+        {
+            CHECK(review.count == 1 && trim->IsChecked() && options->HasUnsavedChanges());
+            CHECK(frame.Settings().Get(frame, *editor) == initial.layers);
+            trim->SetValue(false);
+            options->WxCheckBoxAutoIndent->SetValue(true);
+            CHECK(!options->HasUnsavedChanges());
+        }
+        options->Close();
+    });
+    CHECK(visits == 2 && hook.prompts == 4 && review.count == 1);
+    review.Unregister();
+
+    // Pinning the inherited value is an edit even when the resolved
+    // checkbox looks the same. The inner Save returns to the outer draft.
+    open([&](MadOptionsDialog *options) {
+        SettingsCloseHook inner;
+        inner.nested = true;
+        inner.answer = wxID_YES;
+        inner.run = [](wxDialog *dialog) {
+            chooseSetting(dialog, "AutoIndent", 2);
+            dialog->Close();
+        };
+        hook.Unregister();
+        inner.Register();
+        clickSetting(options, "EditingSettings");
+        inner.Unregister();
+        hook.Register();
+        CHECK(inner.prompts == 1 && options->HasUnsavedChanges());
+        CHECK(frame.Settings().Get(frame, *editor) == initial.layers);
+        pressDialogButton(options, wxID_APPLY);
+        CHECK(frame.Settings().Get(frame, *editor).document[F::AutoIndent] == 1);
+        CHECK(!options->HasUnsavedChanges());
+        options->Close();
+    });
+    CHECK(hook.prompts == 4);
+    hook.Unregister();
+    CHECK(frame.ExecuteCommand("menuCloseAll"));
+}
+
 static void testPreferenceNavigation()
 {
     auto &frame = *g_MainFrame;
@@ -3937,6 +4079,7 @@ static void testPreferenceNavigation()
             options->OpenTopic("MaxTextFileSize");
             CHECK(book->GetPageText(book->GetSelection()) == "Files and encoding");
             options->OpenTopic("AutoIndent");
+            CHECK(!options->HasUnsavedChanges());
             auto *button = book->FindWindow("EditingSettings");
             CHECK(button && button->IsEnabled());
             wxCommandEvent click(wxEVT_BUTTON, button->GetId());
@@ -3944,6 +4087,7 @@ static void testPreferenceNavigation()
             auto *source = book->FindWindow("EffectiveSettings");
             CHECK(source && source->GetLabel().Contains("Auto Indent   Off  /  Document"));
             CHECK(options->WxCheckBoxAutoIndent->IsChecked() && g_ActiveMadEdit->GetAutoIndent());
+            CHECK(options->HasUnsavedChanges());
             return accept ? wxID_OK : wxID_CANCEL;
         }
     } hook;
@@ -3998,7 +4142,10 @@ static void testPreferenceResets()
             clickSetting(dialog, "ResetDisplayDefaults");
             CHECK(prompt.count == 7 && !numbers->GetSelection());
 
-            // Move a shortcut between two commands in the draft and delete it.
+            // The saved display defaults may differ from factory defaults.
+            // Start with a clean draft to isolate shortcut changes.
+            options->LoadOptions();
+            CHECK(!options->HasUnsavedChanges());
             auto *owner = options->FindKeyInList("Ctrl-P");
             auto *target = options->FindKeyInList("Ctrl-W");
             auto *key = wxDynamicCast(dialog->FindWindow("WxEditKey"), wxTextCtrl);
@@ -4012,6 +4159,7 @@ static void testPreferenceResets()
             prompt.accept = false;
             options->WxButtonAddKeyClick(event);
             CHECK(prompt.count == 8 && options->FindKeyInList("Ctrl-P") == owner);
+            CHECK(!options->HasUnsavedChanges());
             CHECK(options->ChangedTreeItemDataList.empty());
             prompt.accept = true;
             options->WxButtonAddKeyClick(event);
@@ -4024,6 +4172,11 @@ static void testPreferenceResets()
             prompt.accept = true;
             options->WxButtonDeleteKeyClick(event);
             CHECK(prompt.count == 11 && !options->FindKeyInList("Ctrl-P"));
+            CHECK(options->HasUnsavedChanges());
+            select.SetItem(owner->GetId());
+            options->WxTreeCtrl1SelChanged(select);
+            options->WxButtonAddKeyClick(event);
+            CHECK(!options->ChangedTreeItemDataList.empty() && !options->HasUnsavedChanges());
             return wxID_CANCEL;
         }
     } hook;
@@ -4097,8 +4250,11 @@ static void testDisplayPreferences()
                 auto *button = options->FindWindow(wxID_APPLY);
                 CHECK(button);
                 wxCommandEvent click(wxEVT_BUTTON, wxID_APPLY);
+                CHECK(options->HasUnsavedChanges());
                 button->ProcessWindowEvent(click);
+                CHECK(!options->HasUnsavedChanges());
                 choice("DocumentDisplayLineNumber")->SetSelection(2);
+                CHECK(options->HasUnsavedChanges());
             }
             return wxID_CANCEL;
         }
@@ -5430,6 +5586,7 @@ public:
             testWorkspaceSearch();
             testEditingSettings();
             testInheritedOptions();
+            testUnsavedOptions();
             testPreferenceNavigation();
             testPreferenceResets();
             testSchemeReview();

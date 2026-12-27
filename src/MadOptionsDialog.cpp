@@ -420,7 +420,7 @@ public:
         g_OptionsDialog->SetWindowStyleFlag(g_OptionsDialog->GetWindowStyleFlag() & ~wxTAB_TRAVERSAL);
         g_OptionsDialog->WxNotebook1->wxControl::SetWindowStyleFlag(g_OptionsDialog->WxNotebook1->wxControl::GetWindowStyleFlag() & ~wxTAB_TRAVERSAL);
         g_OptionsDialog->WxNoteBookPage4->SetWindowStyleFlag(g_OptionsDialog->WxNoteBookPage4->GetWindowStyleFlag() & ~wxTAB_TRAVERSAL);
-        g_OptionsDialog->WxButtonCancel->SetId(MadOptionsDialog::ID_WXBUTTONCANCEL);
+        g_OptionsDialog->SetEscapeId(wxID_NONE);
         evt.Skip();
     }
     void OnKillFocus(wxFocusEvent &evt)
@@ -428,7 +428,7 @@ public:
         g_OptionsDialog->SetWindowStyleFlag(g_OptionsDialog->GetWindowStyleFlag() | wxTAB_TRAVERSAL);
         g_OptionsDialog->WxNotebook1->wxControl::SetWindowStyleFlag(g_OptionsDialog->WxNotebook1->wxControl::GetWindowStyleFlag() | wxTAB_TRAVERSAL);
         g_OptionsDialog->WxNoteBookPage4->SetWindowStyleFlag(g_OptionsDialog->WxNoteBookPage4->GetWindowStyleFlag() | wxTAB_TRAVERSAL);
-        g_OptionsDialog->WxButtonCancel->SetId(wxID_CANCEL);
+        g_OptionsDialog->SetEscapeId(wxID_ANY);
         evt.Skip();
     }
 };
@@ -454,7 +454,6 @@ BEGIN_EVENT_TABLE(MadOptionsDialog,wxDialog)
 	EVT_BUTTON(ID_WXBUTTON4,MadOptionsDialog::PrintMarkButtonClick)
 	EVT_BUTTON(ID_WXBUTTON5,MadOptionsDialog::PrintMarkButtonClick)
 	EVT_BUTTON(ID_WXBUTTON6,MadOptionsDialog::PrintMarkButtonClick)
-	EVT_BUTTON(wxID_CANCEL,MadOptionsDialog::WxButtonCancelClick)
 	////Manual Code End
 	
 	EVT_CLOSE(MadOptionsDialog::MadOptionsDialogClose)
@@ -490,7 +489,6 @@ BEGIN_EVENT_TABLE(MadOptionsDialog,wxDialog)
 	EVT_MENU(ID_MNU___S__TOTALPAGES_1114 , MadOptionsDialog::PrintMarkClick)
 	EVT_MENU(ID_MNU___D__DATE_1116 , MadOptionsDialog::PrintMarkClick)
 	EVT_MENU(ID_MNU___T__TIME_1117 , MadOptionsDialog::PrintMarkClick)
-	EVT_BUTTON(ID_WXBUTTONCANCEL,MadOptionsDialog::WxButtonCancelClick)
 	EVT_BUTTON(ID_WXBUTTONOK,MadOptionsDialog::WxButtonOKClick)
 	EVT_BUTTON(ID_WXBUTTONSHOWINMENU,MadOptionsDialog::WxButtonShowInMenuClick)
 	EVT_BUTTON(ID_WXBUTTONDELETEKEY,MadOptionsDialog::WxButtonDeleteKeyClick)
@@ -721,6 +719,16 @@ public:
         for (auto *box : local) box->Enable(editor != nullptr);
         promote->Enable(editor != nullptr);
     }
+    void AppendSelections(std::vector<int> &values) const
+    {
+        values.insert(values.end(), {theme->GetSelection(), scope->GetSelection(), diffBase->GetSelection(),
+                                     sidebar->IsChecked(), minimap->IsChecked()});
+        for (size_t i = 0; i < V::FieldCount; ++i)
+        {
+            values.push_back(personal[i]->GetSelection());
+            values.push_back(local[i]->GetSelection());
+        }
+    }
     void Save(MadEdit *editor)
     {
         ReadView();
@@ -781,8 +789,13 @@ void MadOptionsDialog::CreatePreferences()
     m_Overrides = new wxButton(edit, wxID_ANY, _("Editing Settings..."));
     m_Overrides->SetName("EditingSettings");
     m_Overrides->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) {
-        if (!ValidateNumbers() || !ReadEditing()) return;
-        if (m_Editing.Edit(*this)) LoadEditing();
+        auto candidate = m_Editing;
+        if (!ValidateNumbers() || !ReadEditing(candidate.layers)) return;
+        if (candidate.Edit(*this))
+        {
+            m_Editing.layers = candidate.layers;
+            LoadEditing();
+        }
     });
     actions->Add(m_Overrides, 0, wxRIGHT, gap);
     auto *reset = new wxButton(edit, wxID_ANY, _("Reset editing defaults"));
@@ -1335,6 +1348,7 @@ void MadOptionsDialog::CreateGUIControls(void)
     SetClientSize(size);
     CentreOnParent();
     WxButtonCancel->SetId(wxID_CANCEL);
+    MadDialog::GuardUnsaved(*this, [this] { return HasUnsavedChanges(); }, WxButtonOK->GetId());
     auto *apply = new wxButton(this, wxID_APPLY);
     apply->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) {
         if (ValidateNumbers() && g_MainFrame->ApplyOptions()) LoadOptions();
@@ -1406,7 +1420,7 @@ void MadOptionsDialog::LoadEditing()
     static_cast<wxScrolledWindow *>(WxNoteBookPage2)->FitInside();
 }
 
-bool MadOptionsDialog::ReadEditing()
+bool MadOptionsDialog::ReadEditing(MadSettings::Layers &layers) const
 {
     using F = MadSettings;
     std::array<long, F::Count> input{};
@@ -1416,15 +1430,80 @@ bool MadOptionsDialog::ReadEditing()
     input[F::AutoIndent] = WxCheckBoxAutoIndent->IsChecked();
     input[F::CompletePair] = WxCheckBoxAutoCompletePair->IsChecked();
     input[F::TrimOnSave] = TrimOnSave();
-    const auto values = m_Editing.layers.Resolve();
+    const auto values = layers.Resolve();
+    const auto original = m_Editing.original.Resolve();
     for (size_t i = 0; i < input.size(); ++i)
-        if (input[i] != values[i].UserValue()) m_Editing.layers.user[i] = input[i];
+    {
+        if (input[i] == values[i].UserValue()) continue;
+        // Undoing a control edit after a declined review must restore
+        // inheritance as well as the displayed value.
+        if (input[i] == original[i].UserValue()) layers.user[i] = m_Editing.original.user[i];
+        else layers.user[i] = input[i];
+    }
     return true;
+}
+
+MadOptionsDialog::Snapshot MadOptionsDialog::CaptureOptions() const
+{
+    // Snapshot only persisted values and session options. Search text,
+    // selected categories and the shortcut input are navigation state.
+    Snapshot result;
+    result.text = {WxComboBoxLanguage->GetValue(), WxComboBoxEncoding->GetValue(), WxEditDateTime->GetValue(),
+                   WxEditHeaderLeft->GetValue(), WxEditHeaderCenter->GetValue(), WxEditHeaderRight->GetValue(),
+                   WxEditFooterLeft->GetValue(), WxEditFooterCenter->GetValue(), WxEditFooterRight->GetValue()};
+    for (auto *field : {WxEditMaxSizeToLoad, WxEditMaxTextFileSize, WxEditMaxLineLength, WxEditMaxColumns})
+    {
+        const auto input = field->GetValue();
+        long n;
+        result.text.push_back(input.ToLong(&n) ? wxString::Format("%ld", n) : input);
+    }
+    auto &values = result.selections;
+    values.reserve(64);
+    for (auto *box : {WxCheckBoxSingleInstance, WxCheckBoxDoNotSaveSettings, WxCheckBoxRecordCaretMovements,
+                      WxCheckBoxMouseSelectToCopy, WxRequireCtrl, WxCheckBoxMiddleMouseToPaste,
+                      WxCheckBoxDateTimeInEnglish, WxCheckBoxReloadFiles, WxCheckBoxHotExit,
+                      WxCheckBoxRestoreCaretPos, WxCheckBoxPrintSyntax, WxCheckBoxPrintLineNumber,
+                      WxCheckBoxPrintEndOfLine, WxCheckBoxPrintTabChar, WxCheckBoxPrintSpaceChar,
+                      WxCheckBoxPrintPageHeader, WxCheckBoxPrintPageFooter, WxCheckBoxResetAllKeys, m_NavigationKeys})
+        values.push_back(box->IsChecked());
+#ifdef __WXMSW__
+    values.push_back(WxCheckBoxRightClickMenu->IsChecked());
+#endif
+    values.push_back(WxRadioBoxPrintOffset->GetSelection());
+    m_Appearance->AppendSelections(values);
+    const auto performance = PerformanceOptions();
+    values.push_back(int(performance.Selection()));
+    for (size_t i = 0; i < size_t(MadFeature::Count); ++i)
+        values.push_back(performance.Selected(MadFeature(i)));
+    return result;
+}
+
+bool MadOptionsDialog::HasUnsavedChanges() const
+{
+    auto layers = m_Editing.layers;
+    if (!ReadEditing(layers) || !(layers == m_Editing.original)) return true;
+    const auto current = CaptureOptions();
+    if (current.text != m_OriginalOptions.text || current.selections != m_OriginalOptions.selections) return true;
+
+    // The live bindings stay unchanged until Apply. Only the first key
+    // determines the menu label. Secondary keys form an unordered set.
+    for (const auto *item : ChangedTreeItemDataList)
+    {
+        wxArrayString original;
+        MadEdit::ms_KeyBindings.GetKeys(item->cmddata->menu_id, item->cmddata->command, original);
+        if (item->keys == original) continue;
+        if (item->keys.size() != original.size() || item->keys[0] != original[0]) return true;
+        auto keys = item->keys;
+        original.Sort();
+        keys.Sort();
+        if (keys != original) return true;
+    }
+    return false;
 }
 
 bool MadOptionsDialog::ConfirmChanges()
 {
-    if (!ReadEditing()) return false;
+    if (!ReadEditing(m_Editing.layers)) return false;
     auto warnings = m_Editing.Warnings();
     auto &config = *g_MainFrame->m_Config;
     const auto &current = g_MainFrame->Performance();
@@ -1649,7 +1728,7 @@ void MadOptionsDialog::LoadOptions(void)
     }
 
     cfg->SetPath(oldpath);
-
+    m_OriginalOptions = CaptureOptions();
 }
 
 /*
@@ -1658,14 +1737,6 @@ void MadOptionsDialog::LoadOptions(void)
 void MadOptionsDialog::WxButtonOKClick(wxCommandEvent& event)
 {
     if (ValidateNumbers()) EndModal(wxID_OK);
-}
-
-/*
- * WxButtonCancelClick
- */
-void MadOptionsDialog::WxButtonCancelClick(wxCommandEvent& event)
-{
-	EndModal(wxID_CANCEL);
 }
 
 void MadOptionsDialog::PrintMarkButtonClick(wxCommandEvent& event)

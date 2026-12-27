@@ -97,7 +97,14 @@ class MadOptionsDialog : public wxDialog
     void FilterSettings();
     bool ValidateNumbers();
     void LoadEditing();
-    bool ReadEditing();
+    bool ReadEditing(MadSettings::Layers &layers) const;
+    struct Snapshot
+    {
+        std::vector<wxString> text;
+        std::vector<int> selections;
+    };
+    Snapshot CaptureOptions() const;
+    Snapshot m_OriginalOptions;
 public:
     MadOptionsDialog( wxWindow *parent, wxWindowID id = 1, const wxString &title = wxT("Options"),
         const wxPoint& pos = wxDefaultPosition,
@@ -341,6 +348,7 @@ public:
     void CreateGUIControls(void);
 	void MadOptionsDialogActivate(wxActivateEvent& event);
 	void LoadOptions(void);
+    bool HasUnsavedChanges() const;
     bool ConfirmChanges();
     bool SavePreferences();
     bool NavigationKeys() const { return m_NavigationKeys->IsChecked(); }
@@ -355,7 +363,6 @@ public:
     MadPerformance PerformanceOptions() const;
     long TrimOnSave() const { return m_TrimOnSave->IsChecked() ? m_TrimScope->GetSelection() + 1 : 0; }
 	void WxButtonOKClick(wxCommandEvent& event);
-	void WxButtonCancelClick(wxCommandEvent& event);
 	void PrintMarkClick(wxCommandEvent& event);
 	void PrintMarkButtonClick(wxCommandEvent& event);
 	void DateTimeMarkClick(wxCommandEvent& event);

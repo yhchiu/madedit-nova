@@ -4040,3 +4040,31 @@ msgstr "次のショートカットを適用しますか？このオプション
 #: src/MadEditFrame.cpp
 msgid "Sublime Navigation Shortcuts"
 msgstr "Sublime ナビゲーションショートカット"
+
+#: src/MadUtils.cpp
+msgid "Unsaved settings"
+msgstr "未保存の設定"
+
+#: src/MadUtils.cpp
+msgid "Save your changes before closing?"
+msgstr "閉じる前に変更を保存しますか？"
+
+#: src/MadUtils.cpp
+msgid "Keep these changes in Options? They will be saved when you apply or confirm Options."
+msgstr "変更を「オプション」に反映しますか？「オプション」で適用または確定すると保存されます。"
+
+#: src/MadUtils.cpp
+msgid "&Keep changes"
+msgstr "変更を保持(&K)"
+
+#: src/MadUtils.cpp
+msgid "&Save changes"
+msgstr "変更を保存(&S)"
+
+#: src/MadUtils.cpp
+msgid "&Discard changes"
+msgstr "変更を破棄(&D)"
+
+#: src/MadUtils.cpp
+msgid "Continue &editing"
+msgstr "編集を続ける(&E)"
