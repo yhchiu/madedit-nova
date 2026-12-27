@@ -2000,6 +2000,13 @@ static void UpdateDropdownAnchor(GtkWidget *widget, GParamSpec *, wxMenu *menu)
     if (hints != adjusted) g_object_set(widget, "anchor-hints", adjusted, nullptr);
 }
 
+static void PrepareViewMenu(GtkWidget *, wxMenu *menu)
+{
+    // wxGTK sends the open event on map, after GTK has sized the popup.
+    // Include the current encoding, syntax and font labels in the first layout.
+    menu->UpdateUI();
+}
+
 static void OnDropdownSize(GtkWidget *widget, GtkAllocation *size, wxMenu *menu)
 {
     // GTK 3.24.5 can reallocate the full content height on reopening.
@@ -2152,6 +2159,8 @@ void MadEditFrame::CreateGUIControls(void)
             {
                 // GtkMenuItem can reset the hints after initially showing the menu.
                 auto *menu = menu_stack.back();
+                if (menu == g_Menu_View)
+                    g_signal_connect(menu->m_menu, "show", G_CALLBACK(PrepareViewMenu), menu);
                 g_signal_connect(menu->m_menu, "notify::visible", G_CALLBACK(UpdateDropdownAnchor), menu);
                 g_signal_connect(menu->m_menu, "notify::anchor-hints", G_CALLBACK(UpdateDropdownAnchor), menu);
                 g_signal_connect_after(menu->m_menu, "size-allocate", G_CALLBACK(OnDropdownSize), menu);

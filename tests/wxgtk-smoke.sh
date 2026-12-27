@@ -105,12 +105,27 @@ wait_window 'first[.]txt\]' >/dev/null
 printf 'xhelloabc繁體中文\nhelloabc繁體中文\n' | cmp - "$work/first.txt"
 xdotool key --delay 100 ctrl+z ctrl+s
 
-# Leave too little room for Edit and View. Both should open at the
-# same height as the short Help menu, even after the window moves.
+open_menu() {
+    xdotool key --delay 100 "alt+$1"
+    wait_window '^madedit-nova([.]bin)?$'
+}
+
+# View must fit the document-specific labels on the first opening.
+view_size() {
+    popup=$(open_menu v)
+    xdotool getwindowgeometry --shell "$popup" | grep -E '^(WIDTH|HEIGHT)='
+    xdotool key Escape
+}
+xdotool mousemove 0 0
+xdotool windowmove --sync "$main" 80 80
+first_size=$(view_size)
+test "$first_size" = "$(view_size)"
+
+# Edit and View should open at the same height as the short Help menu,
+# even after the window moves.
 screen_height=$(xdotool getdisplaygeometry | cut -d' ' -f2)
 menu_top() {
-    xdotool key --delay 100 "alt+$1"
-    popup=$(wait_window '^madedit-nova([.]bin)?$')
+    popup=$(open_menu "$1")
     xdotool getwindowgeometry --shell "$popup" | awk -F= -v bottom="$screen_height" '
         /^Y=/ { top = $2 }
         /^HEIGHT=/ {
@@ -118,7 +133,6 @@ menu_top() {
             print top
         }'
 }
-xdotool mousemove 0 0
 for y in 250 350; do
     xdotool windowmove --sync "$main" 80 "$y"
     help_top=$(menu_top h)
