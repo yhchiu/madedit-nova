@@ -18,7 +18,9 @@ Type, paste, Backspace or Delete across all locations. Undo and redo restore tex
 
 Edit → Line Operations → Cut Line (Ctrl+Shift+L) cuts whole lines. Delete Line (Ctrl+L) removes them. Duplicate Lines (Ctrl+Shift+D) copies in place. Move Lines Up and Move Lines Down reposition a block. Join Lines (Ctrl+J) combines selected lines or joins the next one. Select a continuous range first to operate on a block. Ctrl+Y deletes lines on Linux. On Windows Ctrl+Y redoes.
 
-Select several lines and press Tab to indent or Shift+Tab to outdent. Advanced also offers Increase Indent and Decrease Indent. Shift+Enter skips automatic indentation. Edit → Insert → Insert Tab Char forces a tab. When the syntax defines a line comment, use Ctrl+M to comment, Ctrl+Shift+M to uncomment and Ctrl+/ to toggle. F7 inserts the date and time using the format on the Edit options page.
+Select several lines and press Tab to indent or Shift+Tab to outdent. Advanced also offers Increase Indent and Decrease Indent. Edit → Insert → Insert Tab Char forces a tab. When the syntax defines a line comment, use Ctrl+M to comment, Ctrl+Shift+M to uncomment and Ctrl+/ to toggle. F7 inserts the date and time using the format under Options → Input and clipboard.
+
+With Auto Indent enabled, Enter continues the line's indentation. Shift+Enter skips it once. Under Edit → Indentation (this tab), change Auto Indent, spaces for tabs or either width for just this file. Inherit indentation settings removes these four tab overrides and keeps character pairing and trimming on save. To change the default, choose Tools → Options → Edit. Check the [setting source](60-settings.md) if the current tab behaves differently.
 
 ## Clean up and sort
 

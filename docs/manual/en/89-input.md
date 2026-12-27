@@ -14,7 +14,7 @@
 | Live suggestions | Up/Down selects, Enter or Tab accepts, Esc cancels. |
 | Editor | Esc dismisses extra carets or fields before leaving focus or full screen. In Hex, Tab switches panes. With several text lines selected, Tab indents. |
 
-Ctrl+wheel changes font size. Double-click a word to select it. Ctrl+click toggles an extra caret in text and Ctrl+drag adds a range. Selection copying, its Ctrl requirement and middle-button paste are configurable. On systems with a primary selection, middle-click can paste different text from Ctrl+V.
+Ctrl+wheel changes font size. Double-click a word to select it. Ctrl+click toggles an extra caret in text and Ctrl+drag adds a range. Configure selection copying, its Ctrl requirement and middle-button paste under Options → Input and clipboard. On systems with a primary selection, middle-click can paste different text from Ctrl+V.
 
 ## Change one key
 

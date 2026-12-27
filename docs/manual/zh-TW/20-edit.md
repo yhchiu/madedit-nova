@@ -18,7 +18,9 @@
 
 在「編輯 → 整行操作」可剪下整行（Ctrl+Shift+L）、刪除整行（Ctrl+L）、複製整行到下方（Ctrl+Shift+D）或上下移動整行。「合併多行」（Ctrl+J）接合所選行或下一行。可先選連續數行。Linux 的 Ctrl+Y 也會刪行，Windows 的 Ctrl+Y 是重做。
 
-選多行按 Tab 增排、Shift+Tab 減排。Advanced 裡也有 Increase Indent 和 Decrease Indent。Shift+Enter 可略過自動縮排。「編輯 → 插入 → 插入定位(Tab)字元」可強制插入 Tab。語法已定義行註解時，用 Ctrl+M 加上、Ctrl+Shift+M 移除、Ctrl+/ 切換。F7 依 Edit 設定插入目前日期與時間。
+選多行按 Tab 增排、Shift+Tab 減排。Advanced 裡也有 Increase Indent 和 Decrease Indent。「編輯 → 插入 → 插入定位(Tab)字元」可強制插入 Tab。語法已定義行註解時，用 Ctrl+M 加上、Ctrl+Shift+M 移除、Ctrl+/ 切換。F7 依「選項 → 輸入與剪貼簿」的格式插入目前日期與時間。
+
+開啟「自動縮排」時，按 Enter 會延續行首縮排。按 Shift+Enter 可只略過這一次。若只想改目前的檔案，到「編輯 → 縮排與 Tab（僅此分頁）」切換自動縮排、以空格代替 Tab，或調整兩項寬度。「縮排設定沿用上層」只移除這四項分頁覆寫，保留字元配對和儲存時刪除行尾空格的設定。要改個人預設值，請到「工具 → 選項 → 編輯」。目前分頁仍有不同時，可查閱[設定來源](60-settings.md)。
 
 ## 清理與排序
 

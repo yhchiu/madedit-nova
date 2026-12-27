@@ -2,9 +2,21 @@
 
 ## Reading preferences
 
-Use View → Font Name, Font Size or Set Font... to choose type and size. Ctrl+Alt+F toggles Fixed Width Mode. Line Spacing ranges from 100% to 250%. Tab Column sets tab width.
+Use View → Font Name, Font Size or Set Font... to choose type and size. Ctrl+Alt+F toggles Fixed Width Mode. The Line Spacing menu offers presets from 100% to 250%. Options accepts 100% to 500%.
 
 Under View → Line Numbers and Markers, Display Line Number, Show End Of Line, Show Tab Char and Show Space Char are off by default. Mark Active Line highlights the current line. Mark Brace Pair highlights matching braces.
+
+## Choose which tabs change
+
+Open View → Appearance → Display settings... or Tools → Options → Appearance and display. View menu scope controls line numbers and markers, fixed width, wrapping and line spacing.
+
+- User defaults is the initial scope. Changing a setting in View updates the current tab and the default, including other open tabs that inherit it.
+- Document (this tab only) keeps the change in this tab until it closes. Select Inherit beside a setting to follow its default again. Use this tab as default copies the tab overrides to user defaults and clears those overrides.
+- View → Tab Column shows its target. It changes this tab only when the scope is Document or a language, project or document already overrides the width. Otherwise it changes the user default. See [editing layers](60-settings.md).
+
+Theme, Side Bar and Minimap apply across tabs regardless of this scope.
+
+## Theme and minimap
 
 View → Appearance groups the themes, Side Bar and Minimap. Dark Theme changes the editor, tabs, sidebar, results and panels. Some native controls follow the desktop. High Contrast Theme uses brighter syntax colors on black. Turn high contrast off to return to the previous palette. Saved syntax schemes and print colors stay independent.
 

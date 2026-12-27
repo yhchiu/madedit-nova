@@ -15,7 +15,7 @@ No preset enables periodic recovery, syntax-colored minimap or external commands
 
 ## Three different size decisions
 
-In General enter byte counts without grouping commas. Check the actual values in your profile. The defaults below are decimal bytes.
+In Files and encoding enter byte counts without grouping commas. Check the actual values in your profile. The defaults below are decimal bytes.
 
 - MaxSizeToLoad defaults to 20,000,000. At or below it, loading all bytes into memory also needs reported free memory greater than twice the file size plus 15 MiB. Otherwise the editor can read file blocks from disk. Keep the original file available and unchanged while editing.
 - MaxTextFileSize defaults to 10,000,000. At or above this size opening goes to Hex, even for text. Smaller files may also be detected as binary. Switching to text or column can require substantial time and memory.
