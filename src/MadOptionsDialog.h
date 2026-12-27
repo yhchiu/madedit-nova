@@ -38,6 +38,7 @@
 #include <wx/dialog.h>
 
 #include "MadCommand.h"
+#include "MadSettings.h"
 #include <list>
 using std::list;
 
@@ -74,6 +75,9 @@ class MadOptionsDialog : public wxDialog
     MadPerformancePage *m_PerformancePage;
     wxCheckBox *m_TrimOnSave;
     wxChoice *m_TrimScope;
+    MadSettings::Draft m_Editing;
+    void LoadEditing();
+    bool ReadEditing();
 public:
     MadOptionsDialog( wxWindow *parent, wxWindowID id = 1, const wxString &title = wxT("Options"),
         const wxPoint& pos = wxDefaultPosition,
@@ -341,6 +345,7 @@ public:
     void CreateGUIControls(void);
 	void MadOptionsDialogActivate(wxActivateEvent& event);
 	void LoadOptions(void);
+    bool SaveEditing();
     MadPerformance PerformanceOptions() const;
     long TrimOnSave() const { return m_TrimOnSave->IsChecked() ? m_TrimScope->GetSelection() + 1 : 0; }
 	void WxButtonOKClick(wxCommandEvent& event);

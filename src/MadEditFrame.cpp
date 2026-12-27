@@ -6175,12 +6175,18 @@ void MadEditFrame::OnToolsOptions(wxCommandEvent& event)
     g_OptionsDialog->LoadOptions();
     if(g_OptionsDialog->ShowModal()==wxID_OK)
     {
+        if (!g_OptionsDialog->SaveEditing())
+        {
+            wxMessageBox(_("Settings could not be saved. Refresh the project and try again."),
+                         _("Options"), wxOK | wxICON_WARNING, this);
+            return;
+        }
         // save options
         wxString oldpath=m_Config->GetPath();
         m_Config->SetPath(wxT("/MadEdit"));
 
-        bool rcm, isiot, ai, acp, msc, mscck, mmp;
-        wxString mc, tc, ic;
+        bool rcm, msc, mscck, mmp;
+        wxString mc;
 
         m_Config->Write(wxT("Language"), g_OptionsDialog->WxComboBoxLanguage->GetValue());
         m_Config->Write(wxT("SingleInstance"), g_OptionsDialog->WxCheckBoxSingleInstance->GetValue());
@@ -6215,24 +6221,8 @@ void MadEditFrame::OnToolsOptions(wxCommandEvent& event)
         mc=g_OptionsDialog->WxEditMaxColumns->GetValue();
         m_Config->Write(wxT("MaxColumns"), mc);
 
-        tc=g_OptionsDialog->WxEditTabColumns->GetValue();
-        m_Config->Write(wxT("TabColumns"), tc);
-
-        ic=g_OptionsDialog->WxEditIndentColumns->GetValue();
-        m_Config->Write(wxT("IndentColumns"), ic);
-
         m_Config->Write(wxT("DateTimeFormat"), g_OptionsDialog->WxEditDateTime->GetValue());
         m_Config->Write(wxT("DateTimeInEnglish"), g_OptionsDialog->WxCheckBoxDateTimeInEnglish->GetValue());
-
-        isiot=g_OptionsDialog->WxCheckBoxTabOrSpaces->GetValue();
-        m_Config->Write(wxT("InsertSpacesInsteadOfTab"), isiot);
-
-        ai=g_OptionsDialog->WxCheckBoxAutoIndent->GetValue();
-        m_Config->Write(wxT("AutoIndent"), ai);
-
-        acp=g_OptionsDialog->WxCheckBoxAutoCompletePair->GetValue();
-        m_Config->Write(wxT("AutoCompletePair"), acp);
-        m_Config->Write(MadSettings::Key(MadSettings::TrimOnSave), g_OptionsDialog->TrimOnSave());
 
         msc=g_OptionsDialog->WxCheckBoxMouseSelectToCopy->GetValue();
         m_Config->Write(wxT("MouseSelectToCopy"), msc);
@@ -6305,7 +6295,6 @@ void MadEditFrame::OnToolsOptions(wxCommandEvent& event)
             long lo;
             if(mc.ToLong(&lo)) madedit->SetMaxColumns(lo);
         }
-        m_Settings.ReloadUser(*this);
 
 
         extern bool g_ResetAllKeys;

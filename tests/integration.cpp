@@ -3734,6 +3734,52 @@ static void testWorkspaceSearch()
     CHECK(frame->ExecuteCommand("menuCloseAll"));
 }
 
+static void testInheritedOptions()
+{
+    using F = MadSettings;
+    auto &frame = *g_MainFrame;
+    auto &settings = frame.Settings();
+    const auto defaults = F::Layers{}.Resolve();
+    for (size_t i = 0; i < F::Count; ++i)
+    {
+        const auto &field = F::Describe(i);
+        long value = -1;
+        CHECK(defaults[i].Value() == field.fallback);
+        CHECK(F::Parse(wxString::Format("%ld", field.maximum), i, value) && value == field.maximum);
+        CHECK(!F::Parse(wxString::Format("%ld", field.maximum + 1), i, value));
+    }
+    auto draft = settings.Begin(frame, nullptr);
+    draft.layers.user = {};
+    CHECK(settings.Save(frame, draft));
+    CHECK(frame.ExecuteCommand("menuNew"));
+    auto *edit = g_ActiveMadEdit;
+    CHECK(edit && edit->GetAutoIndent());
+    struct Options : wxModalDialogHook
+    {
+        bool change = false;
+        int Enter(wxDialog *dialog) override
+        {
+            auto *options = dynamic_cast<MadOptionsDialog *>(dialog);
+            CHECK(options && options->WxCheckBoxAutoIndent->IsChecked());
+            if (change) options->WxCheckBoxAutoIndent->SetValue(false);
+            return wxID_OK;
+        }
+    } hook;
+    hook.Register();
+    CHECK(frame.ExecuteCommand("menuOptions"));
+    CHECK(F::ReadUser(*frame.m_Config) == F::Values{});
+    hook.change = true;
+    CHECK(frame.ExecuteCommand("menuOptions"));
+    hook.Unregister();
+    F::Values expected;
+    expected[F::AutoIndent] = 0;
+    CHECK(F::ReadUser(*frame.m_Config) == expected && !edit->GetAutoIndent());
+    auto stale = settings.Begin(frame, edit);
+    CHECK(frame.ExecuteCommand("menuCloseAll"));
+    CHECK(!settings.Save(frame, stale));
+    CHECK(settings.Save(frame, draft));
+}
+
 static void testTrimOptions()
 {
     using F = MadSettings;
@@ -4831,6 +4877,7 @@ public:
             testMultipleRoots();
             testWorkspaceSearch();
             testEditingSettings();
+            testInheritedOptions();
             testTrimOptions();
             testContextShortcuts();
             testCompletions();

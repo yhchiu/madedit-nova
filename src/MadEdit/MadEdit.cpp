@@ -681,12 +681,17 @@ MadEdit::MadEdit(wxWindow* parent, wxWindowID id, const wxPoint& pos, const wxSi
     m_NewLineType=m_InsertNewLineType=nltDefault;
 
     m_HasTab=false;
-    m_Config->Read(wxT("TabColumns"), &m_TabColumns, 8);
-    m_Config->Read(wxT("IndentColumns"), &m_IndentColumns, 8);
-    m_Config->Read(wxT("InsertSpacesInsteadOfTab"), &m_InsertSpacesInsteadOfTab, false);
+    // Reads with a default argument would persist inherited values when
+    // wxConfig records defaults, even for a temporary editor.
+    const auto preferences = MadSettings::ReadUser(*m_Config);
+    auto preferred = [&](MadSettings::Field field) {
+        return preferences[field].value_or(MadSettings::Describe(field).fallback);
+    };
+    m_TabColumns = preferred(MadSettings::TabColumns);
+    m_IndentColumns = preferred(MadSettings::IndentColumns);
+    m_InsertSpacesInsteadOfTab = preferred(MadSettings::Spaces) != 0;
     m_WantTab=true;
-
-    m_Config->Read(wxT("AutoIndent"), &m_AutoIndent, true);
+    m_AutoIndent = preferred(MadSettings::AutoIndent) != 0;
 
     m_Config->Read(wxT("DisplayLineNumber"),   &m_DisplayLineNumber, false);
     m_Config->Read(wxT("ShowEndOfLine"),   &m_ShowEndOfLine,   false);
@@ -697,7 +702,7 @@ MadEdit::MadEdit(wxWindow* parent, wxWindowID id, const wxPoint& pos, const wxSi
     m_Config->Read(wxT("MarkBracePair"), &m_MarkBracePair, true);
     m_LeftBrace_rowid=m_RightBrace_rowid=-1;
 
-    m_Config->Read(wxT("AutoCompletePair"), &m_AutoCompletePair, false);
+    m_AutoCompletePair = preferred(MadSettings::CompletePair) != 0;
     m_AutoCompleteRightChar = 0;
     m_AutoCompletePos = 0;
 

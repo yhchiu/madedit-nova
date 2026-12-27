@@ -47,31 +47,50 @@ wxString MadSettings::SyntaxKey(wxString name)
     return name;
 }
 
-const char *MadSettings::Key(size_t field)
+const MadSettings::Definition &MadSettings::Describe(size_t field)
 {
-    static const char *keys[] = {"TabColumns", "IndentColumns", "InsertSpacesInsteadOfTab",
-                                 "AutoIndent", "AutoCompletePair", "TrimTrailingSpacesOnSave"};
-    static_assert(std::size(keys) == Count);
-    return keys[field];
+    static constexpr Definition fields[] = {
+        {"TabColumns", wxTRANSLATE("Tab width"), 8, 1, 80},
+        {"IndentColumns", wxTRANSLATE("Indent width"), 8, 1, 80},
+        {"InsertSpacesInsteadOfTab", wxTRANSLATE("Insert spaces for tabs"), 0, 0, 1},
+        {"AutoIndent", wxTRANSLATE("Auto Indent"), 1, 0, 1},
+        {"AutoCompletePair", wxTRANSLATE("Auto complete character pair"), 0, 0, 1},
+        {"TrimTrailingSpacesOnSave", wxTRANSLATE("Trim trailing spaces on save"), 0, 0, 2}
+    };
+    static_assert(std::size(fields) == Count);
+    return fields[field];
+}
+
+wxString MadSettings::SourceLabel(Scope scope)
+{
+    const wxString names[] = {_("Default"), _("User"), _("Language"), _("Project"), _("Document")};
+    return names[size_t(scope)];
+}
+
+wxString MadSettings::ValueLabel(size_t field, long value)
+{
+    if (field < Spaces) return wxString::Format("%ld", value);
+    if (!value) return _("Off");
+    if (field == TrimOnSave) return value == 1 ? _("Modified lines only") : _("Whole document");
+    return _("On");
 }
 
 bool MadSettings::Parse(const wxString &text, size_t field, long &value)
 {
     if (field >= Count) return false;
-    if (field < Spaces) return text.IsNumber() && text.ToLong(&value) && value >= 1 && value <= 80;
-    if (field == TrimOnSave && text == "2") value = 2;
-    else if (text == "1" || text.CmpNoCase("true") == 0) value = 1;
-    else if (text == "0" || text.CmpNoCase("false") == 0) value = 0;
-    else return false;
+    if (field < Spaces) return text.IsNumber() && text.ToLong(&value) && Describe(field).Valid(value);
+    if (text.CmpNoCase("true") == 0) value = 1;
+    else if (text.CmpNoCase("false") == 0) value = 0;
+    else return text.size() == 1 && text.ToLong(&value) && Describe(field).Valid(value);
     return true;
 }
 
 MadSettings::Resolved MadSettings::Layers::Resolve() const
 {
-    Resolved result{MadSetting<long>(8), MadSetting<long>(8), MadSetting<long>(0),
-                    MadSetting<long>(1), MadSetting<long>(0), MadSetting<long>(0)};
+    Resolved result;
     for (size_t i = 0; i < result.size(); ++i)
     {
+        result[i] = MadSetting<long>(Describe(i).fallback);
         result[i].Set(Scope::User, user[i]);
         result[i].Set(Scope::Language, language[i]);
         if (member) result[i].Set(Scope::Project, project[i]);
@@ -80,9 +99,14 @@ MadSettings::Resolved MadSettings::Layers::Resolve() const
     return result;
 }
 
+MadSettings::Values MadSettings::ReadUser(wxConfigBase &config)
+{
+    return ReadValues(config, "/MadEdit/");
+}
+
 void MadSettings::Load(wxConfigBase &config)
 {
-    user = ReadValues(config, "/MadEdit/");
+    user = ReadUser(config);
     languages.clear();
     const auto saved = config.GetPath();
     if (config.HasGroup("/EditingLanguages"))
@@ -146,12 +170,37 @@ void MadSettings::WorkspaceChanged(MadEditFrame &frame)
     }
 }
 
-void MadSettings::ReloadUser(MadEditFrame &frame)
+MadSettings::Draft MadSettings::Begin(MadEditFrame &frame, MadEdit *editor) const
 {
-    const auto current = ReadValues(*frame.m_Config, "/MadEdit/");
-    if (current == user) return;
-    user = current;
+    Draft draft;
+    draft.layers.user = user;
+    if (editor && !frame.Previewing())
+    {
+        draft.layers = Get(frame, *editor);
+        draft.id = editor->Document().Id();
+        draft.syntax = editor->GetSyntaxTitle();
+        draft.project = frame.Project().file;
+    }
+    return draft;
+}
+
+bool MadSettings::Save(MadEditFrame &frame, const Draft &draft)
+{
+    if (draft.id)
+    {
+        auto *editor = frame.FindDocument(draft.id);
+        return editor && editor->GetSyntaxTitle() == draft.syntax && frame.Project().file == draft.project &&
+               Commit(frame, *editor, draft.layers);
+    }
+    // Personal preferences are available even with no open documents.
+    const auto &values = draft.layers.user;
+    if (values == user) return true;
+    for (size_t i = 0; i < Count; ++i)
+        if (values[i] && !Describe(i).Valid(*values[i])) return false;
+    WriteValues(*frame.m_Config, "/MadEdit/", user, values);
+    user = values;
     for (int i = 0; i < frame.OpenedFileCount(); ++i) Update(frame, *frame.EditorAt(i), true);
+    return true;
 }
 
 bool MadSettings::Commit(MadEditFrame &frame, MadEdit &editor, const Layers &layers)
@@ -162,9 +211,10 @@ bool MadSettings::Commit(MadEditFrame &frame, MadEdit &editor, const Layers &lay
         for (size_t i = 0; i < layer->size(); ++i)
         {
             auto value = (*layer)[i];
-            const long maximum = i < Spaces ? 80 : (i == TrimOnSave ? 2 : 1);
-            if (value && (*value < (i < Spaces ? 1 : 0) || *value > maximum)) return false;
+            if (value && !Describe(i).Valid(*value)) return false;
         }
+    if (layers.user == before.user && layers.language == before.language &&
+        layers.project == before.project && layers.document == before.document) return true;
     const bool projectChanged = before.project != layers.project;
     if (projectChanged && (!before.member || !frame.m_Project.SaveSettings(layers.project))) return false;
     const auto syntax = editor.GetSyntaxTitle();
@@ -194,67 +244,60 @@ bool MadSettings::Commit(MadEditFrame &frame, MadEdit &editor, const Layers &lay
 
 void MadSettings::Show(MadEditFrame &frame, MadEdit &editor)
 {
-    auto draft = Get(frame, editor);
-    const auto id = editor.Document().Id();
-    const auto syntax = editor.GetSyntaxTitle();
-    const auto project = frame.Project().file;
-    wxDialog dialog(&frame, wxID_ANY, _("Editing Settings"));
+    auto draft = Begin(frame, &editor);
+    if (draft.Edit(frame) && !Save(frame, draft))
+        wxMessageBox(_("Settings could not be saved. Refresh the project and try again."),
+                     _("Editing Settings"), wxOK | wxICON_WARNING, &frame);
+}
+
+bool MadSettings::Draft::Edit(wxWindow &parent)
+{
+    auto draft = layers;
+    wxDialog dialog(&parent, wxID_ANY, _("Editing Settings"));
     const auto gap = dialog.FromDIP(8);
     auto *layout = new wxBoxSizer(wxVERTICAL);
     auto *scope = new wxChoice(&dialog, wxID_ANY);
     scope->SetName("EditingScope");
-    const wxString sources[] = {_("Default"), _("User"), _("Language"), _("Project"), _("Document")};
-    std::vector<Values *> layers;
+    std::vector<Values *> scopes;
     auto add = [&](const wxString &title, Values &values) {
         scope->Append(title);
-        layers.push_back(&values);
+        scopes.push_back(&values);
     };
-    add(sources[1], draft.user);
-    add(sources[2] + " (" + syntax + ")", draft.language);
-    if (draft.member) add(sources[3] + " (" + wxFileName(project).GetFullName() + ")", draft.project);
+    add(SourceLabel(Scope::User), draft.user);
+    add(SourceLabel(Scope::Language) + " (" + syntax + ")", draft.language);
+    if (draft.member) add(SourceLabel(Scope::Project) + " (" + wxFileName(project).GetFullName() + ")", draft.project);
     add(_("Document (this tab only)"), draft.document);
-    scope->SetSelection(int(layers.size() - 1));
+    scope->SetSelection(int(scopes.size() - 1));
     layout->Add(new wxStaticText(&dialog, wxID_ANY, _("Edit settings for")), 0, wxALL, gap);
     layout->Add(scope, 0, wxEXPAND | wxLEFT | wxRIGHT, gap);
     auto *table = new wxFlexGridSizer(4, gap, 2 * gap);
     for (const auto &title : {_("Setting"), _("Override"), _("Effective"), _("Source")})
         table->Add(new wxStaticText(&dialog, wxID_ANY, title));
-    const wxString labels[] = {_("Tab width"), _("Indent width"), _("Insert spaces for tabs"),
-                               _("Auto Indent"), _("Auto complete character pair"),
-                               _("Trim trailing spaces on save")};
-    static_assert(std::size(labels) == Count);
     std::array<wxChoice *, Count> boxes;
     std::array<wxStaticText *, Count> effective, source;
     auto update = [&] {
         const auto values = draft.Resolve();
-        const auto &current = *layers[scope->GetSelection()];
+        const auto &current = *scopes[scope->GetSelection()];
         for (size_t i = 0; i < Count; ++i)
         {
             boxes[i]->SetSelection(current[i] ? int(*current[i]) + (i >= Spaces) : 0);
             const long value = values[i].Value();
             effective[i]->SetLabel(boxes[i]->GetString(value + (i >= Spaces)));
-            source[i]->SetLabel(sources[size_t(values[i].Source())]);
+            source[i]->SetLabel(SourceLabel(values[i].Source()));
         }
         table->Layout();
     };
     for (size_t i = 0; i < Count; ++i)
     {
-        table->Add(new wxStaticText(&dialog, wxID_ANY, labels[i]), 0, wxALIGN_CENTER_VERTICAL);
+        table->Add(new wxStaticText(&dialog, wxID_ANY, wxGetTranslation(Describe(i).label)), 0, wxALIGN_CENTER_VERTICAL);
         auto *box = boxes[i] = new wxChoice(&dialog, wxID_ANY);
         box->SetName(Key(i));
         box->Append(_("Inherit"));
-        if (i < Spaces)
-            for (int n = 1; n <= 80; ++n) box->Append(wxString::Format("%d", n));
-        else if (i == TrimOnSave)
-        {
-            box->Append(_("Off"));
-            box->Append(_("Modified lines only"));
-            box->Append(_("Whole document"));
-        }
-        else { box->Append(_("Off")); box->Append(_("On")); }
+        for (long n = Describe(i).minimum; n <= Describe(i).maximum; ++n)
+            box->Append(ValueLabel(i, n));
         box->Bind(wxEVT_CHOICE, [&, i](wxCommandEvent &) {
             int selection = boxes[i]->GetSelection();
-            auto &entry = (*layers[scope->GetSelection()])[i];
+            auto &entry = (*scopes[scope->GetSelection()])[i];
             if (selection) entry = selection - (i >= Spaces);
             else entry.reset();
             update();
@@ -270,7 +313,7 @@ void MadSettings::Show(MadEditFrame &frame, MadEdit &editor)
     auto *reset = new wxButton(&dialog, wxID_ANY, _("Reset this layer"));
     reset->SetName("ResetLayer");
     reset->Bind(wxEVT_BUTTON, [&](wxCommandEvent &) {
-        *layers[scope->GetSelection()] = Values{};
+        *scopes[scope->GetSelection()] = Values{};
         update();
     });
     layout->Add(reset, 0, wxLEFT | wxRIGHT, gap);
@@ -280,9 +323,7 @@ void MadSettings::Show(MadEditFrame &frame, MadEdit &editor)
     layout->Add(dialog.CreateSeparatedButtonSizer(wxOK | wxCANCEL), 0, wxALL | wxEXPAND, gap);
     dialog.SetSizerAndFit(layout);
     update();
-    if (dialog.ShowModal() == wxID_OK &&
-        (frame.Project().file != project || frame.FindDocument(id) != &editor ||
-         editor.GetSyntaxTitle() != syntax || !Commit(frame, editor, draft)))
-        wxMessageBox(_("Settings could not be saved. Refresh the project and try again."),
-                     dialog.GetTitle(), wxOK | wxICON_WARNING, &frame);
+    if (dialog.ShowModal() != wxID_OK) return false;
+    layers = draft;
+    return true;
 }

@@ -5,6 +5,7 @@
 #include "MadEdit/MadDocument.h"
 #include <map>
 
+class wxWindow;
 class MadEdit;
 class MadEditFrame;
 
@@ -20,11 +21,30 @@ public:
         bool member = false;
         Resolved Resolve() const;
     };
-    static const char *Key(size_t field);
+    struct Definition
+    {
+        const char *key;
+        const char *label;
+        long fallback, minimum, maximum;
+        bool Valid(long value) const { return value >= minimum && value <= maximum; }
+    };
+    struct Draft
+    {
+        Layers layers;
+        MadDocumentId id = 0;
+        wxString syntax, project;
+        bool Edit(wxWindow &parent);
+    };
+    static const Definition &Describe(size_t field);
+    static const char *Key(size_t field) { return Describe(field).key; }
+    static wxString SourceLabel(MadSettingScope scope);
+    static wxString ValueLabel(size_t field, long value);
+    static Values ReadUser(wxConfigBase &config);
+    Draft Begin(MadEditFrame &frame, MadEdit *editor) const;
+    bool Save(MadEditFrame &frame, const Draft &draft);
     static wxString SyntaxKey(wxString name);
     static bool Parse(const wxString &text, size_t field, long &value);
     void Load(wxConfigBase &config);
-    void ReloadUser(MadEditFrame &frame);
     void Update(MadEditFrame &frame, MadEdit &editor, bool force = false);
     void WorkspaceChanged(MadEditFrame &frame);
     bool IsMember(MadDocumentId id) const

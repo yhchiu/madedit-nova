@@ -26,6 +26,7 @@ MadOptionsDialog *g_OptionsDialog=NULL;
 
 extern const wxChar *g_LanguageString[];
 extern const size_t g_LanguageCount;
+extern MadEdit *g_ActiveMadEdit;
 
 TreeItemData *g_SelectedCommandItem=NULL;
 int g_SelectedKeyId=-1;
@@ -994,6 +995,42 @@ void MadOptionsDialog::MadOptionsDialogActivate(wxActivateEvent& event)
     event.Skip();
 }
 
+void MadOptionsDialog::LoadEditing()
+{
+    using F = MadSettings;
+    const auto values = m_Editing.layers.Resolve();
+    WxEditTabColumns->ChangeValue(wxString::Format("%ld", values[F::TabColumns].UserValue()));
+    WxEditIndentColumns->ChangeValue(wxString::Format("%ld", values[F::IndentColumns].UserValue()));
+    WxCheckBoxTabOrSpaces->SetValue(values[F::Spaces].UserValue() != 0);
+    WxCheckBoxAutoIndent->SetValue(values[F::AutoIndent].UserValue() != 0);
+    WxCheckBoxAutoCompletePair->SetValue(values[F::CompletePair].UserValue() != 0);
+    const long trim = values[F::TrimOnSave].UserValue();
+    m_TrimOnSave->SetValue(trim != 0);
+    m_TrimScope->SetSelection(trim == 2 ? 1 : 0);
+    m_TrimScope->Enable(trim != 0);
+}
+
+bool MadOptionsDialog::ReadEditing()
+{
+    using F = MadSettings;
+    std::array<long, F::Count> input{};
+    if (!F::Parse(WxEditTabColumns->GetValue(), F::TabColumns, input[F::TabColumns]) ||
+        !F::Parse(WxEditIndentColumns->GetValue(), F::IndentColumns, input[F::IndentColumns])) return false;
+    input[F::Spaces] = WxCheckBoxTabOrSpaces->IsChecked();
+    input[F::AutoIndent] = WxCheckBoxAutoIndent->IsChecked();
+    input[F::CompletePair] = WxCheckBoxAutoCompletePair->IsChecked();
+    input[F::TrimOnSave] = TrimOnSave();
+    const auto values = m_Editing.layers.Resolve();
+    for (size_t i = 0; i < input.size(); ++i)
+        if (input[i] != values[i].UserValue()) m_Editing.layers.user[i] = input[i];
+    return true;
+}
+
+bool MadOptionsDialog::SaveEditing()
+{
+    return ReadEditing() && g_MainFrame->Settings().Save(*g_MainFrame, m_Editing);
+}
+
 void MadOptionsDialog::LoadOptions(void)
 {
     m_PerformancePage->Load(g_MainFrame->Performance());
@@ -1047,33 +1084,14 @@ void MadOptionsDialog::LoadOptions(void)
     cfg->Read(wxT("MaxColumns"), &ll);
     WxEditMaxColumns->SetValue(wxString()<<ll);
 
-    cfg->Read(wxT("TabColumns"), &ll, 8);
-    WxEditTabColumns->SetValue(wxString()<<ll);
-
-    cfg->Read(wxT("IndentColumns"), &ll, 8);
-    WxEditIndentColumns->SetValue(wxString()<<ll);
+    m_Editing = g_MainFrame->Settings().Begin(*g_MainFrame, g_ActiveMadEdit);
+    LoadEditing();
 
     cfg->Read(wxT("DateTimeFormat"), &ss, wxT("%c"));
     WxEditDateTime->SetValue(ss);
 
     cfg->Read(wxT("DateTimeInEnglish"), &bb, false);
     WxCheckBoxDateTimeInEnglish->SetValue(bb);
-
-    cfg->Read(wxT("InsertSpacesInsteadOfTab"), &bb, false);
-    WxCheckBoxTabOrSpaces->SetValue(bb);
-
-    cfg->Read(wxT("AutoIndent"), &bb, true);
-    WxCheckBoxAutoIndent->SetValue(bb);
-
-    cfg->Read(wxT("AutoCompletePair"), &bb, false);
-    WxCheckBoxAutoCompletePair->SetValue(bb);
-
-    long trim = 0;
-    const auto key = MadSettings::Key(MadSettings::TrimOnSave);
-    if (!MadSettings::Parse(cfg->Read(key, "0"), MadSettings::TrimOnSave, trim)) trim = 0;
-    m_TrimOnSave->SetValue(trim != 0);
-    m_TrimScope->SetSelection(trim == 2 ? 1 : 0);
-    m_TrimScope->Enable(trim != 0);
 
     cfg->Read(wxT("MouseSelectToCopy"), &bb);
     WxCheckBoxMouseSelectToCopy->SetValue(bb);
@@ -1201,13 +1219,13 @@ void MadOptionsDialog::WxButtonOKClick(wxCommandEvent& event)
         error=true;
     }
 
-    if(!WxEditTabColumns->GetValue().ToLong(&lo) || lo<=0 || lo>80)
+    if(!MadSettings::Parse(WxEditTabColumns->GetValue(), MadSettings::TabColumns, lo))
     {
         wxLogError(errtext, WxStaticText5->GetLabel().c_str());
         error=true;
     }
 
-    if(!WxEditIndentColumns->GetValue().ToLong(&lo) || lo<=0 || lo>80)
+    if(!MadSettings::Parse(WxEditIndentColumns->GetValue(), MadSettings::IndentColumns, lo))
     {
         wxLogError(errtext, WxStaticText6->GetLabel().c_str());
         error=true;
