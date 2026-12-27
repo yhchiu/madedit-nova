@@ -3652,3 +3652,15 @@ msgstr "外观(&A)"
 #: src/MadEditFrame.cpp
 msgid "Views and Tab &Groups"
 msgstr "视图与标签页组(&G)"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Trim trailing spaces on save"
+msgstr "保存时删除行尾空格"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Modified lines only"
+msgstr "仅限修改过的行"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Whole document"
+msgstr "整个文档"

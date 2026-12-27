@@ -27,6 +27,7 @@
 #include <wx/button.h>
 #include <wx/textctrl.h>
 #include <wx/checkbox.h>
+#include <wx/choice.h>
 #include <wx/stattext.h>
 #include <wx/combobox.h>
 #include <wx/panel.h>
@@ -71,6 +72,8 @@ class MadPerformancePage;
 class MadOptionsDialog : public wxDialog
 {
     MadPerformancePage *m_PerformancePage;
+    wxCheckBox *m_TrimOnSave;
+    wxChoice *m_TrimScope;
 public:
     MadOptionsDialog( wxWindow *parent, wxWindowID id = 1, const wxString &title = wxT("Options"),
         const wxPoint& pos = wxDefaultPosition,
@@ -339,6 +342,7 @@ public:
 	void MadOptionsDialogActivate(wxActivateEvent& event);
 	void LoadOptions(void);
     MadPerformance PerformanceOptions() const;
+    long TrimOnSave() const { return m_TrimOnSave->IsChecked() ? m_TrimScope->GetSelection() + 1 : 0; }
 	void WxButtonOKClick(wxCommandEvent& event);
 	void WxButtonCancelClick(wxCommandEvent& event);
 	void PrintMarkClick(wxCommandEvent& event);

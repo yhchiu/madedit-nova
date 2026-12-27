@@ -462,6 +462,20 @@ void MadOptionsDialog::CreateGUIControls(void)
 	WxCheckBoxAutoCompletePair->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
 	WxBoxSizer12->Add(WxCheckBoxAutoCompletePair,0,wxALIGN_LEFT | wxALL,2);
 
+    auto *trim = new wxBoxSizer(wxHORIZONTAL);
+    m_TrimOnSave = new wxCheckBox(WxNoteBookPage2, wxID_ANY, _("Trim trailing spaces on save"));
+    m_TrimOnSave->SetName(MadSettings::Key(MadSettings::TrimOnSave));
+    m_TrimScope = new wxChoice(WxNoteBookPage2, wxID_ANY);
+    m_TrimScope->SetName("TrimScope");
+    m_TrimScope->Append(_("Modified lines only"));
+    m_TrimScope->Append(_("Whole document"));
+    m_TrimOnSave->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent &) {
+        m_TrimScope->Enable(m_TrimOnSave->IsChecked());
+    });
+    trim->Add(m_TrimOnSave, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(8));
+    trim->Add(m_TrimScope, 0, wxALIGN_CENTER_VERTICAL);
+    WxBoxSizer12->Add(trim, 0, wxALL, 2);
+
 	WxBoxSizer28 = new wxBoxSizer(wxHORIZONTAL);
 	WxBoxSizer12->Add(WxBoxSizer28, 0, wxALIGN_LEFT | wxALL, 0);
 
@@ -1053,6 +1067,13 @@ void MadOptionsDialog::LoadOptions(void)
 
     cfg->Read(wxT("AutoCompletePair"), &bb, false);
     WxCheckBoxAutoCompletePair->SetValue(bb);
+
+    long trim = 0;
+    const auto key = MadSettings::Key(MadSettings::TrimOnSave);
+    if (!MadSettings::Parse(cfg->Read(key, "0"), MadSettings::TrimOnSave, trim)) trim = 0;
+    m_TrimOnSave->SetValue(trim != 0);
+    m_TrimScope->SetSelection(trim == 2 ? 1 : 0);
+    m_TrimScope->Enable(trim != 0);
 
     cfg->Read(wxT("MouseSelectToCopy"), &bb);
     WxCheckBoxMouseSelectToCopy->SetValue(bb);

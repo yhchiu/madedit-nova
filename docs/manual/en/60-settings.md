@@ -32,11 +32,22 @@ Confirm Tools → Options with OK. FontWidth.dat caches character widths. Close 
 - See [printing](10-files.md) for Print and [personal shortcuts](89-input.md) for Keys. Performance starts in Lightweight with optional work off. Python plugins stores a preference only. This release has no plugin runtime.
 - On Windows choose Tools → File Type Associations... Add a predefined file type or use Add Custom File Type for an extension. Remove drops an association. Confirm with OK. System permissions and default application policies can affect results.
 
+## Trim trailing spaces on save
+
+In Tools → Options → Edit, check Trim trailing spaces on save, choose a scope and press OK. The option is off by default.
+
+- Modified lines only tracks edits from the moment you enable it. Tracking starts over after each successful save. Edits made before enabling the option are excluded.
+- Whole document also removes trailing spaces and tabs from untouched lines. For a one-time cleanup, use Edit → Advanced → Trim Trailing Spaces.
+
+Save, Save As and Save All apply this setting before writing a text file. Read-only files, binary files and Hex Mode are skipped. You can undo the cleanup in one step per document. To save the restored spaces, disable trimming first.
+
+Markdown can use two trailing spaces for a line break. To keep them, open a Markdown file, choose Tools → Editing Settings... → Language (Markdown) and set Trim trailing spaces on save to Off. If a project overrides that choice, turn it off at the Document layer.
+
 ## Trace an effective setting
 
-Tools → Editing Settings... shows effective values and sources for the current tab. Later layers take precedence in the order Default → User → Language → Project → Document. The five settings are TabColumns and IndentColumns (1 to 80), InsertSpacesInsteadOfTab, AutoIndent and AutoCompletePair (true, false, 1 or 0).
+Tools → Editing Settings... shows effective values and sources for the current tab. Later layers take precedence in the order Default → User → Language → Project → Document. The settings are TabColumns and IndentColumns (1 to 80), InsertSpacesInsteadOfTab, AutoIndent and AutoCompletePair (true, false, 1 or 0) and TrimTrailingSpacesOnSave (0 for off, 1 for modified lines only, 2 for the whole document).
 
-Choose a layer and change a value. Inherit removes one override and Reset this layer clears all five at that layer. Confirm with OK and verify the source. Language follows the syntax title. Document expires when its tab closes. Project applies to files under named project roots. Editing it writes [Settings] in the shared .mad-project. Refresh Folder first if someone changed the project. View → Tab Column normally changes the user setting. With a higher override it changes just this tab.
+Choose a layer and change a value. Inherit removes one override and Reset this layer clears all overrides at that layer. Confirm with OK and verify the source. Language follows the syntax title. Document expires when its tab closes. Project applies to files under named project roots. Editing it writes [Settings] in the shared .mad-project. Refresh Folder first if someone changed the project. View → Tab Column normally changes the user setting. With a higher override it changes just this tab.
 
 ## Two independent ways to recover work
 

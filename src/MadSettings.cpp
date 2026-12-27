@@ -50,7 +50,7 @@ wxString MadSettings::SyntaxKey(wxString name)
 const char *MadSettings::Key(size_t field)
 {
     static const char *keys[] = {"TabColumns", "IndentColumns", "InsertSpacesInsteadOfTab",
-                                 "AutoIndent", "AutoCompletePair"};
+                                 "AutoIndent", "AutoCompletePair", "TrimTrailingSpacesOnSave"};
     static_assert(std::size(keys) == Count);
     return keys[field];
 }
@@ -59,7 +59,8 @@ bool MadSettings::Parse(const wxString &text, size_t field, long &value)
 {
     if (field >= Count) return false;
     if (field < Spaces) return text.IsNumber() && text.ToLong(&value) && value >= 1 && value <= 80;
-    if (text == "1" || text.CmpNoCase("true") == 0) value = 1;
+    if (field == TrimOnSave && text == "2") value = 2;
+    else if (text == "1" || text.CmpNoCase("true") == 0) value = 1;
     else if (text == "0" || text.CmpNoCase("false") == 0) value = 0;
     else return false;
     return true;
@@ -68,7 +69,7 @@ bool MadSettings::Parse(const wxString &text, size_t field, long &value)
 MadSettings::Resolved MadSettings::Layers::Resolve() const
 {
     Resolved result{MadSetting<long>(8), MadSetting<long>(8), MadSetting<long>(0),
-                    MadSetting<long>(1), MadSetting<long>(0)};
+                    MadSetting<long>(1), MadSetting<long>(0), MadSetting<long>(0)};
     for (size_t i = 0; i < result.size(); ++i)
     {
         result[i].Set(Scope::User, user[i]);
@@ -128,6 +129,7 @@ void MadSettings::Update(MadEditFrame &frame, MadEdit &editor, bool force)
     editor.SetInsertSpacesInsteadOfTab(values[Spaces].Value() != 0);
     editor.SetAutoIndent(values[AutoIndent].Value() != 0);
     editor.SetAutoCompletePair(values[CompletePair].Value() != 0);
+    editor.SetTrimOnSave(MadEdit::TrimMode(values[TrimOnSave].Value()));
     editor.SetStorePropertiesToGlobalConfig(true);
     if (force && frame.Performance().Enabled(MadFeature::AutoFold)) frame.Folding().Refresh();
 }
@@ -160,8 +162,8 @@ bool MadSettings::Commit(MadEditFrame &frame, MadEdit &editor, const Layers &lay
         for (size_t i = 0; i < layer->size(); ++i)
         {
             auto value = (*layer)[i];
-            if (value && (i < Spaces ? *value < 1 || *value > 80 : *value < 0 || *value > 1))
-                return false;
+            const long maximum = i < Spaces ? 80 : (i == TrimOnSave ? 2 : 1);
+            if (value && (*value < (i < Spaces ? 1 : 0) || *value > maximum)) return false;
         }
     const bool projectChanged = before.project != layers.project;
     if (projectChanged && (!before.member || !frame.m_Project.SaveSettings(layers.project))) return false;
@@ -218,7 +220,9 @@ void MadSettings::Show(MadEditFrame &frame, MadEdit &editor)
     for (const auto &title : {_("Setting"), _("Override"), _("Effective"), _("Source")})
         table->Add(new wxStaticText(&dialog, wxID_ANY, title));
     const wxString labels[] = {_("Tab width"), _("Indent width"), _("Insert spaces for tabs"),
-                               _("Auto Indent"), _("Auto complete character pair")};
+                               _("Auto Indent"), _("Auto complete character pair"),
+                               _("Trim trailing spaces on save")};
+    static_assert(std::size(labels) == Count);
     std::array<wxChoice *, Count> boxes;
     std::array<wxStaticText *, Count> effective, source;
     auto update = [&] {
@@ -228,7 +232,7 @@ void MadSettings::Show(MadEditFrame &frame, MadEdit &editor)
         {
             boxes[i]->SetSelection(current[i] ? int(*current[i]) + (i >= Spaces) : 0);
             const long value = values[i].Value();
-            effective[i]->SetLabel(i < Spaces ? wxString::Format("%ld", value) : value ? _("On") : _("Off"));
+            effective[i]->SetLabel(boxes[i]->GetString(value + (i >= Spaces)));
             source[i]->SetLabel(sources[size_t(values[i].Source())]);
         }
         table->Layout();
@@ -241,6 +245,12 @@ void MadSettings::Show(MadEditFrame &frame, MadEdit &editor)
         box->Append(_("Inherit"));
         if (i < Spaces)
             for (int n = 1; n <= 80; ++n) box->Append(wxString::Format("%d", n));
+        else if (i == TrimOnSave)
+        {
+            box->Append(_("Off"));
+            box->Append(_("Modified lines only"));
+            box->Append(_("Whole document"));
+        }
         else { box->Append(_("Off")); box->Append(_("On")); }
         box->Bind(wxEVT_CHOICE, [&, i](wxCommandEvent &) {
             int selection = boxes[i]->GetSelection();
@@ -251,6 +261,7 @@ void MadSettings::Show(MadEditFrame &frame, MadEdit &editor)
         });
         table->Add(box, 0, wxEXPAND);
         table->Add(effective[i] = new wxStaticText(&dialog, wxID_ANY, _("Off")), 0, wxALIGN_CENTER_VERTICAL);
+        if (i == TrimOnSave) effective[i]->SetMinSize(wxSize(box->GetBestSize().x, -1));
         table->Add(source[i] = new wxStaticText(&dialog, wxID_ANY, _("Document")), 0, wxALIGN_CENTER_VERTICAL);
         source[i]->SetName(wxString(Key(i)) + "Source");
     }

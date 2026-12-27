@@ -22,7 +22,7 @@ Select several lines and press Tab to indent or Shift+Tab to outdent. Advanced a
 
 ## Clean up and sort
 
-Use Edit → Advanced to change a selection to uppercase or lowercase, invert case or convert fullwidth and halfwidth characters. The by Options... variants let you choose character groups. Tab Chars To Space Chars and its inverse modify selected content. Trim Trailing Spaces removes trailing spaces and tabs across the document.
+Use Edit → Advanced to change a selection to uppercase or lowercase, invert case or convert fullwidth and halfwidth characters. The by Options... variants let you choose character groups. Tab Chars To Space Chars and its inverse modify selected content. Trim Trailing Spaces removes trailing spaces and tabs across the document. You can also [enable automatic trimming on save](60-settings.md).
 
 Choose ascending or descending order under Edit → Sort, with case-sensitive variants available. Select lines first to sort only part of a file. Otherwise sorting covers the file. Sort Options... controls direction, case sensitivity, numeric order and duplicate removal. Reuse them with Sort Lines by Current Options. Check headers, numbers and duplicates on a copy.
 

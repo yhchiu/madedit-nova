@@ -3734,6 +3734,85 @@ static void testWorkspaceSearch()
     CHECK(frame->ExecuteCommand("menuCloseAll"));
 }
 
+static void testTrimOptions()
+{
+    using F = MadSettings;
+    auto &frame = *g_MainFrame;
+    auto &settings = frame.Settings();
+    const auto path = wxGetCwd() + "/trim-options.txt";
+    const auto markdown = wxGetCwd() + "/trim-options.md";
+    writeSample(path, "keep  \nedit\t");
+    writeSample(markdown, "break  \nnext  ");
+    frame.OpenFile(path, true);
+    auto *plain = g_ActiveMadEdit;
+    CHECK(settings.Get(frame, *plain).Resolve()[F::TrimOnSave].Value() == 0);
+    struct Options : wxModalDialogHook
+    {
+        int expected = 0, mode = 1;
+        bool cancel = false;
+        int Enter(wxDialog *dialog) override
+        {
+            auto *options = dynamic_cast<MadOptionsDialog *>(dialog);
+            CHECK(options);
+            auto *page = options->WxNoteBookPage2;
+            auto *enabled = wxDynamicCast(page->FindWindow("TrimTrailingSpacesOnSave"), wxCheckBox);
+            auto *scope = wxDynamicCast(page->FindWindow("TrimScope"), wxChoice);
+            CHECK(enabled && scope && scope->GetCount() == 2);
+            CHECK(options->TrimOnSave() == expected && scope->IsEnabled() == (expected != 0));
+            CHECK(scope->GetSelection() == (expected == 2 ? 1 : 0));
+            enabled->SetValue(mode != 0);
+            wxCommandEvent event(wxEVT_CHECKBOX, enabled->GetId());
+            enabled->ProcessWindowEvent(event);
+            CHECK(scope->IsEnabled() == (mode != 0));
+            if (mode) scope->SetSelection(mode - 1);
+            return cancel ? wxID_CANCEL : wxID_OK;
+        }
+    } options;
+    auto select = [&](int mode, bool cancel = false) {
+        options.mode = mode;
+        options.cancel = cancel;
+        options.Register();
+        CHECK(frame.ExecuteCommand("menuOptions"));
+        options.Unregister();
+        if (!cancel) options.expected = mode;
+        CHECK(settings.Get(frame, *plain).Resolve()[F::TrimOnSave].Value() == options.expected);
+    };
+    select(2, true);
+    select(1);
+    plain->SetCaretPosition(plain->LineStart(1));
+    plain->ProcessCommand('x');
+    frame.OpenFile(markdown, true);
+    auto *md = g_ActiveMadEdit;
+    CHECK(md->GetSyntaxTitle() == "Markdown");
+    auto draft = settings.Get(frame, *md);
+    CHECK(draft.Resolve()[F::TrimOnSave].Value() == 1);
+    draft.language[F::TrimOnSave] = 0;
+    CHECK(settings.Commit(frame, *md, draft));
+    md->SetCaretPosition(0);
+    md->ProcessCommand('x');
+    CHECK(frame.ExecuteCommand("menuSaveAll"));
+    CHECK(diskBytes(path) == "keep  \nxedit" && diskBytes(markdown) == "xbreak  \nnext  ");
+    select(2);
+    F reload;
+    reload.Load(*frame.m_Config);
+    CHECK(reload.Get(frame, *md).Resolve()[F::TrimOnSave].Value() == 0);
+    CHECK(reload.Get(frame, *plain).Resolve()[F::TrimOnSave].Value() == 2);
+    md->ProcessCommand('y');
+    CHECK(frame.ExecuteCommand("menuSave") && diskBytes(markdown) == "xybreak  \nnext  ");
+    plain->SetCaretPosition(plain->LineStart(1));
+    plain->ProcessCommand('y');
+    CHECK(frame.ExecuteCommand("menuSaveAll") && diskBytes(path) == "keep\nyxedit");
+
+    draft = settings.Get(frame, *md);
+    draft.document[F::TrimOnSave] = 3;
+    CHECK(!settings.Commit(frame, *md, draft));
+    draft.document = {};
+    draft.language = {};
+    CHECK(settings.Commit(frame, *md, draft));
+    select(0);
+    CHECK(frame.ExecuteCommand("menuCloseAll"));
+}
+
 static void testEditingSettings()
 {
     using F = MadSettings;
@@ -3789,9 +3868,14 @@ static void testEditingSettings()
             auto *reset = dialog->FindWindow("ResetLayer");
             CHECK(scope && scope->GetCount() == 4 && scope->GetSelection() == 3);
             CHECK(source && source->GetLabel() == "Document" && reset);
+            auto *trim = wxDynamicCast(dialog->FindWindow("TrimTrailingSpacesOnSave"), wxChoice);
+            CHECK(trim && trim->GetCount() == 4 && trim->GetSelection() == 0);
+            trim->SetSelection(3);
+            wxCommandEvent change(wxEVT_CHOICE, trim->GetId());
+            trim->ProcessWindowEvent(change);
             wxCommandEvent event(wxEVT_BUTTON, reset->GetId());
             reset->ProcessWindowEvent(event);
-            CHECK(source->GetLabel() == "Project");
+            CHECK(source->GetLabel() == "Project" && trim->GetSelection() == 0);
             return save ? wxID_OK : wxID_CANCEL;
         }
     } hook;
@@ -3803,6 +3887,7 @@ static void testEditingSettings()
     draft = get();
     draft.project = {};
     draft.project[F::CompletePair] = 1;
+    draft.project[F::TrimOnSave] = 2;
     CHECK(settings.Commit(*frame, *edit, draft));
     CHECK(edit->GetTabColumns() == 4 && edit->GetAutoCompletePair());
     MadProject copy;
@@ -4746,6 +4831,7 @@ public:
             testMultipleRoots();
             testWorkspaceSearch();
             testEditingSettings();
+            testTrimOptions();
             testContextShortcuts();
             testCompletions();
             testSavedEditing();

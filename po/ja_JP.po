@@ -3736,3 +3736,15 @@ msgstr "外観(&A)"
 #: src/MadEditFrame.cpp
 msgid "Views and Tab &Groups"
 msgstr "ビューとタブグループ(&G)"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Trim trailing spaces on save"
+msgstr "保存時に行末の空白を削除する"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Modified lines only"
+msgstr "変更した行のみ"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Whole document"
+msgstr "文書全体"

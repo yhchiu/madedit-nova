@@ -22,7 +22,7 @@
 
 ## 清理與排序
 
-在 Edit → Advanced 對選取內容轉大寫、轉小寫、反轉大小寫，或轉全形、半形。兩個 by Options... 版本可選字元類別。Tab Chars To Space Chars 和反向指令會改動選取內容。Trim Trailing Spaces 清除整份文件行尾的空格與 Tab。
+在 Edit → Advanced 對選取內容轉大寫、轉小寫、反轉大小寫，或轉全形、半形。兩個 by Options... 版本可選字元類別。Tab Chars To Space Chars 和反向指令會改動選取內容。Trim Trailing Spaces 清除整份文件行尾的空格與 Tab。也可以在[編輯選項](60-settings.md)設定儲存時自動清理。
 
 用 Edit → Sort 選升冪或降冪，另有區分大小寫的版本。只排序部分內容要先選行，否則會整理全檔。Sort Options... 可設定方向、大小寫、數值排序和移除重複。Sort Lines by Current Options 再套用。先用副本檢查標題列、數字次序與重複列。
 

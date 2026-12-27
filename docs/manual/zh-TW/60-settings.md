@@ -32,11 +32,22 @@ Tools → Options 按 OK 套用。FontWidth.dat 是字寬快取。手動改設�
 - Print 見[列印](10-files.md)，Keys 見[個人快捷鍵](89-input.md)。Performance 預設輕量，各項高成本工作關閉。Python plugins 僅保留偏好，本版未提供執行功能。
 - Windows 專用的 Tools → File Type Associations... 可從預定義類型加入，或用 Add Custom File Type 指定副檔名。Remove 移出關聯後按 OK。系統權限與預設應用程式政策會影響結果。
 
+## 儲存時刪除行尾空格
+
+在「工具 → 選項 → 編輯」勾選「儲存時刪除行尾空格」，選擇範圍後按「確定」。這個選項預設關閉。
+
+- 「僅限修改過的行」從啟用時開始記錄編輯範圍。成功儲存後重新記錄。若在編輯途中才啟用，先前的修改不會列入。
+- 「整份文件」也會清除未編輯行的行尾空格與 Tab。若只想清理一次，可直接用「編輯 → 進階 → 刪除行尾空格」。
+
+儲存、另存新檔及全部儲存寫入文字檔前會套用這項設定。唯讀、二進位和十六進位模式會略過。每份文件的清理可一次復原。若要把空格存回檔案，請先停用清理。
+
+Markdown 的行尾雙空格可用來換行。要保留這些空格，請開啟一份 Markdown 文件，到「工具 → 編輯設定」選「語言（Markdown）」，將「儲存時刪除行尾空格」設為「關閉」。若專案另有設定，可在「文件」層級關閉。
+
 ## 找出設定來源
 
-Tools → Editing Settings... 顯示目前分頁的實際值及來源。後層優先，順序為 Default → User → Language → Project → Document。只處理 TabColumns、IndentColumns（1 至 80）、InsertSpacesInsteadOfTab、AutoIndent、AutoCompletePair（true、false、1、0）。
+Tools → Editing Settings... 顯示目前分頁的實際值及來源。後層優先，順序為 Default → User → Language → Project → Document。可設定 TabColumns、IndentColumns（1 至 80）、InsertSpacesInsteadOfTab、AutoIndent、AutoCompletePair（true、false、1、0）和 TrimTrailingSpacesOnSave（0 關閉、1 僅限修改過的行、2 整份文件）。
 
-選層級後變更，Inherit 撤銷一項覆寫，Reset this layer 一次清掉該層五項。按 OK 後驗證來源。Language 依語法名稱，Document 隨分頁關閉失效。具名專案下的檔案才適用 Project，修改會寫入共用 .mad-project 的 [Settings]。若有人改過專案，先 Refresh Folder。View → Tab Column 通常改個人偏好，已有較高層覆寫時只改此分頁。
+選層級後變更，Inherit 撤銷一項覆寫，Reset this layer 一次清掉該層所有覆寫。按 OK 後驗證來源。Language 依語法名稱，Document 隨分頁關閉失效。具名專案下的檔案才適用 Project，修改會寫入共用 .mad-project 的 [Settings]。若有人改過專案，先 Refresh Folder。View → Tab Column 通常改個人偏好，已有較高層覆寫時只改此分頁。
 
 ## 退出與救援是兩項開關
 

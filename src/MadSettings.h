@@ -11,7 +11,7 @@ class MadEditFrame;
 class MadSettings
 {
 public:
-    enum Field { TabColumns, IndentColumns, Spaces, AutoIndent, CompletePair, Count };
+    enum Field { TabColumns, IndentColumns, Spaces, AutoIndent, CompletePair, TrimOnSave, Count };
     using Values = std::array<std::optional<long>, Count>;
     using Resolved = std::array<MadSetting<long>, Count>;
     struct Layers

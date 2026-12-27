@@ -3811,3 +3811,15 @@ msgstr ""
 #: src/MadEditFrame.cpp
 msgid "Distraction Free Mode"
 msgstr ""
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Trim trailing spaces on save"
+msgstr ""
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Modified lines only"
+msgstr ""
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Whole document"
+msgstr ""

@@ -3672,3 +3672,15 @@ msgstr "&Aspetto"
 #: src/MadEditFrame.cpp
 msgid "Views and Tab &Groups"
 msgstr "Viste e &gruppi di schede"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Trim trailing spaces on save"
+msgstr "Rimuovi gli spazi a fine riga al salvataggio"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Modified lines only"
+msgstr "Solo le righe modificate"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Whole document"
+msgstr "Intero documento"

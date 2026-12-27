@@ -6232,6 +6232,7 @@ void MadEditFrame::OnToolsOptions(wxCommandEvent& event)
 
         acp=g_OptionsDialog->WxCheckBoxAutoCompletePair->GetValue();
         m_Config->Write(wxT("AutoCompletePair"), acp);
+        m_Config->Write(MadSettings::Key(MadSettings::TrimOnSave), g_OptionsDialog->TrimOnSave());
 
         msc=g_OptionsDialog->WxCheckBoxMouseSelectToCopy->GetValue();
         m_Config->Write(wxT("MouseSelectToCopy"), msc);
