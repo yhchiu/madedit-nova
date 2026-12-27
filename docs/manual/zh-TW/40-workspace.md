@@ -2,7 +2,7 @@
 
 ## 從一個資料夾開始
 
-File → Open Folder... 選根目錄。View → Side Bar 顯示或隱藏清單，Focus Side Bar 將焦點移入。方向鍵展開或收合，空白鍵唯讀預覽前 50 行、每行最多 256 字元，Enter 開檔，Esc 返回。也可在 Goto Anything 輸入部分相對路徑。
+File → Open Folder... 選根目錄。「檢視 → 外觀 → 側欄」可顯示或隱藏清單，選「將焦點移至側欄」即可操作資料夾樹。方向鍵展開或收合，空白鍵唯讀預覽前 50 行、每行最多 256 字元，Enter 開檔，Esc 返回。也可在 Goto Anything 輸入部分相對路徑。
 
 預設開啟時掃描一次。File → Refresh Folder 立即重讀。Watch Workspace 每兩秒在背景比對路徑、大小和修改時間。若工具保留大小及時間請手動更新。已開分頁保留修改。清單不跟隨連結。個人 [MadEdit] 的 WorkspaceExclude 以分號分隔名稱樣式，預設排除 .git、.svn、.hg、node_modules。
 

@@ -3628,3 +3628,47 @@ msgstr "Conteggio Parole (Testo Selezionato)"
 #: src/MadAboutDialog.cpp:82
 msgid "About MadEdit Nova"
 msgstr "A proposito di MadEdit Nova..."
+
+#: src/MadEditFrame.cpp
+msgid "&Multiple Selections"
+msgstr "Selezioni m&ultiple"
+
+#: src/MadEditFrame.cpp
+msgid "&Line Operations"
+msgstr "Operazioni su&lle righe"
+
+#: src/MadEditFrame.cpp
+msgid "&Insert"
+msgstr "I&nserisci"
+
+#: src/MadEditFrame.cpp
+msgid "&Folding"
+msgstr "Comprimi ed e&spandi"
+
+#: src/MadEditFrame.cpp
+msgid "Chan&ges"
+msgstr "Mo&difiche"
+
+#: src/MadEditFrame.cpp
+msgid "Macr&os"
+msgstr "&Macro"
+
+#: src/MadEditFrame.cpp
+msgid "&Word Wrap"
+msgstr "A ca&po automatico"
+
+#: src/MadEditFrame.cpp
+msgid "Line Numbers and &Markers"
+msgstr "&Numeri di riga e indicatori"
+
+#: src/MadEditFrame.cpp
+msgid "Change T&racking"
+msgstr "T&racciamento modifiche"
+
+#: src/MadEditFrame.cpp
+msgid "&Appearance"
+msgstr "&Aspetto"
+
+#: src/MadEditFrame.cpp
+msgid "Views and Tab &Groups"
+msgstr "Viste e &gruppi di schede"

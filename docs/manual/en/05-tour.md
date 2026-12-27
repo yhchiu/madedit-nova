@@ -4,7 +4,7 @@ Use a fresh copy of the [example project](70-examples.md). Open demo.mad-project
 
 ## Prepare the view
 
-Under Tools → Options → Performance enable Automatic code folding analysis, Syntax-colored minimap and Incremental Diff. Click OK. Under View enable Minimap and Display Line Number. Hide the Side Bar, space and line-ending marks for a view like the pictures. Use Diff Against Disk.
+Under Tools → Options → Performance enable Automatic code folding analysis, Syntax-colored minimap and Incremental Diff. Click OK. Under View → Appearance, enable Minimap and hide the Side Bar. In View → Line Numbers and Markers, enable Display Line Number and hide space and line-ending marks. Choose View → Change Tracking → Diff Against Disk.
 
 ![Custom performance settings with folding, minimap colors and diff enabled](../images/performance.png)
 
@@ -26,7 +26,7 @@ Use Ctrl+G to reach line 6. Click inside the lowercase word total. Press Ctrl+D 
 
 ## Inspect the same document in two views
 
-Enable View → Wrap By Window and Dark Theme. Press Ctrl+Alt+2. Go to line 10 and press Ctrl+Alt+[. Both views jump from line 10 to 15. The blue rule marks a fold, and the star on the tab marks unsaved content.
+Enable View → Word Wrap → Wrap By Window and View → Appearance → Dark Theme. Press Ctrl+Alt+2. Go to line 10 and press Ctrl+Alt+[. Both views jump from line 10 to 15. The blue rule marks a fold, and the star on the tab marks unsaved content.
 
 ![Dark split views with the report body folded and a minimap at right](../images/split.png)
 

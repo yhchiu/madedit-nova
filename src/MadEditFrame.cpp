@@ -179,8 +179,19 @@ wxMenu *g_Menu_Tools = NULL;
 wxMenu *g_Menu_Window = NULL;
 wxMenu *g_Menu_Help = NULL;
 wxMenu *g_Menu_File_RecentFiles = NULL;
+wxMenu *g_Menu_Edit_MultipleSelections = NULL;
+wxMenu *g_Menu_Edit_LineOperations = NULL;
+wxMenu *g_Menu_Edit_Insert = NULL;
+wxMenu *g_Menu_Edit_Folding = NULL;
+wxMenu *g_Menu_Edit_Changes = NULL;
+wxMenu *g_Menu_Edit_Macros = NULL;
 wxMenu *g_Menu_Edit_Sort = NULL;
 wxMenu *g_Menu_Edit_Advanced = NULL;
+wxMenu *g_Menu_View_WordWrap = NULL;
+wxMenu *g_Menu_View_LineMarkers = NULL;
+wxMenu *g_Menu_View_ChangeTracking = NULL;
+wxMenu *g_Menu_View_Appearance = NULL;
+wxMenu *g_Menu_View_ViewGroups = NULL;
 wxMenu *g_Menu_View_Encoding = NULL;
 wxMenu *g_Menu_View_AllEncodings = NULL;
 wxMenu *g_Menu_View_Syntax = NULL;
@@ -1263,44 +1274,33 @@ CommandData CommandTable[]=
     { ecPaste,          1, menuPaste,                    wxT("menuPaste"),                    _("&Paste"),                                  wxT("Ctrl-V"),       wxITEM_NORMAL,    paste_xpm_idx,     0,                     _("Insert data from the Clipboard")},
     { ecDelete,         1, menuDelete,                   wxT("menuDelete"),                   _("&Delete"),                                 wxT("DEL"),          wxITEM_NORMAL,    -1,                0,                     _("Delete data")},
     { 0,                1, 0,                            0,                                   0,                                            0,                   wxITEM_SEPARATOR, -1,                0,                     0},
-    { ecCutLine,        1, menuCutLine,                  wxT("menuCutLine"),                  _("Cut L&ine"),                               wxT("Ctrl-Shift-L"), wxITEM_NORMAL,    -1,                0,                     _("Cut the selected lines and put it on the Clipboard")},
+    { ecSelectAll,      1, menuSelectAll,                wxT("menuSelectAll"),                _("Select &All"),                             wxT("Ctrl-A"),       wxITEM_NORMAL,    -1,                0,                     _("Select all data")},
+    { 0, 1, menuMultipleSelections, wxT("menuMultipleSelections"), _("&Multiple Selections"), 0, wxITEM_NORMAL, -1, &g_Menu_Edit_MultipleSelections, 0},
+    { 0, 2, menuSelectNext, wxT("menuSelectNext"), _("Add Next Occurrence"), wxT("Ctrl-D"), wxITEM_NORMAL, -1, 0, _("Select a word or add the next exact match")},
+    { 0, 2, menuSkipNext, wxT("menuSkipNext"), _("Skip Occurrence"), wxT("Ctrl-Alt-J"), wxITEM_NORMAL, -1, 0, _("Move the primary selection to the next match")},
+    { 0, 2, menuRemoveSelection, wxT("menuRemoveSelection"), _("Remove Primary Selection"), wxT(""), wxITEM_NORMAL, -1, 0, _("Remove the current selection from the set")},
+    { 0, 2, menuSplitLines, wxT("menuSplitLines"), _("Split Selection into Lines"), wxT(""), wxITEM_NORMAL, -1, 0, _("Select each logical line separately")},
+    { 0, 1, 0, 0, 0, 0, wxITEM_SEPARATOR, -1, 0, 0},
 
-    { ecDeleteLine,     1, menuDeleteLine,               wxT("menuDeleteLine"),               _("Delete &Line"),
+    { 0, 1, menuLineOperations, wxT("menuLineOperations"), _("&Line Operations"), 0, wxITEM_NORMAL, -1, &g_Menu_Edit_LineOperations, 0},
+    { ecCutLine,        2, menuCutLine,                  wxT("menuCutLine"),                  _("Cut L&ine"),                               wxT("Ctrl-Shift-L"), wxITEM_NORMAL,    -1,                0,                     _("Cut the selected lines and put it on the Clipboard")},
+
+    { ecDeleteLine,     2, menuDeleteLine,               wxT("menuDeleteLine"),               _("Delete &Line"),
 #ifdef __WXMSW__
                                                                                                                                             wxT("Ctrl-L"),
 #else
                                                                                                                                             wxT("Ctrl-Y"),
 #endif
                                                                                                                                                                  wxITEM_NORMAL,    -1,                0,                     _("Delete the selected lines")},
-
-    { 0,                1, 0,                            0,                                   0,                                            0,                   wxITEM_SEPARATOR, -1,                0,                     0},
-    { 0, 1, menuSelectNext, wxT("menuSelectNext"), _("Add Next Occurrence"), wxT("Ctrl-D"), wxITEM_NORMAL, -1, 0, _("Select a word or add the next exact match")},
-    { 0, 1, menuSkipNext, wxT("menuSkipNext"), _("Skip Occurrence"), wxT("Ctrl-Alt-J"), wxITEM_NORMAL, -1, 0, _("Move the primary selection to the next match")},
-    { 0, 1, menuRemoveSelection, wxT("menuRemoveSelection"), _("Remove Primary Selection"), wxT(""), wxITEM_NORMAL, -1, 0, _("Remove the current selection from the set")},
-    { 0, 1, menuSplitLines, wxT("menuSplitLines"), _("Split Selection into Lines"), wxT(""), wxITEM_NORMAL, -1, 0, _("Select each logical line separately")},
-    { 0, 1, menuDuplicateLines, wxT("menuDuplicateLines"), _("Duplicate Lines"), wxT("Ctrl-Shift-D"), wxITEM_NORMAL, -1, 0, _("Copy the current line or selected lines below")},
-    { 0, 1, menuMoveLinesUp, wxT("menuMoveLinesUp"), _("Move Lines Up"), wxT(""), wxITEM_NORMAL, -1, 0, _("Move the current line or selection up")},
-    { 0, 1, menuMoveLinesDown, wxT("menuMoveLinesDown"), _("Move Lines Down"), wxT(""), wxITEM_NORMAL, -1, 0, _("Move the current line or selection down")},
-    { 0, 1, menuJoinLines, wxT("menuJoinLines"), _("Join Lines"), wxT("Ctrl-J"), wxITEM_NORMAL, -1, 0, _("Join selected lines or the following line")},
+    { 0, 2, menuDuplicateLines, wxT("menuDuplicateLines"), _("Duplicate Lines"), wxT("Ctrl-Shift-D"), wxITEM_NORMAL, -1, 0, _("Copy the current line or selected lines below")},
+    { 0, 2, menuMoveLinesUp, wxT("menuMoveLinesUp"), _("Move Lines Up"), wxT(""), wxITEM_NORMAL, -1, 0, _("Move the current line or selection up")},
+    { 0, 2, menuMoveLinesDown, wxT("menuMoveLinesDown"), _("Move Lines Down"), wxT(""), wxITEM_NORMAL, -1, 0, _("Move the current line or selection down")},
+    { 0, 2, menuJoinLines, wxT("menuJoinLines"), _("Join Lines"), wxT("Ctrl-J"), wxITEM_NORMAL, -1, 0, _("Join selected lines or the following line")},
     { 0, 1, menuToggleComment, wxT("menuToggleComment"), _("Toggle Line Comment"), wxT("Ctrl-/"), wxITEM_NORMAL, -1, 0, _("Toggle comments on the selected lines")},
     { 0, 1, menuCompleteWord, wxT("menuCompleteWord"), _("Complete Word..."), wxT("Ctrl-Space"), wxITEM_NORMAL, -1, 0, _("Complete the word from this document")},
-    { 0, 1, menuInsertSnippet, wxT("menuInsertSnippet"), _("Insert Snippet..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Expand a template with editable fields")},
-    { 0, 1, menuNextChange, wxT("menuNextChange"), _("Next Change"), wxT("F8"), wxITEM_NORMAL, -1, 0, _("Go to the next changed block")},
-    { 0, 1, menuPreviousChange, wxT("menuPreviousChange"), _("Previous Change"), wxT("Shift-F8"), wxITEM_NORMAL, -1, 0, _("Go to the previous changed block")},
-    { 0, 1, menuPreviewChange, wxT("menuPreviewChange"), _("Preview Change"), wxT("Alt-F8"), wxITEM_NORMAL, -1, 0, _("Show the original and edited text at the caret")},
-    { 0, 1, menuRevertChange, wxT("menuRevertChange"), _("Revert Change"), wxT(""), wxITEM_NORMAL, -1, 0, _("Restore this block in the editor without saving")},
-    { 0, 1, menuFold, wxT("menuFold"), _("Fold Block"), wxT("Ctrl-Alt-["), wxITEM_NORMAL, -1, 0, _("Collapse selected lines or the indented block")},
-    { 0, 1, menuUnfold, wxT("menuUnfold"), _("Unfold Block"), wxT("Ctrl-Alt-]"), wxITEM_NORMAL, -1, 0, _("Reveal the current folded block")},
-    { 0, 1, menuUnfoldAll, wxT("menuUnfoldAll"), _("Unfold All"), wxT(""), wxITEM_NORMAL, -1, 0, _("Reveal all folded lines")},
-    { 0, 1, menuRecordMacro, wxT("menuRecordMacro"), _("Record Macro"), wxT("Ctrl-Alt-M"), wxITEM_CHECK, -1, 0, _("Start or stop recording editor commands")},
-    { 0, 1, menuReplayMacro, wxT("menuReplayMacro"), _("Replay Macro"), wxT("Ctrl-Shift-Q"), wxITEM_NORMAL, -1, 0, _("Run the most recent recording")},
-    { 0, 1, menuSaveMacro, wxT("menuSaveMacro"), _("Save Macro..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Save the last recording under a name")},
-    { 0, 1, menuRunSavedMacro, wxT("menuRunSavedMacro"), _("Run Saved Macro..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Choose a saved macro to run")},
-    { 0, 1, menuDeleteMacro, wxT("menuDeleteMacro"), _("Delete Saved Macro..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Remove a saved macro")},
-    { ecSelectAll,      1, menuSelectAll,                wxT("menuSelectAll"),                _("Select &All"),                             wxT("Ctrl-A"),       wxITEM_NORMAL,    -1,                0,                     _("Select all data")},
-    { 0,                1, 0,                            0,                                   0,                                            0,                   wxITEM_SEPARATOR, -1,                0,                     0},
-
-    { ecInsertTabChar,  1, menuInsertTabChar,            wxT("menuInsertTabChar"),            _("Insert Ta&b Char"),
+    { 0, 1, menuInsert, wxT("menuInsert"), _("&Insert"), 0, wxITEM_NORMAL, -1, &g_Menu_Edit_Insert, 0},
+    { 0, 2, menuInsertSnippet, wxT("menuInsertSnippet"), _("Insert Snippet..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Expand a template with editable fields")},
+    { ecInsertTabChar,  2, menuInsertTabChar,            wxT("menuInsertTabChar"),            _("Insert Ta&b Char"),
 #ifdef __WXMSW__
                                                                                                                                             wxT("Ctrl-~"),
 #else
@@ -1308,8 +1308,26 @@ CommandData CommandTable[]=
 #endif
                                                                                                                                                                  wxITEM_NORMAL,    -1,                0,                     _("Insert a Tab char at current position")},
 
-    { ecInsertDateTime, 1, menuInsertDateTime,           wxT("menuInsertDateTime"),           _("Insert Dat&e and Time"),                   wxT("F7"),           wxITEM_NORMAL,    -1,                0,                     _("Insert date and time at current position")},
-    { 0,                1, 0,                            0,                                   0,                                            0,                   wxITEM_SEPARATOR, -1,                0,                     0},
+    { ecInsertDateTime, 2, menuInsertDateTime,           wxT("menuInsertDateTime"),           _("Insert Dat&e and Time"),                   wxT("F7"),           wxITEM_NORMAL,    -1,                0,                     _("Insert date and time at current position")},
+    { 0, 1, 0, 0, 0, 0, wxITEM_SEPARATOR, -1, 0, 0},
+
+    { 0, 1, menuFolding, wxT("menuFolding"), _("&Folding"), 0, wxITEM_NORMAL, -1, &g_Menu_Edit_Folding, 0},
+    { 0, 2, menuFold, wxT("menuFold"), _("Fold Block"), wxT("Ctrl-Alt-["), wxITEM_NORMAL, -1, 0, _("Collapse selected lines or the indented block")},
+    { 0, 2, menuUnfold, wxT("menuUnfold"), _("Unfold Block"), wxT("Ctrl-Alt-]"), wxITEM_NORMAL, -1, 0, _("Reveal the current folded block")},
+    { 0, 2, menuUnfoldAll, wxT("menuUnfoldAll"), _("Unfold All"), wxT(""), wxITEM_NORMAL, -1, 0, _("Reveal all folded lines")},
+    { 0, 1, menuChanges, wxT("menuChanges"), _("Chan&ges"), 0, wxITEM_NORMAL, -1, &g_Menu_Edit_Changes, 0},
+    { 0, 2, menuNextChange, wxT("menuNextChange"), _("Next Change"), wxT("F8"), wxITEM_NORMAL, -1, 0, _("Go to the next changed block")},
+    { 0, 2, menuPreviousChange, wxT("menuPreviousChange"), _("Previous Change"), wxT("Shift-F8"), wxITEM_NORMAL, -1, 0, _("Go to the previous changed block")},
+    { 0, 2, menuPreviewChange, wxT("menuPreviewChange"), _("Preview Change"), wxT("Alt-F8"), wxITEM_NORMAL, -1, 0, _("Show the original and edited text at the caret")},
+    { 0, 2, menuRevertChange, wxT("menuRevertChange"), _("Revert Change"), wxT(""), wxITEM_NORMAL, -1, 0, _("Restore this block in the editor without saving")},
+    { 0, 1, menuMacros, wxT("menuMacros"), _("Macr&os"), 0, wxITEM_NORMAL, -1, &g_Menu_Edit_Macros, 0},
+    { 0, 2, menuRecordMacro, wxT("menuRecordMacro"), _("Record Macro"), wxT("Ctrl-Alt-M"), wxITEM_CHECK, -1, 0, _("Start or stop recording editor commands")},
+    { 0, 2, menuReplayMacro, wxT("menuReplayMacro"), _("Replay Macro"), wxT("Ctrl-Shift-Q"), wxITEM_NORMAL, -1, 0, _("Run the most recent recording")},
+    { 0, 2, menuSaveMacro, wxT("menuSaveMacro"), _("Save Macro..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Save the last recording under a name")},
+    { 0, 2, menuRunSavedMacro, wxT("menuRunSavedMacro"), _("Run Saved Macro..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Choose a saved macro to run")},
+    { 0, 2, menuDeleteMacro, wxT("menuDeleteMacro"), _("Delete Saved Macro..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Remove a saved macro")},
+    { 0, 1, 0, 0, 0, 0, wxITEM_SEPARATOR, -1, 0, 0},
+
     { 0,                1, menuAdvanced,                 wxT("menuAdvanced"),                 _("Ad&vanced"),                               0,                   wxITEM_NORMAL,    -1,                &g_Menu_Edit_Advanced, 0},
     { 0,                2, menuCopyAsHexString,          wxT("menuCopyAsHexString"),          _("Copy As &Hex String"),                     wxT(""),             wxITEM_NORMAL,    -1,                0,                     _("Copy the selection as hex-string")},
     { 0,                2, menuCopyAsHexStringWithSpace, wxT("menuCopyAsHexStringWithSpace"), _("Copy As He&x String with Space"),          wxT(""),             wxITEM_NORMAL,    -1,                0,                     _("Copy the selection as hex-string with space")},
@@ -1336,7 +1354,6 @@ CommandData CommandTable[]=
     { 0,                2, menuSpaceToTab,               wxT("menuSpaceToTab"),               _("Space Chars To Tab Chars"),                wxT(""),             wxITEM_NORMAL,    -1,                0,                     _("Convert Space chars to Tab chars in the selection")},
     { 0,                2, 0,                            0,                                   0,                                            0,                   wxITEM_SEPARATOR, -1,                0,                     0},
     { 0,                2, menuTrimTrailingSpaces,       wxT("menuTrimTrailingSpaces"),       _("Tri&m Trailing Spaces"),                   wxT(""),             wxITEM_NORMAL,    -1,                0,                     _("Trim trailing spaces at the end of lines")},
-    { 0,                1, 0,                            0,                                   0,                                            0,                   wxITEM_SEPARATOR, -1,                0,                     0},
     { 0,                1, menuSort,                     wxT("menuSort"),                     _("&Sort"),                                   0,                   wxITEM_NORMAL,    -1,                &g_Menu_Edit_Sort,     0},
     { 0,                2, menuSortAscending,            wxT("menuSortAscending"),            _("Sort Lines (&Ascending)"),                 wxT(""),             wxITEM_NORMAL,    -1,                0,                     _("Sort the selected or all lines in ascending order")},
     { 0,                2, menuSortDescending,           wxT("menuSortDescending"),           _("Sort Lines (&Descending)"),                wxT(""),             wxITEM_NORMAL,    -1,                0,                     _("Sort the selected or all lines in descending order")},
@@ -1379,7 +1396,6 @@ CommandData CommandTable[]=
     { 0, 0, 0, 0, _("&View"), 0, wxITEM_NORMAL, 0, &g_Menu_View, 0},
     { 0,            1, menuEncoding,          wxT("menuEncoding"),          _("Encoding: "),           0,                   wxITEM_NORMAL,    -1,                 &g_Menu_View_Encoding,     0},
     { 0,            2, menuAllEncodings,      wxT("menuAllEncodings"),      _("All Encodings"),        0,                   wxITEM_NORMAL,    -1,                 &g_Menu_View_AllEncodings, 0},
-    { 0,            1, 0,                     0,                            0,                         0,                   wxITEM_SEPARATOR, -1,                 0,                         0},
     { 0,            1, menuSyntax,            wxT("menuSyntax"),            _("Syntax Type: "),        0,                   wxITEM_NORMAL,    -1,                 &g_Menu_View_Syntax,       0},
     { 0,            1, 0,                     0,                            0,                         0,                   wxITEM_SEPARATOR, -1,                 0,                         0},
     { 0,            1, menuFontName,          wxT("menuFontName"),          _("Font Name: "),          0,                   wxITEM_NORMAL,    fontname_xpm_idx,   &g_Menu_View_FontName,     0},
@@ -1468,7 +1484,6 @@ CommandData CommandTable[]=
     { 0,            1, menuSetFont,           wxT("menuSetFont"),           _("Set Font..."),          wxT(""),             wxITEM_NORMAL,    font_xpm_idx,       0,                         _("Change font settings")},
     { 0,            1, menuFixedWidthMode,    wxT("menuFixedWidthMode"),    _("&Fixed Width Mode"),    wxT("Ctrl-Alt-F"),   wxITEM_CHECK,     -1,                 0,                         _("Set/Unset the font with Fixed Width")},
 
-    { 0,            1, 0,                     0,                            0,                         0,                   wxITEM_SEPARATOR, -1,                 0,                         0},
     { 0,            1, menuTabColumn,         wxT("menuTabColumn"),         _("Tab Column: "),         0,                   wxITEM_NORMAL,    -1,                 &g_Menu_View_TabColumn,    0},
     { 0,            2, menuTabColumn1,        wxT("menuTabColumn1"),        wxT(" 1 "),                0,                   wxITEM_NORMAL,    -1,                 0,                         _("Set column of Tab char")},
     { 0,            2, menuTabColumn1+ 1,     wxT("menuTabColumn2"),        wxT(" 2 "),                0,                   wxITEM_NORMAL,    -1,                 0,                         wxT("Set column of Tab char")},
@@ -1487,7 +1502,6 @@ CommandData CommandTable[]=
     { 0,            2, menuTabColumn1+14,     wxT("menuTabColumn15"),       wxT(" 15 "),               0,                   wxITEM_NORMAL,    -1,                 0,                         wxT("Set column of Tab char")},
     { 0,            2, menuTabColumn1+15,     wxT("menuTabColumn16"),       wxT(" 16 "),               0,                   wxITEM_NORMAL,    -1,                 0,                         wxT("Set column of Tab char")},
 
-    { 0,            1, 0,                     0,                            0,                         0,                   wxITEM_SEPARATOR, -1,                 0,                         0},
     { 0,            1, menuLineSpacing,       wxT("menuLineSpacing"),       _("Line Spacing: "),       0,                   wxITEM_NORMAL,    -1,                 &g_Menu_View_LineSpacing,  0},
     { 0,            2, menuLineSpacing100,    wxT("menuLineSpacing100"),    wxT("100%"),               0,                   wxITEM_NORMAL,    -1,                 0,                         _("Set line spacing")},
     { 0,            2, menuLineSpacing100+ 1, wxT("menuLineSpacing105"),    wxT("105%"),               0,                   wxITEM_NORMAL,    -1,                 0,                         wxT("Set line spacing")},
@@ -1522,35 +1536,45 @@ CommandData CommandTable[]=
     { 0,            2, menuLineSpacing100+30, wxT("menuLineSpacing250"),    wxT("250%"),               0,                   wxITEM_NORMAL,    -1,                 0,                         wxT("Set line spacing")},
 
     { 0,              1, 0,                     0,                            0,                         0,                   wxITEM_SEPARATOR, -1,                 0,                         0},
-    { ecNoWrap,       1, menuNoWrap,            wxT("menuNoWrap"),            _("&No Wrap"),             wxT("Ctrl-Q"),       wxITEM_CHECK,     nowrap_xpm_idx,     0,                         _("Do not wrap lines")},
-    { ecWrapByWindow, 1, menuWrapByWindow,      wxT("menuWrapByWindow"),      _("Wrap By &Window"),      wxT("Ctrl-W"),       wxITEM_CHECK,     wrapbywin_xpm_idx,  0,                         _("Wrap the lines by the window width")},
-    { ecWrapByColumn, 1, menuWrapByColumn,      wxT("menuWrapByColumn"),      _("Wrap By Column"),       wxT("Ctrl-E"),       wxITEM_CHECK,     wrapbycol_xpm_idx,  0,                         _("Wrap the lines by the specified Max Columns")},
-    { 0,              1, 0,                     0,                            0,                         0,                   wxITEM_SEPARATOR, -1,                 0,                         0},
-    { 0, 1, menuIncrementalDiff, wxT("menuIncrementalDiff"), _("Incremental Diff"), wxT(""), wxITEM_CHECK, -1, 0, _("Show changes next to line numbers")},
-    { 0, 1, menuDiffDisk, wxT("menuDiffDisk"), _("Diff Against Disk"), wxT(""), wxITEM_CHECK, -1, 0, _("Compare edits to the saved file")},
-    { 0, 1, menuDiffHead, wxT("menuDiffHead"), _("Diff Against Git HEAD"), wxT(""), wxITEM_CHECK, -1, 0, _("Compare edits to the current commit")},
-    { 0, 1, menuDiffIndex, wxT("menuDiffIndex"), _("Diff Against Git Index"), wxT(""), wxITEM_CHECK, -1, 0, _("Compare edits to the staged file")},
-    { 0, 1, menuMinimap, wxT("menuMinimap"), _("Minimap"), wxT(""), wxITEM_CHECK, -1, 0, _("Show or hide the document overview")},
-    { 0, 1, menuDarkTheme, wxT("menuDarkTheme"), _("Dark Theme"), wxT(""), wxITEM_CHECK, -1, 0, _("Use dark colors for the editor and workspace")},
-    { 0, 1, menuHighContrast, wxT("menuHighContrast"), _("High Contrast Theme"), wxT(""), wxITEM_CHECK, -1, 0, _("Use a black background and brighter syntax and panel colors")},
+    { 0, 1, menuWordWrap, wxT("menuWordWrap"), _("&Word Wrap"), 0, wxITEM_NORMAL, -1, &g_Menu_View_WordWrap, 0},
+    { ecNoWrap,       2, menuNoWrap,            wxT("menuNoWrap"),            _("&No Wrap"),             wxT("Ctrl-Q"),       wxITEM_CHECK,     nowrap_xpm_idx,     0,                         _("Do not wrap lines")},
+    { ecWrapByWindow, 2, menuWrapByWindow,      wxT("menuWrapByWindow"),      _("Wrap By &Window"),      wxT("Ctrl-W"),       wxITEM_CHECK,     wrapbywin_xpm_idx,  0,                         _("Wrap the lines by the window width")},
+    { ecWrapByColumn, 2, menuWrapByColumn,      wxT("menuWrapByColumn"),      _("Wrap By Column"),       wxT("Ctrl-E"),       wxITEM_CHECK,     wrapbycol_xpm_idx,  0,                         _("Wrap the lines by the specified Max Columns")},
+    { 0, 1, menuLineMarkers, wxT("menuLineMarkers"), _("Line Numbers and &Markers"), 0, wxITEM_NORMAL, -1, &g_Menu_View_LineMarkers, 0},
+    { 0,              2, menuDisplayLineNumber, wxT("menuDisplayLineNumber"), _("&Display Line Number"), wxT("Ctrl-Alt-D"),   wxITEM_CHECK,     -1,                 0,                         _("Display the Line Numbers")},
+    { 0,              2, menuShowEndOfLine,     wxT("menuShowEndOfLine"),     _("Show End Of Line"),     wxT("Ctrl-Alt-L"),   wxITEM_CHECK,     -1,                 0,                         _("Show the sign of EndOfLine")},
+    { 0,              2, menuShowTabChar,       wxT("menuShowTabChar"),       _("Show Tab Char"),        wxT("Ctrl-Alt-T"),   wxITEM_CHECK,     -1,                 0,                         _("Show the sign of Tab char")},
+    { 0,              2, menuShowSpaceChar,     wxT("menuShowSpaceChar"),     _("Show Space Char"),      wxT("Ctrl-Alt-S"),   wxITEM_CHECK,     -1,                 0,                         _("Show the sign of Space char")},
+    { 0, 2, 0, 0, 0, 0, wxITEM_SEPARATOR, -1, 0, 0},
+    { 0,              2, menuMarkActiveLine,    wxT("menuMarkActiveLine"),    _("Mark Active Line"),     wxT(""),             wxITEM_CHECK,     -1,                 0,                         _("Mark the current line")},
+    { 0,              2, menuMarkBracePair,     wxT("menuMarkBracePair"),     _("Mark Brace Pair"),      wxT(""),             wxITEM_CHECK,     -1,                 0,                         _("Mark the BracePair under the caret")},
+    { 0, 1, menuChangeTracking, wxT("menuChangeTracking"), _("Change T&racking"), 0, wxITEM_NORMAL, -1, &g_Menu_View_ChangeTracking, 0},
+    { 0, 2, menuIncrementalDiff, wxT("menuIncrementalDiff"), _("Incremental Diff"), wxT(""), wxITEM_CHECK, -1, 0, _("Show changes next to line numbers")},
+    { 0, 2, 0, 0, 0, 0, wxITEM_SEPARATOR, -1, 0, 0},
+    { 0, 2, menuDiffDisk, wxT("menuDiffDisk"), _("Diff Against Disk"), wxT(""), wxITEM_CHECK, -1, 0, _("Compare edits to the saved file")},
+    { 0, 2, menuDiffHead, wxT("menuDiffHead"), _("Diff Against Git HEAD"), wxT(""), wxITEM_CHECK, -1, 0, _("Compare edits to the current commit")},
+    { 0, 2, menuDiffIndex, wxT("menuDiffIndex"), _("Diff Against Git Index"), wxT(""), wxITEM_CHECK, -1, 0, _("Compare edits to the staged file")},
+    { 0, 1, 0, 0, 0, 0, wxITEM_SEPARATOR, -1, 0, 0},
+
+    { 0, 1, menuAppearance, wxT("menuAppearance"), _("&Appearance"), 0, wxITEM_NORMAL, -1, &g_Menu_View_Appearance, 0},
+    { 0, 2, menuDarkTheme, wxT("menuDarkTheme"), _("Dark Theme"), wxT(""), wxITEM_CHECK, -1, 0, _("Use dark colors for the editor and workspace")},
+    { 0, 2, menuHighContrast, wxT("menuHighContrast"), _("High Contrast Theme"), wxT(""), wxITEM_CHECK, -1, 0, _("Use a black background and brighter syntax and panel colors")},
+    { 0, 2, 0, 0, 0, 0, wxITEM_SEPARATOR, -1, 0, 0},
+    { 0, 2, menuSideBar, wxT("menuSideBar"), _("Side Bar"), wxT(""), wxITEM_CHECK, -1, 0, _("Show or hide the folder tree")},
+    { 0, 2, menuFocusSideBar, wxT("menuFocusSideBar"), _("Focus Side Bar"), wxT(""), wxITEM_NORMAL, -1, 0, _("Move focus to the folder tree")},
+    { 0, 2, menuMinimap, wxT("menuMinimap"), _("Minimap"), wxT(""), wxITEM_CHECK, -1, 0, _("Show or hide the document overview")},
+    { 0, 1, menuViewGroups, wxT("menuViewGroups"), _("Views and Tab &Groups"), 0, wxITEM_NORMAL, -1, &g_Menu_View_ViewGroups, 0},
+    { 0, 2, menuSplitView, wxT("menuSplitView"), _("Split View"), wxT("Ctrl-Alt-2"), wxITEM_NORMAL, -1, 0, _("Show two views of the current document")},
+    { 0, 2, menuAddView, wxT("menuAddView"), _("Add View"), wxT(""), wxITEM_NORMAL, -1, 0, _("Add a column for the same document")},
+    { 0, 2, menuCloseView, wxT("menuCloseView"), _("Close View"), wxT(""), wxITEM_NORMAL, -1, 0, _("Close this view or the last view and its file")},
+    { 0, 2, menuOtherView, wxT("menuOtherView"), _("Focus Other View"), wxT("Ctrl-Alt-0"), wxITEM_NORMAL, -1, 0, _("Edit in the other view")},
+    { 0, 2, menuSingleView, wxT("menuSingleView"), _("Single View"), wxT("Ctrl-Alt-1"), wxITEM_NORMAL, -1, 0, _("Keep only the active view")},
+    { 0, 2, 0, 0, 0, 0, wxITEM_SEPARATOR, -1, 0, 0},
+    { 0, 2, menuGroupRight, wxT("menuGroupRight"), _("Move Tab to New Group on Right"), wxT(""), wxITEM_NORMAL, -1, 0, _("Split this tab into a group on the right")},
+    { 0, 2, menuGroupBelow, wxT("menuGroupBelow"), _("Move Tab to New Group Below"), wxT(""), wxITEM_NORMAL, -1, 0, _("Split this tab into a group below")},
+    { 0, 2, menuMergeGroups, wxT("menuMergeGroups"), _("Merge Tab Groups"), wxT(""), wxITEM_NORMAL, -1, 0, _("Bring all tabs into a single group")},
     { 0, 1, menuFullScreen, wxT("menuFullScreen"), _("Full Screen"), wxT("F11"), wxITEM_CHECK, -1, 0, _("Toggle full screen and keep the workspace visible")},
     { 0, 1, menuFocusMode, wxT("menuFocusMode"), _("Distraction Free Mode"), wxT("Shift-F11"), wxITEM_CHECK, -1, 0, _("Hide the workspace and center the editor")},
-    { 0, 1, menuAddView, wxT("menuAddView"), _("Add View"), wxT(""), wxITEM_NORMAL, -1, 0, _("Add a column for the same document")},
-    { 0, 1, menuCloseView, wxT("menuCloseView"), _("Close View"), wxT(""), wxITEM_NORMAL, -1, 0, _("Close this view or the last view and its file")},
-    { 0, 1, menuGroupRight, wxT("menuGroupRight"), _("Move Tab to New Group on Right"), wxT(""), wxITEM_NORMAL, -1, 0, _("Split this tab into a group on the right")},
-    { 0, 1, menuGroupBelow, wxT("menuGroupBelow"), _("Move Tab to New Group Below"), wxT(""), wxITEM_NORMAL, -1, 0, _("Split this tab into a group below")},
-    { 0, 1, menuMergeGroups, wxT("menuMergeGroups"), _("Merge Tab Groups"), wxT(""), wxITEM_NORMAL, -1, 0, _("Bring all tabs into a single group")},
-    { 0, 1, menuSplitView, wxT("menuSplitView"), _("Split View"), wxT("Ctrl-Alt-2"), wxITEM_NORMAL, -1, 0, _("Show two views of the current document")},
-    { 0, 1, menuOtherView, wxT("menuOtherView"), _("Focus Other View"), wxT("Ctrl-Alt-0"), wxITEM_NORMAL, -1, 0, _("Edit in the other view")},
-    { 0, 1, menuSingleView, wxT("menuSingleView"), _("Single View"), wxT("Ctrl-Alt-1"), wxITEM_NORMAL, -1, 0, _("Keep only the active view")},
-    { 0, 1, menuSideBar, wxT("menuSideBar"), _("Side Bar"), wxT(""), wxITEM_CHECK, -1, 0, _("Show or hide the folder tree")},
-    { 0, 1, menuFocusSideBar, wxT("menuFocusSideBar"), _("Focus Side Bar"), wxT(""), wxITEM_NORMAL, -1, 0, _("Move focus to the folder tree")},
-    { 0,              1, menuDisplayLineNumber, wxT("menuDisplayLineNumber"), _("&Display Line Number"), wxT("Ctrl-Alt-D"),   wxITEM_CHECK,     -1,                 0,                         _("Display the Line Numbers")},
-    { 0,              1, menuShowEndOfLine,     wxT("menuShowEndOfLine"),     _("Show End Of Line"),     wxT("Ctrl-Alt-L"),   wxITEM_CHECK,     -1,                 0,                         _("Show the sign of EndOfLine")},
-    { 0,              1, menuShowTabChar,       wxT("menuShowTabChar"),       _("Show Tab Char"),        wxT("Ctrl-Alt-T"),   wxITEM_CHECK,     -1,                 0,                         _("Show the sign of Tab char")},
-    { 0,              1, menuShowSpaceChar,     wxT("menuShowSpaceChar"),     _("Show Space Char"),      wxT("Ctrl-Alt-S"),   wxITEM_CHECK,     -1,                 0,                         _("Show the sign of Space char")},
-    { 0,              1, menuMarkActiveLine,    wxT("menuMarkActiveLine"),    _("Mark Active Line"),     wxT(""),             wxITEM_CHECK,     -1,                 0,                         _("Mark the current line")},
-    { 0,              1, menuMarkBracePair,     wxT("menuMarkBracePair"),     _("Mark Brace Pair"),      wxT(""),             wxITEM_CHECK,     -1,                 0,                         _("Mark the BracePair under the caret")},
     { 0,              1, 0,                     0,                            0,                         0,                   wxITEM_SEPARATOR, -1,                 0,                         0},
     { ecTextMode,     1, menuTextMode,          wxT("menuTextMode"),          _("&Text Mode"),           wxT("Alt-1"),        wxITEM_CHECK,     textmode_xpm_idx,   0,                         _("Change the editing mode to Text-Mode")},
     { ecColumnMode,   1, menuColumnMode,        wxT("menuColumnMode"),        _("&Column Mode"),         wxT("Alt-2"),        wxITEM_CHECK,     columnmode_xpm_idx, 0,                         _("Change the editing mode to Column-Mode")},
@@ -2111,40 +2135,13 @@ void MadEditFrame::CreateGUIControls(void)
 
 
     // add menuitems
-    g_Menu_File = new wxMenu();
-    g_Menu_Edit = new wxMenu();
-    g_Menu_Search = new wxMenu();
-    g_Menu_View = new wxMenu();
-    g_Menu_Tools = new wxMenu();
-    g_Menu_Window = new wxMenu();
-    g_Menu_Help = new wxMenu();
-    g_Menu_File_RecentFiles = new wxMenu();
-    g_Menu_Edit_Sort = new wxMenu();
-    g_Menu_Edit_Advanced = new wxMenu();
-    g_Menu_View_Encoding = new wxMenu();
-    g_Menu_View_AllEncodings = new wxMenu();
-    g_Menu_View_Syntax = new wxMenu();
-    g_Menu_View_FontName = new wxMenu();
-    g_Menu_View_FontSize = new wxMenu();
-    g_Menu_View_LineSpacing = new wxMenu();
-    g_Menu_View_TabColumn = new wxMenu();
-    g_Menu_Tools_BOM = new wxMenu();
-    g_Menu_Tools_NewLineChar = new wxMenu();
-    g_Menu_Tools_InsertNewLineChar = new wxMenu();
-    g_Menu_Tools_ConvertChineseChar = new wxMenu();
-    g_Menu_View_Font0 = new wxMenu();
-    g_Menu_View_Font1 = new wxMenu();
-    g_Menu_View_Font2 = new wxMenu();
-    g_Menu_View_Font3 = new wxMenu();
-    g_Menu_View_Font4 = new wxMenu();
-    g_Menu_View_Font5 = new wxMenu();
-    g_Menu_View_Font6 = new wxMenu();
-
-
     list<wxMenu*> menu_stack;
     CommandData *cd = &CommandTable[0];
     do
     {
+        if (cd->menu_ptr)
+            *cd->menu_ptr = new wxMenu();
+
         if(cd->menu_level==0)
         {
             menu_stack.clear();

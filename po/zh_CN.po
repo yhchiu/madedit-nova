@@ -3608,3 +3608,47 @@ msgstr "统计字数 (所选取的文字)"
 #: src/MadAboutDialog.cpp:82
 msgid "About MadEdit Nova"
 msgstr "关于 MadEdit Nova"
+
+#: src/MadEditFrame.cpp
+msgid "&Multiple Selections"
+msgstr "多重选择(&M)"
+
+#: src/MadEditFrame.cpp
+msgid "&Line Operations"
+msgstr "行操作(&L)"
+
+#: src/MadEditFrame.cpp
+msgid "&Insert"
+msgstr "插入(&I)"
+
+#: src/MadEditFrame.cpp
+msgid "&Folding"
+msgstr "代码折叠(&F)"
+
+#: src/MadEditFrame.cpp
+msgid "Chan&ges"
+msgstr "更改(&G)"
+
+#: src/MadEditFrame.cpp
+msgid "Macr&os"
+msgstr "宏(&O)"
+
+#: src/MadEditFrame.cpp
+msgid "&Word Wrap"
+msgstr "自动换行(&W)"
+
+#: src/MadEditFrame.cpp
+msgid "Line Numbers and &Markers"
+msgstr "行号与标记(&M)"
+
+#: src/MadEditFrame.cpp
+msgid "Change T&racking"
+msgstr "更改跟踪(&R)"
+
+#: src/MadEditFrame.cpp
+msgid "&Appearance"
+msgstr "外观(&A)"
+
+#: src/MadEditFrame.cpp
+msgid "Views and Tab &Groups"
+msgstr "视图与标签页组(&G)"

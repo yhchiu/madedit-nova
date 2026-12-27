@@ -10,7 +10,7 @@ Tools → Convert Chinese Char 可對檔案或剪貼簿分別做簡轉繁、繁�
 
 ## 折行與換行
 
-View → No Wrap（Ctrl+Q）、Wrap By Window（Ctrl+W）、Wrap By Column（Ctrl+E）控制閱讀時的折行。固定欄數由 Options → Edit 決定。Show End Of Line 顯示真正的換行。
+「檢視 → 自動折行」提供不使用折行（Ctrl+Q）、依視窗寬度折行（Ctrl+W）和依最大長度折行（Ctrl+E）。固定欄數由 Options → Edit 決定。「檢視 → 行號與標記 → 顯示每行結尾符號」可顯示真正的換行。
 
 - 要改現有檔案，從 Tools → NewLine Char (File Format) 選 CRLF（DOS，0D0A）、LF（UNIX，0A）或 CR（MAC，0D）。
 - 要控制下一次按 Enter 插入什麼，改 Tools → Press Enter to Insert NewLine Char。

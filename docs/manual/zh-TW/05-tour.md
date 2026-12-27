@@ -4,7 +4,7 @@
 
 ## 準備畫面
 
-在 Tools → Options → Performance 勾選 Automatic code folding analysis、Syntax-colored minimap 和 Incremental Diff。按 OK。從 View 開啟 Minimap 及 Display Line Number。要和圖中一致可隱藏側欄、空格和行尾記號。選 Diff Against Disk。
+在 Tools → Options → Performance 勾選 Automatic code folding analysis、Syntax-colored minimap 和 Incremental Diff。按 OK。在「檢視 → 外觀」開啟文件縮圖並隱藏側欄。在「檢視 → 行號與標記」開啟行號並隱藏空白字元和每行結尾符號。選「檢視 → 變更追蹤 → 與磁碟上的檔案比對」。
 
 ![自訂效能頁開啟自動摺疊分析、彩色縮圖和增量差異](../images/performance.png)
 
@@ -26,7 +26,7 @@
 
 ## 分割視圖檢查同一份文件
 
-開啟 View → Wrap By Window 和 Dark Theme，按 Ctrl+Alt+2。跳到第 10 行並按 Ctrl+Alt+[。兩邊的行號都從 10 跳到 15，藍線表示內容已摺疊，分頁星號表示內容尚未儲存。
+開啟「檢視 → 自動折行 → 依視窗寬度折行」和「檢視 → 外觀 → 深色主題」，按 Ctrl+Alt+2。跳到第 10 行並按 Ctrl+Alt+[。兩邊的行號都從 10 跳到 15，藍線表示內容已摺疊，分頁星號表示內容尚未儲存。
 
 ![深色雙欄共同摺疊 report 函式，右方顯示縮圖](../images/split.png)
 

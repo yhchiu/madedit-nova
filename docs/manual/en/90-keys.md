@@ -10,15 +10,15 @@ Enable this option under Tools to redirect just these keys. Turn it off to resto
 | --- | --- | --- |
 | Alt+- | — | Navigate Back |
 | Alt+Shift+- | — | Navigate Forward |
-| Ctrl+Shift+L | Cut Line | Split Selection into Lines |
-| Ctrl+Shift+Up | Scroll text up one line | Move Lines Up |
-| Ctrl+Shift+Down | Scroll text down one line | Move Lines Down |
-| Ctrl+U | Advanced → To UpperCase | Remove Primary Selection |
+| Ctrl+Shift+L | Line Operations → Cut Line | Multiple Selections → Split Selection into Lines |
+| Ctrl+Shift+Up | Scroll text up one line | Line Operations → Move Lines Up |
+| Ctrl+Shift+Down | Scroll text down one line | Line Operations → Move Lines Down |
+| Ctrl+U | Advanced → To UpperCase | Multiple Selections → Remove Primary Selection |
 | Ctrl+F2 | — | Toggle Bookmark |
 | F2 | — | Next Bookmark |
 | Shift+F2 | — | Previous Bookmark |
 | Ctrl+P | Print... | Goto Anything... |
-| Ctrl+W | Wrap By Window | Close File |
+| Ctrl+W | Word Wrap → Wrap By Window | Close File |
 | Ctrl+PageUp | Scroll text up one page | Previous Window |
 | Ctrl+PageDown | Scroll text down one page | Next Window |
 
@@ -60,34 +60,34 @@ Enable this option under Tools to redirect just these keys. Turn it off to resto
 | Copy | Ctrl+C, Ctrl+Insert | Ctrl+C, Ctrl+Insert | menuCopy |
 | Paste | Ctrl+V, Shift+Insert | Ctrl+V, Shift+Insert | menuPaste |
 | Delete | Delete | Delete | menuDelete |
-| Cut Line | Ctrl+Shift+L | Ctrl+Shift+L | menuCutLine |
-| Delete Line | Ctrl+L | Ctrl+Y, Ctrl+L | menuDeleteLine |
-| Add Next Occurrence | Ctrl+D | Ctrl+D | menuSelectNext |
-| Skip Occurrence | Ctrl+Alt+J | Ctrl+Alt+J | menuSkipNext |
-| Remove Primary Selection | — | — | menuRemoveSelection |
-| Split Selection into Lines | — | — | menuSplitLines |
-| Duplicate Lines | Ctrl+Shift+D | Ctrl+Shift+D | menuDuplicateLines |
-| Move Lines Up | — | — | menuMoveLinesUp |
-| Move Lines Down | — | — | menuMoveLinesDown |
-| Join Lines | Ctrl+J | Ctrl+J | menuJoinLines |
+| Select All | Ctrl+A | Ctrl+A | menuSelectAll |
+| Multiple Selections → Add Next Occurrence | Ctrl+D | Ctrl+D | menuSelectNext |
+| Multiple Selections → Skip Occurrence | Ctrl+Alt+J | Ctrl+Alt+J | menuSkipNext |
+| Multiple Selections → Remove Primary Selection | — | — | menuRemoveSelection |
+| Multiple Selections → Split Selection into Lines | — | — | menuSplitLines |
+| Line Operations → Cut Line | Ctrl+Shift+L | Ctrl+Shift+L | menuCutLine |
+| Line Operations → Delete Line | Ctrl+L | Ctrl+Y, Ctrl+L | menuDeleteLine |
+| Line Operations → Duplicate Lines | Ctrl+Shift+D | Ctrl+Shift+D | menuDuplicateLines |
+| Line Operations → Move Lines Up | — | — | menuMoveLinesUp |
+| Line Operations → Move Lines Down | — | — | menuMoveLinesDown |
+| Line Operations → Join Lines | Ctrl+J | Ctrl+J | menuJoinLines |
 | Toggle Line Comment | Ctrl+/ | Ctrl+/ | menuToggleComment |
 | Complete Word... | Ctrl+Space | Ctrl+Space | menuCompleteWord |
-| Insert Snippet... | — | — | menuInsertSnippet |
-| Next Change | F8 | F8 | menuNextChange |
-| Previous Change | Shift+F8 | Shift+F8 | menuPreviousChange |
-| Preview Change | Alt+F8 | Alt+F8 | menuPreviewChange |
-| Revert Change | — | — | menuRevertChange |
-| Fold Block | Ctrl+Alt+[ | Ctrl+Alt+[ | menuFold |
-| Unfold Block | Ctrl+Alt+] | Ctrl+Alt+] | menuUnfold |
-| Unfold All | — | — | menuUnfoldAll |
-| Record Macro | Ctrl+Alt+M | Ctrl+Alt+M | menuRecordMacro |
-| Replay Macro | Ctrl+Shift+Q | Ctrl+Shift+Q | menuReplayMacro |
-| Save Macro... | — | — | menuSaveMacro |
-| Run Saved Macro... | — | — | menuRunSavedMacro |
-| Delete Saved Macro... | — | — | menuDeleteMacro |
-| Select All | Ctrl+A | Ctrl+A | menuSelectAll |
-| Insert Tab Char | Ctrl+~ | Ctrl+` | menuInsertTabChar |
-| Insert Date and Time | F7 | F7 | menuInsertDateTime |
+| Insert → Insert Snippet... | — | — | menuInsertSnippet |
+| Insert → Insert Tab Char | Ctrl+~ | Ctrl+` | menuInsertTabChar |
+| Insert → Insert Date and Time | F7 | F7 | menuInsertDateTime |
+| Folding → Fold Block | Ctrl+Alt+[ | Ctrl+Alt+[ | menuFold |
+| Folding → Unfold Block | Ctrl+Alt+] | Ctrl+Alt+] | menuUnfold |
+| Folding → Unfold All | — | — | menuUnfoldAll |
+| Changes → Next Change | F8 | F8 | menuNextChange |
+| Changes → Previous Change | Shift+F8 | Shift+F8 | menuPreviousChange |
+| Changes → Preview Change | Alt+F8 | Alt+F8 | menuPreviewChange |
+| Changes → Revert Change | — | — | menuRevertChange |
+| Macros → Record Macro | Ctrl+Alt+M | Ctrl+Alt+M | menuRecordMacro |
+| Macros → Replay Macro | Ctrl+Shift+Q | Ctrl+Shift+Q | menuReplayMacro |
+| Macros → Save Macro... | — | — | menuSaveMacro |
+| Macros → Run Saved Macro... | — | — | menuRunSavedMacro |
+| Macros → Delete Saved Macro... | — | — | menuDeleteMacro |
 | Advanced → Copy As Hex String | — | — | menuCopyAsHexString |
 | Advanced → Copy As Hex String with Space | — | — | menuCopyAsHexStringWithSpace |
 | Advanced → Increase Indent | — | — | menuIncreaseIndent |
@@ -264,34 +264,34 @@ Enable this option under Tools to redirect just these keys. Turn it off to resto
 | Line Spacing: → 240% | — | — | menuLineSpacing240 |
 | Line Spacing: → 245% | — | — | menuLineSpacing245 |
 | Line Spacing: → 250% | — | — | menuLineSpacing250 |
-| No Wrap | Ctrl+Q | Ctrl+Q | menuNoWrap |
-| Wrap By Window | Ctrl+W | Ctrl+W | menuWrapByWindow |
-| Wrap By Column | Ctrl+E | Ctrl+E | menuWrapByColumn |
-| Incremental Diff | — | — | menuIncrementalDiff |
-| Diff Against Disk | — | — | menuDiffDisk |
-| Diff Against Git HEAD | — | — | menuDiffHead |
-| Diff Against Git Index | — | — | menuDiffIndex |
-| Minimap | — | — | menuMinimap |
-| Dark Theme | — | — | menuDarkTheme |
-| High Contrast Theme | — | — | menuHighContrast |
+| Word Wrap → No Wrap | Ctrl+Q | Ctrl+Q | menuNoWrap |
+| Word Wrap → Wrap By Window | Ctrl+W | Ctrl+W | menuWrapByWindow |
+| Word Wrap → Wrap By Column | Ctrl+E | Ctrl+E | menuWrapByColumn |
+| Line Numbers and Markers → Display Line Number | Ctrl+Alt+D | Ctrl+Alt+D | menuDisplayLineNumber |
+| Line Numbers and Markers → Show End Of Line | Ctrl+Alt+L | Ctrl+Alt+L | menuShowEndOfLine |
+| Line Numbers and Markers → Show Tab Char | Ctrl+Alt+T | Ctrl+Alt+T | menuShowTabChar |
+| Line Numbers and Markers → Show Space Char | Ctrl+Alt+S | Ctrl+Alt+S | menuShowSpaceChar |
+| Line Numbers and Markers → Mark Active Line | — | — | menuMarkActiveLine |
+| Line Numbers and Markers → Mark Brace Pair | — | — | menuMarkBracePair |
+| Change Tracking → Incremental Diff | — | — | menuIncrementalDiff |
+| Change Tracking → Diff Against Disk | — | — | menuDiffDisk |
+| Change Tracking → Diff Against Git HEAD | — | — | menuDiffHead |
+| Change Tracking → Diff Against Git Index | — | — | menuDiffIndex |
+| Appearance → Dark Theme | — | — | menuDarkTheme |
+| Appearance → High Contrast Theme | — | — | menuHighContrast |
+| Appearance → Side Bar | — | — | menuSideBar |
+| Appearance → Focus Side Bar | — | — | menuFocusSideBar |
+| Appearance → Minimap | — | — | menuMinimap |
+| Views and Tab Groups → Split View | Ctrl+Alt+2 | Ctrl+Alt+2 | menuSplitView |
+| Views and Tab Groups → Add View | — | — | menuAddView |
+| Views and Tab Groups → Close View | — | — | menuCloseView |
+| Views and Tab Groups → Focus Other View | Ctrl+Alt+0 | Ctrl+Alt+0 | menuOtherView |
+| Views and Tab Groups → Single View | Ctrl+Alt+1 | Ctrl+Alt+1 | menuSingleView |
+| Views and Tab Groups → Move Tab to New Group on Right | — | — | menuGroupRight |
+| Views and Tab Groups → Move Tab to New Group Below | — | — | menuGroupBelow |
+| Views and Tab Groups → Merge Tab Groups | — | — | menuMergeGroups |
 | Full Screen | F11 | F11 | menuFullScreen |
 | Distraction Free Mode | Shift+F11 | Shift+F11 | menuFocusMode |
-| Add View | — | — | menuAddView |
-| Close View | — | — | menuCloseView |
-| Move Tab to New Group on Right | — | — | menuGroupRight |
-| Move Tab to New Group Below | — | — | menuGroupBelow |
-| Merge Tab Groups | — | — | menuMergeGroups |
-| Split View | Ctrl+Alt+2 | Ctrl+Alt+2 | menuSplitView |
-| Focus Other View | Ctrl+Alt+0 | Ctrl+Alt+0 | menuOtherView |
-| Single View | Ctrl+Alt+1 | Ctrl+Alt+1 | menuSingleView |
-| Side Bar | — | — | menuSideBar |
-| Focus Side Bar | — | — | menuFocusSideBar |
-| Display Line Number | Ctrl+Alt+D | Ctrl+Alt+D | menuDisplayLineNumber |
-| Show End Of Line | Ctrl+Alt+L | Ctrl+Alt+L | menuShowEndOfLine |
-| Show Tab Char | Ctrl+Alt+T | Ctrl+Alt+T | menuShowTabChar |
-| Show Space Char | Ctrl+Alt+S | Ctrl+Alt+S | menuShowSpaceChar |
-| Mark Active Line | — | — | menuMarkActiveLine |
-| Mark Brace Pair | — | — | menuMarkBracePair |
 | Text Mode | Alt+1 | Alt+1 | menuTextMode |
 | Column Mode | Alt+2 | Alt+2 | menuColumnMode |
 | Hex Mode | Alt+3 | Alt+3 | menuHexMode |

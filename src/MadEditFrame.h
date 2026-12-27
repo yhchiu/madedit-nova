@@ -637,7 +637,20 @@ enum { // menu id
     menuRunExternal,
     menuCancelExternal,
     menuExternalOutput,
-    menuUserManual
+    menuUserManual,
+
+    // Edit and View submenus
+    menuMultipleSelections,
+    menuLineOperations,
+    menuInsert,
+    menuFolding,
+    menuChanges,
+    menuMacros,
+    menuWordWrap,
+    menuLineMarkers,
+    menuChangeTracking,
+    menuAppearance,
+    menuViewGroups
 };
 
 wxString FindUserManual(const wxString &language, const wxArrayString &roots);

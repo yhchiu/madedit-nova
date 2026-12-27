@@ -38,7 +38,7 @@ MadEdit Nova 是支援 **Windows、Linux 與 macOS** 的文字與十六進位編
 
 ## 使用方法
 
-用[範例專案](docs/manual/zh-TW/70-examples.md)試做上圖的修改，無須安裝 Python。若要顯示藍色的變更標記，請開啟「檢視 → 增量差異比對」。
+用[範例專案](docs/manual/zh-TW/70-examples.md)試做上圖的修改，無須安裝 Python。若要顯示藍色的變更標記，請開啟「檢視 → 行號與標記 → 顯示行號」及「檢視 → 變更追蹤 → 增量差異比對」。
 
 1. 按 **Ctrl+O** 開啟 [report.py](docs/manual/examples/src/report.py) 的副本。離線手冊的 `help/examples/src/` 也有這個檔案。
 2. 把游標放在第 6 行的 `total` 字內。按一次 **Ctrl+D** 選取函式名稱，再按一次，連第 14 行的 `total` 也一起選取。

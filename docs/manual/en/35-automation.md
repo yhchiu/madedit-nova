@@ -8,7 +8,7 @@ Cross-file completion is independent. It checks up to 8 tabs with matching synta
 
 ## Expand linked fields
 
-In writable text type if, choose Edit → Insert Snippet... and select if. The matching prefix is replaced. Other built-ins include for, def and fn. Tab advances, Shift+Tab goes back, Esc leaves field navigation and Undo can restore the prefix. Personal templates go under [Snippets] in the settings file. Names under [Snippets/Python] override matching global names. Escape % as %25 and / as %2F in syntax titles, for example C%2FC++.
+In writable text type if, choose Edit → Insert → Insert Snippet... and select if. The matching prefix is replaced. Other built-ins include for, def and fn. Tab advances, Shift+Tab goes back, Esc leaves field navigation and Undo can restore the prefix. Personal templates go under [Snippets] in the settings file. Names under [Snippets/Python] override matching global names. Escape % as %25 and / as %2F in syntax titles, for example C%2FC++.
 
 ```
 [Snippets/Python]
@@ -19,7 +19,7 @@ The first field starts as value. Repeat its number after a separator to edit bot
 
 ## Collapse a block
 
-Place the caret on an indented block header or select several lines and press Ctrl+Alt+[ (Fold Block). A blue rule marks hidden lines below the first. Up and Down skip them. Ctrl+Alt+] expands the block and Unfold All reveals everything. Navigation, editing, wrapping or mode changes can expand folds. Saving and printing include all content.
+Place the caret on an indented block header or select several lines and press Ctrl+Alt+[ (Edit → Folding → Fold Block). A blue rule marks hidden lines below the first. Up and Down skip them. Ctrl+Alt+] expands the block and Unfold All reveals everything. Navigation, editing, wrapping or mode changes can expand folds. Saving and printing include all content.
 
 Automatic code folding analysis under Performance marks candidate headers in the margin. It uses indentation and, in C/C++, Java, C#, JavaScript, TypeScript and JSON, bracket pairs outside ordinary strings and C-style comments. Complex literals can confuse the hints. Manual folding works with analysis disabled.
 
@@ -27,4 +27,4 @@ Automatic code folding analysis under Performance marks candidate headers in the
 
 With one caret in writable text press Ctrl+Alt+M. Type, move or select with the keyboard, delete, indent or change case. Press the same key to stop. Move to the next location and replay with Ctrl+Shift+Q. Each step retains its own undo behavior. Mouse actions, dialogs, clipboard and file operations are excluded. A recording holds up to 8,192 steps. Recording again or exiting clears the temporary copy.
 
-Edit → Save Macro... stores the latest recording under a name of up to 64 letters, digits, spaces, hyphens or underscores. Use Run Saved Macro... or Delete Saved Macro... to manage it. Typed characters are saved under [Macros] in personal settings. Avoid sensitive material. Projects cannot supply or start macros.
+Edit → Macros → Save Macro... stores the latest recording under a name of up to 64 letters, digits, spaces, hyphens or underscores. Use Run Saved Macro... or Delete Saved Macro... to manage it. Typed characters are saved under [Macros] in personal settings. Avoid sensitive material. Projects cannot supply or start macros.

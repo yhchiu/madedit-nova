@@ -10,15 +10,15 @@
 | --- | --- | --- |
 | Alt+- | — | Navigate Back |
 | Alt+Shift+- | — | Navigate Forward |
-| Ctrl+Shift+L | 剪下整行 | Split Selection into Lines |
-| Ctrl+Shift+Up | 向上捲動一行 | Move Lines Up |
-| Ctrl+Shift+Down | 向下捲動一行 | Move Lines Down |
-| Ctrl+U | 進階 → 轉成大寫 | Remove Primary Selection |
+| Ctrl+Shift+L | 整行操作 → 剪下整行 | 多重選取 → 按行分割選區 |
+| Ctrl+Shift+Up | 向上捲動一行 | 整行操作 → 向上移動整行 |
+| Ctrl+Shift+Down | 向下捲動一行 | 整行操作 → 向下移動整行 |
+| Ctrl+U | 進階 → 轉成大寫 | 多重選取 → 移除主要選區 |
 | Ctrl+F2 | — | Toggle Bookmark |
 | F2 | — | Next Bookmark |
 | Shift+F2 | — | Previous Bookmark |
 | Ctrl+P | 列印... | Goto Anything... |
-| Ctrl+W | 依視窗寬度折行 | 關閉檔案 |
+| Ctrl+W | 自動折行 → 依視窗寬度折行 | 關閉檔案 |
 | Ctrl+PageUp | 向上捲動一頁 | 前一個視窗 |
 | Ctrl+PageDown | 向下捲動一頁 | 後一個視窗 |
 
@@ -60,34 +60,34 @@
 | 複製 | Ctrl+C, Ctrl+Insert | Ctrl+C, Ctrl+Insert | menuCopy |
 | 貼上 | Ctrl+V, Shift+Insert | Ctrl+V, Shift+Insert | menuPaste |
 | 刪除 | Delete | Delete | menuDelete |
-| 剪下整行 | Ctrl+Shift+L | Ctrl+Shift+L | menuCutLine |
-| 刪除整行 | Ctrl+L | Ctrl+Y, Ctrl+L | menuDeleteLine |
-| Add Next Occurrence | Ctrl+D | Ctrl+D | menuSelectNext |
-| Skip Occurrence | Ctrl+Alt+J | Ctrl+Alt+J | menuSkipNext |
-| Remove Primary Selection | — | — | menuRemoveSelection |
-| Split Selection into Lines | — | — | menuSplitLines |
-| Duplicate Lines | Ctrl+Shift+D | Ctrl+Shift+D | menuDuplicateLines |
-| Move Lines Up | — | — | menuMoveLinesUp |
-| Move Lines Down | — | — | menuMoveLinesDown |
-| Join Lines | Ctrl+J | Ctrl+J | menuJoinLines |
-| Toggle Line Comment | Ctrl+/ | Ctrl+/ | menuToggleComment |
-| Complete Word... | Ctrl+Space | Ctrl+Space | menuCompleteWord |
-| Insert Snippet... | — | — | menuInsertSnippet |
-| Next Change | F8 | F8 | menuNextChange |
-| Previous Change | Shift+F8 | Shift+F8 | menuPreviousChange |
-| Preview Change | Alt+F8 | Alt+F8 | menuPreviewChange |
-| Revert Change | — | — | menuRevertChange |
-| Fold Block | Ctrl+Alt+[ | Ctrl+Alt+[ | menuFold |
-| Unfold Block | Ctrl+Alt+] | Ctrl+Alt+] | menuUnfold |
-| Unfold All | — | — | menuUnfoldAll |
-| Record Macro | Ctrl+Alt+M | Ctrl+Alt+M | menuRecordMacro |
-| Replay Macro | Ctrl+Shift+Q | Ctrl+Shift+Q | menuReplayMacro |
-| 儲存巨集… | — | — | menuSaveMacro |
-| 執行已儲存的巨集… | — | — | menuRunSavedMacro |
-| 刪除已儲存的巨集… | — | — | menuDeleteMacro |
 | 選取全部 | Ctrl+A | Ctrl+A | menuSelectAll |
-| 插入定位(Tab)字元 | Ctrl+~ | Ctrl+` | menuInsertTabChar |
-| 插入日期與時間 | F7 | F7 | menuInsertDateTime |
+| 多重選取 → 加選下一個相符項目 | Ctrl+D | Ctrl+D | menuSelectNext |
+| 多重選取 → 跳過目前的相符項目 | Ctrl+Alt+J | Ctrl+Alt+J | menuSkipNext |
+| 多重選取 → 移除主要選區 | — | — | menuRemoveSelection |
+| 多重選取 → 按行分割選區 | — | — | menuSplitLines |
+| 整行操作 → 剪下整行 | Ctrl+Shift+L | Ctrl+Shift+L | menuCutLine |
+| 整行操作 → 刪除整行 | Ctrl+L | Ctrl+Y, Ctrl+L | menuDeleteLine |
+| 整行操作 → 複製整行到下方 | Ctrl+Shift+D | Ctrl+Shift+D | menuDuplicateLines |
+| 整行操作 → 向上移動整行 | — | — | menuMoveLinesUp |
+| 整行操作 → 向下移動整行 | — | — | menuMoveLinesDown |
+| 整行操作 → 合併多行 | Ctrl+J | Ctrl+J | menuJoinLines |
+| 切換行註解 | Ctrl+/ | Ctrl+/ | menuToggleComment |
+| 補全單字… | Ctrl+Space | Ctrl+Space | menuCompleteWord |
+| 插入 → 插入程式碼片段… | — | — | menuInsertSnippet |
+| 插入 → 插入定位(Tab)字元 | Ctrl+~ | Ctrl+` | menuInsertTabChar |
+| 插入 → 插入日期與時間 | F7 | F7 | menuInsertDateTime |
+| 區塊摺疊 → 摺疊區塊 | Ctrl+Alt+[ | Ctrl+Alt+[ | menuFold |
+| 區塊摺疊 → 展開區塊 | Ctrl+Alt+] | Ctrl+Alt+] | menuUnfold |
+| 區塊摺疊 → 全部展開 | — | — | menuUnfoldAll |
+| 變更 → 下一處變更 | F8 | F8 | menuNextChange |
+| 變更 → 上一處變更 | Shift+F8 | Shift+F8 | menuPreviousChange |
+| 變更 → 預覽變更 | Alt+F8 | Alt+F8 | menuPreviewChange |
+| 變更 → 還原變更 | — | — | menuRevertChange |
+| 巨集 → 錄製巨集 | Ctrl+Alt+M | Ctrl+Alt+M | menuRecordMacro |
+| 巨集 → 重播巨集 | Ctrl+Shift+Q | Ctrl+Shift+Q | menuReplayMacro |
+| 巨集 → 儲存巨集… | — | — | menuSaveMacro |
+| 巨集 → 執行已儲存的巨集… | — | — | menuRunSavedMacro |
+| 巨集 → 刪除已儲存的巨集… | — | — | menuDeleteMacro |
 | 進階 → 複製為十六進位字串 | — | — | menuCopyAsHexString |
 | 進階 → 複製為十六進位字串(含空白字元) | — | — | menuCopyAsHexStringWithSpace |
 | 進階 → 增加縮排 | — | — | menuIncreaseIndent |
@@ -264,34 +264,34 @@
 | 行間距: → 240% | — | — | menuLineSpacing240 |
 | 行間距: → 245% | — | — | menuLineSpacing245 |
 | 行間距: → 250% | — | — | menuLineSpacing250 |
-| 不使用折行 | Ctrl+Q | Ctrl+Q | menuNoWrap |
-| 依視窗寬度折行 | Ctrl+W | Ctrl+W | menuWrapByWindow |
-| 依最大長度折行 | Ctrl+E | Ctrl+E | menuWrapByColumn |
-| 增量差異比對（Incremental Diff） | — | — | menuIncrementalDiff |
-| Diff Against Disk | — | — | menuDiffDisk |
-| Diff Against Git HEAD | — | — | menuDiffHead |
-| Diff Against Git Index | — | — | menuDiffIndex |
-| Minimap | — | — | menuMinimap |
-| Dark Theme | — | — | menuDarkTheme |
-| 高對比主題 | — | — | menuHighContrast |
-| Full Screen | F11 | F11 | menuFullScreen |
-| Distraction Free Mode | Shift+F11 | Shift+F11 | menuFocusMode |
-| 新增視圖 | — | — | menuAddView |
-| 關閉視圖 | — | — | menuCloseView |
-| 將分頁移至右側新群組 | — | — | menuGroupRight |
-| 將分頁移至下方新群組 | — | — | menuGroupBelow |
-| 合併分頁群組 | — | — | menuMergeGroups |
-| Split View | Ctrl+Alt+2 | Ctrl+Alt+2 | menuSplitView |
-| Focus Other View | Ctrl+Alt+0 | Ctrl+Alt+0 | menuOtherView |
-| Single View | Ctrl+Alt+1 | Ctrl+Alt+1 | menuSingleView |
-| Side Bar | — | — | menuSideBar |
-| Focus Side Bar | — | — | menuFocusSideBar |
-| 顯示行號 | Ctrl+Alt+D | Ctrl+Alt+D | menuDisplayLineNumber |
-| 顯示每行結尾符號 | Ctrl+Alt+L | Ctrl+Alt+L | menuShowEndOfLine |
-| 顯示定位(Tab)字元 | Ctrl+Alt+T | Ctrl+Alt+T | menuShowTabChar |
-| 顯示空白字元 | Ctrl+Alt+S | Ctrl+Alt+S | menuShowSpaceChar |
-| 標示所在行 | — | — | menuMarkActiveLine |
-| 標示括號 | — | — | menuMarkBracePair |
+| 自動折行 → 不使用折行 | Ctrl+Q | Ctrl+Q | menuNoWrap |
+| 自動折行 → 依視窗寬度折行 | Ctrl+W | Ctrl+W | menuWrapByWindow |
+| 自動折行 → 依最大長度折行 | Ctrl+E | Ctrl+E | menuWrapByColumn |
+| 行號與標記 → 顯示行號 | Ctrl+Alt+D | Ctrl+Alt+D | menuDisplayLineNumber |
+| 行號與標記 → 顯示每行結尾符號 | Ctrl+Alt+L | Ctrl+Alt+L | menuShowEndOfLine |
+| 行號與標記 → 顯示定位(Tab)字元 | Ctrl+Alt+T | Ctrl+Alt+T | menuShowTabChar |
+| 行號與標記 → 顯示空白字元 | Ctrl+Alt+S | Ctrl+Alt+S | menuShowSpaceChar |
+| 行號與標記 → 標示所在行 | — | — | menuMarkActiveLine |
+| 行號與標記 → 標示括號 | — | — | menuMarkBracePair |
+| 變更追蹤 → 增量差異比對（Incremental Diff） | — | — | menuIncrementalDiff |
+| 變更追蹤 → 與磁碟上的檔案比對 | — | — | menuDiffDisk |
+| 變更追蹤 → 與 Git HEAD 比對 | — | — | menuDiffHead |
+| 變更追蹤 → 與 Git 暫存區比對 | — | — | menuDiffIndex |
+| 外觀 → 深色主題 | — | — | menuDarkTheme |
+| 外觀 → 高對比主題 | — | — | menuHighContrast |
+| 外觀 → 側欄 | — | — | menuSideBar |
+| 外觀 → 將焦點移至側欄 | — | — | menuFocusSideBar |
+| 外觀 → 文件縮圖 | — | — | menuMinimap |
+| 視圖與分頁群組 → 分割視圖 | Ctrl+Alt+2 | Ctrl+Alt+2 | menuSplitView |
+| 視圖與分頁群組 → 新增視圖 | — | — | menuAddView |
+| 視圖與分頁群組 → 關閉視圖 | — | — | menuCloseView |
+| 視圖與分頁群組 → 將焦點移至另一個視圖 | Ctrl+Alt+0 | Ctrl+Alt+0 | menuOtherView |
+| 視圖與分頁群組 → 單一視圖 | Ctrl+Alt+1 | Ctrl+Alt+1 | menuSingleView |
+| 視圖與分頁群組 → 將分頁移至右側新群組 | — | — | menuGroupRight |
+| 視圖與分頁群組 → 將分頁移至下方新群組 | — | — | menuGroupBelow |
+| 視圖與分頁群組 → 合併分頁群組 | — | — | menuMergeGroups |
+| 全螢幕 | F11 | F11 | menuFullScreen |
+| 專注模式 | Shift+F11 | Shift+F11 | menuFocusMode |
 | 普通文字模式 | Alt+1 | Alt+1 | menuTextMode |
 | 區塊模式 | Alt+2 | Alt+2 | menuColumnMode |
 | 十六進位模式 | Alt+3 | Alt+3 | menuHexMode |

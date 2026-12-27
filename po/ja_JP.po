@@ -3692,3 +3692,47 @@ msgstr "単語数 (選択テキスト)"
 #: src/MadAboutDialog.cpp:82
 msgid "About MadEdit Nova"
 msgstr "MadEdit Nova について..."
+
+#: src/MadEditFrame.cpp
+msgid "&Multiple Selections"
+msgstr "複数選択(&M)"
+
+#: src/MadEditFrame.cpp
+msgid "&Line Operations"
+msgstr "行操作(&L)"
+
+#: src/MadEditFrame.cpp
+msgid "&Insert"
+msgstr "挿入(&I)"
+
+#: src/MadEditFrame.cpp
+msgid "&Folding"
+msgstr "折りたたみ(&F)"
+
+#: src/MadEditFrame.cpp
+msgid "Chan&ges"
+msgstr "変更箇所(&G)"
+
+#: src/MadEditFrame.cpp
+msgid "Macr&os"
+msgstr "マクロ(&O)"
+
+#: src/MadEditFrame.cpp
+msgid "&Word Wrap"
+msgstr "行の折り返し(&W)"
+
+#: src/MadEditFrame.cpp
+msgid "Line Numbers and &Markers"
+msgstr "行番号と記号(&M)"
+
+#: src/MadEditFrame.cpp
+msgid "Change T&racking"
+msgstr "変更の追跡(&R)"
+
+#: src/MadEditFrame.cpp
+msgid "&Appearance"
+msgstr "外観(&A)"
+
+#: src/MadEditFrame.cpp
+msgid "Views and Tab &Groups"
+msgstr "ビューとタブグループ(&G)"

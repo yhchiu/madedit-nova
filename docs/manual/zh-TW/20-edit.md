@@ -10,15 +10,15 @@
 
 ## 選取多處並一起修改
 
-在可寫文字分頁，Ctrl+D 選目前單字，再按一次加入下一個完全相符處。Ctrl+Alt+J 跳過目前這筆，Remove Primary Selection 移除主要選區，Split Selection into Lines 把連續選區按邏輯行拆開，略過換行。也可按住 Ctrl 點擊增減游標或拖曳加入範圍。
+「編輯 → 多重選取」提供下列操作。在可寫文字分頁，Ctrl+D 選目前單字，再按一次加入下一個完全相符處。Ctrl+Alt+J 跳過目前這筆，「移除主要選區」取消目前這筆選取，「按行分割選區」把連續選區按邏輯行拆開，略過換行。也可按住 Ctrl 點擊增減游標或拖曳加入範圍。
 
 輸入、貼上、Backspace 或 Delete 一起處理所有位置。復原或重做會整批還原選區與文字。無法用目前編碼表示時整批拒絕。按 Esc 保留主要游標，回到單一選區才能使用需要連續範圍的指令。
 
 ## 行、縮排及註解
 
-Edit → Cut Line（Ctrl+Shift+L）剪下整行，Delete Line（Ctrl+L）刪行。Duplicate Lines（Ctrl+Shift+D）複製，Move Lines Up 或 Move Lines Down 搬動，Join Lines（Ctrl+J）接合所選行或下一行。可先選連續數行。Linux 的 Ctrl+Y 也會刪行，Windows 的 Ctrl+Y 是重做。
+在「編輯 → 整行操作」可剪下整行（Ctrl+Shift+L）、刪除整行（Ctrl+L）、複製整行到下方（Ctrl+Shift+D）或上下移動整行。「合併多行」（Ctrl+J）接合所選行或下一行。可先選連續數行。Linux 的 Ctrl+Y 也會刪行，Windows 的 Ctrl+Y 是重做。
 
-選多行按 Tab 增排、Shift+Tab 減排。Advanced 裡也有 Increase Indent 和 Decrease Indent。Shift+Enter 可略過自動縮排。Insert Tab Char 強制插入 Tab。語法已定義行註解時，用 Ctrl+M 加上、Ctrl+Shift+M 移除、Ctrl+/ 切換。F7 依 Edit 設定插入目前日期與時間。
+選多行按 Tab 增排、Shift+Tab 減排。Advanced 裡也有 Increase Indent 和 Decrease Indent。Shift+Enter 可略過自動縮排。「編輯 → 插入 → 插入定位(Tab)字元」可強制插入 Tab。語法已定義行註解時，用 Ctrl+M 加上、Ctrl+Shift+M 移除、Ctrl+/ 切換。F7 依 Edit 設定插入目前日期與時間。
 
 ## 清理與排序
 

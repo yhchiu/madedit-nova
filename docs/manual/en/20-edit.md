@@ -10,15 +10,15 @@ Choose Edit → Advanced → Copy As Hex String to copy the selection as continu
 
 ## Edit multiple occurrences
 
-In writable text press Ctrl+D to select a word and repeat to add the next exact match. Ctrl+Alt+J skips an occurrence. Remove Primary Selection drops the active range. Split Selection into Lines makes one range per logical line without the line endings. Ctrl+click toggles a caret and Ctrl+drag adds a range.
+Find these commands under Edit → Multiple Selections. In writable text press Ctrl+D to select a word and repeat to add the next exact match. Ctrl+Alt+J skips an occurrence. Remove Primary Selection drops the active range. Split Selection into Lines makes one range per logical line without the line endings. Ctrl+click toggles a caret and Ctrl+drag adds a range.
 
 Type, paste, Backspace or Delete across all locations. Undo and redo restore text and selections as a batch. A character that cannot be encoded prevents the whole edit. Esc keeps the primary caret and makes commands requiring one continuous range available again.
 
 ## Lines, indentation and comments
 
-Edit → Cut Line (Ctrl+Shift+L) cuts whole lines. Delete Line (Ctrl+L) removes them. Duplicate Lines (Ctrl+Shift+D) copies in place. Move Lines Up and Move Lines Down reposition a block. Join Lines (Ctrl+J) combines selected lines or joins the next one. Select a continuous range first to operate on a block. Ctrl+Y deletes lines on Linux. On Windows Ctrl+Y redoes.
+Edit → Line Operations → Cut Line (Ctrl+Shift+L) cuts whole lines. Delete Line (Ctrl+L) removes them. Duplicate Lines (Ctrl+Shift+D) copies in place. Move Lines Up and Move Lines Down reposition a block. Join Lines (Ctrl+J) combines selected lines or joins the next one. Select a continuous range first to operate on a block. Ctrl+Y deletes lines on Linux. On Windows Ctrl+Y redoes.
 
-Select several lines and press Tab to indent or Shift+Tab to outdent. Advanced also offers Increase Indent and Decrease Indent. Shift+Enter skips automatic indentation. Insert Tab Char forces a tab. When the syntax defines a line comment, use Ctrl+M to comment, Ctrl+Shift+M to uncomment and Ctrl+/ to toggle. F7 inserts the date and time using the format on the Edit options page.
+Select several lines and press Tab to indent or Shift+Tab to outdent. Advanced also offers Increase Indent and Decrease Indent. Shift+Enter skips automatic indentation. Edit → Insert → Insert Tab Char forces a tab. When the syntax defines a line comment, use Ctrl+M to comment, Ctrl+Shift+M to uncomment and Ctrl+/ to toggle. F7 inserts the date and time using the format on the Edit options page.
 
 ## Clean up and sort
 

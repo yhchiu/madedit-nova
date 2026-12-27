@@ -14,4 +14,4 @@ File → Diff Files... 分別選左右分頁或磁碟檔案，也可在側欄選
 
 具名文字分頁用 File → Compare Versions...。左右可各選 Disk（磁碟）、Git HEAD（提交）、Git Index（暫存區）或 Current Buffer（編輯中）。Git 原始內容依目前編碼解讀。讀取 Git 內容需支援 --no-lazy-fetch 的版本。版本不可用時先確認是否已追蹤並有對應內容。跳轉到可用的目前編輯內容，不會儲存或暫存修改。
 
-View → Incremental Diff 開啟增量差異，選 Diff Against Disk（預設）、Diff Against Git HEAD 或 Diff Against Git Index。開啟行號看綠色新增、藍色修改、紅色刪除標記。比較計入換行，略過 BOM。F8、Shift+F8 前後移動，Alt+F8 預覽游標所在區塊。確認基準後用 Edit → Revert Change 還原該區塊。套用前會再次核對基準。此動作只改編輯內容，可一次復原，尚未寫入磁碟或 Git 暫存區。
+在「檢視 → 變更追蹤」開啟增量差異比對，選擇與磁碟上的檔案（預設）、Git HEAD 或 Git 暫存區比對。開啟「檢視 → 行號與標記 → 顯示行號」即可看到綠色新增、藍色修改、紅色刪除標記。比較計入換行，略過 BOM。F8、Shift+F8 前後移動，Alt+F8 預覽游標所在區塊。確認基準後用「編輯 → 變更 → 還原變更」還原該區塊。套用前會再次核對基準。此動作只改編輯內容，可一次復原，尚未寫入磁碟或 Git 暫存區。

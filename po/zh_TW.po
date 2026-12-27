@@ -4356,3 +4356,175 @@ msgstr "找不到使用手冊。請從 MadEdit Nova 發行套件還原 help 資�
 #: src/MadEditFrame.cpp
 msgid "Open this file in your browser:"
 msgstr "請用瀏覽器開啟下列檔案。"
+
+#: src/MadEditFrame.cpp
+msgid "&Multiple Selections"
+msgstr "多重選取(&M)"
+
+#: src/MadEditFrame.cpp
+msgid "&Line Operations"
+msgstr "整行操作(&L)"
+
+#: src/MadEditFrame.cpp
+msgid "&Insert"
+msgstr "插入(&I)"
+
+#: src/MadEditFrame.cpp
+msgid "&Folding"
+msgstr "區塊摺疊(&F)"
+
+#: src/MadEditFrame.cpp
+msgid "Chan&ges"
+msgstr "變更(&G)"
+
+#: src/MadEditFrame.cpp
+msgid "Macr&os"
+msgstr "巨集(&O)"
+
+#: src/MadEditFrame.cpp
+msgid "&Word Wrap"
+msgstr "自動折行(&W)"
+
+#: src/MadEditFrame.cpp
+msgid "Line Numbers and &Markers"
+msgstr "行號與標記(&M)"
+
+#: src/MadEditFrame.cpp
+msgid "Change T&racking"
+msgstr "變更追蹤(&R)"
+
+#: src/MadEditFrame.cpp
+msgid "&Appearance"
+msgstr "外觀(&A)"
+
+#: src/MadEditFrame.cpp
+msgid "Views and Tab &Groups"
+msgstr "視圖與分頁群組(&G)"
+
+#: src/MadEditFrame.cpp
+msgid "Add Next Occurrence"
+msgstr "加選下一個相符項目"
+
+#: src/MadEditFrame.cpp
+msgid "Skip Occurrence"
+msgstr "跳過目前的相符項目"
+
+#: src/MadEditFrame.cpp
+msgid "Remove Primary Selection"
+msgstr "移除主要選區"
+
+#: src/MadEditFrame.cpp
+msgid "Split Selection into Lines"
+msgstr "按行分割選區"
+
+#: src/MadEditFrame.cpp
+msgid "Duplicate Lines"
+msgstr "複製整行到下方"
+
+#: src/MadEditFrame.cpp
+msgid "Move Lines Up"
+msgstr "向上移動整行"
+
+#: src/MadEditFrame.cpp
+msgid "Move Lines Down"
+msgstr "向下移動整行"
+
+#: src/MadEditFrame.cpp
+msgid "Join Lines"
+msgstr "合併多行"
+
+#: src/MadEditFrame.cpp
+msgid "Toggle Line Comment"
+msgstr "切換行註解"
+
+#: src/MadEditFrame.cpp
+msgid "Complete Word..."
+msgstr "補全單字…"
+
+#: src/MadEditFrame.cpp
+msgid "Insert Snippet..."
+msgstr "插入程式碼片段…"
+
+#: src/MadEditFrame.cpp
+msgid "Fold Block"
+msgstr "摺疊區塊"
+
+#: src/MadEditFrame.cpp
+msgid "Unfold Block"
+msgstr "展開區塊"
+
+#: src/MadEditFrame.cpp
+msgid "Unfold All"
+msgstr "全部展開"
+
+#: src/MadEditFrame.cpp
+msgid "Next Change"
+msgstr "下一處變更"
+
+#: src/MadEditFrame.cpp
+msgid "Previous Change"
+msgstr "上一處變更"
+
+#: src/MadEditFrame.cpp
+msgid "Preview Change"
+msgstr "預覽變更"
+
+#: src/MadEditFrame.cpp
+msgid "Revert Change"
+msgstr "還原變更"
+
+#: src/MadEditFrame.cpp
+msgid "Record Macro"
+msgstr "錄製巨集"
+
+#: src/MadEditFrame.cpp
+msgid "Replay Macro"
+msgstr "重播巨集"
+
+#: src/MadEditFrame.cpp
+msgid "Diff Against Disk"
+msgstr "與磁碟上的檔案比對"
+
+#: src/MadEditFrame.cpp
+msgid "Diff Against Git HEAD"
+msgstr "與 Git HEAD 比對"
+
+#: src/MadEditFrame.cpp
+msgid "Diff Against Git Index"
+msgstr "與 Git 暫存區比對"
+
+#: src/MadEditFrame.cpp
+msgid "Dark Theme"
+msgstr "深色主題"
+
+#: src/MadEditFrame.cpp
+msgid "Side Bar"
+msgstr "側欄"
+
+#: src/MadEditFrame.cpp
+msgid "Focus Side Bar"
+msgstr "將焦點移至側欄"
+
+#: src/MadEditFrame.cpp
+msgid "Minimap"
+msgstr "文件縮圖"
+
+#: src/MadEditFrame.cpp
+msgid "Split View"
+msgstr "分割視圖"
+
+#: src/MadEditFrame.cpp
+msgid "Focus Other View"
+msgstr "將焦點移至另一個視圖"
+
+#: src/MadEditFrame.cpp
+msgid "Single View"
+msgstr "單一視圖"
+
+#: src/MadEditFrame.cpp
+msgid "Full Screen"
+msgstr "全螢幕"
+
+#: src/MadEditFrame.cpp
+msgid "Distraction Free Mode"
+msgstr "專注模式"

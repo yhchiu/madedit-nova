@@ -3639,3 +3639,175 @@ msgstr ""
 #: src/MadEditFrame.cpp
 msgid "User manual not found. Restore the help folder from the MadEdit Nova package."
 msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "&Multiple Selections"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "&Line Operations"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "&Insert"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "&Folding"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Chan&ges"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Macr&os"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "&Word Wrap"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Line Numbers and &Markers"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Change T&racking"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "&Appearance"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Views and Tab &Groups"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Add Next Occurrence"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Skip Occurrence"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Remove Primary Selection"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Split Selection into Lines"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Duplicate Lines"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Move Lines Up"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Move Lines Down"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Join Lines"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Toggle Line Comment"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Complete Word..."
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Insert Snippet..."
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Fold Block"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Unfold Block"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Unfold All"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Next Change"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Previous Change"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Preview Change"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Revert Change"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Record Macro"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Replay Macro"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Diff Against Disk"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Diff Against Git HEAD"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Diff Against Git Index"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Dark Theme"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Side Bar"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Focus Side Bar"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Minimap"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Split View"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Focus Other View"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Single View"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Full Screen"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Distraction Free Mode"
+msgstr ""

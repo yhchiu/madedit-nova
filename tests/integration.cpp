@@ -293,6 +293,46 @@ static MadCommandInfo lookup(const wxString &id)
     throw std::runtime_error("Missing command " + id.ToStdString());
 }
 
+static void testMenuGroups()
+{
+    auto *bar = g_MainFrame->GetMenuBar();
+    auto topMenu = [bar](const wxString &name) {
+        const int index = bar->FindMenu(name);
+        CHECK(index != wxNOT_FOUND);
+        return bar->GetMenu(index);
+    };
+    auto checkItems = [](wxMenu *menu, std::initializer_list<int> ids) {
+        for (int id : ids)
+        {
+            auto *item = menu->FindItem(id);
+            CHECK(item && item->GetMenu() == menu);
+        }
+    };
+    auto group = [](wxMenu *parent, int id) {
+        auto *item = parent->FindItem(id);
+        CHECK(item && item->GetMenu() == parent && item->GetSubMenu());
+        return item->GetSubMenu();
+    };
+
+    auto *edit = topMenu("Edit");
+    checkItems(edit, {menuUndo, menuRedo, menuCut, menuCopy, menuPaste, menuDelete, menuSelectAll});
+    checkItems(group(edit, menuMultipleSelections), {menuSelectNext, menuSplitLines});
+    checkItems(group(edit, menuLineOperations), {menuCutLine, menuDeleteLine, menuDuplicateLines, menuJoinLines});
+    checkItems(group(edit, menuInsert), {menuInsertSnippet, menuInsertTabChar, menuInsertDateTime});
+    checkItems(group(edit, menuFolding), {menuFold, menuUnfoldAll});
+    checkItems(group(edit, menuChanges), {menuNextChange, menuRevertChange});
+    checkItems(group(edit, menuMacros), {menuRecordMacro, menuDeleteMacro});
+
+    auto *view = topMenu("View");
+    checkItems(view, {menuEncoding, menuSyntax, menuFullScreen, menuTextMode, menuColumnMode, menuHexMode});
+    checkItems(group(view, menuWordWrap), {menuNoWrap, menuWrapByWindow, menuWrapByColumn});
+    checkItems(group(view, menuLineMarkers), {menuDisplayLineNumber, menuShowEndOfLine, menuShowTabChar,
+                                             menuShowSpaceChar, menuMarkActiveLine, menuMarkBracePair});
+    checkItems(group(view, menuChangeTracking), {menuIncrementalDiff, menuDiffDisk, menuDiffHead, menuDiffIndex});
+    checkItems(group(view, menuAppearance), {menuDarkTheme, menuSideBar, menuMinimap});
+    checkItems(group(view, menuViewGroups), {menuSplitView, menuAddView, menuSingleView, menuMergeGroups});
+}
+
 static void testCommands()
 {
     std::set<wxString> ids;
@@ -353,6 +393,10 @@ static void testCommands()
         CHECK(g_ActiveMadEdit->GetShowEndOfLine() == enabled);
         CHECK(g_ActiveMadEdit->GetShowTabChar() == enabled);
         CHECK(g_ActiveMadEdit->GetShowSpaceChar() == enabled);
+        auto *markers = g_MainFrame->GetMenuBar()->FindItem(menuLineMarkers)->GetSubMenu();
+        markers->UpdateUI(g_MainFrame);
+        for (int id : {menuDisplayLineNumber, menuShowEndOfLine, menuShowTabChar, menuShowSpaceChar})
+            CHECK(markers->IsChecked(id) == enabled);
     };
     checkDisplayOptions(false);
     CHECK(g_MainFrame->ExecuteCommand("menuDisplayLineNumber"));
@@ -4548,6 +4592,7 @@ public:
             MadSyntaxTest::run();
             testTasks();
             testBindings();
+            testMenuGroups();
             testCommands();
             testQuickPanel();
             testDocument();

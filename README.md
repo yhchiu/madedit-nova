@@ -38,7 +38,7 @@ For a portable copy, extract the entire archive to a writable folder. Launch `Ma
 
 ## Usage
 
-Try the edit shown above with the [sample project](docs/manual/en/70-examples.md). You can follow along without installing Python. To see the blue change marks, enable **View → Incremental Diff**.
+Try the edit shown above with the [sample project](docs/manual/en/70-examples.md). You can follow along without installing Python. To see the blue change marks, enable **View → Line Numbers and Markers → Display Line Number** and **View → Change Tracking → Incremental Diff**.
 
 1. Press **Ctrl+O** and open a copy of [report.py](docs/manual/examples/src/report.py). The offline manual includes it in `help/examples/src/`.
 2. Click inside `total` on line 6. Press **Ctrl+D** twice to select the function name and its call on line 14.

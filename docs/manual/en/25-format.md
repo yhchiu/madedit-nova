@@ -10,7 +10,7 @@ Tools → Convert Chinese Char offers separate file and clipboard operations for
 
 ## Visual wrapping and stored breaks
 
-View → No Wrap (Ctrl+Q), Wrap By Window (Ctrl+W) and Wrap By Column (Ctrl+E) control display. Set the column width under Options → Edit. Show End Of Line reveals stored breaks.
+Under View → Word Wrap, No Wrap (Ctrl+Q), Wrap By Window (Ctrl+W) and Wrap By Column (Ctrl+E) control display. Set the column width under Options → Edit. View → Line Numbers and Markers → Show End Of Line reveals stored breaks.
 
 - To convert existing endings choose Tools → NewLine Char (File Format) and CRLF (DOS, 0D0A), LF (UNIX, 0A) or CR (MAC, 0D).
 - To choose what Enter inserts next, use Tools → Press Enter to Insert NewLine Char.

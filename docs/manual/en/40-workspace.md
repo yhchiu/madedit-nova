@@ -2,7 +2,7 @@
 
 ## Start with one folder
 
-Choose a root in File → Open Folder... View → Side Bar shows or hides the list. Focus Side Bar brings focus to the tree. Use arrows to expand and collapse, Space to preview the first 50 lines read-only (up to 256 characters per line), Enter to open and Esc to return. You can also type part of a relative path in Goto Anything.
+Choose a root in File → Open Folder... View → Appearance → Side Bar shows or hides the list. Focus Side Bar brings focus to the tree. Use arrows to expand and collapse, Space to preview the first 50 lines read-only (up to 256 characters per line), Enter to open and Esc to return. You can also type part of a relative path in Goto Anything.
 
 Opening scans once by default. File → Refresh Folder rereads immediately. Watch Workspace compares paths, sizes and modification times every two seconds in the background. Refresh manually if a tool preserves size and time. Open tabs keep edits. Scans skip links. The WorkspaceExclude value under [MadEdit] in personal settings takes semicolon-separated name patterns. Defaults exclude .git, .svn, .hg and node_modules.
 

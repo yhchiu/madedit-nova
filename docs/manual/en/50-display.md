@@ -2,21 +2,23 @@
 
 ## Reading preferences
 
-Use View → Font Name, Font Size or Set Font... to choose type and size. Ctrl+Alt+F toggles Fixed Width Mode. Line Spacing ranges from 100% to 250%. Tab Column sets tab width. Display Line Number, Show End Of Line, Show Tab Char and Show Space Char reveal line numbers and whitespace. Mark Active Line highlights the current line. Mark Brace Pair highlights matching braces.
+Use View → Font Name, Font Size or Set Font... to choose type and size. Ctrl+Alt+F toggles Fixed Width Mode. Line Spacing ranges from 100% to 250%. Tab Column sets tab width.
 
-Dark Theme changes editor, tabs, sidebar, results and panels. Some native controls follow the desktop. High Contrast Theme uses brighter syntax colors on black. Turn high contrast off to return to the previous palette. Saved syntax schemes and print colors stay independent.
+Under View → Line Numbers and Markers, Display Line Number, Show End Of Line, Show Tab Char and Show Space Char are off by default. Mark Active Line highlights the current line. Mark Brace Pair highlights matching braces.
+
+View → Appearance groups the themes, Side Bar and Minimap. Dark Theme changes the editor, tabs, sidebar, results and panels. Some native controls follow the desktop. High Contrast Theme uses brighter syntax colors on black. Turn high contrast off to return to the previous palette. Saved syntax schemes and print colors stay independent.
 
 Minimap shows text and column views. Click to center, drag the shaded viewport or scroll with the wheel. This preserves the caret and selection. It follows wraps and folds, shows a slice of long documents and pauses in Hex. Enable syntax colors separately under Performance.
 
 ## Two positions in one file
 
-Ctrl+Alt+2 (Split View) opens two views in a text tab. Ctrl+Alt+0 (Focus Other View) changes focus. Carets, selections and scrolling are independent. Text, undo, redo, bookmarks, folding, changes and saving are shared.
+Under View → Views and Tab Groups, Split View (Ctrl+Alt+2) opens two views in a text tab. Ctrl+Alt+0 (Focus Other View) changes focus. Carets, selections and scrolling are independent. Text, undo, redo, bookmarks, folding, changes and saving are shared.
 
 Use Add View for up to four columns. Close View removes the current column, following normal file closing rules for the last one. Ctrl+Alt+1 (Single View) keeps the active column. Switching to Column or Hex also ends the split.
 
 ## Different files side by side
 
-Open two tabs and choose Move Tab to New Group on Right or Move Tab to New Group Below under View. Drag tabs between groups and use Merge Tab Groups to reunite them. Layouts remember up to 16 groups and 1,024 tabs including active column, carets and scrolling. Project reopening and session restore apply layouts to matching open tabs. Layouts alone never open files or store selections.
+Open two tabs and choose Move Tab to New Group on Right or Move Tab to New Group Below under View → Views and Tab Groups. Drag tabs between groups and use Merge Tab Groups to reunite them. Layouts remember up to 16 groups and 1,024 tabs including active column, carets and scrolling. Project reopening and session restore apply layouts to matching open tabs. Layouts alone never open files or store selections.
 
 ## Full screen and focus
 
