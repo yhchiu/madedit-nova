@@ -262,10 +262,12 @@ void MadShortcuts::Show()
     layout->Add(row, 0, wxALL | wxEXPAND, gap);
     layout->Add(dialog.CreateSeparatedButtonSizer(wxOK | wxCANCEL), 0, wxALL | wxEXPAND, gap);
     dialog.SetSizerAndFit(layout);
+    const auto initial = rules->GetValue();
+    MadDialog::GuardUnsaved(dialog, [rules, initial] { return rules->GetValue() != initial; });
     while (dialog.ShowModal() == wxID_OK)
     {
         const auto text = rules->GetValue();
-        if (text == source) return;
+        if (text == initial) return;
         if (!source.empty() && !MadDialog::Confirm(&frame, Trim(text).empty() ?
             _("Remove all saved context shortcuts?") :
             _("Replace the saved context shortcut rules with these edits?"))) continue;

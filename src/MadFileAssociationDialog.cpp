@@ -429,6 +429,7 @@ void MadFileAssociationDialog::CreateGUIControls()
     }
 
     originalTypes = WxListBoxAssociated->GetStrings();
+    MadDialog::GuardUnsaved(*this, [this] { return !GetChanges().Empty(); }, WxButtonOK->GetId());
     WxListBoxPredefined->Set(as_predefined);
 
     cfg->SetPath(oldpath);
@@ -494,21 +495,29 @@ void MadFileAssociationDialog::WxButtonAddCustomClick(wxCommandEvent& event)
     }
 }
 
+MadFileAssociationDialog::Changes MadFileAssociationDialog::GetChanges() const
+{
+    // Selecting a type or typing in the Add field alone changes nothing.
+    // A removed and re-added type may have a different case or position.
+    Changes result;
+    result.current = WxListBoxAssociated->GetStrings();
+    if (result.current == originalTypes) return result;
+    for (const auto &type : result.current)
+        if (originalTypes.Index(type, false) == wxNOT_FOUND) result.added.Add(type);
+    for (const auto &type : originalTypes)
+        if (result.current.Index(type, false) == wxNOT_FOUND) result.removed.Add(type);
+    return result;
+}
+
 void MadFileAssociationDialog::WxButtonOKClick(wxCommandEvent& event)
 {
-    // Diff this dialog's own snapshot. Cancelling a previous dialog or
-    // removing and re-adding a type must not leave a queued registry edit.
-    const auto current = WxListBoxAssociated->GetStrings();
-    wxArrayString added, removed;
-    for (const auto &type : current)
-        if (originalTypes.Index(type, false) == wxNOT_FOUND) added.Add(type);
-    for (const auto &type : originalTypes)
-        if (current.Index(type, false) == wxNOT_FOUND) removed.Add(type);
-    if (added.empty() && removed.empty())
+    const auto changes = GetChanges();
+    if (changes.Empty())
     {
         EndModal(wxID_OK);
         return;
     }
+    const auto &[current, added, removed] = changes;
     wxString message = _("Change Windows file associations? This can change which program opens these files.");
     auto list = [&](const wxString &label, const wxArrayString &types) {
         if (types.empty()) return;

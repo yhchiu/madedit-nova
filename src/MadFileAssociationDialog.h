@@ -42,6 +42,12 @@ class MadFileAssociationDialog : public wxDialog
 	private:
 		DECLARE_EVENT_TABLE();
         wxArrayString originalTypes;
+        struct Changes
+        {
+            wxArrayString current, added, removed;
+            bool Empty() const { return added.empty() && removed.empty(); }
+        };
+        Changes GetChanges() const;
 
 	public:
 		MadFileAssociationDialog(wxWindow *parent, wxWindowID id = 1, const wxString &title = wxT("File Type Associations"), const wxPoint& pos = wxDefaultPosition, const wxSize& size = wxDefaultSize, long style = MadFileAssociationDialog_STYLE);

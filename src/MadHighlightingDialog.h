@@ -33,6 +33,7 @@
 #include <wx/sizer.h>
 ////Header Include End
 
+#include <memory>
 #include <vector>
 using std::vector;
 
@@ -141,8 +142,9 @@ class MadHighlightingDialog : public wxDialog
 		}; //End of Enum
 	
 	private:
-		MadSyntax *m_Syntax;
-		vector<MadSyntax*> m_ModifiedSyntax;
+        struct SyntaxDraft;
+        std::unique_ptr<SyntaxDraft> m_Syntax;
+        vector<std::unique_ptr<SyntaxDraft>> m_ModifiedSyntax;
 	public:
 		wxString m_InitSetting; // the init title of madsyntax
 		MadSyntax *GetSyntax(const wxString &title);

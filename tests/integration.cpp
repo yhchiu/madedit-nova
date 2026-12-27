@@ -3481,74 +3481,109 @@ static void testSchemeReview()
 {
     auto &frame = *g_MainFrame;
     CHECK(frame.ExecuteCommand("menuNew"));
-    struct Hook : wxModalDialogHook
-    {
-        int Enter(wxDialog *dialog) override
-        {
-            auto *colors = dynamic_cast<MadHighlightingDialog *>(dialog);
-            CHECK(colors);
-            wxActivateEvent activate(wxEVT_ACTIVATE, true);
-            colors->MadHighlightingDialogActivate(activate);
-            const wxString name = "ReviewScheme";
-            colors->WxComboBoxScheme->SetValue(name);
-            ConfirmHook confirm;
-            confirm.Register();
-            wxCommandEvent event;
-            colors->WxButtonSaveClick(event);
-            bool builtIn;
-            const auto path = MadSyntax::GetSchemeFileByName(name, nullptr, builtIn);
-            CHECK(confirm.count == 0 && !builtIn && wxFileExists(path));
-            const auto bytes = diskBytes(path);
-            colors->WxButtonLoadClick(event);
-            CHECK(confirm.count == 1 && confirm.message.Contains(name));
-            colors->WxButtonSaveClick(event);
-            CHECK(confirm.count == 2 && confirm.message.Contains("Overwrite") && diskBytes(path) == bytes);
-            colors->WxButtonDeleteClick(event);
-            CHECK(confirm.count == 3 && confirm.message.Contains("delete") && diskBytes(path) == bytes);
-            confirm.accept = true;
-            colors->WxButtonSaveClick(event);
-            CHECK(confirm.count == 4 && wxFileExists(path));
-            colors->WxButtonDeleteClick(event);
-            CHECK(confirm.count == 5 && !wxFileExists(path));
-            CHECK(MadSyntax::GetSchemeFileByName(name, nullptr, builtIn).empty());
-            return wxID_CANCEL;
-        }
-    } hook;
+    SettingsCloseHook hook;
+    hook.answer = wxID_NO;
+    hook.run = [](wxDialog *dialog) {
+        auto *colors = dynamic_cast<MadHighlightingDialog *>(dialog);
+        CHECK(colors);
+        wxActivateEvent activate(wxEVT_ACTIVATE, true);
+        colors->MadHighlightingDialogActivate(activate);
+        const wxString name = "ReviewScheme";
+        colors->WxComboBoxScheme->SetValue(name);
+        ConfirmHook confirm;
+        confirm.Register();
+        wxCommandEvent event;
+        colors->WxButtonSaveClick(event);
+        bool builtIn;
+        const auto path = MadSyntax::GetSchemeFileByName(name, nullptr, builtIn);
+        CHECK(confirm.count == 0 && !builtIn && wxFileExists(path));
+        const auto bytes = diskBytes(path);
+        colors->WxButtonLoadClick(event);
+        CHECK(confirm.count == 1 && confirm.message.Contains(name));
+        colors->WxButtonSaveClick(event);
+        CHECK(confirm.count == 2 && confirm.message.Contains("Overwrite") && diskBytes(path) == bytes);
+        colors->WxButtonDeleteClick(event);
+        CHECK(confirm.count == 3 && confirm.message.Contains("delete") && diskBytes(path) == bytes);
+        confirm.accept = true;
+        colors->WxButtonSaveClick(event);
+        CHECK(confirm.count == 4 && wxFileExists(path));
+        colors->WxButtonDeleteClick(event);
+        CHECK(confirm.count == 5 && !wxFileExists(path));
+        CHECK(MadSyntax::GetSchemeFileByName(name, nullptr, builtIn).empty());
+        dialog->Close();
+    };
     hook.Register();
-    CHECK(frame.ExecuteCommand("menuHighlighting"));
+    CHECK(frame.ExecuteCommand("menuHighlighting") && hook.prompts == 0);
+
+    auto *preview = g_ActiveMadEdit->GetSyntax()->GetAttributes(aeText);
+    const auto original = preview->style;
+    bool revert = true;
+    hook.run = [&](wxDialog *dialog) {
+        auto *colors = dynamic_cast<MadHighlightingDialog *>(dialog);
+        CHECK(colors);
+        wxActivateEvent activate(wxEVT_ACTIVATE, true);
+        colors->MadHighlightingDialogActivate(activate);
+        auto *syntax = colors->GetSyntax(g_ActiveMadEdit->GetSyntaxTitle());
+        auto *attr = syntax->GetAttributes(aeText);
+        CHECK(attr->style == original);
+        attr->style ^= fsItalic;
+        colors->SetToModifiedSyntax(syntax);
+        CHECK(preview->style != original);
+        if (revert)
+        {
+            attr->style = original;
+            colors->SetToModifiedSyntax(syntax);
+        }
+        // Browsing a second syntax must not hide the first draft.
+        colors->GetSyntax("Python");
+        pressDialogButton(dialog, wxID_CANCEL);
+    };
+    CHECK(frame.ExecuteCommand("menuHighlighting") && hook.prompts == 0 && preview->style == original);
+    revert = false;
+    CHECK(frame.ExecuteCommand("menuHighlighting") && hook.prompts == 1 && preview->style == original);
     hook.Unregister();
     CHECK(frame.ExecuteCommand("menuCloseAll"));
 }
 
 static void checkDefinitionReview(const wxString &command, const wxString &field, const wxString &key)
 {
-    struct Clear : wxModalDialogHook
-    {
-        wxString name;
-        int visits = 0;
-        int Enter(wxDialog *dialog) override
-        {
-            auto *input = wxDynamicCast(dialog->FindWindow(name), wxTextCtrl);
-            CHECK(input && ++visits <= 2);
-            if (visits == 2)
-            {
-                CHECK(input->GetValue().empty());
-                return wxID_CANCEL;
-            }
-            CHECK(!input->GetValue().empty());
-            input->Clear();
-            return wxID_OK;
-        }
-    } clear;
-    clear.name = field;
-    clear.Register();
-    ConfirmHook prompt;
-    prompt.Register();
     auto &frame = *g_MainFrame;
     const auto before = frame.m_Config->Read(key, wxString());
+    SettingsCloseHook hook;
+    hook.answer = wxID_NO;
+    hook.run = [&](wxDialog *dialog) {
+        auto *input = wxDynamicCast(dialog->FindWindow(field), wxTextCtrl);
+        CHECK(input && !input->GetValue().empty());
+        const auto original = input->GetValue();
+        input->Clear();
+        input->ChangeValue(original);
+        dialog->Close();
+    };
+    hook.Register();
     CHECK(!before.empty() && frame.ExecuteCommand(command));
-    CHECK(prompt.count == 1 && prompt.message.Contains("Remove all") && clear.visits == 2);
-    CHECK(frame.m_Config->Read(key, wxString()) == before);
+    CHECK(hook.prompts == 0);
+
+    ConfirmHook review;
+    review.Register();
+    int visits = 0;
+    hook.run = [&](wxDialog *dialog) {
+        auto *input = wxDynamicCast(dialog->FindWindow(field), wxTextCtrl);
+        CHECK(input && ++visits <= 2);
+        if (visits == 1)
+        {
+            input->Clear();
+            hook.answer = wxID_YES;
+        }
+        else
+        {
+            CHECK(input->GetValue().empty());
+            hook.answer = wxID_NO;
+        }
+        pressDialogButton(dialog, wxID_CANCEL);
+    };
+    CHECK(frame.ExecuteCommand(command));
+    CHECK(review.count == 1 && review.message.Contains("Remove all") && visits == 2);
+    CHECK(hook.prompts == 2 && frame.m_Config->Read(key, wxString()) == before);
 }
 
 static void testPerformanceOptions()
@@ -5340,7 +5375,9 @@ static void testExternalCommands()
     hook.rules = defs;
     hook.Register();
     CHECK(frame.ExecuteCommand("menuConfigureExternal") && !tools.Running());
+    hook.Unregister();
     checkDefinitionReview("menuConfigureExternal", "ExternalDefinitions", "/ExternalCommands/Definitions");
+    hook.Register();
     CHECK(!tools.Save(defs + "[Command:Upper]\nExecutable=cat\nOutput=OutputPanel").empty());
     CHECK(!tools.Save("[Command:bad]\nExecutable=cat\nOutput=WriteFile").empty());
     CHECK(!tools.Save(defs + "Timeout=60001").empty());

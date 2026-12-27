@@ -177,10 +177,12 @@ void MadExternalCommands::Configure()
     layout->Add(input, 1, wxLEFT | wxRIGHT | wxEXPAND, gap);
     layout->Add(dialog.CreateSeparatedButtonSizer(wxOK | wxCANCEL), 0, wxALL | wxEXPAND, gap);
     dialog.SetSizerAndFit(layout);
+    const auto initial = input->GetValue();
+    MadDialog::GuardUnsaved(dialog, [input, initial] { return input->GetValue() != initial; });
     while (dialog.ShowModal() == wxID_OK)
     {
         const auto text = input->GetValue();
-        if (text == source) return;
+        if (text == initial) return;
         // A malformed definition can still exist even if Load found no usable text.
         wxString stored;
         if ((!source.empty() || (frame.m_Config->Read(ConfigKey, &stored) && !stored.empty())) &&

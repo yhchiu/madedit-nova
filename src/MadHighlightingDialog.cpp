@@ -162,12 +162,60 @@ BEGIN_EVENT_TABLE(MadHighlightingDialog,wxDialog)
 END_EVENT_TABLE()
 ////Event Table End
 
+// Capture only the editable attributes, before live preview can change
+// them. Like the keyword list, these entries point into a single syntax.
+// Loading a scheme assigns values in place without resizing its tables.
+struct MadHighlightingDialog::SyntaxDraft
+{
+    std::unique_ptr<MadSyntax> syntax;
+    vector<std::pair<MadAttributes *, MadAttributes>> attributes;
+    vector<std::pair<wxColour *, wxColour>> colors;
+
+    explicit SyntaxDraft(const wxString &title) : syntax(MadSyntax::GetSyntaxByTitle(title))
+    {
+        for (int i = aeText; i < aeActiveLine; ++i)
+        {
+            auto *attr = syntax->GetAttributes(MadAttributeElement(i));
+            attributes.emplace_back(attr, *attr);
+        }
+        for (auto &keyword : syntax->m_CustomKeyword)
+            attributes.emplace_back(&keyword.m_Attr, keyword.m_Attr);
+        for (auto element : {aeActiveLine, aeBookmark})
+        {
+            auto &color = syntax->GetAttributes(element)->color;
+            colors.emplace_back(&color, color);
+        }
+        for (auto &range : syntax->m_CustomRange)
+            colors.emplace_back(&range.bgcolor, range.bgcolor);
+    }
+
+    bool Changed() const
+    {
+        for (const auto &[attr, saved] : attributes)
+            if (attr->color != saved.color || attr->bgcolor != saved.bgcolor || attr->style != saved.style)
+                return true;
+        for (const auto &[color, saved] : colors)
+            if (*color != saved) return true;
+        return false;
+    }
+
+    void Restore()
+    {
+        for (const auto &[attr, saved] : attributes) *attr = saved;
+        for (const auto &[color, saved] : colors) *color = saved;
+        ApplySyntaxAttributes(syntax.get());
+    }
+};
+
 MadHighlightingDialog::MadHighlightingDialog(wxWindow *parent, wxWindowID id, const wxString &title, const wxPoint &position, const wxSize& size, long style)
 : wxDialog(parent, id, title, position, size, style)
 {
-    m_Syntax=NULL;
-    m_InitSetting.Empty();
     CreateGUIControls();
+    MadDialog::GuardUnsaved(*this, [this] {
+        for (const auto &draft : m_ModifiedSyntax)
+            if (draft->Changed()) return true;
+        return false;
+    });
 }
 
 MadHighlightingDialog::~MadHighlightingDialog() {} 
@@ -806,27 +854,18 @@ void MadHighlightingDialog::MadHighlightingDialogActivate(wxActivateEvent& event
 
 MadSyntax *MadHighlightingDialog::GetSyntax(const wxString &title)
 {
-    if(m_Syntax && m_Syntax->m_Title.CmpNoCase(title)==0)
-        return m_Syntax;
-
-    for(size_t i=0; i<m_ModifiedSyntax.size(); ++i)
-    {
-        if(m_ModifiedSyntax[i]->m_Title.CmpNoCase(title)==0)
-            return m_ModifiedSyntax[i];
-    }
-
-    if(m_Syntax) delete m_Syntax;
-    m_Syntax=MadSyntax::GetSyntaxByTitle(title);
-    return m_Syntax;
+    if (m_Syntax && m_Syntax->syntax->m_Title.CmpNoCase(title) == 0)
+        return m_Syntax->syntax.get();
+    for (const auto &draft : m_ModifiedSyntax)
+        if (draft->syntax->m_Title.CmpNoCase(title) == 0) return draft->syntax.get();
+    m_Syntax = std::make_unique<SyntaxDraft>(title);
+    return m_Syntax->syntax.get();
 }
 
 void MadHighlightingDialog::SetToModifiedSyntax(MadSyntax *syn)
 {
-    if(syn==m_Syntax)
-    {
-        m_ModifiedSyntax.push_back(syn);
-        m_Syntax=NULL;
-    }
+    if (m_Syntax && syn == m_Syntax->syntax.get())
+        m_ModifiedSyntax.push_back(std::move(m_Syntax));
     ApplySyntaxAttributes(syn);// apply syntax attributes to editor
 }
 
@@ -925,33 +964,15 @@ void MadHighlightingDialog::RepaintKeyword()
 
 void MadHighlightingDialog::FreeSyntax(bool restore)
 {
-    if(restore) // restore the original syntax
+    for (const auto &draft : m_ModifiedSyntax)
     {
-        for(size_t i=0; i<m_ModifiedSyntax.size(); ++i)
-        {
-            MadSyntax *syn=MadSyntax::GetSyntaxByTitle(m_ModifiedSyntax[i]->m_Title);
-            ApplySyntaxAttributes(syn);
-            delete syn;
-        }
+        if (!draft->Changed()) continue;
+        if (restore) draft->Restore();
+        else draft->syntax->SaveAttributes();
     }
-    else // write the modified syntax back
-    {
-        for(size_t i=0; i<m_ModifiedSyntax.size(); ++i)
-        {
-            m_ModifiedSyntax[i]->SaveAttributes();
-        }
-    }
-
-    if(m_Syntax) 
-    {
-        delete m_Syntax;
-        m_Syntax=NULL;
-    }
-
-    for(size_t i=0; i<m_ModifiedSyntax.size(); ++i)
-    {
-        delete m_ModifiedSyntax[i];
-    }
+    g_Syntax = nullptr;
+    g_KeywordInfoTable.clear();
+    m_Syntax.reset();
     m_ModifiedSyntax.clear();
 }
 

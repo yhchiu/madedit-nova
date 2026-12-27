@@ -99,11 +99,16 @@ xdotool windowfocus --sync "$main" key F6
 assoc=$(timeout 10 xdotool search --sync --onlyvisible --limit 1 --name '^File Type Associations$')
 xdotool windowfocus --sync "$assoc" key --delay 150 shift+Tab shift+Tab shift+Tab
 xdotool type --delay 65 novaguard
-xdotool key --delay 150 Tab space alt+o
+xdotool key --delay 150 Tab space Escape
+unsaved=$(timeout 8 xdotool search --sync --onlyvisible --limit 1 --name '^Unsaved settings$')
+xdotool windowfocus --sync "$unsaved" key alt+s
 review=$(timeout 8 xdotool search --sync --onlyvisible --limit 1 --name '^Confirm changes$')
 xdotool windowfocus --sync "$review" key Return
 timeout 5 sh -c 'while xdotool search --onlyvisible --name "^Confirm changes$" >/dev/null; do sleep .1; done'
 xdotool windowfocus --sync "$assoc" key Escape
+unsaved=$(timeout 8 xdotool search --sync --onlyvisible --limit 1 --name '^Unsaved settings$')
+xdotool windowfocus --sync "$unsaved" key alt+d
+timeout 5 sh -c 'while xdotool search --onlyvisible --name "^File Type Associations$" >/dev/null; do sleep .1; done'
 if "$2" reg.exe query 'HKCR\.novaguard' >>wine.log 2>&1; then exit 1; fi
 # Edit and View must fit below the menu bar just like the short Help menu.
 menu_top() {
