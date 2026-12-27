@@ -1,0 +1,13 @@
+# 18 Terraform、Protocol Buffers 與 SystemVerilog
+
+[工作單與進度](../map.md) · [效能限制與共同驗收](../spec.md) · [停止與通知](../spec.md#停止與通知)
+
+直接前置為 14。
+
+建立 HCL 與 Terraform 的 `.hcl`、`.tf`、`.tfvars`，Protocol Buffers 的 `.proto`，以及 SystemVerilog 的 `.sv`、`.svh` 規則。保留 `.v` 的 Verilog 及既有 VHDL 對應。
+
+## 驗收
+
+- [ ] 驗證 HCL 區塊與變數、`.proto` 宣告和欄位編號、SystemVerilog 的 `logic`、`always_ff`、`interface` 和前置指令。三組分開驗收。
+- [ ] 比較大型設定與硬體描述檔的記憶體、長行掃描及反覆切換。需啟用新解析能力時先適用引擎停止條件。
+- [ ] 依共同規格記錄功能與效能比較。若無法維持或確認效能，立即停下並通知使用者。

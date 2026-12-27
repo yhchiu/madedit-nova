@@ -1,0 +1,13 @@
+# 03 更新 JavaScript、HTML 與 CSS
+
+[工作單與進度](../map.md) · [效能限制與共同驗收](../spec.md) · [停止與通知](../spec.md#停止與通知)
+
+直接前置為 02。
+
+補 JavaScript 的 `let`、`async`、`await`、`yield`、`export`，HTML 的 `main`、`nav`、`article`、`video`、`canvas`，以及 CSS 的 Flexbox、Grid、`gap` 和常用計算函式。同步檢查 JavaScript in HTML 的共用詞彙。
+
+## 驗收
+
+- [ ] 在 `.js`、`.mjs`、`.cjs`、HTML 和 CSS 樣本核對新舊詞彙、屬性值、識別字邊界、註解和字串，保留既有配色群組編號。
+- [ ] 比較較大關鍵字表的啟動、首次開檔與重繪。反引號插值與內嵌語言另由第四階段驗證。
+- [ ] 依共同規格記錄功能與效能比較。若無法維持或確認效能，立即停下並通知使用者。
