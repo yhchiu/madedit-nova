@@ -5,7 +5,7 @@
 | English | 繁體中文 |
 | --- | --- |
 | [Illustrated tour](manual/en/05-tour.md) | [圖解實作](manual/zh-TW/05-tour.md) |
-| [Upgrade from MadEdit](en/upgrading.md) | [從 MadEdit 升級](zh-TW/upgrading.md) |
+| [Settings and upgrades](en/upgrading.md) | [設定位置與升級](zh-TW/upgrading.md) |
 | [Build from source](en/build.md) | [自行編譯](zh-TW/build.md) |
 | [Native Linux builds with Autotools](en/autotools.md) | [使用 Autotools 在 Linux 原生編譯](zh-TW/autotools.md) |
 | [Run the tests](en/testing.md) | [執行測試](zh-TW/testing.md) |

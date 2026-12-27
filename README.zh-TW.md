@@ -34,7 +34,7 @@ MadEdit Nova 是支援 **Windows、Linux 與 macOS** 的文字與十六進位編
 
 使用可攜版時，請將整個壓縮檔解壓至可寫入的資料夾。Windows 執行 `MadEditNova.exe`，Linux 執行 `./madedit-nova`，macOS 開啟 `MadEdit Nova.app`。可攜版的設定與草稿會保存在執行檔或應用程式旁的 `data/madedit-nova/`，搬移或升級時請保留 `data` 資料夾。
 
-[系統需求](docs/manual/zh-TW/00-start.md) · [從 MadEdit 升級](docs/zh-TW/upgrading.md)
+[系統需求](docs/manual/zh-TW/00-start.md) · [設定位置與升級](docs/zh-TW/upgrading.md)
 
 ## 使用方法
 

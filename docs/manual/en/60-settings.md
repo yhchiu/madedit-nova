@@ -2,17 +2,28 @@
 
 ## Personal settings
 
-The installed and portable editions keep separate settings. Both use the [MadEdit] section.
+Both editions use the `[MadEdit]` section. Keep the configuration, custom syntax and drafts together when backing up. The font width cache can be rebuilt.
 
-| Installed edition | Settings file |
+| Installed edition | Default settings file | Cache |
+| --- | --- | --- |
+| Windows | `%LOCALAPPDATA%\madedit-nova\madedit-nova.cfg` | `%LOCALAPPDATA%\madedit-nova\cache\` |
+| Linux | `~/.config/madedit-nova/madedit-nova.cfg` | `~/.cache/madedit-nova/` |
+| macOS | `~/Library/Application Support/madedit-nova/madedit-nova.cfg` | `~/Library/Caches/example.madedit.MadEditNova/` |
+
+Windows and macOS keep `syntax/`, `session/` and `recovery/` beside the settings file. On Linux, the installed edition uses these additional locations.
+
+| Purpose | Default location |
 | --- | --- |
-| Windows | `%LOCALAPPDATA%\madedit-nova\madedit-nova.cfg` |
-| Linux | `~/.madedit-nova/madedit-nova.cfg` |
-| macOS | `~/Library/Application Support/madedit-nova/madedit-nova.cfg` |
+| Custom syntax | `~/.local/share/madedit-nova/syntax/` |
+| Hot Exit | `~/.local/state/madedit-nova/session/` |
+| Crash recovery | `~/.local/state/madedit-nova/recovery/` |
+| Locks and socket | `$XDG_RUNTIME_DIR/madedit-nova/` |
 
-Portable archives include a `madedit-nova.portable` marker beside the executable or in the app’s Contents/Resources folder on macOS. The editor creates `data/madedit-nova/madedit-nova.cfg` beside the executable or the .app. Move the data folder with the editor and keep it private.
+To change the Linux base directories, set `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME` or `XDG_CACHE_HOME` to absolute paths before launch. The editor adds `madedit-nova/` to each path. If the runtime directory is unavailable, it tries a private temporary directory.
 
-Before upgrading, save any drafts in the old editor, close it and back up your settings. If the new file is missing, the installed edition copies the old settings. The portable edition only imports a previous MadEdit.cfg beside the Windows executable. Old drafts stay in their original location.
+Portable archives include a `madedit-nova.portable` marker beside the executable or in `MadEdit Nova.app/Contents/Resources` on macOS. The editor stores `data/madedit-nova/madedit-nova.cfg` beside the executable or the app, with `syntax/`, `session/`, `recovery/` and `cache/` next to that file. Move the whole `data` folder with the editor. Portable copies leave the installed profile alone.
+
+Before upgrading, save drafts, close the editor and back up the old folders. On Linux the installed edition checks `~/.madedit-nova/` before `~/.madedit/`. It copies missing settings and syntax files, leaving originals intact. A session and its recovery drafts are imported together from one old folder only if the new profile has neither.
 
 Confirm Tools → Options with OK. FontWidth.dat caches character widths. Close the program and back up before editing settings by hand. If using MadEdit Nova itself, choose the session-only option under General to skip saving settings at exit. This also skips Hot Exit and periodic recovery for this run.
 
@@ -33,4 +44,4 @@ General → Hot Exit starts off. Enable it to keep unsaved edits and unnamed dra
 
 Performance → Periodic crash recovery starts off. About two seconds after editing stops, MadEdit Nova writes and verifies drafts of changed text, one per document across all views. An unexpected stop can lose the last few seconds. Limits are 4 MiB each, 64 MiB total and 1,024 drafts. Hex, binary, disk-backed data and smaller user limits restrict recovery. Turning it off stops further writes and retains completed drafts. Saving or explicitly discarding removes the corresponding draft.
 
-Hot Exit and periodic recovery store unencrypted files in the session and recovery subfolders of the current settings directory, respectively. Keep these directories private. If the disk file changed or disappeared, save the recovered copy separately before comparing. Unreadable data is preserved. Exit and make a private backup before moving an affected directory aside.
+Hot Exit and periodic recovery store unencrypted files in the `session/` and `recovery/` directories listed above, respectively. Keep these directories private. If the disk file changed or disappeared, save the recovered copy separately before comparing. Unreadable data is preserved. Exit and make a private backup before moving an affected directory aside.

@@ -29,6 +29,7 @@ ctest --test-dir build/windows-x86_64 --output-on-failure
 
 Use Xvfb, xauth, xdotool and GNU coreutils for GUI checks. Install Git for repository tests and Wine on x86-64 Linux for Windows checks. Review skipped tests when a tool is missing.
 
+- The Linux `paths` test uses a temporary home to check XDG overrides, portable isolation, migration conflicts and interrupted imports. The Hot Exit test restarts the editor to check migrated drafts.
 - Linux tests cover editing, search, symbols, comparison, Git, sessions and process handling. Desktop checks exercise the host GTK and Buster's GTK 3.24.5. The Buster run uses single-character Compose rules and disables OpenGL in Xvfb.
 - The Windows build checks OS and GUI subsystem version 6.1 and validates direct imports against [the Windows 7 list](../../tests/windows7-imports.txt). Verify new imports on Windows 7 SP1 x64 before updating the list. Load optional newer APIs dynamically and provide a fallback.
 - Wine runs in Windows 7 SP1 and Windows 8 modes. It can expose newer APIs in both. Before releasing, also check native Windows 7 SP1 and Windows Server 2012 with a graphical desktop.

@@ -2,17 +2,28 @@
 
 ## 個人設定
 
-安裝版和可攜版各自保存設定，兩者都沿用 [MadEdit] 區段。
+安裝版和可攜版各自保存設定，都沿用 `[MadEdit]` 區段。備份時請一併保留設定、自訂語法與草稿。字寬快取可重建。
 
-| 安裝版平台 | 設定檔 |
+| 安裝版平台 | 預設設定檔 | 快取 |
+| --- | --- | --- |
+| Windows | `%LOCALAPPDATA%\madedit-nova\madedit-nova.cfg` | `%LOCALAPPDATA%\madedit-nova\cache\` |
+| Linux | `~/.config/madedit-nova/madedit-nova.cfg` | `~/.cache/madedit-nova/` |
+| macOS | `~/Library/Application Support/madedit-nova/madedit-nova.cfg` | `~/Library/Caches/example.madedit.MadEditNova/` |
+
+Windows 與 macOS 的 `syntax/`、`session/` 和 `recovery/` 都在設定檔所在目錄。Linux 安裝版另使用下列位置。
+
+| 用途 | 預設位置 |
 | --- | --- |
-| Windows | `%LOCALAPPDATA%\madedit-nova\madedit-nova.cfg` |
-| Linux | `~/.madedit-nova/madedit-nova.cfg` |
-| macOS | `~/Library/Application Support/madedit-nova/madedit-nova.cfg` |
+| 自訂語法 | `~/.local/share/madedit-nova/syntax/` |
+| Hot Exit 工作階段 | `~/.local/state/madedit-nova/session/` |
+| 救援草稿 | `~/.local/state/madedit-nova/recovery/` |
+| 鎖定檔與通訊端 | `$XDG_RUNTIME_DIR/madedit-nova/` |
 
-可攜版壓縮檔內有 `madedit-nova.portable` 標記，位於執行檔旁，macOS 則在應用程式的 Contents/Resources 內。程式會在執行檔或 .app 旁建立 `data/madedit-nova/madedit-nova.cfg`。搬移時請帶著 data 資料夾，並妥善保管。
+要調整 Linux 基底目錄，請在啟動前將 `XDG_CONFIG_HOME`、`XDG_DATA_HOME`、`XDG_STATE_HOME` 或 `XDG_CACHE_HOME` 設為絕對路徑。程式會在各路徑下加上 `madedit-nova/`。若執行階段目錄無法使用，程式會嘗試使用私人暫存目錄。
 
-升級前請先用舊版另存需要的草稿，關閉程式並備份設定。若新設定檔不存在，安裝版會複製舊設定。可攜版只會匯入 Windows 執行檔旁的舊 MadEdit.cfg。舊草稿保留在原處。
+可攜版的 `madedit-nova.portable` 標記位於執行檔旁，macOS 則在 `MadEdit Nova.app/Contents/Resources` 內。程式在執行檔或應用程式旁建立 `data/madedit-nova/madedit-nova.cfg`，`syntax/`、`session/`、`recovery/` 和 `cache/` 都在這份設定檔所在目錄。搬移時請帶著整個 `data` 資料夾。可攜版與安裝版的資料互相獨立。
+
+升級前請先另存草稿，關閉程式並備份舊目錄。Linux 安裝版會先找 `~/.madedit-nova/`，再找 `~/.madedit/`。程式只複製缺少的設定和語法檔，原檔會保留。新目錄沒有工作階段也沒有救援草稿時，才會從同一個舊目錄成組匯入兩者。
 
 Tools → Options 按 OK 套用。FontWidth.dat 是字寬快取。手動改設定請先結束程式並備份。若用 MadEdit Nova 自己改，勾 General 當次不儲存設定，避免離開時覆蓋手動變更。這會一併略過當次 Hot Exit 和定期救援。
 
@@ -33,4 +44,4 @@ General → Hot Exit 預設關閉。勾選後正常退出會嘗試保存未存�
 
 Performance → Periodic crash recovery 預設關閉。停止編輯約兩秒後逐份寫入並驗證修改過的文字，每份文件共用一份草稿。突然中止仍可能失去最後數秒。每份最多 4 MiB，總計 64 MiB、1,024 份。Hex、二進位、磁碟支援的內容及更小的使用者門檻會限制救援。停用會停止後續寫入。已完成的草稿會保留，存檔或明確放棄才移除對應草稿。
 
-兩者分別在目前設定目錄下的 session、recovery 子目錄保存未加密內容。請勿分享。磁碟原檔已改變或遺失時，先將復原副本另存再比較。無法讀取的資料會保留，先退出並私下備份，再移開有問題的目錄。
+兩者分別在上列 `session/` 和 `recovery/` 目錄保存未加密內容。請勿分享。磁碟原檔已改變或遺失時，先將復原副本另存再比較。無法讀取的資料會保留，先退出並私下備份，再移開有問題的目錄。

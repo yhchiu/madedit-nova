@@ -12,7 +12,7 @@ Tools → Show Build Output 重看合併的標準輸出和錯誤，建議輸出 
 
 ## 處理未存的選取內容
 
-先在 Performance 啟用 External text commands，再到 Tools → Configure External Commands... 填個人定義。每段以 [Command:名稱] 開始，名稱唯一。Executable 直接填可執行檔名稱或路徑，外面不加引號。Arguments 可省略，含空白的引數各自加引號。使用設定目錄為工作目錄，沒有自動殼層或專案變數代入。
+先在 Performance 啟用 External text commands，再到 Tools → Configure External Commands... 填個人定義。每段以 [Command:名稱] 開始，名稱唯一。Executable 直接填可執行檔名稱或路徑，外面不加引號。Arguments 可省略，含空白的引數各自加引號。指令的工作目錄是 `syntax/` 的上層[使用者資料目錄](60-settings.md)，Linux 安裝版預設為 `~/.local/share/madedit-nova/`。沒有自動殼層或專案變數代入。
 
 在文字模式單選一段內容，Tools → Run External Command... 選工具，或從指令面板找 External 下的名稱。先確認程式、引數與目的，再按 Run。選取內容會送到該程式的標準輸入。工具可存取帳號有權讀寫的檔案。專案不能供應個人命令或自行啟動。
 

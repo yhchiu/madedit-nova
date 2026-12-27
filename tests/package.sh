@@ -133,7 +133,16 @@ PYTHON
 esac
 
 [[ -f "$resources/$marker" && ! -s "$resources/$marker" ]]
-[[ ! -e "$resources/data" && ! -e "$resources/madedit-nova.cfg" ]]
+[[ ! -e "$resources/data" && ! -e data ]]
+private=$(find "$resources" \( -name madedit-nova.cfg -o -name 'FontWidth*.dat' -o -name tabs.bin \
+    -o -name 'draft-*.bin' -o -name '.drafts-imported*' -o -name .syntax-imported \) -print)
+[[ -z "$private" ]] || { echo "Unexpected user data in package" >&2; exit 1; }
+for page in "$resources"/help/{en,zh-TW}/index.html; do
+    grep -Fq '~/.config/madedit-nova/madedit-nova.cfg' "$page"
+    grep -Fq '%LOCALAPPDATA%\madedit-nova\cache' "$page"
+    grep -Fq '~/Library/Caches/example.madedit.MadEditNova/' "$page"
+    grep -Fq 'data/madedit-nova/madedit-nova.cfg' "$page"
+done
 cmp "$root/LICENSE" "$resources/LICENSE"
 for file in help/{en,zh-TW}/index.html help/manual.css syntax/{extension.list,syntax_cpp.syn} \
             locale/{it_IT,ja_JP,zh_CN,zh_TW}/LC_MESSAGES/madedit-nova.mo; do

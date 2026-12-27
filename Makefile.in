@@ -495,7 +495,7 @@ EXTRA_DIST = VERSION scripts/version.py tests/version.py LICENSE makefiles/manua
 	CMakeLists.txt cmake/mingw64.cmake scripts/build.sh \
 	scripts/package.py scripts/madedit-nova.nsi tests/package.sh \
 	tests/build-script.sh tests/wine-smoke.sh \
-	tests/git.cpp tests/git.sh tests/git-fixture.sh tests/symbols.cpp tests/diff.cpp tests/fuzzy-match.cpp tests/match-state.cpp tests/session.cpp tests/integration.cpp tests/integration.sh \
+	tests/git.cpp tests/git.sh tests/git-fixture.sh tests/symbols.cpp tests/diff.cpp tests/fuzzy-match.cpp tests/match-state.cpp tests/paths.cpp tests/session.cpp tests/integration.cpp tests/integration.sh \
 	tests/hot-exit.cpp tests/hot-exit.sh
 noinst_HEADERS = description-pak \
 	README.md README.zh-TW.md \

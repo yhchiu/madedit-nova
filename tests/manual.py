@@ -145,8 +145,16 @@ class ManualTest(unittest.TestCase):
                 for launcher in ("MadEditNova.exe", "./madedit-nova", "MadEdit Nova.app"):
                     self.assertIn(launcher, page)
                 for location in (r"%LOCALAPPDATA%\madedit-nova\madedit-nova.cfg",
-                                 "~/.madedit-nova/madedit-nova.cfg",
+                                 r"%LOCALAPPDATA%\madedit-nova\cache",
+                                 "~/.config/madedit-nova/madedit-nova.cfg",
+                                 "~/.local/share/madedit-nova/syntax/",
+                                 "~/.local/state/madedit-nova/session/",
+                                 "~/.local/state/madedit-nova/recovery/",
+                                 "~/.cache/madedit-nova/", "$XDG_RUNTIME_DIR/madedit-nova/",
+                                 "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME",
+                                 "~/.madedit-nova/", "~/.madedit/",
                                  "~/Library/Application Support/madedit-nova/madedit-nova.cfg",
+                                 "~/Library/Caches/example.madedit.MadEditNova/",
                                  "data/madedit-nova/madedit-nova.cfg", "madedit-nova.portable"):
                     self.assertIn(location, page)
                 self.assertIn("[MadEdit]", page)

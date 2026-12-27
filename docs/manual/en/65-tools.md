@@ -12,7 +12,7 @@ Tools → Show Build Output reopens combined standard output and error. Prefer U
 
 ## Send unsaved selected text to a tool
 
-Enable External text commands under Performance. Enter personal definitions under Tools → Configure External Commands... Start each with [Command:Name] and use unique names. Executable takes a program name or path without surrounding quotes. Arguments is optional. Quote individual arguments containing spaces. The settings directory is the working directory. No implicit shell or project variables are available.
+Enable External text commands under Performance. Enter personal definitions under Tools → Configure External Commands... Start each with [Command:Name] and use unique names. Executable takes a program name or path without surrounding quotes. Arguments is optional. Quote individual arguments containing spaces. Commands run in the [user data directory](60-settings.md), the parent of `syntax/`. On installed Linux builds it defaults to `~/.local/share/madedit-nova/`. No implicit shell or project variables are available.
 
 Make a single selection in text mode and choose Tools → Run External Command... or find the tool under External in the palette. Review program, arguments and destination before pressing Run. The program receives your selection on standard input and can access files with your permissions. Projects cannot supply personal commands or run them automatically.
 

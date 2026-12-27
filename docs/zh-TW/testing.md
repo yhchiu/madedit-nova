@@ -29,6 +29,7 @@ ctest --test-dir build/windows-x86_64 --output-on-failure
 
 圖形介面測試需要 Xvfb、xauth、xdotool 和 GNU coreutils。版本庫測試需要 Git，Windows 版測試需要在 x86-64 Linux 上安裝 Wine。若缺少工具，請確認哪些測試遭到略過。
 
+- Linux 的 `paths` 測試在暫存家目錄驗證 XDG 變數、可攜版隔離、移轉衝突與中斷後續傳。Hot Exit 測試會重啟編輯器，檢查匯入的草稿。
 - Linux 測試涵蓋編輯、搜尋、符號、比較、Git、工作階段和行程控制。桌面測試會分別使用主機的 GTK 與 Buster 的 GTK 3.24.5。Buster 測試的每條 Compose 規則只輸出一個字元，並在 Xvfb 停用 OpenGL。
 - Windows 建置會檢查作業系統和圖形子系統的版本是否為 6.1，並以 [Windows 7 清單](../../tests/windows7-imports.txt)核對直接匯入的函式。更新清單前，請先在 Windows 7 SP1 x64 確認新增的函式可用。較新的選用 API 請動態載入，並提供替代作法。
 - Wine 分別使用 Windows 7 SP1 與 Windows 8 模式，兩種模式都可能提供較新的 API。發行前也請在原生 Windows 7 SP1 和具備圖形桌面的 Windows Server 2012 上驗證。
