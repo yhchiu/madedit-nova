@@ -265,6 +265,7 @@ noinst_HEADERS =	description-pak \
 	images/indent.xpm \
 	images/madedit-nova.ico \
 	images/madedit-nova.icns \
+	images/madedit-nova.svg \
 	images/madedit-nova.png \
 	images/256x256/madedit-nova.png \
 	images/madedit-nova-menu.xpm \

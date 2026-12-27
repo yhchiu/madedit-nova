@@ -147,6 +147,12 @@ static void testDesktopIcon()
     checkIconPixels(wxBitmap(icon).ConvertToImage(), desktop);
     MadAboutDialog about(g_MainFrame);
     checkIconPixels(about.WxStaticBitmap1->GetBitmap().ConvertToImage(), desktop);
+
+    const wxBitmap menuIcon("madedit-nova-menu.xpm", wxBITMAP_TYPE_XPM);
+    CHECK(menuIcon.IsOk() && menuIcon.GetSize() == wxSize(16, 15));
+    const auto *item = g_MainFrame->GetMenuBar()->FindItem(menuAbout);
+    CHECK(item && item->GetBitmap().IsOk());
+    checkIconPixels(item->GetBitmap().ConvertToImage(), menuIcon.ConvertToImage());
 }
 
 static void testTasks()
