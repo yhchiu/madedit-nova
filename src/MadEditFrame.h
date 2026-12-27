@@ -651,7 +651,15 @@ enum { // menu id
     menuLineMarkers,
     menuChangeTracking,
     menuAppearance,
-    menuViewGroups
+    menuViewGroups,
+    menuIndentation,
+    menuTabAutoIndent,
+    menuTabUseSpaces,
+    menuTabWidth,
+    menuIndentWidth,
+    menuInheritIndentation,
+    menuIndentOptions,
+    menuDisplayOptions
 };
 
 wxString FindUserManual(const wxString &language, const wxArrayString &roots);

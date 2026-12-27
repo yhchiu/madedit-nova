@@ -3923,3 +3923,35 @@ msgstr ""
 #: src/MadOptionsDialog.cpp
 msgid "View menu scope"
 msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Indentation (this tab)"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Toggle auto indent for this tab"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Use spaces for tabs in this tab"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Tab width for this tab..."
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Indent width for this tab..."
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Inherit indentation settings"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "More indentation settings..."
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Display settings..."
+msgstr ""

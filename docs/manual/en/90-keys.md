@@ -73,6 +73,12 @@ Enable this option under Tools to redirect just these keys. Turn it off to resto
 | Line Operations → Join Lines | Ctrl+J | Ctrl+J | menuJoinLines |
 | Toggle Line Comment | Ctrl+/ | Ctrl+/ | menuToggleComment |
 | Complete Word... | Ctrl+Space | Ctrl+Space | menuCompleteWord |
+| Indentation (this tab) → Toggle auto indent for this tab | — | — | menuTabAutoIndent |
+| Indentation (this tab) → Use spaces for tabs in this tab | — | — | menuTabUseSpaces |
+| Indentation (this tab) → Tab width for this tab... | — | — | menuTabWidth |
+| Indentation (this tab) → Indent width for this tab... | — | — | menuIndentWidth |
+| Indentation (this tab) → Inherit indentation settings | — | — | menuInheritIndentation |
+| Indentation (this tab) → More indentation settings... | — | — | menuIndentOptions |
 | Insert → Insert Snippet... | — | — | menuInsertSnippet |
 | Insert → Insert Tab Char | Ctrl+~ | Ctrl+` | menuInsertTabChar |
 | Insert → Insert Date and Time | F7 | F7 | menuInsertDateTime |
@@ -282,6 +288,7 @@ Enable this option under Tools to redirect just these keys. Turn it off to resto
 | Appearance → Side Bar | — | — | menuSideBar |
 | Appearance → Focus Side Bar | — | — | menuFocusSideBar |
 | Appearance → Minimap | — | — | menuMinimap |
+| Appearance → Display settings... | — | — | menuDisplayOptions |
 | Views and Tab Groups → Split View | Ctrl+Alt+2 | Ctrl+Alt+2 | menuSplitView |
 | Views and Tab Groups → Add View | — | — | menuAddView |
 | Views and Tab Groups → Close View | — | — | menuCloseView |

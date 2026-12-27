@@ -3784,3 +3784,35 @@ msgstr "Scorciatoie di &navigazione Sublime"
 #: src/MadOptionsDialog.cpp
 msgid "View menu scope"
 msgstr "Ambito del menu Visualizza"
+
+#: src/MadEditFrame.cpp
+msgid "Indentation (this tab)"
+msgstr "Rientro (solo questa scheda)"
+
+#: src/MadEditFrame.cpp
+msgid "Toggle auto indent for this tab"
+msgstr "Attiva o disattiva il rientro automatico per questa scheda"
+
+#: src/MadEditFrame.cpp
+msgid "Use spaces for tabs in this tab"
+msgstr "Usa spazi al posto delle tabulazioni in questa scheda"
+
+#: src/MadEditFrame.cpp
+msgid "Tab width for this tab..."
+msgstr "Larghezza tabulazione per questa scheda…"
+
+#: src/MadEditFrame.cpp
+msgid "Indent width for this tab..."
+msgstr "Larghezza rientro per questa scheda…"
+
+#: src/MadEditFrame.cpp
+msgid "Inherit indentation settings"
+msgstr "Eredita le impostazioni di rientro"
+
+#: src/MadEditFrame.cpp
+msgid "More indentation settings..."
+msgstr "Altre impostazioni di rientro…"
+
+#: src/MadEditFrame.cpp
+msgid "Display settings..."
+msgstr "Impostazioni di visualizzazione…"

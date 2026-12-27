@@ -46,6 +46,7 @@
 #include <wx/fontenum.h>
 #include <wx/filename.h>
 #include <wx/fontdlg.h>
+#include <wx/numdlg.h>
 #include <wx/panel.h>
 #include <wx/sizer.h>
 #include <wx/textdlg.h>
@@ -178,6 +179,7 @@ wxMenu *g_Menu_File_RecentFiles = NULL;
 wxMenu *g_Menu_Edit_MultipleSelections = NULL;
 wxMenu *g_Menu_Edit_LineOperations = NULL;
 wxMenu *g_Menu_Edit_Insert = NULL;
+wxMenu *g_Menu_Edit_Indentation = NULL;
 wxMenu *g_Menu_Edit_Folding = NULL;
 wxMenu *g_Menu_Edit_Changes = NULL;
 wxMenu *g_Menu_Edit_Macros = NULL;
@@ -1294,6 +1296,14 @@ CommandData CommandTable[]=
     { 0, 2, menuJoinLines, wxT("menuJoinLines"), _("Join Lines"), wxT("Ctrl-J"), wxITEM_NORMAL, -1, 0, _("Join selected lines or the following line")},
     { 0, 1, menuToggleComment, wxT("menuToggleComment"), _("Toggle Line Comment"), wxT("Ctrl-/"), wxITEM_NORMAL, -1, 0, _("Toggle comments on the selected lines")},
     { 0, 1, menuCompleteWord, wxT("menuCompleteWord"), _("Complete Word..."), wxT("Ctrl-Space"), wxITEM_NORMAL, -1, 0, _("Complete the word from this document")},
+    { 0, 1, menuIndentation, wxT("menuIndentation"), _("Indentation (this tab)"), 0, wxITEM_NORMAL, -1, &g_Menu_Edit_Indentation, 0},
+    { 0, 2, menuTabAutoIndent, wxT("menuTabAutoIndent"), _("Toggle auto indent for this tab"), wxT(""), wxITEM_CHECK, -1, 0, _("Auto Indent")},
+    { 0, 2, menuTabUseSpaces, wxT("menuTabUseSpaces"), _("Use spaces for tabs in this tab"), wxT(""), wxITEM_CHECK, -1, 0, _("Insert spaces for tabs")},
+    { 0, 2, menuTabWidth, wxT("menuTabWidth"), _("Tab width for this tab..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Tab width")},
+    { 0, 2, menuIndentWidth, wxT("menuIndentWidth"), _("Indent width for this tab..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Indent width")},
+    { 0, 2, menuInheritIndentation, wxT("menuInheritIndentation"), _("Inherit indentation settings"), wxT(""), wxITEM_NORMAL, -1, 0, _("Inherit indentation settings")},
+    { 0, 2, 0, 0, 0, 0, wxITEM_SEPARATOR, -1, 0, 0},
+    { 0, 2, menuIndentOptions, wxT("menuIndentOptions"), _("More indentation settings..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Tab and indentation")},
     { 0, 1, menuInsert, wxT("menuInsert"), _("&Insert"), 0, wxITEM_NORMAL, -1, &g_Menu_Edit_Insert, 0},
     { 0, 2, menuInsertSnippet, wxT("menuInsertSnippet"), _("Insert Snippet..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Expand a template with editable fields")},
     { ecInsertTabChar,  2, menuInsertTabChar,            wxT("menuInsertTabChar"),            _("Insert Ta&b Char"),
@@ -1559,6 +1569,7 @@ CommandData CommandTable[]=
     { 0, 2, menuSideBar, wxT("menuSideBar"), _("Side Bar"), wxT(""), wxITEM_CHECK, -1, 0, _("Show or hide the folder tree")},
     { 0, 2, menuFocusSideBar, wxT("menuFocusSideBar"), _("Focus Side Bar"), wxT(""), wxITEM_NORMAL, -1, 0, _("Move focus to the folder tree")},
     { 0, 2, menuMinimap, wxT("menuMinimap"), _("Minimap"), wxT(""), wxITEM_CHECK, -1, 0, _("Show or hide the document overview")},
+    { 0, 2, menuDisplayOptions, wxT("menuDisplayOptions"), _("Display settings..."), wxT(""), wxITEM_NORMAL, -1, 0, _("Appearance and display")},
     { 0, 1, menuViewGroups, wxT("menuViewGroups"), _("Views and Tab &Groups"), 0, wxITEM_NORMAL, -1, &g_Menu_View_ViewGroups, 0},
     { 0, 2, menuSplitView, wxT("menuSplitView"), _("Split View"), wxT("Ctrl-Alt-2"), wxITEM_NORMAL, -1, 0, _("Show two views of the current document")},
     { 0, 2, menuAddView, wxT("menuAddView"), _("Add View"), wxT(""), wxITEM_NORMAL, -1, 0, _("Add a column for the same document")},
@@ -1924,6 +1935,55 @@ MadEditFrame::MadEditFrame( wxWindow *parent, wxWindowID id, const wxString &tit
     Bind(wxEVT_MENU, [this](wxCommandEvent &) {
         if (g_ActiveMadEdit && !Previewing()) m_Settings.Show(*this, *g_ActiveMadEdit);
     }, menuEditingSettings);
+    Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent &event) {
+        auto *edit = g_ActiveMadEdit;
+        event.Enable(edit && !Previewing());
+        if (!edit || Previewing()) return;
+        switch (event.GetId())
+        {
+        case menuTabAutoIndent: event.Check(edit->GetAutoIndent()); break;
+        case menuTabUseSpaces: event.Check(edit->GetInsertSpacesInsteadOfTab()); break;
+        case menuInheritIndentation:
+        {
+            const auto values = m_Settings.Get(*this, *edit).document;
+            event.Enable(values[MadSettings::TabColumns] || values[MadSettings::IndentColumns] ||
+                         values[MadSettings::AutoIndent] || values[MadSettings::Spaces]);
+            break;
+        }
+        }
+    }, menuTabAutoIndent, menuInheritIndentation);
+    Bind(wxEVT_MENU, [this](wxCommandEvent &event) {
+        if (!g_ActiveMadEdit || Previewing()) return;
+        using F = MadSettings;
+        auto draft = m_Settings.Begin(*this, g_ActiveMadEdit);
+        auto &values = draft.layers.document;
+        switch (event.GetId())
+        {
+        case menuTabAutoIndent: values[F::AutoIndent] = event.IsChecked(); break;
+        case menuTabUseSpaces: values[F::Spaces] = event.IsChecked(); break;
+        case menuTabWidth:
+        case menuIndentWidth:
+        {
+            const auto field = event.GetId() == menuTabWidth ? F::TabColumns : F::IndentColumns;
+            const auto &info = F::Describe(field);
+            const long value = wxGetNumberFromUser(_("Document (this tab only)"), wxGetTranslation(info.label),
+                _("Tab and indentation"), draft.layers.Resolve()[field].Value(), info.minimum, info.maximum, this);
+            if (!info.Valid(value)) return;
+            values[field] = value;
+            break;
+        }
+        case menuInheritIndentation:
+            for (auto field : {F::TabColumns, F::IndentColumns, F::Spaces, F::AutoIndent}) values[field].reset();
+            break;
+        }
+        if (!m_Settings.Save(*this, draft))
+            wxMessageBox(_("Settings could not be saved. Refresh the project and try again."),
+                         _("Editing Settings"), wxOK | wxICON_WARNING, this);
+    }, menuTabAutoIndent, menuInheritIndentation);
+    Bind(wxEVT_MENU, [this](wxCommandEvent &event) {
+        event.SetString(event.GetId() == menuIndentOptions ? "AutoIndent" : "LocalViewChanges");
+        OnToolsOptions(event);
+    }, menuIndentOptions, menuDisplayOptions);
     Bind(wxEVT_MENU, [this](wxCommandEvent &) { m_Shortcuts.Show(); }, menuContextShortcuts);
     Bind(wxEVT_ACTIVATE, [this](wxActivateEvent &event) {
         if (!event.GetActive()) m_Shortcuts.Cancel();
@@ -4799,12 +4859,20 @@ void MadEditFrame::OnUpdateUI_MenuViewFixedWidthMode(wxUpdateUIEvent& event)
     event.Check(g_ActiveMadEdit && g_ActiveMadEdit->GetFixedWidthMode());
 }
 
+static bool UseDocumentTabWidth(MadEditFrame &frame, const MadSettings::Layers &layers)
+{
+    return frame.m_Config->ReadBool("/MadEdit/LocalViewChanges", false) ||
+           layers.Resolve()[MadSettings::TabColumns].Source() > MadSettingScope::User;
+}
+
 void MadEditFrame::OnUpdateUI_MenuViewTabColumn(wxUpdateUIEvent& event)
 {
     if(g_ActiveMadEdit!=NULL)
     {
         event.Enable(true);
-        event.SetText(wxString(_("Tab Column: ")) << g_ActiveMadEdit->GetTabColumns());
+        const bool local = UseDocumentTabWidth(*this, m_Settings.Get(*this, *g_ActiveMadEdit));
+        event.SetText(wxString(_("Tab Column: ")) << g_ActiveMadEdit->GetTabColumns() << "  ("
+                      << (local ? _("Document") : _("User")) << ")");
     }
     else
     {
@@ -6100,8 +6168,7 @@ void MadEditFrame::OnViewTabColumn(wxCommandEvent& event)
 
     int col=event.GetId()-menuTabColumn1 +1;
     auto layers = m_Settings.Get(*this, *g_ActiveMadEdit);
-    const auto source = layers.Resolve()[MadSettings::TabColumns].Source();
-    auto &target = source > MadSettingScope::User ? layers.document : layers.user;
+    auto &target = UseDocumentTabWidth(*this, layers) ? layers.document : layers.user;
     target[MadSettings::TabColumns] = col;
     m_Settings.Commit(*this, *g_ActiveMadEdit, layers);
 }

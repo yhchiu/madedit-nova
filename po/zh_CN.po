@@ -3764,3 +3764,35 @@ msgstr "Sublime 导航快捷键(&N)"
 #: src/MadOptionsDialog.cpp
 msgid "View menu scope"
 msgstr "视图菜单应用范围"
+
+#: src/MadEditFrame.cpp
+msgid "Indentation (this tab)"
+msgstr "缩进和 Tab（仅此标签页）"
+
+#: src/MadEditFrame.cpp
+msgid "Toggle auto indent for this tab"
+msgstr "切换此标签页的自动缩进"
+
+#: src/MadEditFrame.cpp
+msgid "Use spaces for tabs in this tab"
+msgstr "此标签页用空格代替 Tab"
+
+#: src/MadEditFrame.cpp
+msgid "Tab width for this tab..."
+msgstr "此标签页的 Tab 宽度…"
+
+#: src/MadEditFrame.cpp
+msgid "Indent width for this tab..."
+msgstr "此标签页的缩进宽度…"
+
+#: src/MadEditFrame.cpp
+msgid "Inherit indentation settings"
+msgstr "缩进设置继承上层"
+
+#: src/MadEditFrame.cpp
+msgid "More indentation settings..."
+msgstr "更多缩进设置…"
+
+#: src/MadEditFrame.cpp
+msgid "Display settings..."
+msgstr "显示设置…"

@@ -319,6 +319,8 @@ static void testMenuGroups()
     checkItems(group(edit, menuMultipleSelections), {menuSelectNext, menuSplitLines});
     checkItems(group(edit, menuLineOperations), {menuCutLine, menuDeleteLine, menuDuplicateLines, menuJoinLines});
     checkItems(group(edit, menuInsert), {menuInsertSnippet, menuInsertTabChar, menuInsertDateTime});
+    checkItems(group(edit, menuIndentation), {menuTabAutoIndent, menuTabUseSpaces, menuTabWidth, menuIndentWidth,
+                                             menuInheritIndentation, menuIndentOptions});
     checkItems(group(edit, menuFolding), {menuFold, menuUnfoldAll});
     checkItems(group(edit, menuChanges), {menuNextChange, menuRevertChange});
     checkItems(group(edit, menuMacros), {menuRecordMacro, menuDeleteMacro});
@@ -329,7 +331,7 @@ static void testMenuGroups()
     checkItems(group(view, menuLineMarkers), {menuDisplayLineNumber, menuShowEndOfLine, menuShowTabChar,
                                              menuShowSpaceChar, menuMarkActiveLine, menuMarkBracePair});
     checkItems(group(view, menuChangeTracking), {menuIncrementalDiff, menuDiffDisk, menuDiffHead, menuDiffIndex});
-    checkItems(group(view, menuAppearance), {menuDarkTheme, menuSideBar, menuMinimap});
+    checkItems(group(view, menuAppearance), {menuDarkTheme, menuSideBar, menuMinimap, menuDisplayOptions});
     checkItems(group(view, menuViewGroups), {menuSplitView, menuAddView, menuSingleView, menuMergeGroups});
 }
 
@@ -3923,6 +3925,64 @@ static void testDisplayPreferences()
     CHECK(frame.ExecuteCommand("menuCloseAll"));
 }
 
+static void testIndentationCommands()
+{
+    using F = MadSettings;
+    auto &frame = *g_MainFrame;
+    CHECK(!lookup("menuTabAutoIndent").enabled);
+    const auto path = wxGetCwd() + "/quick-indent.txt";
+    writeSample(path, " \ttext");
+    frame.OpenFile(path, true);
+    auto *editor = g_ActiveMadEdit;
+    auto values = [&] { return frame.Settings().Get(frame, *editor); };
+    auto layers = values();
+    layers.document[F::TrimOnSave] = 1;
+    layers.document[F::CompletePair] = 1;
+    CHECK(frame.Settings().Commit(frame, *editor, layers));
+    CHECK(editor->GetAutoIndent() && !lookup("menuInheritIndentation").enabled);
+    auto lineBreak = [&](MadEditCommand command, bool indent) {
+        editor->SetCaretPosition(editor->GetFileSize());
+        editor->ProcessCommand(command);
+        wxString text;
+        editor->GetText(text);
+        CHECK(text.EndsWith(" \t") == indent);
+        editor->Undo();
+    };
+    lineBreak(ecReturn, true);
+    lineBreak(ecReturnNoIndent, false);
+    CHECK(frame.ExecuteCommand("menuTabAutoIndent") && !editor->GetAutoIndent());
+    lineBreak(ecReturn, false);
+    CHECK(frame.ExecuteCommand("menuTabUseSpaces") && editor->GetInsertSpacesInsteadOfTab());
+    CHECK(frame.ExecuteCommand("menuNew") && g_ActiveMadEdit->GetAutoIndent());
+    CHECK(!g_ActiveMadEdit->GetInsertSpacesInsteadOfTab());
+    CHECK(frame.ExecuteCommand("menuClose") && g_ActiveMadEdit == editor);
+    CHECK(frame.ExecuteCommand("menuInheritIndentation") && editor->GetAutoIndent());
+    CHECK(values().document == layers.document && values().user == layers.user);
+    struct Hook : wxModalDialogHook
+    {
+        int step = 0;
+        int Enter(wxDialog *dialog) override
+        {
+            ++step;
+            if (step <= 2) CHECK(dialog->GetTitle() == "Tab and indentation");
+            else
+            {
+                auto *options = dynamic_cast<MadOptionsDialog *>(dialog);
+                CHECK(options);
+                auto *book = options->WxNotebook1;
+                CHECK(book->GetPageText(book->GetSelection()) == (step == 3 ? "Edit" : "Appearance and display"));
+            }
+            return wxID_CANCEL;
+        }
+    } hook;
+    hook.Register();
+    for (auto key : {"menuTabWidth", "menuIndentWidth", "menuIndentOptions", "menuDisplayOptions"})
+        CHECK(frame.ExecuteCommand(key));
+    hook.Unregister();
+    CHECK(hook.step == 4 && values().document == layers.document);
+    CHECK(frame.ExecuteCommand("menuCloseAll"));
+}
+
 static void testTrimOptions()
 {
     using F = MadSettings;
@@ -5023,6 +5083,7 @@ public:
             testInheritedOptions();
             testPreferenceNavigation();
             testDisplayPreferences();
+            testIndentationCommands();
             testTrimOptions();
             testContextShortcuts();
             testCompletions();

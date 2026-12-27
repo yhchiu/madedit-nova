@@ -73,6 +73,12 @@
 | 整行操作 → 合併多行 | Ctrl+J | Ctrl+J | menuJoinLines |
 | 切換行註解 | Ctrl+/ | Ctrl+/ | menuToggleComment |
 | 補全單字… | Ctrl+Space | Ctrl+Space | menuCompleteWord |
+| 縮排與 Tab（僅此分頁） → 切換此分頁的自動縮排 | — | — | menuTabAutoIndent |
+| 縮排與 Tab（僅此分頁） → 此分頁以空格代替 Tab | — | — | menuTabUseSpaces |
+| 縮排與 Tab（僅此分頁） → 此分頁的 Tab 寬度… | — | — | menuTabWidth |
+| 縮排與 Tab（僅此分頁） → 此分頁的縮排寬度… | — | — | menuIndentWidth |
+| 縮排與 Tab（僅此分頁） → 縮排設定沿用上層 | — | — | menuInheritIndentation |
+| 縮排與 Tab（僅此分頁） → 更多縮排設定… | — | — | menuIndentOptions |
 | 插入 → 插入程式碼片段… | — | — | menuInsertSnippet |
 | 插入 → 插入定位(Tab)字元 | Ctrl+~ | Ctrl+` | menuInsertTabChar |
 | 插入 → 插入日期與時間 | F7 | F7 | menuInsertDateTime |
@@ -282,6 +288,7 @@
 | 外觀 → 側欄 | — | — | menuSideBar |
 | 外觀 → 將焦點移至側欄 | — | — | menuFocusSideBar |
 | 外觀 → 文件縮圖 | — | — | menuMinimap |
+| 外觀 → 顯示設定… | — | — | menuDisplayOptions |
 | 視圖與分頁群組 → 分割視圖 | Ctrl+Alt+2 | Ctrl+Alt+2 | menuSplitView |
 | 視圖與分頁群組 → 新增視圖 | — | — | menuAddView |
 | 視圖與分頁群組 → 關閉視圖 | — | — | menuCloseView |

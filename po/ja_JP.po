@@ -3848,3 +3848,35 @@ msgstr "Sublime ナビゲーションショートカット(&N)"
 #: src/MadOptionsDialog.cpp
 msgid "View menu scope"
 msgstr "表示メニューの適用範囲"
+
+#: src/MadEditFrame.cpp
+msgid "Indentation (this tab)"
+msgstr "インデント（このタブのみ）"
+
+#: src/MadEditFrame.cpp
+msgid "Toggle auto indent for this tab"
+msgstr "このタブの自動インデントを切り替え"
+
+#: src/MadEditFrame.cpp
+msgid "Use spaces for tabs in this tab"
+msgstr "このタブでタブ文字を空白に置換"
+
+#: src/MadEditFrame.cpp
+msgid "Tab width for this tab..."
+msgstr "このタブのタブ幅…"
+
+#: src/MadEditFrame.cpp
+msgid "Indent width for this tab..."
+msgstr "このタブのインデント幅…"
+
+#: src/MadEditFrame.cpp
+msgid "Inherit indentation settings"
+msgstr "インデント設定を継承"
+
+#: src/MadEditFrame.cpp
+msgid "More indentation settings..."
+msgstr "その他のインデント設定…"
+
+#: src/MadEditFrame.cpp
+msgid "Display settings..."
+msgstr "表示設定…"
