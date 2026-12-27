@@ -11,6 +11,7 @@
 #include <wx/colour.h>
 #include <wx/sizer.h>
 #include <wx/window.h>
+#include <wx/msgdlg.h>
 #ifdef __WXGTK__
 #include <wx/checkbox.h>
 #include <wx/radiobut.h>
@@ -23,6 +24,13 @@
 #include <wx/stdpaths.h>
 
 #include "MadUtils.h"
+
+bool MadDialog::Confirm(wxWindow *parent, const wxString &message)
+{
+    wxMessageDialog dialog(wxGetTopLevelParent(parent), message, _("Confirm changes"),
+                           wxOK | wxCANCEL | wxCANCEL_DEFAULT | wxICON_WARNING);
+    return dialog.ShowModal() == wxID_OK;
+}
 
 void MadDialog::ResizeItem(wxSizer* sizer, wxWindow* item, int ax, int ay)
 {

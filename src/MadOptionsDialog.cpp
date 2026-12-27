@@ -310,7 +310,23 @@ public:
         mode->Append(_("Developer"));
         mode->Append(_("Custom"));
         mode->Bind(wxEVT_CHOICE, [this](wxCommandEvent &) {
-            draft.Select(MadPerformanceMode(mode->GetSelection()));
+            auto next = draft;
+            next.Select(MadPerformanceMode(mode->GetSelection()));
+            if (draft.Selection() == MadPerformanceMode::Custom)
+            {
+                for (size_t i = 0; i < options.size(); ++i)
+                {
+                    if (next.Selected(MadFeature(i)) == draft.Selected(MadFeature(i))) continue;
+                    if (!MadDialog::Confirm(this, _("Replace your custom performance settings with this preset?") +
+                                           "\n\n" + mode->GetStringSelection()))
+                    {
+                        ShowSelection();
+                        return;
+                    }
+                    break;
+                }
+            }
+            draft = next;
             ShowSelection();
         });
         row->Add(mode, 1, wxALIGN_CENTER_VERTICAL);
@@ -620,6 +636,17 @@ public:
             personal[i]->SetName(key);
             local[i]->SetName("Document" + key);
             local[i]->Append(_("Inherit"));
+            local[i]->Bind(wxEVT_CHOICE, [this, i](wxCommandEvent &) {
+                if (!local[i]->GetSelection() && draft.local[i] &&
+                    !MadDialog::Confirm(this, _("Remove this override and inherit the setting?") +
+                                        "\n\n" + TopicTitle(V::Describe(i).key)))
+                {
+                    const int base = i == V::Spacing ? 100 : 0;
+                    local[i]->SetSelection(1 + *draft.local[i] - base);
+                    return;
+                }
+                ReadView();
+            });
             wxArrayString choices;
             if (i == V::Wrap)
             {
@@ -647,6 +674,8 @@ public:
         promote->SetName("UseViewAsDefault");
         promote->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) {
             ReadView();
+            if (draft.local == V::Overrides{} ||
+                !MadDialog::Confirm(this, _("Copy this tab's display overrides to your defaults and clear the overrides? Other tabs using these defaults will also change."))) return;
             for (size_t i = 0; i < V::FieldCount; ++i)
                 if (draft.local[i]) draft.defaults[i] = *draft.local[i];
             draft.local = {};
@@ -654,9 +683,14 @@ public:
         });
         buttons->Add(promote, 0, wxRIGHT, gap);
         auto *reset = new wxButton(this, wxID_ANY, _("Reset display defaults"));
+        reset->SetName("ResetDisplayDefaults");
         reset->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) {
             ReadView();
-            for (size_t i = 0; i < V::FieldCount; ++i) draft.defaults[i] = V::Describe(i).fallback;
+            auto defaults = draft.defaults;
+            for (size_t i = 0; i < V::FieldCount; ++i) defaults[i] = V::Describe(i).fallback;
+            if (draft.defaults == defaults ||
+                !MadDialog::Confirm(this, _("Reset all nine display defaults? Tab overrides will be kept."))) return;
+            draft.defaults = defaults;
             ShowView();
         });
         buttons->Add(reset);
@@ -754,6 +788,7 @@ void MadOptionsDialog::CreatePreferences()
     auto *reset = new wxButton(edit, wxID_ANY, _("Reset editing defaults"));
     reset->SetName("ResetEditingDefaults");
     reset->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) {
+        if (!MadDialog::Confirm(this, _("Reset personal indentation, character pairing and trim-on-save settings? Other layers and wrapping will be kept."))) return;
         m_Editing.layers.user = {};
         LoadEditing();
     });
@@ -1748,18 +1783,10 @@ void MadOptionsDialog::WxButtonAddKeyClick(wxCommandEvent& event)
         wxString key=WxEditKey->GetValue();
         if(g_CommandItemOfNewKey!=NULL) // new key is assigned to another command
         {
-            /*
-            wxMessageDialog dlg(this, key +wxT(": ") +WxEditKeyHint->GetValue() +wxT("\n\n") + wxString(_("Do you want to reassign this key?")),
-                wxT("MadEdit Nova"), wxYES_NO|wxICON_QUESTION );
-            if(dlg.ShowModal()!=wxID_YES)
-            {
-                return;
-            }
-            */
-
-            //delete the key from g_CommandItemOfNewKey
-            int idx=g_CommandItemOfNewKey->keys.Index(key.c_str(), false);
-            wxASSERT(idx>=0);
+            int idx = g_CommandItemOfNewKey->keys.Index(key, false);
+            if (idx == wxNOT_FOUND || !MadDialog::Confirm(this,
+                _("Reassign this shortcut and remove it from its current command?") +
+                "\n\n" + key + "\n" + WxEditKeyHint->GetValue())) return;
             g_CommandItemOfNewKey->keys.RemoveAt(idx);
             if(FindItemInList(g_CommandItemOfNewKey, ChangedTreeItemDataList)==false)
             {
@@ -1788,6 +1815,8 @@ void MadOptionsDialog::WxButtonDeleteKeyClick(wxCommandEvent& event)
 {
     if(g_SelectedCommandItem!=NULL && g_SelectedKeyId >= 0)
     {
+        if (!MadDialog::Confirm(this, _("Delete this shortcut?") + "\n\n" +
+                               g_SelectedCommandItem->keys[g_SelectedKeyId])) return;
         g_SelectedCommandItem->keys.RemoveAt(g_SelectedKeyId);
 
         WxListBoxKeys->Set(g_SelectedCommandItem->keys);

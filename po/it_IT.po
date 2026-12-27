@@ -3816,3 +3816,43 @@ msgstr "Altre impostazioni di rientro…"
 #: src/MadEditFrame.cpp
 msgid "Display settings..."
 msgstr "Impostazioni di visualizzazione…"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Confirm changes"
+msgstr "Conferma modifiche"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Replace your custom performance settings with this preset?"
+msgstr "Sostituire le impostazioni personalizzate delle prestazioni con questo profilo?"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Remove this override and inherit the setting?"
+msgstr "Rimuovere questa impostazione e usare quella ereditata?"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Copy this tab's display overrides to your defaults and clear the overrides? Other tabs using these defaults will also change."
+msgstr "Copiare le impostazioni di visualizzazione della scheda nei valori predefiniti e rimuovere le eccezioni? Cambieranno anche le altre schede che usano questi valori."
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Reset all nine display defaults? Tab overrides will be kept."
+msgstr "Ripristinare tutti e nove i valori predefiniti di visualizzazione? Le eccezioni delle schede saranno mantenute."
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Reset personal indentation, character pairing and trim-on-save settings? Other layers and wrapping will be kept."
+msgstr "Ripristinare le impostazioni personali di rientro, coppie di caratteri e rimozione degli spazi finali al salvataggio? Gli altri livelli e il ritorno a capo resteranno invariati."
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Reassign this shortcut and remove it from its current command?"
+msgstr "Riassegnare questa scorciatoia e rimuoverla dal comando attuale?"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Delete this shortcut?"
+msgstr "Eliminare questa scorciatoia?"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Reset all editing overrides in this layer?"
+msgstr "Rimuovere tutte le personalizzazioni di modifica di questo livello?"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Remove this tab's indentation and Tab overrides? Character pairing and trim-on-save settings will be kept."
+msgstr "Rimuovere le personalizzazioni di rientro e tabulazione per questa scheda? Le impostazioni di coppie di caratteri e rimozione degli spazi finali resteranno invariate."

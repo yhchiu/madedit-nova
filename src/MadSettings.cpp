@@ -1,4 +1,5 @@
 #include "MadSettings.h"
+#include "MadUtils.h"
 #include "MadEditFrame.h"
 #include "MadEdit/MadEdit.h"
 #include <wx/choice.h>
@@ -299,7 +300,10 @@ bool MadSettings::Draft::Edit(wxWindow &parent)
             int selection = boxes[i]->GetSelection();
             auto &entry = (*scopes[scope->GetSelection()])[i];
             if (selection) entry = selection - (i >= Spaces);
-            else entry.reset();
+            else if (entry && MadDialog::Confirm(&dialog,
+                     _("Remove this override and inherit the setting?") + "\n\n" +
+                     scope->GetStringSelection() + " / " + wxGetTranslation(Describe(i).label)))
+                entry.reset();
             update();
         });
         table->Add(box, 0, wxEXPAND);
@@ -313,7 +317,10 @@ bool MadSettings::Draft::Edit(wxWindow &parent)
     auto *reset = new wxButton(&dialog, wxID_ANY, _("Reset this layer"));
     reset->SetName("ResetLayer");
     reset->Bind(wxEVT_BUTTON, [&](wxCommandEvent &) {
-        *scopes[scope->GetSelection()] = Values{};
+        auto &current = *scopes[scope->GetSelection()];
+        if (current == Values{} || !MadDialog::Confirm(&dialog,
+            _("Reset all editing overrides in this layer?") + "\n\n" + scope->GetStringSelection())) return;
+        current = {};
         update();
     });
     layout->Add(reset, 0, wxLEFT | wxRIGHT, gap);

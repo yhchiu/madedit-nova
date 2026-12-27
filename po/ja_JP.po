@@ -3880,3 +3880,43 @@ msgstr "その他のインデント設定…"
 #: src/MadEditFrame.cpp
 msgid "Display settings..."
 msgstr "表示設定…"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Confirm changes"
+msgstr "変更の確認"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Replace your custom performance settings with this preset?"
+msgstr "このプリセットでカスタムのパフォーマンス設定を置き換えますか？"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Remove this override and inherit the setting?"
+msgstr "この上書きを解除して上位の設定を継承しますか？"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Copy this tab's display overrides to your defaults and clear the overrides? Other tabs using these defaults will also change."
+msgstr "このタブの表示設定を既定値にコピーして、上書きを解除しますか？既定値を使う他のタブも変わります。"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Reset all nine display defaults? Tab overrides will be kept."
+msgstr "表示の既定値を全 9 項目リセットしますか？タブごとの設定は保持されます。"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Reset personal indentation, character pairing and trim-on-save settings? Other layers and wrapping will be kept."
+msgstr "インデント、文字のペア補完、保存時の行末空白削除の個人設定をリセットしますか？他の階層と折り返し設定は保持されます。"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Reassign this shortcut and remove it from its current command?"
+msgstr "このショートカットを現在のコマンドから外して再割り当てしますか？"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Delete this shortcut?"
+msgstr "このショートカットを削除しますか？"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Reset all editing overrides in this layer?"
+msgstr "この階層の編集設定の上書きをすべて解除しますか？"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Remove this tab's indentation and Tab overrides? Character pairing and trim-on-save settings will be kept."
+msgstr "このタブのインデントとタブ幅の上書きを解除しますか？文字のペア補完と保存時の行末空白削除の設定は保持されます。"

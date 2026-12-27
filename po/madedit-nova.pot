@@ -3955,3 +3955,43 @@ msgstr ""
 #: src/MadEditFrame.cpp
 msgid "Display settings..."
 msgstr ""
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Confirm changes"
+msgstr ""
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Replace your custom performance settings with this preset?"
+msgstr ""
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Remove this override and inherit the setting?"
+msgstr ""
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Copy this tab's display overrides to your defaults and clear the overrides? Other tabs using these defaults will also change."
+msgstr ""
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Reset all nine display defaults? Tab overrides will be kept."
+msgstr ""
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Reset personal indentation, character pairing and trim-on-save settings? Other layers and wrapping will be kept."
+msgstr ""
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Reassign this shortcut and remove it from its current command?"
+msgstr ""
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Delete this shortcut?"
+msgstr ""
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Reset all editing overrides in this layer?"
+msgstr ""
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Remove this tab's indentation and Tab overrides? Character pairing and trim-on-save settings will be kept."
+msgstr ""

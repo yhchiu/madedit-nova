@@ -4672,3 +4672,43 @@ msgstr "更多縮排設定…"
 #: src/MadEditFrame.cpp
 msgid "Display settings..."
 msgstr "顯示設定…"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Confirm changes"
+msgstr "確認變更"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Replace your custom performance settings with this preset?"
+msgstr "要以此預設模式取代自訂的效能設定嗎？"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Remove this override and inherit the setting?"
+msgstr "要移除此項覆寫，改為沿用上層設定嗎？"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Copy this tab's display overrides to your defaults and clear the overrides? Other tabs using these defaults will also change."
+msgstr "要將此分頁的顯示覆寫設為個人預設值，並清除此分頁的覆寫嗎？其他沿用這些預設值的分頁也會變更。"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Reset all nine display defaults? Tab overrides will be kept."
+msgstr "要重設全部九項顯示預設值嗎？各分頁的覆寫會保留。"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Reset personal indentation, character pairing and trim-on-save settings? Other layers and wrapping will be kept."
+msgstr "要重設個人的縮排、字元配對和儲存時刪除行尾空格設定嗎？其他層級和折行設定會保留。"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Reassign this shortcut and remove it from its current command?"
+msgstr "要重新指派此快捷鍵，並從原指令移除嗎？"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Delete this shortcut?"
+msgstr "要刪除此快捷鍵嗎？"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Reset all editing overrides in this layer?"
+msgstr "要清除此層級的所有編輯設定覆寫嗎？"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Remove this tab's indentation and Tab overrides? Character pairing and trim-on-save settings will be kept."
+msgstr "要讓此分頁的縮排與 Tab 設定沿用上層嗎？字元配對和儲存時刪除行尾空格的設定會保留。"

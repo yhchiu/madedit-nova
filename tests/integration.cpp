@@ -21,6 +21,7 @@
 #include <wx/file.h>
 #include <wx/choice.h>
 #include <wx/modalhook.h>
+#include <wx/msgdlg.h>
 #include <wx/filename.h>
 #include <memory>
 #include <set>
@@ -3406,6 +3407,41 @@ static void testPerformanceLifecycle()
     CHECK(frame->ExecuteCommand("menuCloseAll"));
 }
 
+// Require an explicit response and verify the actual native dialog flags.
+struct ConfirmHook : wxModalDialogHook
+{
+    wxString message;
+    int count = 0;
+    bool accept = false;
+    int Enter(wxDialog *dialog) override
+    {
+        auto *prompt = dynamic_cast<wxMessageDialog *>(dialog);
+        if (!prompt || prompt->GetCaption() != "Confirm changes") return wxID_NONE;
+        CHECK(prompt->GetMessageDialogStyle() & wxCANCEL_DEFAULT);
+        CHECK(prompt->GetMessageDialogStyle() & wxCANCEL);
+        message = prompt->GetMessage();
+        ++count;
+        return accept ? wxID_OK : wxID_CANCEL;
+    }
+};
+
+static void clickSetting(wxWindow *dialog, const wxString &name)
+{
+    auto *button = dialog->FindWindow(name);
+    CHECK(button && button->IsEnabled());
+    wxCommandEvent click(wxEVT_BUTTON, button->GetId());
+    button->ProcessWindowEvent(click);
+}
+
+static void chooseSetting(wxWindow *dialog, const wxString &name, int index)
+{
+    auto *choice = wxDynamicCast(dialog->FindWindow(name), wxChoice);
+    CHECK(choice && choice->IsEnabled());
+    choice->SetSelection(index);
+    wxCommandEvent change(wxEVT_CHOICE, choice->GetId());
+    choice->ProcessWindowEvent(change);
+}
+
 static void testPerformanceOptions()
 {
     using Mode = MadPerformanceMode;
@@ -3440,7 +3476,14 @@ static void testPerformanceOptions()
                 CHECK(mode->GetSelection() == int(Mode::Custom));
                 CHECK(box(F::WatchWorkspace)->GetValue() && box(F::GitStatus)->GetValue());
                 CHECK(box(F::PythonPlugins)->GetValue());
+                ConfirmHook prompt;
+                prompt.Register();
                 select(Mode::Light);
+                CHECK(prompt.count == 1 && mode->GetSelection() == int(Mode::Custom));
+                CHECK(box(F::PythonPlugins)->IsChecked());
+                prompt.accept = true;
+                select(Mode::Light);
+                CHECK(prompt.count == 2 && mode->GetSelection() == int(Mode::Light));
                 return wxID_OK;
             }
             CHECK(mode->GetSelection() == int(Mode::Light));
@@ -3838,6 +3881,85 @@ static void testPreferenceNavigation()
     CHECK(frame.ExecuteCommand("menuCloseAll"));
 }
 
+static void testPreferenceResets()
+{
+    auto &frame = *g_MainFrame;
+    CHECK(frame.ExecuteCommand("menuNew"));
+    auto initial = frame.Display().Preferences(g_ActiveMadEdit);
+    struct Hook : wxModalDialogHook
+    {
+        int Enter(wxDialog *dialog) override
+        {
+            auto *options = dynamic_cast<MadOptionsDialog *>(dialog);
+            CHECK(options);
+            ConfirmHook prompt;
+            prompt.Register();
+            options->WxCheckBoxAutoIndent->SetValue(false);
+            clickSetting(dialog, "ResetEditingDefaults");
+            CHECK(prompt.count == 1 && !options->WxCheckBoxAutoIndent->IsChecked());
+            prompt.accept = true;
+            clickSetting(dialog, "ResetEditingDefaults");
+            CHECK(prompt.count == 2 && options->WxCheckBoxAutoIndent->IsChecked());
+
+            auto *numbers = wxDynamicCast(dialog->FindWindow("DisplayLineNumber"), wxChoice);
+            auto *local = wxDynamicCast(dialog->FindWindow("DocumentDisplayLineNumber"), wxChoice);
+            CHECK(numbers && local);
+            numbers->SetSelection(0);
+            chooseSetting(dialog, "DocumentDisplayLineNumber", 2);
+            prompt.accept = false;
+            chooseSetting(dialog, "DocumentDisplayLineNumber", 0);
+            CHECK(prompt.count == 3 && local->GetSelection() == 2);
+            clickSetting(dialog, "UseViewAsDefault");
+            CHECK(prompt.count == 4 && local->GetSelection() == 2 && numbers->GetSelection() == 0);
+            prompt.accept = true;
+            clickSetting(dialog, "UseViewAsDefault");
+            CHECK(prompt.count == 5 && !local->GetSelection() && numbers->GetSelection() == 1);
+            clickSetting(dialog, "UseViewAsDefault");
+            CHECK(prompt.count == 5);
+            prompt.accept = false;
+            clickSetting(dialog, "ResetDisplayDefaults");
+            CHECK(prompt.count == 6 && numbers->GetSelection() == 1);
+            prompt.accept = true;
+            clickSetting(dialog, "ResetDisplayDefaults");
+            CHECK(prompt.count == 7 && !numbers->GetSelection());
+
+            // Move a shortcut between two commands in the draft and delete it.
+            auto *owner = options->FindKeyInList("Ctrl-P");
+            auto *target = options->FindKeyInList("Ctrl-W");
+            auto *key = wxDynamicCast(dialog->FindWindow("WxEditKey"), wxTextCtrl);
+            CHECK(owner && target && owner != target && key);
+            wxTreeEvent select(wxEVT_TREE_SEL_CHANGED);
+            select.SetItem(target->GetId());
+            options->WxTreeCtrl1SelChanged(select);
+            key->SetValue("Ctrl-P");
+            options->UpdateKeyHint();
+            wxCommandEvent event;
+            prompt.accept = false;
+            options->WxButtonAddKeyClick(event);
+            CHECK(prompt.count == 8 && options->FindKeyInList("Ctrl-P") == owner);
+            CHECK(options->ChangedTreeItemDataList.empty());
+            prompt.accept = true;
+            options->WxButtonAddKeyClick(event);
+            CHECK(prompt.count == 9 && options->FindKeyInList("Ctrl-P") == target);
+            event.SetInt(target->keys.Index("Ctrl-P"));
+            options->WxListBoxKeysSelected(event);
+            prompt.accept = false;
+            options->WxButtonDeleteKeyClick(event);
+            CHECK(prompt.count == 10 && options->FindKeyInList("Ctrl-P") == target);
+            prompt.accept = true;
+            options->WxButtonDeleteKeyClick(event);
+            CHECK(prompt.count == 11 && !options->FindKeyInList("Ctrl-P"));
+            return wxID_CANCEL;
+        }
+    } hook;
+    hook.Register();
+    CHECK(frame.ExecuteCommand("menuOptions"));
+    hook.Unregister();
+    CHECK(frame.Display().Preferences(g_ActiveMadEdit).defaults == initial.defaults);
+    CHECK(lookup("menuPrint").keys[0] == "Ctrl-P");
+    CHECK(frame.ExecuteCommand("menuCloseAll"));
+}
+
 static void testDisplayPreferences()
 {
     using V = MadDisplay;
@@ -3956,7 +4078,14 @@ static void testIndentationCommands()
     CHECK(frame.ExecuteCommand("menuNew") && g_ActiveMadEdit->GetAutoIndent());
     CHECK(!g_ActiveMadEdit->GetInsertSpacesInsteadOfTab());
     CHECK(frame.ExecuteCommand("menuClose") && g_ActiveMadEdit == editor);
+    ConfirmHook prompt;
+    prompt.Register();
+    CHECK(frame.ExecuteCommand("menuInheritIndentation") && !editor->GetAutoIndent());
+    CHECK(prompt.count == 1 && editor->GetInsertSpacesInsteadOfTab());
+    prompt.accept = true;
     CHECK(frame.ExecuteCommand("menuInheritIndentation") && editor->GetAutoIndent());
+    CHECK(prompt.count == 2);
+    prompt.Unregister();
     CHECK(values().document == layers.document && values().user == layers.user);
     struct Hook : wxModalDialogHook
     {
@@ -4122,8 +4251,16 @@ static void testEditingSettings()
             trim->SetSelection(3);
             wxCommandEvent change(wxEVT_CHOICE, trim->GetId());
             trim->ProcessWindowEvent(change);
-            wxCommandEvent event(wxEVT_BUTTON, reset->GetId());
-            reset->ProcessWindowEvent(event);
+            ConfirmHook prompt;
+            prompt.Register();
+            chooseSetting(dialog, "TrimTrailingSpacesOnSave", 0);
+            CHECK(prompt.count == 1 && trim->GetSelection() == 3);
+            clickSetting(dialog, "ResetLayer");
+            CHECK(prompt.count == 2 && prompt.message.Contains("Document") && trim->GetSelection() == 3);
+            CHECK(source->GetLabel() == "Document");
+            prompt.accept = true;
+            clickSetting(dialog, "ResetLayer");
+            CHECK(prompt.count == 3);
             CHECK(source->GetLabel() == "Project" && trim->GetSelection() == 0);
             return save ? wxID_OK : wxID_CANCEL;
         }
@@ -5082,6 +5219,7 @@ public:
             testEditingSettings();
             testInheritedOptions();
             testPreferenceNavigation();
+            testPreferenceResets();
             testDisplayPreferences();
             testIndentationCommands();
             testTrimOptions();

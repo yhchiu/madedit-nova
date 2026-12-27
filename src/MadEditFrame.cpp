@@ -1973,6 +1973,7 @@ MadEditFrame::MadEditFrame( wxWindow *parent, wxWindowID id, const wxString &tit
             break;
         }
         case menuInheritIndentation:
+            if (!MadDialog::Confirm(this, _("Remove this tab's indentation and Tab overrides? Character pairing and trim-on-save settings will be kept."))) return;
             for (auto field : {F::TabColumns, F::IndentColumns, F::Spaces, F::AutoIndent}) values[field].reset();
             break;
         }

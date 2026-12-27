@@ -3796,3 +3796,43 @@ msgstr "更多缩进设置…"
 #: src/MadEditFrame.cpp
 msgid "Display settings..."
 msgstr "显示设置…"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Confirm changes"
+msgstr "确认更改"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Replace your custom performance settings with this preset?"
+msgstr "要用此预设模式替换自定义性能设置吗？"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Remove this override and inherit the setting?"
+msgstr "要移除此项覆盖并继承上层设置吗？"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Copy this tab's display overrides to your defaults and clear the overrides? Other tabs using these defaults will also change."
+msgstr "要将此标签页的显示设置设为个人默认值并清除此页的覆盖吗？其他使用这些默认值的标签页也会更改。"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Reset all nine display defaults? Tab overrides will be kept."
+msgstr "要重置全部九项显示默认值吗？将保留各标签页的覆盖。"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Reset personal indentation, character pairing and trim-on-save settings? Other layers and wrapping will be kept."
+msgstr "要重置个人的缩进、字符配对和保存时删除行尾空格设置吗？其他层级和折行设置将保留。"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Reassign this shortcut and remove it from its current command?"
+msgstr "要重新分配此快捷键并从原命令移除吗？"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Delete this shortcut?"
+msgstr "要删除此快捷键吗？"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Reset all editing overrides in this layer?"
+msgstr "要清除此层级的所有编辑设置覆盖吗？"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
+msgid "Remove this tab's indentation and Tab overrides? Character pairing and trim-on-save settings will be kept."
+msgstr "要让此标签页的缩进和 Tab 设置继承上层吗？字符配对和保存时删除行尾空格的设置将保留。"

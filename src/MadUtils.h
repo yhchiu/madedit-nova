@@ -15,6 +15,7 @@ class wxWindow;
 
 namespace MadDialog
 {
+    bool Confirm(wxWindow *parent, const wxString &message);
     void ResizeItem(wxSizer* sizer, wxWindow* item, int ax, int ay);
 }
 
