@@ -1899,18 +1899,14 @@ MadEditFrame::MadEditFrame( wxWindow *parent, wxWindowID id, const wxString &tit
 
     MadSyntax::SetAttributeFilePath(g_MadEditHomeDir + wxT("syntax/"));
 
-#if defined(__WXMSW__)
-    MadSyntax::AddSyntaxFilesPath(g_MadEditAppDir + wxT("syntax/"));
-#elif defined(__WXGTK__) // linux
     MadSyntax::AddSyntaxFilesPath(g_MadEditAppDir + wxT("syntax/"));
     MadSyntax::AddSyntaxFilesPath(g_MadEditHomeDir + wxT("syntax/"));
+#if defined(__WXGTK__)
     #if defined (DATA_DIR)
     MadSyntax::AddSyntaxFilesPath(wxT(DATA_DIR"/madedit-nova/syntax/"));
     #else
     MadSyntax::AddSyntaxFilesPath(wxT("/usr/share/madedit-nova/syntax/"));
     #endif
-#else // other platform
-    MadSyntax::AddSyntaxFilesPath(g_MadEditAppDir + wxT("syntax/"));
 #endif
 
     CreateGUIControls();
@@ -2583,7 +2579,7 @@ void MadEditFrame::RestoreSession(wxString &reload)
     auto status = MadSessionResult::Missing;
     if (m_Config->ReadBool("/MadEdit/HotExit", false))
     {
-        m_Session = std::make_unique<MadSessionStore>(true);
+        m_Session = std::make_unique<MadSessionStore>(true, g_MadEditHomeDir + "session");
         status = m_Session->Load(session);
     }
     if (status == MadSessionResult::Ok)
@@ -2693,7 +2689,7 @@ try
     if (!m_Session)
     {
         // Enabled after startup. Do not overwrite a session from another run.
-        auto store = std::make_unique<MadSessionStore>(true);
+        auto store = std::make_unique<MadSessionStore>(true, g_MadEditHomeDir + "session");
         MadSession previous;
         auto result = store->Load(previous);
         if (result == MadSessionResult::Ok) return MadSessionResult::InUse;

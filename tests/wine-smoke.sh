@@ -31,6 +31,10 @@ cleanup() {
         kill "$pid" 2>/dev/null || true
         wait "$pid" 2>/dev/null || true
     fi
+    if [ -n "${other_pid-}" ]; then
+        kill "$other_pid" 2>/dev/null || true
+        wait "$other_pid" 2>/dev/null || true
+    fi
     if [ "$result" -ne 0 ] && [ -s "$work/wine.log" ]; then
         cat "$work/wine.log" >&2
     fi
@@ -46,6 +50,8 @@ cd "$work"
 printf 'abc\r\n' > first.txt
 printf '[MadEdit]\r\nDarkTheme=1\r\nMinimap=1\r\n' > MadEdit.cfg
 printf 'WindowTop=440\r\nWindowLeft=80\r\nWindowWidth=640\r\nWindowHeight=360\r\n' >> MadEdit.cfg
+cp MadEdit.cfg legacy.cfg
+touch madedit-nova.portable
 # Initialize the prefix before searching for windows. Wine's setup dialog
 # can disappear while xdotool is enumerating the X11 window tree.
 "$2" wineboot.exe -i >wine.log 2>&1
@@ -59,6 +65,28 @@ if [ -f process-tests.exe ]; then "$2" ./process-tests.exe >>wine.log 2>&1; fi
 "$2" ./MadEditNova.exe first.txt >>wine.log 2>&1 &
 pid=$!
 main=$(timeout 45 xdotool search --sync --onlyvisible --limit 1 --name 'MadEdit Nova - .*first[.]txt')
+# The marker in the working directory must not affect a separate installed
+# copy. Both instances should own their own window and save different settings.
+local_data=$(echo "$WINEPREFIX"/drive_c/users/*/AppData/Local)
+test -d "$local_data"
+installed="$local_data/madedit-nova/madedit-nova.cfg"
+test ! -e "$installed"
+mkdir -p installed "$local_data/Programs/MadEdit"
+cp MadEditNova.exe installed/
+printf '[MadEdit]\r\nDarkTheme=0\r\nMinimap=0\r\nLegacyTest=1\r\n' > "$local_data/Programs/MadEdit/MadEdit.cfg"
+printf 'test\r\n' > other.txt
+"$2" ./installed/MadEditNova.exe other.txt >>wine.log 2>&1 &
+other_pid=$!
+other=$(timeout 15 xdotool search --sync --onlyvisible --limit 1 --name 'MadEdit Nova - .*other[.]txt')
+test "$main" != "$other"
+xdotool windowfocus --sync "$other" key --delay 120 alt+F4
+timeout 10 tail --pid="$other_pid" -f /dev/null
+wait "$other_pid"
+other_pid=
+grep -q '^LegacyTest=1' "$installed"
+grep -q '^WindowWidth=' "$installed"
+test ! -e installed/MadEdit.cfg
+test ! -e installed/data
 # Edit and View must fit below the menu bar just like the short Help menu.
 menu_top() {
     xdotool key --delay 120 "alt+$1"
@@ -106,7 +134,9 @@ timeout 15 tail --pid="$pid" -f /dev/null
 wait "$pid"
 pid=
 printf 'xhelloAbcq\r\n' | cmp - first.txt
-# The renamed program must save back into the same portable profile.
-grep -q '^WindowWidth=' MadEdit.cfg
-grep -q '^DarkTheme=1' MadEdit.cfg
+# Portable upgrades only read the local legacy file. New settings live in data.
+cmp legacy.cfg MadEdit.cfg
+grep -q '^WindowWidth=' data/madedit-nova/madedit-nova.cfg
+grep -q '^DarkTheme=1' data/madedit-nova/madedit-nova.cfg
+grep -q '^DarkTheme=0' "$installed"
 test ! -e MadEditNova.cfg

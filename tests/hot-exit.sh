@@ -16,11 +16,12 @@ cd "$work/app"
 profile() {
     export HOME="$work/$1"
     export XDG_CONFIG_HOME="$HOME/config" XDG_DATA_HOME="$HOME/data"
+    export MADEDIT_TEST_PROFILE="$HOME/.madedit-nova"
     mkdir -p "$HOME"
 }
 run() {
     echo "Hot Exit $1"
-    MADEDIT_TEST_STEP=$1 ./madedit-hot-exit
+    MADEDIT_TEST_STEP=$1 "$work/app/madedit-hot-exit"
 }
 profile first
 run disabled
@@ -43,7 +44,7 @@ run external
 run conflict
 profile damaged
 run seed
-printf invalid > "$HOME/.madedit/session/tabs.bin"
+printf invalid > "$MADEDIT_TEST_PROFILE/session/tabs.bin"
 run corrupt
 profile recovery
 run recovery-seed
@@ -51,3 +52,27 @@ printf edit > original.txt
 run recovery-reopen
 run both-seed
 run both-reopen
+
+# Run the very same binary from a different working directory. The portable
+# copy must ignore both host profiles, including old settings and drafts.
+profile portable
+cd "$HOME"
+test ! -e "$work/app/data"
+mkdir .madedit .madedit-nova
+printf '[MadEdit]\nHotExit=1\n' > .madedit/madedit.cfg
+cp .madedit/madedit.cfg .madedit-nova/madedit-nova.cfg
+touch "$work/app/madedit-nova.portable"
+export MADEDIT_TEST_PROFILE="$work/app/data/madedit-nova"
+run recovery-seed
+test -s "$MADEDIT_TEST_PROFILE/madedit-nova.cfg"
+test -d "$MADEDIT_TEST_PROFILE/recovery"
+printf edit > original.txt
+run recovery-reopen
+test -s "$MADEDIT_TEST_PROFILE/session/tabs.bin"
+run both-seed
+run both-reopen
+test -s "$MADEDIT_TEST_PROFILE/FontWidth.dat"
+test ! -e .madedit-nova/FontWidth.dat
+test ! -e .madedit-nova/session
+test ! -e .madedit-nova/recovery
+cmp .madedit/madedit.cfg .madedit-nova/madedit-nova.cfg

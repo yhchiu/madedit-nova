@@ -6,7 +6,6 @@
 #include "MadOptionsDialog.h"
 #include <wx/file.h>
 #include <wx/modalhook.h>
-#include <wx/stdpaths.h>
 #include <stdexcept>
 #include <wx/stopwatch.h>
 #include <sys/resource.h>
@@ -100,7 +99,9 @@ class SessionApp : public MadEditApp
             CHECK(StringToShortCut("Ctrl-Slash") == StringToShortCut("Ctrl-/"));
             CHECK(MadEdit::ms_KeyBindings.GetKeyByMenuText("menuToggleComment") == "Ctrl-/");
         }
-        const auto folder = wxStandardPaths::Get().GetUserLocalDataDir() + "/session";
+        wxString profile;
+        CHECK(wxGetEnv("MADEDIT_TEST_PROFILE", &profile));
+        const auto folder = profile + "/session";
         const auto batch = folder + "/tabs.bin";
         const auto original = wxGetCwd() + "/original.txt";
         const auto other = wxGetCwd() + "/clean.txt";
@@ -108,7 +109,7 @@ class SessionApp : public MadEditApp
         const std::string base = "\xa4\xa4\r\n", edited = "\xa4\xa4!";
         const std::string draft = "\xef\xbb\xbf草稿";
 
-        const auto recovery = wxStandardPaths::Get().GetUserLocalDataDir() + "/recovery";
+        const auto recovery = profile + "/recovery";
         auto wait = [&] {
             wxStopWatch elapsed;
             while (frame->Recovery().Pending() && elapsed.Time() < 8000)
@@ -338,7 +339,7 @@ public:
         choices.Register();
         if (!MadEditApp::OnInit()) return false;
         CHECK(GetAppDisplayName() == "MadEdit Nova");
-        CHECK(GetAppName() == "madedit");
+        CHECK(GetAppName() == "madedit-nova");
         return true;
     }
     int OnRun() override

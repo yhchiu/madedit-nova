@@ -8,7 +8,7 @@ work=$(mktemp -d)
 export HOME="$work" XDG_CONFIG_HOME="$work/config" XDG_DATA_HOME="$work/data"
 export LC_ALL=C.UTF-8 GDK_BACKEND=x11 GSETTINGS_BACKEND=memory NO_AT_BRIDGE=1
 trap 'if [ -n "${pid-}" ]; then kill "$pid" 2>/dev/null || :; fi; rm -rf "$work"' EXIT
-mkdir -p "$work/.madedit" "$3"
+mkdir -p "$work/.madedit-nova" "$3"
 out=$3
 cp -R docs/manual/examples "$work/demo"
 # Keep screenshots out of the checkout until visually reviewed.
@@ -25,7 +25,7 @@ int main(int argc, char **argv) {
     return !picture || !gdk_pixbuf_save(picture, argv[2], "png", NULL, NULL);
 }
 C
-cat > "$work/.madedit/madedit.cfg" <<'PROFILE'
+cat > "$work/.madedit-nova/madedit-nova.cfg" <<'PROFILE'
 [MadEdit]
 WindowWidth=984
 WindowHeight=530

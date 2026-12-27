@@ -31,7 +31,6 @@ enum class MadSessionResult
 class MadSessionStore
 {
 public:
-    explicit MadSessionStore(bool enabled);
     MadSessionStore(bool enabled, const wxString &directory);
     virtual ~MadSessionStore() = default;
     MadSessionResult Load(MadSession &session);

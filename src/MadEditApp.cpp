@@ -16,6 +16,7 @@
 #include <wx/filename.h>
 #include <wx/stdpaths.h>
 #include <wx/fileconf.h>
+#include <wx/hashmap.h>
 
 #ifndef MADEDIT_INTEGRATION_TEST
 IMPLEMENT_APP(MadEditApp)
@@ -29,7 +30,6 @@ IMPLEMENT_APP(MadEditApp)
 
 wxString g_MadEditAppDir;
 wxString g_MadEditHomeDir;
-wxString g_MadEditConfigName;
 bool g_DoNotSaveSettings=false;
 bool g_ResetAllKeys=false;
 
@@ -55,6 +55,60 @@ extern const size_t g_LanguageCount = sizeof(g_LanguageValue)/sizeof(int);
 
 namespace
 {
+// The marker belongs to the package. Never infer portability from the
+// working directory, the install path or whether the executable is writable.
+wxString ProfileDirectory(bool portable)
+{
+    if (!portable)
+        return wxStandardPaths::Get().GetUserLocalDataDir();
+
+    auto root = wxFileName::DirName(g_MadEditAppDir);
+#ifdef __WXOSX__
+    // Keep mutable data beside the signed .app, outside Contents/Resources.
+    if (root.GetDirCount() < 3) return {};
+    root.RemoveLastDir();
+    root.RemoveLastDir();
+    root.RemoveLastDir();
+#endif
+    // On Linux the executable already occupies the name "madedit-nova".
+    root.AppendDir("data");
+    root.AppendDir("madedit-nova");
+    return root.GetPath();
+}
+
+wxString LegacySettings(bool portable)
+{
+#ifdef __WXMSW__
+    const wxString previous = g_MadEditAppDir + "MadEdit.cfg";
+    if (portable || wxFileExists(previous)) return previous;
+    return wxFileName(wxStandardPaths::Get().GetUserLocalDataDir()).GetPathWithSep()
+           + "Programs\\MadEdit\\MadEdit.cfg";
+#else
+    // Old Unix portable packages used the host's profile. Never import
+    // personal settings from the host into a portable copy.
+    if (portable) return {};
+#ifdef __WXOSX__
+    return wxFileName(wxStandardPaths::Get().GetUserLocalDataDir()).GetPathWithSep()
+           + "MadEdit/MadEdit.cfg";
+#else
+    return wxFileName::GetHomeDir() + "/.madedit/madedit.cfg";
+#endif
+#endif
+}
+
+bool PrepareProfile(const wxString &directory, const wxString &config, bool portable)
+{
+    wxLogNull quiet;
+    if (!wxFileName::DirName(directory).IsAbsolute() ||
+        (!wxDirExists(directory) && !wxFileName::Mkdir(directory, 0700, wxPATH_MKDIR_FULL)) ||
+        !wxFileName::IsDirWritable(directory))
+        return false;
+
+    if (wxFileExists(config)) return true;
+    const auto legacy = LegacySettings(portable);
+    return legacy.empty() || !wxFileExists(legacy) || wxCopyFile(legacy, config, false);
+}
+
 class FileConnection : public wxConnection
 {
 public:
@@ -109,13 +163,7 @@ void DeleteConfig()
 
 bool MadEditApp::OnInit()
 {
-    // Keep the pre-Nova wx paths for preferences, sessions and recovery
-    // independent of the executable or bundle name.
-#if defined(__WXMSW__) || defined(__WXOSX__)
-    SetAppName("MadEdit");
-#else
-    SetAppName("madedit");
-#endif
+    SetAppName("madedit-nova");
     SetAppDisplayName("MadEdit Nova");
 
 #ifdef __WXOSX__
@@ -126,20 +174,16 @@ bool MadEditApp::OnInit()
     g_MadEditAppDir=filename.GetPath(wxPATH_GET_VOLUME|wxPATH_GET_SEPARATOR);
 #endif
 
-#ifdef __WXMSW__
-    g_MadEditHomeDir=g_MadEditAppDir;
-#else //linux: ~/.madedit
-    g_MadEditHomeDir=wxStandardPaths::Get().GetUserDataDir() +wxFILE_SEP_PATH;
-    if(!wxDirExists(g_MadEditHomeDir))
+    const bool portable = wxFileExists(g_MadEditAppDir + "madedit-nova.portable");
+    const wxString directory = ProfileDirectory(portable);
+    const wxString config = wxFileName(directory, GetAppName() + ".cfg").GetFullPath();
+    if (!PrepareProfile(directory, config, portable))
     {
-        wxLogNull nolog; // no error message
-        wxMkdir(g_MadEditHomeDir);
+        wxMessageBox(_("Could not prepare the settings file. Check the folder and its permissions.")
+                     + "\n" + config, GetAppDisplayName(), wxOK | wxICON_ERROR);
+        return false;
     }
-#endif
-
-    //wxLogMessage(g_MadEditAppDir);
-    //wxLogMessage(g_MadEditHomeDir);
-
+    g_MadEditHomeDir = wxFileName::DirName(directory).GetPathWithSep();
 
     // parse commandline to filenames, every file is with a trailing char '|', ex: filename1|filename2|
     wxString filenames;
@@ -152,9 +196,8 @@ bool MadEditApp::OnInit()
 
 
     // init wxConfig
-    g_MadEditConfigName=g_MadEditHomeDir+ GetAppName()+ wxT(".cfg");
-
-    wxFileConfig *cfg=new wxFileConfig(wxEmptyString, wxEmptyString, g_MadEditConfigName, wxEmptyString, wxCONFIG_USE_RELATIVE_PATH|wxCONFIG_USE_NO_ESCAPE_CHARACTERS);
+    auto *cfg = new wxFileConfig(wxEmptyString, wxEmptyString, config, wxEmptyString,
+                                 wxCONFIG_USE_RELATIVE_PATH | wxCONFIG_USE_NO_ESCAPE_CHARACTERS);
     cfg->SetExpandEnvVars(false);
     cfg->SetRecordDefaults(true);
     wxFileConfig::Set(cfg);
@@ -162,14 +205,16 @@ bool MadEditApp::OnInit()
     bool bSingleInstance=true;
     cfg->Read(wxT("/MadEdit/SingleInstance"), &bSingleInstance, true);
 
-    if (bSingleInstance && m_instance.Create("madedit.lock", g_MadEditHomeDir))
-    {
 #ifdef __WXMSW__
-        const wxString service = "MadEdit";
+    // Windows mutexes and DDE services have no directory scope.
+    const wxString service = wxString::Format("MadEditNova-%08lx", wxStringHash{}(directory.Lower()));
+    const wxString lock = service + ".lock";
 #else
-        // A path selects a local Unix socket, including on Wayland.
-        const wxString service = g_MadEditHomeDir + "madedit.sock";
+    const wxString service = g_MadEditHomeDir + "madedit-nova.sock";
+    const wxString lock = "madedit-nova.lock";
 #endif
+    if (bSingleInstance && m_instance.Create(lock, g_MadEditHomeDir))
+    {
         if (m_instance.IsAnotherRunning())
         {
             wxClient client;

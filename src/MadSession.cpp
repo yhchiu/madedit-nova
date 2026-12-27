@@ -4,12 +4,12 @@
 #include <wx/dir.h>
 #include <wx/filename.h>
 #include <wx/log.h>
-#include <wx/stdpaths.h>
 #include <boost/crc.hpp>
 #include <algorithm>
 #include <cerrno>
 #include <set>
 #ifdef __WXMSW__
+#include <wx/hashmap.h>
 #include <wx/msw/wrapwin.h>
 #else
 #include <sys/stat.h>
@@ -231,10 +231,6 @@ Result WriteVerified(const MadSession &session, const wxString &pending,
 }
 }
 
-MadSessionStore::MadSessionStore(bool enabled)
-    : MadSessionStore(enabled, wxStandardPaths::Get().GetUserLocalDataDir() + wxFILE_SEP_PATH + "session")
-{}
-
 MadSessionStore::MadSessionStore(bool enabled, const wxString &directory)
     : directory(directory), enabled(enabled), current(directory + wxFILE_SEP_PATH + "tabs.bin"),
       pending(directory + wxFILE_SEP_PATH + "tabs.new")
@@ -254,7 +250,12 @@ MadSessionResult MadSessionStore::Prepare(const wxString &name)
     if (!lock)
     {
         auto candidate = std::make_unique<wxSingleInstanceChecker>();
-        if (!candidate->Create(name, directory)) return Result::Access;
+        // wxSingleInstanceChecker ignores the directory on Windows.
+        wxString lockName = name;
+#ifdef __WXMSW__
+        lockName += wxString::Format("-%08lx", wxStringHash{}(directory.Lower()));
+#endif
+        if (!candidate->Create(lockName, directory)) return Result::Access;
         if (candidate->IsAnotherRunning()) return Result::InUse;
         lock = std::move(candidate);
     }
