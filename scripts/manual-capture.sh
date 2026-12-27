@@ -124,5 +124,7 @@ keys alt+1 F9
 dialog=$(window '^Options$')
 focus "$dialog"
 xdotool windowsize "$dialog" 810 594
-keys ctrl+Page_Down ctrl+Page_Down ctrl+Page_Down ctrl+Page_Down
+keys ctrl+f
+xdotool type --delay 50 PerformanceMode
+keys ctrl+a BackSpace
 shot "$dialog" performance

@@ -3766,10 +3766,28 @@ void MadEditFrame::OnCommandPalette(wxCommandEvent &)
                     result.items.push_back({command.id, command.title, wxJoin(command.keys, ',', 0),
                                             command.title == command.original ? wxString() : command.original});
             }
+            if (!input.empty())
+                for (const auto &topic : MadOptionsDialog::Topics())
+                    if (topic.Matches(input))
+                    {
+                        const auto label = _("Options") + L"  ›  " + topic.title;
+                        result.items.push_back({"setting:" + topic.key, label, {},
+                                                MadQuickMatches(label, input) ? wxString() : input});
+                    }
             return result;
         }
 
-        void Confirm(const wxString &id) override { m_frame.ExecuteCommand(id); }
+        void Confirm(const wxString &id) override
+        {
+            wxString key;
+            if (id.StartsWith("setting:", &key))
+            {
+                wxCommandEvent open(wxEVT_MENU, menuOptions);
+                open.SetString(key);
+                m_frame.ProcessWindowEvent(open);
+            }
+            else m_frame.ExecuteCommand(id);
+        }
 
     private:
         MadEditFrame &m_frame;
@@ -6173,6 +6191,7 @@ void MadEditFrame::OnToolsOptions(wxCommandEvent& event)
     if(g_OptionsDialog==NULL) g_OptionsDialog=new MadOptionsDialog(this, -1);
 
     g_OptionsDialog->LoadOptions();
+    g_OptionsDialog->OpenTopic(event.GetString());
     if(g_OptionsDialog->ShowModal()==wxID_OK)
     {
         if (!g_OptionsDialog->SaveEditing())
@@ -6227,7 +6246,7 @@ void MadEditFrame::OnToolsOptions(wxCommandEvent& event)
         msc=g_OptionsDialog->WxCheckBoxMouseSelectToCopy->GetValue();
         m_Config->Write(wxT("MouseSelectToCopy"), msc);
 
-        mscck=g_OptionsDialog->WxRadioButtonEnable->GetValue();
+        mscck=g_OptionsDialog->WxRequireCtrl->GetValue();
         m_Config->Write(wxT("MouseSelectToCopyWithCtrlKey"), mscck);
 
         mmp=g_OptionsDialog->WxCheckBoxMiddleMouseToPaste->GetValue();

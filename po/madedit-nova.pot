@@ -3823,3 +3823,55 @@ msgstr ""
 #: src/MadOptionsDialog.cpp src/MadSettings.cpp
 msgid "Whole document"
 msgstr ""
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Default encoding"
+msgstr ""
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Copy selected text automatically"
+msgstr ""
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Require Ctrl for automatic copy"
+msgstr ""
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Search settings"
+msgstr ""
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "No matching settings"
+msgstr ""
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Tab and indentation"
+msgstr ""
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "User defaults"
+msgstr ""
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Reset editing defaults"
+msgstr ""
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Shift+Enter skips indentation for one line."
+msgstr ""
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Input and clipboard"
+msgstr ""
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Files and encoding"
+msgstr ""
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Session and recovery"
+msgstr ""
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Confirm Options to save project changes in the shared project file."
+msgstr ""

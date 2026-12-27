@@ -3416,9 +3416,9 @@ static void testPerformanceOptions()
             auto *options = dynamic_cast<MadOptionsDialog *>(dialog);
             CHECK(options);
             auto *book = options->WxNotebook1;
-            CHECK(book->GetPageCount() == 5 && book->GetPageText(4) == "Performance");
-            book->SetSelection(4);
-            auto *page = dynamic_cast<wxScrolledWindow *>(book->GetPage(4));
+            options->OpenTopic("PerformanceMode");
+            CHECK(book->GetPageText(book->GetSelection()) == "Performance");
+            auto *page = dynamic_cast<wxScrolledWindow *>(book->GetCurrentPage());
             CHECK(page && page->HasFlag(wxTAB_TRAVERSAL));
             auto *mode = wxDynamicCast(page->FindWindow("PerformanceMode"), wxChoice);
             CHECK(mode && mode->GetCount() == 4 && mode->AcceptsFocusFromKeyboard());
@@ -3778,6 +3778,62 @@ static void testInheritedOptions()
     CHECK(frame.ExecuteCommand("menuCloseAll"));
     CHECK(!settings.Save(frame, stale));
     CHECK(settings.Save(frame, draft));
+}
+
+static void testPreferenceNavigation()
+{
+    auto &frame = *g_MainFrame;
+    CHECK(frame.ExecuteCommand("menuNew"));
+    auto *edit = g_ActiveMadEdit;
+    struct Hook : wxModalDialogHook
+    {
+        bool accept = false;
+        int Enter(wxDialog *dialog) override
+        {
+            auto *options = dynamic_cast<MadOptionsDialog *>(dialog);
+            if (!options)
+            {
+                CHECK(dialog->GetTitle() == "Editing Settings");
+                auto *box = wxDynamicCast(dialog->FindWindow("AutoIndent"), wxChoice);
+                CHECK(box && box->GetSelection() == 0);
+                box->SetSelection(1);
+                wxCommandEvent update(wxEVT_CHOICE, box->GetId());
+                box->ProcessWindowEvent(update);
+                return wxID_OK;
+            }
+            auto *book = options->WxNotebook1;
+            auto *search = wxDynamicCast(options->FindWindow("SearchSettings"), wxSearchCtrl);
+            auto *list = wxDynamicCast(options->FindWindow("SettingsNavigation"), wxListBox);
+            CHECK(search && list && list->GetCount() == book->GetPageCount());
+            for (const auto &topic : MadOptionsDialog::Topics())
+                CHECK(book->FindWindow(topic.key));
+            for (const auto &text : {L"auto indent", L"AutoIndent", L"換行", L"行尾空白", L"TrimTrailingSpacesOnSave"})
+            {
+                search->SetValue(text);
+                CHECK(list->GetCount() == 1 && book->GetCurrentPage() == options->WxNoteBookPage2);
+            }
+            search->SetValue("no matches here");
+            CHECK(!list->GetCount());
+            options->OpenTopic("MaxTextFileSize");
+            CHECK(book->GetPageText(book->GetSelection()) == "Files and encoding");
+            options->OpenTopic("AutoIndent");
+            auto *button = book->FindWindow("EditingSettings");
+            CHECK(button && button->IsEnabled());
+            wxCommandEvent click(wxEVT_BUTTON, button->GetId());
+            button->ProcessWindowEvent(click);
+            auto *source = book->FindWindow("EffectiveSettings");
+            CHECK(source && source->GetLabel().Contains("Auto Indent   Off  /  Document"));
+            CHECK(options->WxCheckBoxAutoIndent->IsChecked() && g_ActiveMadEdit->GetAutoIndent());
+            return accept ? wxID_OK : wxID_CANCEL;
+        }
+    } hook;
+    hook.Register();
+    CHECK(frame.ExecuteCommand("menuOptions") && edit->GetAutoIndent());
+    hook.accept = true;
+    CHECK(frame.ExecuteCommand("menuOptions") && !edit->GetAutoIndent());
+    hook.Unregister();
+    CHECK(!frame.Settings().Get(frame, *edit).user[MadSettings::AutoIndent]);
+    CHECK(frame.ExecuteCommand("menuCloseAll"));
 }
 
 static void testTrimOptions()
@@ -4878,6 +4934,7 @@ public:
             testWorkspaceSearch();
             testEditingSettings();
             testInheritedOptions();
+            testPreferenceNavigation();
             testTrimOptions();
             testContextShortcuts();
             testCompletions();

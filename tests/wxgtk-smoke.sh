@@ -95,6 +95,22 @@ main=$(wait_window 'MadEdit Nova - .*first[.]txt')
 test -n "$(find "$XDG_RUNTIME_DIR/madedit-nova" -type s -print -quit)"
 test -n "$(find "$XDG_RUNTIME_DIR/madedit-nova" -name '*.lock' -print -quit)"
 xdotool windowfocus --sync "$main"
+# A setting in the palette opens Options. Switching categories during
+# incremental search must keep subsequent keystrokes in the search box.
+xdotool key ctrl+shift+p
+palette=$(wait_window '^Command Palette$')
+xdotool windowfocus --sync "$palette" type --delay 45 TrimTrailingSpacesOnSave
+xdotool key Return
+options=$(wait_window '^Options$')
+xdotool windowfocus --sync "$options" key --delay 100 ctrl+f
+xdotool type --delay 45 PerformanceMode
+xdotool key ctrl+a
+xdotool type --delay 45 EditingSettings
+xdotool key --delay 160 Return space
+layers=$(wait_window '^Editing Settings$')
+xdotool windowfocus --sync "$layers" key Escape
+xdotool windowfocus --sync "$options" key Escape
+xdotool windowfocus --sync "$main"
 xdotool key ctrl+Home
 xdotool type --delay 60 'hello'
 xdotool key --delay 100 ctrl+a ctrl+c ctrl+End ctrl+v ctrl+s

@@ -31,7 +31,10 @@
 #include <wx/stattext.h>
 #include <wx/combobox.h>
 #include <wx/panel.h>
-#include <wx/notebook.h>
+#include <wx/simplebook.h>
+#include <wx/srchctrl.h>
+#include <wx/scrolwin.h>
+#include <vector>
 #include <wx/sizer.h>
 ////Header Include End
 
@@ -65,7 +68,6 @@ public:
 };
 
 class KeyTextCtrl;
-class wxAuiNotebook;
 
 class MadPerformance;
 class MadPerformancePage;
@@ -76,6 +78,19 @@ class MadOptionsDialog : public wxDialog
     wxCheckBox *m_TrimOnSave;
     wxChoice *m_TrimScope;
     MadSettings::Draft m_Editing;
+    wxSearchCtrl *m_Search;
+    wxListBox *m_List;
+    wxStaticText *m_Title;
+    wxStaticText *m_Sources;
+    wxButton *m_Overrides;
+    std::vector<wxWindow *> m_Targets;
+    void CreateNavigation();
+    void CreatePreferences();
+    wxScrolledWindow *AddPage(const wxString &name);
+    void ShowTarget(wxWindow *target, bool focus);
+    void SelectResult(bool focus);
+    void FilterSettings();
+    bool ValidateNumbers();
     void LoadEditing();
     bool ReadEditing();
 public:
@@ -154,57 +169,31 @@ public:
 		wxBoxSizer *WxBoxSizer14;
 		wxPanel *WxNoteBookPage3;
 		wxCheckBox *WxCheckBoxMiddleMouseToPaste;
-		wxStaticText *WxStaticText17;
-		wxRadioButton *WxRadioButtonDisable;
-		wxRadioButton *WxRadioButtonEnable;
+        wxCheckBox *WxRequireCtrl;
 		wxCheckBox *WxCheckBoxMouseSelectToCopy;
-		wxBoxSizer *WxBoxSizer28;
 		wxCheckBox *WxCheckBoxAutoCompletePair;
 		wxCheckBox *WxCheckBoxAutoIndent;
 		wxCheckBox *WxCheckBoxTabOrSpaces;
-		wxBoxSizer *WxBoxSizer12;
 		wxCheckBox *WxCheckBoxDateTimeInEnglish;
 		wxButton *WxButtonDateTime;
-		wxStaticText *WxStaticTextDateTime;
 		wxTextCtrl *WxEditDateTime;
-		wxBoxSizer *WxBoxSizer23;
-		wxStaticText *WxStaticText6;
 		wxTextCtrl *WxEditIndentColumns;
-		wxBoxSizer *WxBoxSizer13;
-		wxStaticText *WxStaticText5;
 		wxTextCtrl *WxEditTabColumns;
-		wxBoxSizer *WxBoxSizer11;
-		wxStaticText *WxStaticText4;
 		wxTextCtrl *WxEditMaxColumns;
-		wxBoxSizer *WxBoxSizer10;
-		wxStaticText *WxStaticText3;
 		wxTextCtrl *WxEditMaxLineLength;
-		wxBoxSizer *WxBoxSizer9;
-		wxBoxSizer *WxBoxSizer8;
 		wxPanel *WxNoteBookPage2;
 		wxCheckBox *WxCheckBoxDoNotSaveSettings;
 		wxCheckBox *WxCheckBoxRestoreCaretPos;
 		wxCheckBox *WxCheckBoxReloadFiles;
         wxCheckBox *WxCheckBoxHotExit;
-		wxBoxSizer *WxBoxSizer7;
-		wxStaticText *WxStaticText13;
 		wxComboBox *WxComboBoxEncoding;
-		wxBoxSizer *WxBoxSizer17;
-		wxStaticText *WxStaticText2;
 		wxTextCtrl *WxEditMaxTextFileSize;
-		wxBoxSizer *WxBoxSizer6;
-		wxStaticText *WxStaticText1;
 		wxTextCtrl *WxEditMaxSizeToLoad;
-		wxBoxSizer *WxBoxSizer5;
 		wxCheckBox *WxCheckBoxRecordCaretMovements;
 		wxCheckBox *WxCheckBoxSingleInstance;
-		wxBoxSizer *WxBoxSizer4;
-		wxStaticText *WxStaticText16;
 		wxComboBox *WxComboBoxLanguage;
-		wxBoxSizer *WxBoxSizer27;
-		wxBoxSizer *WxBoxSizer3;
 		wxPanel *WxNoteBookPage1;
-		wxAuiNotebook *WxNotebook1;
+		wxSimplebook *WxNotebook1;
 		wxBoxSizer *WxBoxSizer1;
   ////GUI Control Declaration End
 
@@ -346,6 +335,13 @@ public:
 	void MadOptionsDialogActivate(wxActivateEvent& event);
 	void LoadOptions(void);
     bool SaveEditing();
+    struct Topic
+    {
+        wxString key, title, alias;
+        bool Matches(const wxString &query) const;
+    };
+    static const std::vector<Topic> &Topics();
+    void OpenTopic(const wxString &key);
     MadPerformance PerformanceOptions() const;
     long TrimOnSave() const { return m_TrimOnSave->IsChecked() ? m_TrimScope->GetSelection() + 1 : 0; }
 	void WxButtonOKClick(wxCommandEvent& event);

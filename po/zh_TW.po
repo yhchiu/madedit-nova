@@ -4540,3 +4540,55 @@ msgstr "僅限修改過的行"
 #: src/MadOptionsDialog.cpp src/MadSettings.cpp
 msgid "Whole document"
 msgstr "整份文件"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Default encoding"
+msgstr "預設編碼"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Copy selected text automatically"
+msgstr "自動複製滑鼠選取的文字"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Require Ctrl for automatic copy"
+msgstr "按住 Ctrl 選取時才自動複製"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Search settings"
+msgstr "搜尋設定"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "No matching settings"
+msgstr "找不到符合的設定"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Tab and indentation"
+msgstr "Tab 與縮排"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "User defaults"
+msgstr "個人預設值"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Reset editing defaults"
+msgstr "重設編輯預設值"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Shift+Enter skips indentation for one line."
+msgstr "按 Shift+Enter 可略過本次自動縮排。"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Input and clipboard"
+msgstr "輸入與剪貼簿"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Files and encoding"
+msgstr "檔案與編碼"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Session and recovery"
+msgstr "工作階段與復原"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Confirm Options to save project changes in the shared project file."
+msgstr "在「選項」按確定後，專案變更才會寫入共用專案檔。"

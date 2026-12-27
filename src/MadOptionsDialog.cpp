@@ -15,7 +15,8 @@
 #include "MadEdit/MadEdit.h"
 #include "MadEditFrame.h"
 #include "MadUtils.h"
-#include "wx/aui/auibook.h"
+#include <wx/display.h>
+#include <algorithm>
 
 //Do not add custom headers.
 //wx-dvcpp designer will remove them
@@ -32,6 +33,230 @@ TreeItemData *g_SelectedCommandItem=NULL;
 int g_SelectedKeyId=-1;
 TreeItemData *g_CommandItemOfNewKey=NULL;
 
+
+namespace
+{
+wxString SearchText(wxString text)
+{
+    text.MakeLower();
+    for (const auto &separator : {" ", "-", "_", "&"}) text.Replace(separator, "");
+    return text;
+}
+
+const char *const featureLabels[] = {
+    wxTRANSLATE("Watch workspace"), wxTRANSLATE("Background project symbol index"),
+    wxTRANSLATE("Live completion"), wxTRANSLATE("Cross-file completion"),
+    wxTRANSLATE("Automatic code folding analysis"), wxTRANSLATE("Periodic crash recovery"),
+    wxTRANSLATE("Syntax-colored minimap"), wxTRANSLATE("Automatic Git status updates"),
+    wxTRANSLATE("Incremental Diff"), wxTRANSLATE("Python plugins"), wxTRANSLATE("External text commands")
+};
+static_assert(std::size(featureLabels) == size_t(MadFeature::Count));
+}
+
+bool MadOptionsDialog::Topic::Matches(const wxString &query) const
+{
+    const auto text = SearchText(query);
+    return SearchText(title).Contains(text) || SearchText(alias).Contains(text);
+}
+
+// Keep the palette index independent of the dialog and its heavyweight key tree.
+const std::vector<MadOptionsDialog::Topic> &MadOptionsDialog::Topics()
+{
+    static const auto topics = [] {
+        std::vector<Topic> items;
+        auto add = [&](const wxString &key, const char *label, const wxString &aliases = {}) {
+            items.push_back({key, wxMenuItem::GetLabelText(wxGetTranslation(label)),
+                             key + " " + wxMenuItem::GetLabelText(label) + " " + aliases});
+        };
+        for (size_t i = 0; i < MadSettings::Count; ++i)
+        {
+            const auto &field = MadSettings::Describe(i);
+            wxString aliases;
+            if (i == MadSettings::AutoIndent) aliases = L"Enter Return newline 自動縮排 換行";
+            if (i == MadSettings::TrimOnSave)
+                aliases = L"trailing whitespace modified lines whole document 儲存時自動刪除行尾空格 行尾空白";
+            add(field.key, field.label, aliases);
+        }
+        add("EditingSettings", wxTRANSLATE("Editing Settings"), L"override source project language 繼承 覆寫 來源");
+        add("Language", wxTRANSLATE("Language of User Interface (must restart MadEdit Nova)"));
+        add("SingleInstance", wxTRANSLATE("Single Instance (must restart MadEdit Nova)"));
+        add("RecordCaretMovements", wxTRANSLATE("Record caret movements in undo list"));
+        add("MaxSizeToLoad", wxTRANSLATE("Max file size to load whole file into memory"));
+        add("MaxTextFileSize", wxTRANSLATE("Max file size to load as a text file"));
+        add("DefaultEncoding", wxTRANSLATE("Default encoding"));
+        add("ReloadFiles", wxTRANSLATE("Reload files previously open on startup"));
+        add("HotExit", wxTRANSLATE("Hot Exit (keep unsaved changes and drafts on this computer)"));
+        add("RestoreCaretPos", wxTRANSLATE("Restore previous caret position when files are opened"));
+        add("DoNotSaveSettings", wxTRANSLATE("Do not save settings when closing MadEdit Nova (this session only)"));
+        add("MaxLineLength", wxTRANSLATE("Max line length before Line-Wrap (must restart MadEdit Nova)"));
+        add("MaxColumns", wxTRANSLATE("Columns of Wrap-By-Column"));
+        add("DateTimeFormat", wxTRANSLATE("Format of Date/Time"));
+        add("DateTimeInEnglish", wxTRANSLATE("Use English instead of current locale"));
+        add("MouseSelectToCopy", wxTRANSLATE("Copy selected text automatically"), "mouse clipboard");
+        add("MouseSelectToCopyWithCtrlKey", wxTRANSLATE("Require Ctrl for automatic copy"));
+        add("MiddleMouseToPaste", wxTRANSLATE("Paste text from clipboard when pressing middle mouse button"));
+        add("PerformanceMode", wxTRANSLATE("Performance &mode"), "lightweight standard developer custom");
+        for (size_t i = 0; i < std::size(featureLabels); ++i)
+            add(wxString(MadPerformance::Key(MadFeature(i))).AfterLast('/'), featureLabels[i]);
+        add("PrintSyntax", wxTRANSLATE("Print Syntax Highlighter"));
+        add("PrintLineNumber", wxTRANSLATE("Print Line Number"));
+        add("PrintEndOfLine", wxTRANSLATE("Print End of Line"));
+        add("PrintTabChar", wxTRANSLATE("Print Tab Char"));
+        add("PrintSpaceChar", wxTRANSLATE("Print Space Char"));
+        add("PrintOffsetHeader", wxTRANSLATE("Print Offset Header"));
+        add("PrintPageHeader", wxTRANSLATE("Print Page Header"));
+        add("PrintPageFooter", wxTRANSLATE("Print Page Footer"));
+        add("Keys", wxTRANSLATE("Keys"), L"keyboard shortcuts 快捷鍵");
+        add("ResetKeys", wxTRANSLATE("Reset all keys to default (must restart MadEdit Nova)"));
+#ifdef __WXMSW__
+        add("RightClickMenu", wxTRANSLATE("Add MadEdit Nova to the RightClickMenu of Explorer(Deselect to Remove the Entry from Windows Registry)"));
+#endif
+        return items;
+    }();
+    return topics;
+}
+
+wxScrolledWindow *MadOptionsDialog::AddPage(const wxString &name)
+{
+    auto *page = new wxScrolledWindow(WxNotebook1, wxID_ANY, wxDefaultPosition, wxDefaultSize,
+                                      wxTAB_TRAVERSAL | wxVSCROLL | wxHSCROLL);
+    page->SetScrollRate(FromDIP(10), FromDIP(10));
+    page->SetSizer(new wxBoxSizer(wxVERTICAL));
+    WxNotebook1->AddPage(page, name);
+    return page;
+}
+
+void MadOptionsDialog::CreateNavigation()
+{
+    const int gap = FromDIP(10);
+    auto *body = new wxBoxSizer(wxHORIZONTAL);
+    auto *side = new wxBoxSizer(wxVERTICAL);
+    auto *content = new wxBoxSizer(wxVERTICAL);
+    WxBoxSizer1->Add(body, 1, wxEXPAND | wxALL, gap);
+    body->Add(side, 0, wxEXPAND | wxRIGHT, gap);
+    body->Add(content, 1, wxEXPAND);
+    m_Search = new wxSearchCtrl(this, wxID_ANY, {}, wxDefaultPosition, FromDIP(wxSize(214, -1)), wxTE_PROCESS_ENTER);
+    m_Search->SetName("SearchSettings");
+    m_Search->SetDescriptiveText(_("Search settings"));
+    m_Search->ShowCancelButton(true);
+    side->Add(m_Search, 0, wxEXPAND | wxBOTTOM, gap);
+    m_List = new wxListBox(this, wxID_ANY, wxDefaultPosition, FromDIP(wxSize(214, 100)), 0, nullptr,
+                           wxLB_SINGLE | wxLB_HSCROLL);
+    m_List->SetName("SettingsNavigation");
+    side->Add(m_List, 1, wxEXPAND);
+    m_Title = new wxStaticText(this, wxID_ANY, {}, wxDefaultPosition, wxDefaultSize, wxST_ELLIPSIZE_END);
+    m_Title->SetFont(GetFont().Bold().Larger());
+    m_Title->SetMinSize(wxSize(1, m_Search->GetBestSize().y));
+    content->Add(m_Title, 0, wxEXPAND | wxBOTTOM, gap);
+    WxNotebook1 = new wxSimplebook(this, ID_WXNOTEBOOK1);
+    WxNotebook1->SetMinSize(FromDIP(wxSize(200, 150)));
+    content->Add(WxNotebook1, 1, wxEXPAND);
+    m_Search->Bind(wxEVT_TEXT, [this](wxCommandEvent &) { FilterSettings(); });
+    m_Search->Bind(wxEVT_TEXT_ENTER, [this](wxCommandEvent &) { SelectResult(true); });
+    m_Search->Bind(wxEVT_KEY_DOWN, [this](wxKeyEvent &event) {
+        int key = event.GetKeyCode();
+        if ((key == WXK_DOWN || key == WXK_UP) && m_List->GetCount())
+        {
+            int row = m_List->GetSelection() + (key == WXK_DOWN ? 1 : -1);
+            m_List->SetSelection(std::clamp(row, 0, int(m_List->GetCount()) - 1));
+            SelectResult(false);
+        }
+        else event.Skip();
+    });
+    m_List->Bind(wxEVT_LISTBOX, [this](wxCommandEvent &) { SelectResult(false); });
+    m_List->Bind(wxEVT_LISTBOX_DCLICK, [this](wxCommandEvent &) { SelectResult(true); });
+    Bind(wxEVT_CHAR_HOOK, [this](wxKeyEvent &event) {
+        if (event.CmdDown() && event.GetKeyCode() == 'F' && (!FindFocus() || FindFocus()->GetId() != ID_WXEDITKEY))
+        {
+            m_Search->SetFocus();
+            m_Search->SelectAll();
+        }
+        else event.Skip();
+    });
+}
+
+void MadOptionsDialog::ShowTarget(wxWindow *target, bool focus)
+{
+    if (!target) return;
+    wxWindow *page = target;
+    while (page && page->GetParent() != WxNotebook1) page = page->GetParent();
+    if (!page) return;
+    int index = WxNotebook1->FindPage(page);
+    if (index == wxNOT_FOUND) return;
+    // Changing a book page can move focus to its first control. Keep the
+    // navigation control active while typing or moving through the list.
+    auto *previous = FindFocus();
+    WxNotebook1->ChangeSelection(index);
+    if (!focus && previous && (previous == m_List || previous == m_Search || m_Search->IsDescendant(previous)))
+        previous->SetFocus();
+    auto title = WxNotebook1->GetPageText(index);
+    if (page != target)
+    {
+        for (const auto &topic : Topics())
+            if (topic.key == target->GetName()) title += L"  ›  " + topic.title;
+    }
+    m_Title->SetLabelText(title);
+    m_Title->SetToolTip(title);
+    if (SearchText(m_Search->GetValue()).empty()) m_List->SetSelection(index);
+    page->Layout();
+    if (auto *scroll = dynamic_cast<wxScrolledWindow *>(page))
+    {
+        scroll->FitInside();
+        scroll->Scroll(0, 0);
+        if (page != target)
+        {
+            const auto pos = page->ScreenToClient(target->ClientToScreen(wxPoint(0, 0)));
+            int x, y;
+            scroll->GetScrollPixelsPerUnit(&x, &y);
+            if (x && y) scroll->Scroll(std::max(0, pos.x / x - 3), std::max(0, pos.y / y - 5));
+        }
+    }
+    if (focus && target->IsEnabled()) target->SetFocus();
+}
+
+void MadOptionsDialog::SelectResult(bool focus)
+{
+    int row = m_List->GetSelection();
+    if (row != wxNOT_FOUND) ShowTarget(m_Targets.at(row), focus);
+}
+
+void MadOptionsDialog::FilterSettings()
+{
+    const auto query = SearchText(m_Search->GetValue());
+    m_List->Freeze();
+    m_List->Clear();
+    m_Targets.clear();
+    if (query.empty())
+    {
+        for (size_t i = 0; i < WxNotebook1->GetPageCount(); ++i)
+        {
+            m_List->Append(WxNotebook1->GetPageText(i));
+            m_Targets.push_back(WxNotebook1->GetPage(i));
+        }
+        m_List->SetSelection(WxNotebook1->GetSelection());
+    }
+    else
+    {
+        for (const auto &topic : Topics())
+        {
+            auto *target = WxNotebook1->FindWindow(topic.key);
+            if (!target || !topic.Matches(query)) continue;
+            m_List->Append(topic.title);
+            m_Targets.push_back(target);
+        }
+        if (!m_Targets.empty()) m_List->SetSelection(0);
+        else m_Title->SetLabel(_("No matching settings"));
+    }
+    m_List->Thaw();
+    SelectResult(false);
+}
+
+void MadOptionsDialog::OpenTopic(const wxString &key)
+{
+    m_Search->ChangeValue({});
+    FilterSettings();
+    if (!key.empty()) ShowTarget(WxNotebook1->FindWindow(key), true);
+}
 
 class MadPerformancePage final : public wxScrolledWindow
 {
@@ -70,13 +295,6 @@ public:
         row->Add(mode, 1, wxALIGN_CENTER_VERTICAL);
         layout->Add(row, 0, wxEXPAND | wxALL, gap);
 
-        const wxString labels[] = {
-            _("Watch workspace"), _("Background project symbol index"), _("Live completion"),
-            _("Cross-file completion"), _("Automatic code folding analysis"), _("Periodic crash recovery"),
-            _("Syntax-colored minimap"), _("Automatic Git status updates"), _("Incremental Diff"),
-            _("Python plugins"), _("External text commands")
-        };
-        static_assert(std::size(labels) == size_t(MadFeature::Count));
         for (bool available : {true, false})
         {
             auto *label = new wxStaticText(this, wxID_ANY, available ?
@@ -87,7 +305,7 @@ public:
             {
                 const auto feature = MadFeature(i);
                 if (MadPerformance::Available(feature) != available) continue;
-                auto *box = options[i] = new wxCheckBox(this, wxID_ANY, labels[i]);
+                auto *box = options[i] = new wxCheckBox(this, wxID_ANY, wxGetTranslation(featureLabels[i]));
                 box->SetName(wxString(MadPerformance::Key(feature)).AfterLast('/'));
                 box->Bind(wxEVT_CHECKBOX, [this, feature, box](wxCommandEvent &) {
                     draft.Set(feature, box->GetValue());
@@ -251,10 +469,166 @@ MadOptionsDialog::~MadOptionsDialog()
 
 using MadDialog::ResizeItem;
 
-inline void UpdateSize(wxSize &s1, const wxSize &s2)
+namespace
 {
-    if(s2.x > s1.x) s1.x=s2.x;
-    if(s2.y > s1.y) s1.y=s2.y;
+wxString TopicTitle(const wxString &key)
+{
+    for (const auto &topic : MadOptionsDialog::Topics())
+        if (topic.key == key) return topic.title;
+    wxFAIL_MSG("Missing preference title");
+    return key;
+}
+
+void AddRow(wxWindow *page, wxSizer *row)
+{
+    page->GetSizer()->Add(row, 0, wxEXPAND | wxALL, page->FromDIP(5));
+}
+
+void Heading(wxWindow *page, const wxString &text)
+{
+    auto *label = new wxStaticText(page, wxID_ANY, text);
+    label->SetFont(label->GetFont().Bold());
+    page->GetSizer()->Add(label, 0, wxALL, page->FromDIP(6));
+}
+
+wxCheckBox *Check(wxWindow *page, const wxString &key, wxSizer *row = nullptr)
+{
+    auto *box = new wxCheckBox(page, wxID_ANY, TopicTitle(key));
+    box->SetName(key);
+    if (row) row->Add(box, 0, wxALIGN_CENTER_VERTICAL);
+    else page->GetSizer()->Add(box, 0, wxALL, page->FromDIP(5));
+    return box;
+}
+
+wxBoxSizer *FieldRow(wxWindow *page, const wxString &key, wxWindow *control)
+{
+    auto *row = new wxBoxSizer(wxHORIZONTAL);
+    control->SetName(key);
+    auto *label = new wxStaticText(page, wxID_ANY, TopicTitle(key));
+    label->SetMinSize(wxSize(std::max(page->FromDIP(150), label->GetBestSize().x), -1));
+    row->Add(label, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, page->FromDIP(10));
+    row->Add(control, 0, wxALIGN_CENTER_VERTICAL);
+    AddRow(page, row);
+    return row;
+}
+
+wxTextCtrl *Number(wxWindow *page, const wxString &key, int width = 110)
+{
+    auto *input = new wxTextCtrl(page, wxID_ANY, {}, wxDefaultPosition, page->FromDIP(wxSize(width, -1)),
+                                 0, wxTextValidator(wxFILTER_NUMERIC));
+    FieldRow(page, key, input);
+    return input;
+}
+}
+
+void MadOptionsDialog::CreatePreferences()
+{
+    WxNoteBookPage1 = AddPage(_("General"));
+    auto combo = [](wxWindow *page, const wxString &key) {
+        auto *input = new wxComboBox(page, wxID_ANY, {}, wxDefaultPosition, page->FromDIP(wxSize(165, -1)),
+                                     0, nullptr, wxCB_READONLY);
+        FieldRow(page, key, input);
+        return input;
+    };
+    WxComboBoxLanguage = combo(WxNoteBookPage1, "Language");
+    WxCheckBoxSingleInstance = Check(WxNoteBookPage1, "SingleInstance");
+    WxCheckBoxDoNotSaveSettings = Check(WxNoteBookPage1, "DoNotSaveSettings");
+#ifdef __WXMSW__
+    WxCheckBoxRightClickMenu = Check(WxNoteBookPage1, "RightClickMenu");
+#endif
+
+    using F = MadSettings;
+    auto *edit = AddPage(_("Edit"));
+    WxNoteBookPage2 = edit;
+    const int gap = FromDIP(6);
+    Heading(edit, _("Tab and indentation"));
+    auto *actions = new wxBoxSizer(wxHORIZONTAL);
+    actions->Add(new wxStaticText(edit, wxID_ANY, _("User defaults")), 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, gap);
+    m_Overrides = new wxButton(edit, wxID_ANY, _("Editing Settings..."));
+    m_Overrides->SetName("EditingSettings");
+    m_Overrides->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) {
+        if (!ValidateNumbers() || !ReadEditing()) return;
+        if (m_Editing.Edit(*this)) LoadEditing();
+    });
+    actions->Add(m_Overrides, 0, wxRIGHT, gap);
+    auto *reset = new wxButton(edit, wxID_ANY, _("Reset editing defaults"));
+    reset->SetName("ResetEditingDefaults");
+    reset->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) {
+        m_Editing.layers.user = {};
+        LoadEditing();
+    });
+    actions->Add(reset);
+    AddRow(edit, actions);
+    m_Sources = new wxStaticText(edit, wxID_ANY, {});
+    m_Sources->SetName("EffectiveSettings");
+    edit->GetSizer()->Add(m_Sources, 0, wxALL, gap);
+    WxEditTabColumns = Number(edit, F::Key(F::TabColumns), 70);
+    WxEditIndentColumns = Number(edit, F::Key(F::IndentColumns), 70);
+    WxCheckBoxTabOrSpaces = Check(edit, F::Key(F::Spaces));
+    WxCheckBoxAutoIndent = Check(edit, F::Key(F::AutoIndent));
+    edit->GetSizer()->Add(new wxStaticText(edit, wxID_ANY, _("Shift+Enter skips indentation for one line.")),
+                          0, wxLEFT | wxBOTTOM, gap * 2);
+    WxCheckBoxAutoCompletePair = Check(edit, F::Key(F::CompletePair));
+    auto *trim = new wxBoxSizer(wxHORIZONTAL);
+    m_TrimOnSave = Check(edit, F::Key(F::TrimOnSave), trim);
+    m_TrimScope = new wxChoice(edit, wxID_ANY);
+    m_TrimScope->SetName("TrimScope");
+    m_TrimScope->Append(F::ValueLabel(F::TrimOnSave, 1));
+    m_TrimScope->Append(F::ValueLabel(F::TrimOnSave, 2));
+    m_TrimOnSave->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent &) {
+        m_TrimScope->Enable(m_TrimOnSave->IsChecked());
+    });
+    trim->Add(m_TrimScope, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, gap);
+    AddRow(edit, trim);
+    Heading(edit, wxMenuItem::GetLabelText(_("&Word Wrap")));
+    WxEditMaxColumns = Number(edit, "MaxColumns");
+    WxEditMaxLineLength = Number(edit, "MaxLineLength");
+
+    auto *input = AddPage(_("Input and clipboard"));
+    WxCheckBoxRecordCaretMovements = Check(input, "RecordCaretMovements");
+    WxCheckBoxMouseSelectToCopy = Check(input, "MouseSelectToCopy");
+    WxRequireCtrl = Check(input, "MouseSelectToCopyWithCtrlKey");
+    WxCheckBoxMiddleMouseToPaste = Check(input, "MiddleMouseToPaste");
+    WxEditDateTime = new wxTextCtrl(input, wxID_ANY, {}, wxDefaultPosition, FromDIP(wxSize(225, -1)));
+    auto *date = FieldRow(input, "DateTimeFormat", WxEditDateTime);
+    WxButtonDateTime = new wxButton(input, ID_WXBUTTONDATETIME, _(">>"), wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
+    date->Add(WxButtonDateTime, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, gap);
+    WxCheckBoxDateTimeInEnglish = Check(input, "DateTimeInEnglish");
+
+    auto *files = AddPage(_("Files and encoding"));
+    WxComboBoxEncoding = combo(files, "DefaultEncoding");
+    WxComboBoxEncoding->SetToolTip(_("Use this encoding to create new file or when MadEdit Nova cannot determine the encoding of old file"));
+    WxEditMaxSizeToLoad = Number(files, "MaxSizeToLoad");
+    WxEditMaxTextFileSize = Number(files, "MaxTextFileSize");
+    auto *session = AddPage(_("Session and recovery"));
+    WxCheckBoxReloadFiles = Check(session, "ReloadFiles");
+    WxCheckBoxHotExit = Check(session, "HotExit");
+    WxCheckBoxRestoreCaretPos = Check(session, "RestoreCaretPos");
+}
+
+bool MadOptionsDialog::ValidateNumbers()
+{
+    for (auto *input : {WxEditMaxSizeToLoad, WxEditMaxTextFileSize, WxEditMaxLineLength, WxEditMaxColumns,
+                        WxEditTabColumns, WxEditIndentColumns})
+    {
+        const auto key = input->GetName();
+        long value;
+        bool valid;
+        if (input == WxEditTabColumns || input == WxEditIndentColumns)
+            valid = MadSettings::Parse(input->GetValue(), input == WxEditTabColumns ?
+                        MadSettings::TabColumns : MadSettings::IndentColumns, value);
+        else
+            valid = input->GetValue().ToLong(&value) &&
+                    value >= (input == WxEditMaxLineLength ? 80 : input == WxEditMaxColumns ? 1 : 0);
+        if (!valid)
+        {
+            OpenTopic(key);
+            input->SelectAll();
+            wxLogError(_("Invalid value of \"%s\""), TopicTitle(key).c_str());
+            return false;
+        }
+    }
+    return true;
 }
 
 // filter '&' and '.'
@@ -289,223 +663,13 @@ void MadOptionsDialog::CreateGUIControls(void)
 	this->SetSizer(WxBoxSizer1);
 	this->SetAutoLayout(true);
 
-	WxNotebook1 = new wxAuiNotebook(this, ID_WXNOTEBOOK1, wxPoint(0, 0), wxSize(681, 342), wxNB_DEFAULT);
-	WxNotebook1->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer1->Add(WxNotebook1,1,wxEXPAND | wxALL,0);
-
-	WxNoteBookPage1 = new wxPanel(WxNotebook1, ID_WXNOTEBOOKPAGE1, wxPoint(4, 24), wxSize(673, 314));
-	WxNoteBookPage1->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxNotebook1->AddPage(WxNoteBookPage1, _("General"));
-
-	WxBoxSizer3 = new wxBoxSizer(wxVERTICAL);
-	WxNoteBookPage1->SetSizer(WxBoxSizer3);
-	WxNoteBookPage1->SetAutoLayout(true);
-
-	WxBoxSizer27 = new wxBoxSizer(wxHORIZONTAL);
-	WxBoxSizer3->Add(WxBoxSizer27, 0, wxALIGN_LEFT | wxALL, 2);
-
-	wxArrayString arrayStringFor_WxComboBoxLanguage;
-	WxComboBoxLanguage = new wxComboBox(WxNoteBookPage1, ID_WXCOMBOBOXLANGUAGE, _(""), wxPoint(0, 3), wxSize(140, 21), arrayStringFor_WxComboBoxLanguage, wxCB_DROPDOWN | wxCB_READONLY, wxDefaultValidator, _("WxComboBoxLanguage"));
-	WxComboBoxLanguage->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer27->Add(WxComboBoxLanguage,0,wxALIGN_LEFT | wxALL,0);
-
-	WxStaticText16 = new wxStaticText(WxNoteBookPage1, ID_WXSTATICTEXT16, _("Language of User Interface (must restart MadEdit Nova)"), wxPoint(145, 5), wxDefaultSize, 0, _("WxStaticText16"));
-	WxStaticText16->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer27->Add(WxStaticText16,0,wxALIGN_LEFT | wxALL,5);
-
-	WxBoxSizer4 = new wxBoxSizer(wxVERTICAL);
-	WxBoxSizer3->Add(WxBoxSizer4, 0, wxALIGN_LEFT | wxALL, 5);
-
-	WxCheckBoxSingleInstance = new wxCheckBox(WxNoteBookPage1, ID_WXCHECKBOXSINGLEINSTANCE, _("Single Instance (must restart MadEdit Nova)"), wxPoint(2, 2), wxSize(300, 20), 0, wxDefaultValidator, _("WxCheckBoxSingleInstance"));
-	WxCheckBoxSingleInstance->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer4->Add(WxCheckBoxSingleInstance,0,wxALIGN_LEFT | wxALL,2);
-
-	WxCheckBoxRecordCaretMovements = new wxCheckBox(WxNoteBookPage1, ID_WXCHECKBOXRECORDCARETMOVEMENTS, _("Record caret movements in undo list"), wxPoint(2, 26), wxSize(300, 20), 0, wxDefaultValidator, _("WxCheckBoxRecordCaretMovements"));
-	WxCheckBoxRecordCaretMovements->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer4->Add(WxCheckBoxRecordCaretMovements,0,wxALIGN_LEFT | wxALL,2);
-
-	WxBoxSizer5 = new wxBoxSizer(wxHORIZONTAL);
-	WxBoxSizer3->Add(WxBoxSizer5, 0, wxALIGN_LEFT | wxALL, 2);
-
-	WxEditMaxSizeToLoad = new wxTextCtrl(WxNoteBookPage1, ID_WXEDITMAXSIZETOLOAD, _("0"), wxPoint(0, 3), wxSize(80, 21), 0, wxTextValidator(wxFILTER_NUMERIC), _("WxEditMaxSizeToLoad"));
-	WxEditMaxSizeToLoad->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer5->Add(WxEditMaxSizeToLoad,0,wxALIGN_LEFT | wxALL,0);
-
-	WxStaticText1 = new wxStaticText(WxNoteBookPage1, ID_WXSTATICTEXT1, _("Max file size to load whole file into memory"), wxPoint(85, 5), wxSize(300, 17), wxST_NO_AUTORESIZE, _("WxStaticText1"));
-	WxStaticText1->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer5->Add(WxStaticText1,0,wxALIGN_LEFT | wxALL,5);
-
-	WxBoxSizer6 = new wxBoxSizer(wxHORIZONTAL);
-	WxBoxSizer3->Add(WxBoxSizer6, 0, wxALIGN_LEFT | wxALL, 2);
-
-	WxEditMaxTextFileSize = new wxTextCtrl(WxNoteBookPage1, ID_WXEDITMAXTEXTFILESIZE, _("0"), wxPoint(0, 3), wxSize(80, 21), 0, wxTextValidator(wxFILTER_NUMERIC), _("WxEditMaxTextFileSize"));
-	WxEditMaxTextFileSize->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer6->Add(WxEditMaxTextFileSize,0,wxALIGN_LEFT | wxALL,0);
-
-	WxStaticText2 = new wxStaticText(WxNoteBookPage1, ID_WXSTATICTEXT2, _("Max file size to load as a text file"), wxPoint(85, 5), wxSize(300, 17), wxST_NO_AUTORESIZE, _("WxStaticText2"));
-	WxStaticText2->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer6->Add(WxStaticText2,0,wxALIGN_LEFT | wxALL,5);
-
-	WxBoxSizer17 = new wxBoxSizer(wxHORIZONTAL);
-	WxBoxSizer3->Add(WxBoxSizer17, 0, wxALIGN_LEFT | wxALL, 2);
-
-	wxArrayString arrayStringFor_WxComboBoxEncoding;
-	WxComboBoxEncoding = new wxComboBox(WxNoteBookPage1, ID_WXCOMBOBOXENCODING, _(""), wxPoint(0, 3), wxSize(140, 21), arrayStringFor_WxComboBoxEncoding, wxCB_DROPDOWN | wxCB_READONLY, wxDefaultValidator, _("WxComboBoxEncoding"));
-	WxComboBoxEncoding->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer17->Add(WxComboBoxEncoding,0,wxALIGN_LEFT | wxALL,0);
-
-	WxStaticText13 = new wxStaticText(WxNoteBookPage1, ID_WXSTATICTEXT13, _("Use this encoding to create new file or when MadEdit Nova cannot determine the encoding of old file"), wxPoint(145, 5), wxDefaultSize, 0, _("WxStaticText13"));
-	WxStaticText13->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer17->Add(WxStaticText13,0,wxALIGN_LEFT | wxALL,5);
-
-	WxBoxSizer7 = new wxBoxSizer(wxVERTICAL);
-	WxBoxSizer3->Add(WxBoxSizer7, 0, wxALIGN_LEFT | wxALL, 5);
-
-	WxCheckBoxReloadFiles = new wxCheckBox(WxNoteBookPage1, ID_WXCHECKBOXRELOADFILES, _("Reload files previously open on startup"), wxPoint(2, 2), wxSize(400, 20), 0, wxDefaultValidator, _("WxCheckBoxReloadFiles"));
-	WxCheckBoxReloadFiles->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer7->Add(WxCheckBoxReloadFiles,0,wxALIGN_LEFT | wxALL,2);
-
-    WxCheckBoxHotExit = new wxCheckBox(WxNoteBookPage1, wxID_ANY,
-        _("Hot Exit (keep unsaved changes and drafts on this computer)"));
-    WxBoxSizer7->Add(WxCheckBoxHotExit, 0, wxALIGN_LEFT | wxALL, 2);
-
-	WxCheckBoxRestoreCaretPos = new wxCheckBox(WxNoteBookPage1, ID_WXCHECKBOXRESTORECARETPOS, _("Restore previous caret position when files are opened"), wxPoint(2, 26), wxSize(400, 20), 0, wxDefaultValidator, _("WxCheckBoxRestoreCaretPos"));
-	WxCheckBoxRestoreCaretPos->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer7->Add(WxCheckBoxRestoreCaretPos,0,wxALIGN_LEFT | wxALL,2);
-
-	WxCheckBoxDoNotSaveSettings = new wxCheckBox(WxNoteBookPage1, ID_WXCHECKBOXDONOTSAVESETTINGS, _("Do not save settings when closing MadEdit Nova (this session only)"), wxPoint(2, 50), wxSize(400, 20), 0, wxDefaultValidator, _("WxCheckBoxDoNotSaveSettings"));
-	WxCheckBoxDoNotSaveSettings->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer7->Add(WxCheckBoxDoNotSaveSettings,0,wxALIGN_LEFT | wxALL,2);
-
-	WxNoteBookPage2 = new wxPanel(WxNotebook1, ID_WXNOTEBOOKPAGE2, wxPoint(4, 24), wxSize(673, 314));
-	WxNoteBookPage2->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxNotebook1->AddPage(WxNoteBookPage2, _("Edit"));
-
-	WxBoxSizer8 = new wxBoxSizer(wxVERTICAL);
-	WxNoteBookPage2->SetSizer(WxBoxSizer8);
-	WxNoteBookPage2->SetAutoLayout(true);
-
-	WxBoxSizer9 = new wxBoxSizer(wxHORIZONTAL);
-	WxBoxSizer8->Add(WxBoxSizer9, 0, wxALIGN_LEFT | wxALL, 2);
-
-	WxEditMaxLineLength = new wxTextCtrl(WxNoteBookPage2, ID_WXEDITMAXLINELENGTH, _("0"), wxPoint(0, 3), wxSize(60, 21), 0, wxTextValidator(wxFILTER_NUMERIC), _("WxEditMaxLineLength"));
-	WxEditMaxLineLength->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer9->Add(WxEditMaxLineLength,0,wxALIGN_LEFT | wxALL,0);
-
-	WxStaticText3 = new wxStaticText(WxNoteBookPage2, ID_WXSTATICTEXT3, _("Max line length before Line-Wrap (must restart MadEdit Nova)"), wxPoint(65, 5), wxSize(300, 17), wxST_NO_AUTORESIZE, _("WxStaticText3"));
-	WxStaticText3->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer9->Add(WxStaticText3,0,wxALIGN_LEFT | wxALL,5);
-
-	WxBoxSizer10 = new wxBoxSizer(wxHORIZONTAL);
-	WxBoxSizer8->Add(WxBoxSizer10, 0, wxALIGN_LEFT | wxALL, 2);
-
-	WxEditMaxColumns = new wxTextCtrl(WxNoteBookPage2, ID_WXEDITMAXCOLUMNS, _("0"), wxPoint(0, 3), wxSize(60, 21), 0, wxTextValidator(wxFILTER_NUMERIC), _("WxEditMaxColumns"));
-	WxEditMaxColumns->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer10->Add(WxEditMaxColumns,0,wxALIGN_LEFT | wxALL,0);
-
-	WxStaticText4 = new wxStaticText(WxNoteBookPage2, ID_WXSTATICTEXT4, _("Columns of Wrap-By-Column"), wxPoint(65, 5), wxSize(300, 17), wxST_NO_AUTORESIZE, _("WxStaticText4"));
-	WxStaticText4->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer10->Add(WxStaticText4,0,wxALIGN_LEFT | wxALL,5);
-
-	WxBoxSizer11 = new wxBoxSizer(wxHORIZONTAL);
-	WxBoxSizer8->Add(WxBoxSizer11, 0, wxALIGN_LEFT | wxALL, 2);
-
-	WxEditTabColumns = new wxTextCtrl(WxNoteBookPage2, ID_WXEDITTABCOLUMNS, _("0"), wxPoint(0, 3), wxSize(60, 21), 0, wxTextValidator(wxFILTER_NUMERIC), _("WxEditTabColumns"));
-	WxEditTabColumns->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer11->Add(WxEditTabColumns,0,wxALIGN_LEFT | wxALL,0);
-
-	WxStaticText5 = new wxStaticText(WxNoteBookPage2, ID_WXSTATICTEXT5, _("Columns of Tab"), wxPoint(65, 5), wxSize(300, 17), wxST_NO_AUTORESIZE, _("WxStaticText5"));
-	WxStaticText5->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer11->Add(WxStaticText5,0,wxALIGN_LEFT | wxALL,5);
-
-	WxBoxSizer13 = new wxBoxSizer(wxHORIZONTAL);
-	WxBoxSizer8->Add(WxBoxSizer13, 0, wxALIGN_LEFT | wxALL, 2);
-
-	WxEditIndentColumns = new wxTextCtrl(WxNoteBookPage2, ID_WXEDITTABCOLUMNS, _("0"), wxPoint(0, 3), wxSize(60, 21), 0, wxTextValidator(wxFILTER_NUMERIC), _("WxEditIndentColumns"));
-	WxEditIndentColumns->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer13->Add(WxEditIndentColumns,0,wxALIGN_LEFT | wxALL,0);
-
-	WxStaticText6 = new wxStaticText(WxNoteBookPage2, ID_WXSTATICTEXT5, _("Columns of Indent"), wxPoint(65, 5), wxSize(300, 17), wxST_NO_AUTORESIZE, _("WxStaticText6"));
-	WxStaticText6->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer13->Add(WxStaticText6,0,wxALIGN_LEFT | wxALL,5);
-
-	WxBoxSizer23 = new wxBoxSizer(wxHORIZONTAL);
-	WxBoxSizer8->Add(WxBoxSizer23, 0, wxALIGN_LEFT | wxALL, 2);
-
-	WxEditDateTime = new wxTextCtrl(WxNoteBookPage2, ID_WXEDITDATETIME, _(""), wxPoint(0, 3), wxSize(160, 21), 0, wxDefaultValidator, _("WxEditDateTime"));
-	WxEditDateTime->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer23->Add(WxEditDateTime,0,wxALIGN_LEFT | wxALL,0);
-
-	WxStaticTextDateTime = new wxStaticText(WxNoteBookPage2, ID_WXSTATICTEXTDATETIME, _("Format of Date/Time"), wxPoint(165, 5), wxDefaultSize, 0, _("WxStaticTextDateTime"));
-	WxStaticTextDateTime->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer23->Add(WxStaticTextDateTime,0,wxALIGN_CENTER | wxALL,5);
-
-	WxButtonDateTime = new wxButton(WxNoteBookPage2, ID_WXBUTTONDATETIME, _(">>"), wxPoint(273, 1), wxSize(25, 25), 0, wxDefaultValidator, _("WxButtonDateTime"));
-	WxButtonDateTime->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer23->Add(WxButtonDateTime,0,wxALIGN_LEFT | wxALL,1);
-
-	WxCheckBoxDateTimeInEnglish = new wxCheckBox(WxNoteBookPage2, ID_WXCHECKBOXDATETIMEINENGLISH, _("Use English instead of current locale"), wxPoint(301, 3), wxSize(200, 20), 0, wxDefaultValidator, _("WxCheckBoxDateTimeInEnglish"));
-	WxCheckBoxDateTimeInEnglish->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer23->Add(WxCheckBoxDateTimeInEnglish,0,wxALIGN_LEFT | wxALL,2);
-
-	WxBoxSizer12 = new wxBoxSizer(wxVERTICAL);
-	WxBoxSizer8->Add(WxBoxSizer12, 0, wxALIGN_LEFT | wxALL, 5);
-
-	WxCheckBoxTabOrSpaces = new wxCheckBox(WxNoteBookPage2, ID_WXCHECKBOXTABORSPACES, _("Insert Space char instead of Tab char"), wxPoint(24, 2), wxSize(480, 20), 0, wxDefaultValidator, _("WxCheckBoxTabOrSpaces"));
-	WxCheckBoxTabOrSpaces->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer12->Add(WxCheckBoxTabOrSpaces,0,wxALIGN_LEFT | wxALL,2);
-
-	WxCheckBoxAutoIndent = new wxCheckBox(WxNoteBookPage2, ID_WXCHECKBOXAUTOINDENT, _("Auto Indent"), wxPoint(24, 26), wxSize(480, 20), 0, wxDefaultValidator, _("WxCheckBoxAutoIndent"));
-	WxCheckBoxAutoIndent->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer12->Add(WxCheckBoxAutoIndent,0,wxALIGN_LEFT | wxALL,2);
-
-	WxCheckBoxAutoCompletePair = new wxCheckBox(WxNoteBookPage2, ID_WXCHECKBOXAUTOCOMPLETEPAIR, _("Auto complete character pair"), wxPoint(24, 50), wxSize(480, 20), 0, wxDefaultValidator, _("WxCheckBoxAutoCompletePair"));
-	WxCheckBoxAutoCompletePair->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer12->Add(WxCheckBoxAutoCompletePair,0,wxALIGN_LEFT | wxALL,2);
-
-    auto *trim = new wxBoxSizer(wxHORIZONTAL);
-    m_TrimOnSave = new wxCheckBox(WxNoteBookPage2, wxID_ANY, _("Trim trailing spaces on save"));
-    m_TrimOnSave->SetName(MadSettings::Key(MadSettings::TrimOnSave));
-    m_TrimScope = new wxChoice(WxNoteBookPage2, wxID_ANY);
-    m_TrimScope->SetName("TrimScope");
-    m_TrimScope->Append(_("Modified lines only"));
-    m_TrimScope->Append(_("Whole document"));
-    m_TrimOnSave->Bind(wxEVT_CHECKBOX, [this](wxCommandEvent &) {
-        m_TrimScope->Enable(m_TrimOnSave->IsChecked());
-    });
-    trim->Add(m_TrimOnSave, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(8));
-    trim->Add(m_TrimScope, 0, wxALIGN_CENTER_VERTICAL);
-    WxBoxSizer12->Add(trim, 0, wxALL, 2);
-
-	WxBoxSizer28 = new wxBoxSizer(wxHORIZONTAL);
-	WxBoxSizer12->Add(WxBoxSizer28, 0, wxALIGN_LEFT | wxALL, 0);
-
-	WxCheckBoxMouseSelectToCopy = new wxCheckBox(WxNoteBookPage2, ID_WXCHECKBOXMOUSESELECTTOCOPY, _("Auto copy the mouse-selected text to clipboard  ("), wxPoint(2, 2), wxSize(260, 20), 0, wxDefaultValidator, _("WxCheckBoxMouseSelectToCopy"));
-	WxCheckBoxMouseSelectToCopy->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer28->Add(WxCheckBoxMouseSelectToCopy,0,wxALIGN_LEFT | wxALL,2);
-
-	WxRadioButtonEnable = new wxRadioButton(WxNoteBookPage2, ID_WXRADIOBUTTONENABLE, _("Enable"), wxPoint(266, 2), wxSize(70, 20), 0, wxDefaultValidator, _("WxRadioButtonEnable"));
-	WxRadioButtonEnable->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer28->Add(WxRadioButtonEnable,0,wxALIGN_LEFT | wxALL,2);
-
-	WxRadioButtonDisable = new wxRadioButton(WxNoteBookPage2, ID_WXRADIOBUTTONDISABLE, _("Disable"), wxPoint(340, 2), wxSize(70, 20), 0, wxDefaultValidator, _("WxRadioButtonDisable"));
-	WxRadioButtonDisable->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer28->Add(WxRadioButtonDisable,0,wxALIGN_LEFT | wxALL,2);
-
-	WxStaticText17 = new wxStaticText(WxNoteBookPage2, ID_WXSTATICTEXT17, _("when pressing Ctrl key)"), wxPoint(414, 3), wxDefaultSize, 0, _("WxStaticText17"));
-	WxStaticText17->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer28->Add(WxStaticText17,0,wxALIGN_LEFT | wxALL,2);
-
-	WxCheckBoxMiddleMouseToPaste = new wxCheckBox(WxNoteBookPage2, ID_WXCHECKBOXMIDDLEMOUSETOPASTE, _("Paste text from clipboard when pressing middle mouse button"), wxPoint(24, 98), wxSize(480, 20), 0, wxDefaultValidator, _("WxCheckBoxMiddleMouseToPaste"));
-	WxCheckBoxMiddleMouseToPaste->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxBoxSizer12->Add(WxCheckBoxMiddleMouseToPaste,0,wxALIGN_LEFT | wxALL,2);
-
-	WxNoteBookPage3 = new wxPanel(WxNotebook1, ID_WXNOTEBOOKPAGE3, wxPoint(4, 24), wxSize(673, 314));
-	WxNoteBookPage3->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxNotebook1->AddPage(WxNoteBookPage3, _("Print"));
-
+    CreateNavigation();
+    CreatePreferences();
+    m_PerformancePage = new MadPerformancePage(WxNotebook1);
+    WxNotebook1->AddPage(m_PerformancePage, _("Performance"));
+    WxNoteBookPage3 = AddPage(_("Print"));
 	WxBoxSizer14 = new wxBoxSizer(wxHORIZONTAL);
-	WxNoteBookPage3->SetSizer(WxBoxSizer14);
+    WxNoteBookPage3->GetSizer()->Add(WxBoxSizer14, 1, wxEXPAND);
 	WxNoteBookPage3->SetAutoLayout(true);
 
 	WxBoxSizer15 = new wxBoxSizer(wxVERTICAL);
@@ -645,12 +809,9 @@ void MadOptionsDialog::CreateGUIControls(void)
 	WxButton6->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
 	WxFlexGridSizer2->Add(WxButton6,0,wxALIGN_LEFT | wxALL,1);
 
-	WxNoteBookPage4 = new wxPanel(WxNotebook1, ID_WXNOTEBOOKPAGE4, wxPoint(4, 24), wxSize(673, 314));
-	WxNoteBookPage4->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
-	WxNotebook1->AddPage(WxNoteBookPage4, _("Keys"));
-
+    WxNoteBookPage4 = AddPage(_("Keys"));
 	WxBoxSizer18 = new wxBoxSizer(wxHORIZONTAL);
-	WxNoteBookPage4->SetSizer(WxBoxSizer18);
+    WxNoteBookPage4->GetSizer()->Add(WxBoxSizer18, 1, wxEXPAND);
 	WxNoteBookPage4->SetAutoLayout(true);
 
 	WxBoxSizer19 = new wxBoxSizer(wxHORIZONTAL);
@@ -726,7 +887,7 @@ void MadOptionsDialog::CreateGUIControls(void)
 	WxBoxSizer26->Add(WxCheckBoxResetAllKeys,0,wxALIGN_LEFT | wxALL,5);
 
 	WxBoxSizer2 = new wxBoxSizer(wxHORIZONTAL);
-	WxBoxSizer1->Add(WxBoxSizer2, 0, wxALIGN_CENTER | wxALL, 5);
+    WxBoxSizer1->Add(WxBoxSizer2, 0, wxALIGN_RIGHT | wxRIGHT | wxBOTTOM, FromDIP(8));
 
 	WxButtonOK = new wxButton(this, ID_WXBUTTONOK, _("&OK"), wxPoint(6, 6), wxSize(85, 30), 0, wxDefaultValidator, _("WxButtonOK"));
 	WxButtonOK->SetFont(wxFont(8, wxSWISS, wxNORMAL, wxNORMAL, false, _("MS Sans Serif")));
@@ -775,9 +936,6 @@ void MadOptionsDialog::CreateGUIControls(void)
 	SetTitle(_("Options"));
 	SetIcon(wxNullIcon);
 	
-	GetSizer()->Layout();
-	GetSizer()->Fit(this);
-	
     ////GUI Items Creation End
 
     //restore wxFont
@@ -798,32 +956,6 @@ void MadOptionsDialog::CreateGUIControls(void)
         WxComboBoxLanguage->Append(wxString(g_LanguageString[i]));
     }
     WxComboBoxLanguage->SetValue(wxString(g_LanguageString[0]));
-
-    ResizeItem(WxBoxSizer27, WxStaticText16, 2, 2);
-    ResizeItem(WxBoxSizer4, WxCheckBoxSingleInstance, 25, 4);
-    ResizeItem(WxBoxSizer4, WxCheckBoxRecordCaretMovements, 25, 4);
-    ResizeItem(WxBoxSizer5, WxStaticText1, 2, 2);
-    ResizeItem(WxBoxSizer6, WxStaticText2, 2, 2);
-    ResizeItem(WxBoxSizer7, WxCheckBoxDoNotSaveSettings, 25, 4);
-    ResizeItem(WxBoxSizer7, WxCheckBoxReloadFiles, 25, 4);
-    ResizeItem(WxBoxSizer7, WxCheckBoxHotExit, 25, 4);
-    ResizeItem(WxBoxSizer7, WxCheckBoxRestoreCaretPos, 25, 4);
-    ResizeItem(WxBoxSizer17, WxStaticText13, 2, 2);
-
-    ResizeItem(WxBoxSizer9, WxStaticText3, 2, 2);
-    ResizeItem(WxBoxSizer10, WxStaticText4, 2, 2);
-    ResizeItem(WxBoxSizer11, WxStaticText5, 2, 2);
-    ResizeItem(WxBoxSizer13, WxStaticText6, 2, 2);
-    ResizeItem(WxBoxSizer12, WxCheckBoxTabOrSpaces, 25, 4);
-    ResizeItem(WxBoxSizer12, WxCheckBoxAutoIndent, 25, 4);
-    ResizeItem(WxBoxSizer12, WxCheckBoxAutoCompletePair, 25, 4);
-    ResizeItem(WxBoxSizer28, WxCheckBoxMouseSelectToCopy, 25, 4);
-    ResizeItem(WxBoxSizer28, WxRadioButtonEnable, 25, 4);
-    ResizeItem(WxBoxSizer28, WxRadioButtonDisable, 25, 4);
-    ResizeItem(WxBoxSizer28, WxStaticText17, 2, 2);
-    ResizeItem(WxBoxSizer12, WxCheckBoxMiddleMouseToPaste, 25, 4);
-    ResizeItem(WxBoxSizer23, WxStaticTextDateTime, 2, 2);
-    ResizeItem(WxBoxSizer23, WxCheckBoxDateTimeInEnglish, 25, 4);
 
     ResizeItem(WxStaticBoxSizer1, WxCheckBoxPrintSyntax, 25, 4);
     ResizeItem(WxStaticBoxSizer1, WxCheckBoxPrintLineNumber, 25, 4);
@@ -868,28 +1000,16 @@ void MadOptionsDialog::CreateGUIControls(void)
     ResizeItem(WxBoxSizer26, WxCheckBoxResetAllKeys, 25, 4);
 
 
-#ifdef __WXMSW__
-    WxCheckBoxRightClickMenu = new wxCheckBox(WxNoteBookPage1, -1, _("Add MadEdit Nova to the RightClickMenu of Explorer(Deselect to Remove the Entry from Windows Registry)"), wxPoint(5,5), wxSize(400,20), 0, wxDefaultValidator, _T("WxCheckBoxRightClickMenu"));
-    WxBoxSizer7->Add(WxCheckBoxRightClickMenu,0,wxALIGN_LEFT | wxALL,2);
-    ResizeItem(WxBoxSizer7, WxCheckBoxRightClickMenu, 25, 4);
-#endif
-
-    wxSize size=WxBoxSizer1->GetMinSize();
-    wxSize size1=WxBoxSizer3->GetMinSize();
-    wxSize size2=WxBoxSizer8->GetMinSize();
-    wxSize size3=WxBoxSizer14->GetMinSize();
-    wxSize size4=WxBoxSizer18->GetMinSize();
-
-    UpdateSize(size, size1);
-    UpdateSize(size, size2);
-    UpdateSize(size, size3);
-    UpdateSize(size, size4);
-
-    wxSize size5=WxBoxSizer2->GetMinSize();
-    size.y += (size5.y + 30);
-
-    this->SetClientSize(size);
-    Center();
+    WxCheckBoxPrintSyntax->SetName("PrintSyntax");
+    WxCheckBoxPrintLineNumber->SetName("PrintLineNumber");
+    WxCheckBoxPrintEndOfLine->SetName("PrintEndOfLine");
+    WxCheckBoxPrintTabChar->SetName("PrintTabChar");
+    WxCheckBoxPrintSpaceChar->SetName("PrintSpaceChar");
+    WxRadioBoxPrintOffset->SetName("PrintOffsetHeader");
+    WxCheckBoxPrintPageHeader->SetName("PrintPageHeader");
+    WxCheckBoxPrintPageFooter->SetName("PrintPageFooter");
+    WxTreeCtrl1->SetName("Keys");
+    WxCheckBoxResetAllKeys->SetName("ResetKeys");
 
     // build Command Tree
     WxTreeCtrl1->SetImageList(g_MainFrame->m_ImageList);
@@ -954,10 +1074,12 @@ void MadOptionsDialog::CreateGUIControls(void)
     }
     while(cd->command > 0);
 
-    m_PerformancePage = new MadPerformancePage(WxNotebook1);
-    WxNotebook1->AddPage(m_PerformancePage, _("Performance"));
-    WxNotebook1->SetWindowStyleFlag(wxAUI_NB_TOP|wxAUI_NB_TAB_MOVE|wxAUI_NB_SCROLL_BUTTONS);
-
+    auto size = FromDIP(wxSize(960, 650));
+    const auto area = wxDisplay(GetParent()).GetClientArea().GetSize();
+    size.DecTo(area - FromDIP(wxSize(40, 60)));
+    SetMinClientSize(FromDIP(wxSize(500, 315)));
+    SetClientSize(size);
+    CentreOnParent();
     WxButtonCancel->SetId(wxID_CANCEL);
 }
 
@@ -1008,6 +1130,20 @@ void MadOptionsDialog::LoadEditing()
     m_TrimOnSave->SetValue(trim != 0);
     m_TrimScope->SetSelection(trim == 2 ? 1 : 0);
     m_TrimScope->Enable(trim != 0);
+    m_Overrides->Enable(m_Editing.id != 0);
+    wxString summary;
+    for (size_t i = 0; i < values.size(); ++i)
+    {
+        const auto &value = values[i];
+        if (value.Source() <= MadSettingScope::User) continue;
+        if (summary.empty()) summary = _("Effective") + "  /  " + _("Source");
+        summary += "\n" + wxGetTranslation(F::Describe(i).label) + "   " +
+                   F::ValueLabel(i, value.Value()) + "  /  " + F::SourceLabel(value.Source());
+    }
+    m_Sources->SetLabelText(summary);
+    m_Sources->Show(!summary.empty());
+    WxNoteBookPage2->Layout();
+    static_cast<wxScrolledWindow *>(WxNoteBookPage2)->FitInside();
 }
 
 bool MadOptionsDialog::ReadEditing()
@@ -1097,8 +1233,7 @@ void MadOptionsDialog::LoadOptions(void)
     WxCheckBoxMouseSelectToCopy->SetValue(bb);
 
     cfg->Read(wxT("MouseSelectToCopyWithCtrlKey"), &bb);
-    WxRadioButtonEnable->SetValue(bb);
-    WxRadioButtonDisable->SetValue(!bb);
+    WxRequireCtrl->SetValue(bb);
 
     cfg->Read(wxT("MiddleMouseToPaste"), &bb);
     WxCheckBoxMiddleMouseToPaste->SetValue(bb);
@@ -1191,47 +1326,7 @@ void MadOptionsDialog::LoadOptions(void)
  */
 void MadOptionsDialog::WxButtonOKClick(wxCommandEvent& event)
 {
-    long lo;
-    bool error=false;
-    wxString errtext(_("Invalid value of \"%s\""));
-
-    if(!WxEditMaxSizeToLoad->GetValue().ToLong(&lo) || lo<0)
-    {
-        wxLogError(errtext, WxStaticText1->GetLabel().c_str());
-        error=true;
-    }
-
-    if(!WxEditMaxTextFileSize->GetValue().ToLong(&lo) || lo<0)
-    {
-        wxLogError(errtext, WxStaticText2->GetLabel().c_str());
-        error=true;
-    }
-
-    if(!WxEditMaxLineLength->GetValue().ToLong(&lo) || lo<80)
-    {
-        wxLogError(errtext, WxStaticText3->GetLabel().c_str());
-        error=true;
-    }
-
-    if(!WxEditMaxColumns->GetValue().ToLong(&lo) || lo<=0)
-    {
-        wxLogError(errtext, WxStaticText4->GetLabel().c_str());
-        error=true;
-    }
-
-    if(!MadSettings::Parse(WxEditTabColumns->GetValue(), MadSettings::TabColumns, lo))
-    {
-        wxLogError(errtext, WxStaticText5->GetLabel().c_str());
-        error=true;
-    }
-
-    if(!MadSettings::Parse(WxEditIndentColumns->GetValue(), MadSettings::IndentColumns, lo))
-    {
-        wxLogError(errtext, WxStaticText6->GetLabel().c_str());
-        error=true;
-    }
-
-    if(!error) EndModal(wxID_OK);
+    if (ValidateNumbers()) EndModal(wxID_OK);
 }
 
 /*

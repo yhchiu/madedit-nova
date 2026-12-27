@@ -3664,3 +3664,55 @@ msgstr "仅限修改过的行"
 #: src/MadOptionsDialog.cpp src/MadSettings.cpp
 msgid "Whole document"
 msgstr "整个文档"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Default encoding"
+msgstr "默认编码"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Copy selected text automatically"
+msgstr "自动复制鼠标选中的文本"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Require Ctrl for automatic copy"
+msgstr "仅在按住 Ctrl 选择时自动复制"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Search settings"
+msgstr "搜索设置"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "No matching settings"
+msgstr "未找到匹配的设置"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Tab and indentation"
+msgstr "Tab 和缩进"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "User defaults"
+msgstr "个人默认值"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Reset editing defaults"
+msgstr "重置编辑默认值"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Shift+Enter skips indentation for one line."
+msgstr "按 Shift+Enter 可跳过本次自动缩进。"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Input and clipboard"
+msgstr "输入与剪贴板"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Files and encoding"
+msgstr "文件与编码"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Session and recovery"
+msgstr "会话与恢复"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Confirm Options to save project changes in the shared project file."
+msgstr "在“选项”中确认后才会将项目更改写入共享项目文件。"

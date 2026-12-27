@@ -3748,3 +3748,55 @@ msgstr "変更した行のみ"
 #: src/MadOptionsDialog.cpp src/MadSettings.cpp
 msgid "Whole document"
 msgstr "文書全体"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Default encoding"
+msgstr "既定のエンコード"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Copy selected text automatically"
+msgstr "選択したテキストを自動的にコピー"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Require Ctrl for automatic copy"
+msgstr "Ctrl を押しながら選択した場合のみ自動コピー"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Search settings"
+msgstr "設定を検索"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "No matching settings"
+msgstr "一致する設定がありません"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Tab and indentation"
+msgstr "タブとインデント"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "User defaults"
+msgstr "ユーザーの既定値"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Reset editing defaults"
+msgstr "編集の既定値をリセット"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Shift+Enter skips indentation for one line."
+msgstr "Shift+Enter で今回のみ自動インデントを省略します。"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Input and clipboard"
+msgstr "入力とクリップボード"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Files and encoding"
+msgstr "ファイルとエンコード"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Session and recovery"
+msgstr "セッションと復元"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Confirm Options to save project changes in the shared project file."
+msgstr "オプションを確定すると共有プロジェクトファイルに変更を保存します。"

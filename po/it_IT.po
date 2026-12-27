@@ -3684,3 +3684,55 @@ msgstr "Solo le righe modificate"
 #: src/MadOptionsDialog.cpp src/MadSettings.cpp
 msgid "Whole document"
 msgstr "Intero documento"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Default encoding"
+msgstr "Codifica predefinita"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Copy selected text automatically"
+msgstr "Copia automaticamente il testo selezionato"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Require Ctrl for automatic copy"
+msgstr "Copia automaticamente solo con Ctrl premuto"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Search settings"
+msgstr "Cerca nelle impostazioni"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "No matching settings"
+msgstr "Nessuna impostazione corrispondente"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Tab and indentation"
+msgstr "Tabulazioni e rientri"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "User defaults"
+msgstr "Preferenze personali"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Reset editing defaults"
+msgstr "Ripristina i valori di modifica"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Shift+Enter skips indentation for one line."
+msgstr "Shift+Invio salta il rientro per una riga."
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Input and clipboard"
+msgstr "Input e appunti"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Files and encoding"
+msgstr "File e codifica"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Session and recovery"
+msgstr "Sessione e ripristino"
+
+#: src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Confirm Options to save project changes in the shared project file."
+msgstr "Confermare le opzioni per salvare le modifiche nel file di progetto condiviso."

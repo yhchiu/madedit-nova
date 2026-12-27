@@ -318,7 +318,9 @@ bool MadSettings::Draft::Edit(wxWindow &parent)
     });
     layout->Add(reset, 0, wxLEFT | wxRIGHT, gap);
     if (draft.member)
-        layout->Add(new wxStaticText(&dialog, wxID_ANY, _("OK saves project changes in the shared project file.")),
+        layout->Add(new wxStaticText(&dialog, wxID_ANY, wxDynamicCast(&parent, wxDialog) ?
+                    _("Confirm Options to save project changes in the shared project file.") :
+                    _("OK saves project changes in the shared project file.")),
                     0, wxALL, gap);
     layout->Add(dialog.CreateSeparatedButtonSizer(wxOK | wxCANCEL), 0, wxALL | wxEXPAND, gap);
     dialog.SetSizerAndFit(layout);
