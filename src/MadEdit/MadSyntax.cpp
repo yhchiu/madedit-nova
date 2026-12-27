@@ -14,6 +14,7 @@
 #include <wx/dir.h>
 #include <wx/textfile.h>
 #include <wx/filename.h>
+#include <algorithm>
 #include <array>
 
 
@@ -21,8 +22,6 @@
 #include <crtdbg.h>
 #define new new(_NORMAL_BLOCK ,__FILE__, __LINE__)
 #endif
-
-extern wxString g_MadEditHomeDir;
 
 
 wxChar *SystemAttributesName[] = {
@@ -229,7 +228,8 @@ void MadSyntax::LoadSyntaxFiles()
 
 void MadSyntax::AddSyntaxFilesPath(const wxString &path)
 {
-    if(wxDirExists(path)) g_SynPaths.push_back(path);
+    if (wxDirExists(path) && std::find(g_SynPaths.begin(), g_SynPaths.end(), path) == g_SynPaths.end())
+        g_SynPaths.push_back(path);
 }
 
 size_t MadSyntax::GetSyntaxCount()

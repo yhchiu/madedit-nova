@@ -16,8 +16,10 @@ cd "$work/app"
 profile() {
     export HOME="$work/$1"
     export XDG_CONFIG_HOME="$HOME/config" XDG_DATA_HOME="$HOME/data"
-    export MADEDIT_TEST_PROFILE="$HOME/.madedit-nova"
-    mkdir -p "$HOME"
+    export XDG_STATE_HOME="$HOME/state" XDG_CACHE_HOME="$HOME/cache" XDG_RUNTIME_DIR="$HOME/run"
+    export XDG_CONFIG_DIRS="$HOME/system/config" XDG_DATA_DIRS="$HOME/system/share:/usr/share"
+    mkdir -m 700 -p "$XDG_RUNTIME_DIR"
+    export MADEDIT_TEST_PROFILE="$XDG_STATE_HOME/madedit-nova"
 }
 run() {
     echo "Hot Exit $1"
@@ -58,9 +60,10 @@ run both-reopen
 profile portable
 cd "$HOME"
 test ! -e "$work/app/data"
-mkdir .madedit .madedit-nova
+mkdir -p .madedit .madedit-nova "$XDG_CONFIG_HOME/madedit-nova"
 printf '[MadEdit]\nHotExit=1\n' > .madedit/madedit.cfg
 cp .madedit/madedit.cfg .madedit-nova/madedit-nova.cfg
+cp .madedit/madedit.cfg "$XDG_CONFIG_HOME/madedit-nova/madedit-nova.cfg"
 touch "$work/app/madedit-nova.portable"
 export MADEDIT_TEST_PROFILE="$work/app/data/madedit-nova"
 run recovery-seed
@@ -71,7 +74,13 @@ run recovery-reopen
 test -s "$MADEDIT_TEST_PROFILE/session/tabs.bin"
 run both-seed
 run both-reopen
-test -s "$MADEDIT_TEST_PROFILE/FontWidth.dat"
+test -s "$MADEDIT_TEST_PROFILE/cache/FontWidth.dat"
+test ! -e "$MADEDIT_TEST_PROFILE/FontWidth.dat"
+test ! -e "$XDG_DATA_HOME/madedit-nova"
+test ! -e "$XDG_STATE_HOME/madedit-nova"
+test ! -e "$XDG_CACHE_HOME/madedit-nova"
+test ! -e "$XDG_RUNTIME_DIR/madedit-nova"
+cmp .madedit/madedit.cfg "$XDG_CONFIG_HOME/madedit-nova/madedit-nova.cfg"
 test ! -e .madedit-nova/FontWidth.dat
 test ! -e .madedit-nova/session
 test ! -e .madedit-nova/recovery

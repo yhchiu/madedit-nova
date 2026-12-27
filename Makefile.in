@@ -73,6 +73,7 @@ am_madedit_nova_OBJECTS = madedit_nova-MadAboutDialog.$(OBJEXT) \
 	madedit_nova-MadDisplay.$(OBJEXT) \
 	madedit_nova-MadProject.$(OBJEXT) \
 	madedit_nova-MadSettings.$(OBJEXT) \
+	madedit_nova-MadPaths.$(OBJEXT) \
 	madedit_nova-MadShortcuts.$(OBJEXT) \
 	madedit_nova-MadCompletion.$(OBJEXT) \
 	madedit_nova-MadFolding.$(OBJEXT) \
@@ -354,6 +355,7 @@ madedit_nova_SOURCES = src/MadAboutDialog.cpp \
 	src/MadDisplay.h \
 	src/MadProject.cpp \
 	src/MadSettings.cpp \
+	src/MadPaths.cpp \
 	src/MadShortcuts.cpp \
 	src/MadCompletion.cpp \
 	src/MadFolding.cpp \
@@ -365,6 +367,7 @@ madedit_nova_SOURCES = src/MadAboutDialog.cpp \
 	src/MadPerformance.h \
 	src/MadProject.h \
 	src/MadSettings.h \
+	src/MadPaths.h \
 	src/MadShortcuts.h \
 	src/MadCompletion.h \
 	src/MadFolding.h \
@@ -1220,6 +1223,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/madedit_nova-MadDisplay.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/madedit_nova-MadProject.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/madedit_nova-MadSettings.Po@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/madedit_nova-MadPaths.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/madedit_nova-MadShortcuts.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/madedit_nova-MadCompletion.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/madedit_nova-MadFolding.Po@am__quote@
@@ -1496,6 +1500,12 @@ madedit_nova-MadSettings.o: src/MadSettings.cpp
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	source='src/MadSettings.cpp' object='madedit_nova-MadSettings.o' libtool=no @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_nova_CXXFLAGS) $(CXXFLAGS) -c -o madedit_nova-MadSettings.o `test -f 'src/MadSettings.cpp' || echo '$(srcdir)/'`src/MadSettings.cpp
+madedit_nova-MadPaths.o: src/MadPaths.cpp
+@am__fastdepCXX_TRUE@	if $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_nova_CXXFLAGS) $(CXXFLAGS) -MT madedit_nova-MadPaths.o -MD -MP -MF "$(DEPDIR)/madedit_nova-MadPaths.Tpo" -c -o madedit_nova-MadPaths.o `test -f 'src/MadPaths.cpp' || echo '$(srcdir)/'`src/MadPaths.cpp; \
+@am__fastdepCXX_TRUE@	then mv -f "$(DEPDIR)/madedit_nova-MadPaths.Tpo" "$(DEPDIR)/madedit_nova-MadPaths.Po"; else rm -f "$(DEPDIR)/madedit_nova-MadPaths.Tpo"; exit 1; fi
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	source='src/MadPaths.cpp' object='madedit_nova-MadPaths.o' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_nova_CXXFLAGS) $(CXXFLAGS) -c -o madedit_nova-MadPaths.o `test -f 'src/MadPaths.cpp' || echo '$(srcdir)/'`src/MadPaths.cpp
 madedit_nova-MadShortcuts.o: src/MadShortcuts.cpp
 @am__fastdepCXX_TRUE@	if $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_nova_CXXFLAGS) $(CXXFLAGS) -MT madedit_nova-MadShortcuts.o -MD -MP -MF "$(DEPDIR)/madedit_nova-MadShortcuts.Tpo" -c -o madedit_nova-MadShortcuts.o `test -f 'src/MadShortcuts.cpp' || echo '$(srcdir)/'`src/MadShortcuts.cpp; \
 @am__fastdepCXX_TRUE@	then mv -f "$(DEPDIR)/madedit_nova-MadShortcuts.Tpo" "$(DEPDIR)/madedit_nova-MadShortcuts.Po"; else rm -f "$(DEPDIR)/madedit_nova-MadShortcuts.Tpo"; exit 1; fi
@@ -1637,6 +1647,12 @@ madedit_nova-MadSettings.obj: src/MadSettings.cpp
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	source='src/MadSettings.cpp' object='madedit_nova-MadSettings.obj' libtool=no @AMDEPBACKSLASH@
 @AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
 @am__fastdepCXX_FALSE@	$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_nova_CXXFLAGS) $(CXXFLAGS) -c -o madedit_nova-MadSettings.obj `if test -f 'src/MadSettings.cpp'; then $(CYGPATH_W) 'src/MadSettings.cpp'; else $(CYGPATH_W) '$(srcdir)/src/MadSettings.cpp'; fi`
+madedit_nova-MadPaths.obj: src/MadPaths.cpp
+@am__fastdepCXX_TRUE@	if $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_nova_CXXFLAGS) $(CXXFLAGS) -MT madedit_nova-MadPaths.obj -MD -MP -MF "$(DEPDIR)/madedit_nova-MadPaths.Tpo" -c -o madedit_nova-MadPaths.obj `if test -f 'src/MadPaths.cpp'; then $(CYGPATH_W) 'src/MadPaths.cpp'; else $(CYGPATH_W) '$(srcdir)/src/MadPaths.cpp'; fi`; \
+@am__fastdepCXX_TRUE@	then mv -f "$(DEPDIR)/madedit_nova-MadPaths.Tpo" "$(DEPDIR)/madedit_nova-MadPaths.Po"; else rm -f "$(DEPDIR)/madedit_nova-MadPaths.Tpo"; exit 1; fi
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	source='src/MadPaths.cpp' object='madedit_nova-MadPaths.obj' libtool=no @AMDEPBACKSLASH@
+@AMDEP_TRUE@@am__fastdepCXX_FALSE@	DEPDIR=$(DEPDIR) $(CXXDEPMODE) $(depcomp) @AMDEPBACKSLASH@
+@am__fastdepCXX_FALSE@	$(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_nova_CXXFLAGS) $(CXXFLAGS) -c -o madedit_nova-MadPaths.obj `if test -f 'src/MadPaths.cpp'; then $(CYGPATH_W) 'src/MadPaths.cpp'; else $(CYGPATH_W) '$(srcdir)/src/MadPaths.cpp'; fi`
 madedit_nova-MadShortcuts.obj: src/MadShortcuts.cpp
 @am__fastdepCXX_TRUE@	if $(CXX) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(madedit_nova_CXXFLAGS) $(CXXFLAGS) -MT madedit_nova-MadShortcuts.obj -MD -MP -MF "$(DEPDIR)/madedit_nova-MadShortcuts.Tpo" -c -o madedit_nova-MadShortcuts.obj `if test -f 'src/MadShortcuts.cpp'; then $(CYGPATH_W) 'src/MadShortcuts.cpp'; else $(CYGPATH_W) '$(srcdir)/src/MadShortcuts.cpp'; fi`; \
 @am__fastdepCXX_TRUE@	then mv -f "$(DEPDIR)/madedit_nova-MadShortcuts.Tpo" "$(DEPDIR)/madedit_nova-MadShortcuts.Po"; else rm -f "$(DEPDIR)/madedit_nova-MadShortcuts.Tpo"; exit 1; fi

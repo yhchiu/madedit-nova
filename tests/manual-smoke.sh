@@ -9,10 +9,13 @@ if [ "${1-}" != --inside ]; then
 fi
 work=$(mktemp -d)
 export HOME="$work" XDG_CONFIG_HOME="$work/config" XDG_DATA_HOME="$work/data"
+export XDG_STATE_HOME="$HOME/state" XDG_CACHE_HOME="$HOME/cache" XDG_RUNTIME_DIR="$HOME/run"
+export XDG_CONFIG_DIRS="$HOME/system/config" XDG_DATA_DIRS="$HOME/system/share:/usr/share"
+mkdir -m 700 -p "$XDG_RUNTIME_DIR"
 export GDK_BACKEND=x11 LC_ALL=C.UTF-8 PATH="$work:$PATH"
 app="$work/Manual 說明"
 trap 'if [ -n "${pid-}" ]; then kill "$pid" 2>/dev/null || :; fi; rm -rf "$work"' EXIT
-mkdir "$app" "$HOME/.madedit-nova"
+mkdir -p "$app" "$XDG_CONFIG_HOME/madedit-nova"
 cp -R "$2/madedit-nova" "$2/help" "$app/"
 cat > "$work/xdg-open" <<'LAUNCH'
 #!/bin/sh
@@ -48,7 +51,7 @@ sleep .3
 xdotool windowfocus "$main" key --delay 100 alt+f x
 wait "$pid"
 pid=
-printf '[KeyBindings]\nF1= * menuFind\n' > "$HOME/.madedit-nova/madedit-nova.cfg"
+printf '[KeyBindings]\nF1= * menuFind\n' > "$XDG_CONFIG_HOME/madedit-nova/madedit-nova.cfg"
 start
 xdotool key F1
 xdotool search --sync --onlyvisible --limit 1 --name '^Search$' >/dev/null

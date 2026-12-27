@@ -1,5 +1,6 @@
 #include "MadExternalCommands.h"
 #include "MadEditFrame.h"
+#include "MadPaths.h"
 #include "MadEdit/MadEdit.h"
 #include "MadDisplay.h"
 #include "MadProcess.h"
@@ -11,7 +12,6 @@
 #include <climits>
 
 extern MadEdit *g_ActiveMadEdit;
-extern wxString g_MadEditHomeDir;
 
 namespace
 {
@@ -252,7 +252,7 @@ bool MadExternalCommands::Run(const wxString &id)
     const auto command = commands.at(id);
     const Selection selection(*g_ActiveMadEdit);
     wxString details = _("Run only trusted programs. The selection will be sent to this program.") +
-                       "\n\n" + _("Working directory") + "\n" + g_MadEditHomeDir +
+                       "\n\n" + _("Working directory") + "\n" + MadPaths::Get().DataDir() +
                        "\n\n" + _("Program and arguments");
     for (const auto &word : command.args) details += "\n  " + wxString::FromUTF8(word);
     details += "\n\n" + (command.destination == Destination::Replace ? _("Replace selection") :
@@ -283,7 +283,7 @@ bool MadExternalCommands::Run(const wxString &id)
     auto result = std::make_shared<Result>();
     const auto submitted = tasks.Submit(request, 8 * 1024 * 1024,
         [args = command.args, timeout = command.timeout, input = std::move(input),
-         cwd = g_MadEditHomeDir.utf8_string(), result](const MadTask &task) {
+         cwd = MadPaths::Get().DataDir().utf8_string(), result](const MadTask &task) {
             using Clock = std::chrono::steady_clock;
             const auto deadline = Clock::now() + std::chrono::milliseconds(timeout);
             result->code = MadProcess::Run(args, cwd, false, [&] {

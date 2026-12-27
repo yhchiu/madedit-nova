@@ -25,6 +25,7 @@
 #include "MadAboutDialog.h"
 #include "MadPrintout.h"
 #include "MadUtils.h"
+#include "MadPaths.h"
 #include "MadCommand.h"
 #include "MadQuickPanel.h"
 #include "MadGoto.h"
@@ -159,8 +160,6 @@
 
 wxString g_MadEdit_Version(wxT("MadEdit Nova v") wxT(MADEDIT_VERSION));
 
-
-extern wxString g_MadEditAppDir, g_MadEditHomeDir;
 
 MadEditFrame *g_MainFrame=NULL;
 MadEdit *g_ActiveMadEdit=NULL;
@@ -1897,16 +1896,14 @@ MadEditFrame::MadEditFrame( wxWindow *parent, wxWindowID id, const wxString &tit
     m_Settings.Load(*m_Config);
     MadEncoding::InitEncodings();
 
-    MadSyntax::SetAttributeFilePath(g_MadEditHomeDir + wxT("syntax/"));
-
-    MadSyntax::AddSyntaxFilesPath(g_MadEditAppDir + wxT("syntax/"));
-    MadSyntax::AddSyntaxFilesPath(g_MadEditHomeDir + wxT("syntax/"));
-#if defined(__WXGTK__)
-    #if defined (DATA_DIR)
-    MadSyntax::AddSyntaxFilesPath(wxT(DATA_DIR"/madedit-nova/syntax/"));
-    #else
-    MadSyntax::AddSyntaxFilesPath(wxT("/usr/share/madedit-nova/syntax/"));
-    #endif
+    const auto &paths = MadPaths::Get();
+    MadSyntax::SetAttributeFilePath(paths.DataDir() + "syntax/");
+    MadSyntax::AddSyntaxFilesPath(paths.DataDir() + "syntax/");
+    MadSyntax::AddSyntaxFilesPath(paths.ResourceDir() + "syntax/");
+    for (const auto &dir : paths.SystemDataDirs())
+        MadSyntax::AddSyntaxFilesPath(dir + "syntax/");
+#ifdef DATA_DIR
+    if (!paths.IsPortable()) MadSyntax::AddSyntaxFilesPath(wxT(DATA_DIR "/madedit-nova/syntax/"));
 #endif
 
     CreateGUIControls();
@@ -2579,7 +2576,8 @@ void MadEditFrame::RestoreSession(wxString &reload)
     auto status = MadSessionResult::Missing;
     if (m_Config->ReadBool("/MadEdit/HotExit", false))
     {
-        m_Session = std::make_unique<MadSessionStore>(true, g_MadEditHomeDir + "session");
+        m_Session = std::make_unique<MadSessionStore>(true, MadPaths::Get().StateDir() + "session",
+                                                      MadPaths::Get().RuntimeDir());
         status = m_Session->Load(session);
     }
     if (status == MadSessionResult::Ok)
@@ -2689,7 +2687,8 @@ try
     if (!m_Session)
     {
         // Enabled after startup. Do not overwrite a session from another run.
-        auto store = std::make_unique<MadSessionStore>(true, g_MadEditHomeDir + "session");
+        auto store = std::make_unique<MadSessionStore>(true, MadPaths::Get().StateDir() + "session",
+                                                      MadPaths::Get().RuntimeDir());
         MadSession previous;
         auto result = store->Load(previous);
         if (result == MadSessionResult::Ok) return MadSessionResult::InUse;
@@ -6612,9 +6611,9 @@ void MadEditFrame::OnUserManual(wxCommandEvent&)
 {
     // Look only in application resources, never in the current project.
     wxArrayString roots;
-    roots.Add(g_MadEditAppDir);
+    roots.Add(MadPaths::Get().ResourceDir());
 #ifdef DATA_DIR
-    roots.Add(wxT(DATA_DIR "/madedit-nova/"));
+    if (!MadPaths::Get().IsPortable()) roots.Add(wxT(DATA_DIR "/madedit-nova/"));
 #endif
     const auto *locale = wxGetLocale();
     const auto path = FindUserManual(locale ? locale->GetCanonicalName() : wxString(), roots);

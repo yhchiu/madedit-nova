@@ -33,6 +33,7 @@ OBJ  = ./Release/MadEditFrame.obj \
        ./Release/MadDisplay.obj \
        ./Release/MadProject.obj \
        ./Release/MadSettings.obj \
+       ./Release/MadPaths.obj \
        ./Release/MadShortcuts.obj \
        ./Release/MadCompletion.obj \
        ./Release/MadFolding.obj \
@@ -197,6 +198,9 @@ $(BIN): $(OBJ)
 
 ./Release/MadSettings.obj: ../src/MadSettings.cpp
 	$(CPP) -c ../src/MadSettings.cpp -o ./Release/MadSettings.obj $(CXXFLAGS)
+
+./Release/MadPaths.obj: ../src/MadPaths.cpp
+	$(CPP) -c ../src/MadPaths.cpp -o ./Release/MadPaths.obj $(CXXFLAGS)
 
 ./Release/MadShortcuts.obj: ../src/MadShortcuts.cpp
 	$(CPP) -c ../src/MadShortcuts.cpp -o ./Release/MadShortcuts.obj $(CXXFLAGS)

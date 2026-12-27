@@ -1,9 +1,9 @@
 #include "MadRecovery.h"
 #include "MadEditFrame.h"
+#include "MadPaths.h"
 #include "MadEdit/MadEdit.h"
 
 extern bool g_DoNotSaveSettings;
-extern wxString g_MadEditHomeDir;
 
 namespace
 {
@@ -17,7 +17,8 @@ MadSessionResult MadRecovery::Open(MadSession &drafts)
 {
     if (g_DoNotSaveSettings || !frame.Performance().Enabled(MadFeature::PeriodicRecovery))
         return Result::Disabled;
-    auto candidate = std::make_shared<MadRecoveryStore>(true, g_MadEditHomeDir + "recovery");
+    auto candidate = std::make_shared<MadRecoveryStore>(true, MadPaths::Get().StateDir() + "recovery",
+                                                       MadPaths::Get().RuntimeDir());
     auto result = candidate->Open(drafts);
     if (result != Result::Ok) return result;
     for (const auto &tab : drafts.tabs)

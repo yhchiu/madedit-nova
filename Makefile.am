@@ -45,6 +45,8 @@ madedit_nova_SOURCES =	src/MadAboutDialog.cpp \
 	src/MadProject.h \
 	src/MadSettings.cpp \
 	src/MadSettings.h \
+	src/MadPaths.cpp \
+	src/MadPaths.h \
 	src/MadShortcuts.cpp \
 	src/MadShortcuts.h \
 	src/MadCompletion.cpp \

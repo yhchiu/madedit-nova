@@ -31,7 +31,7 @@ enum class MadSessionResult
 class MadSessionStore
 {
 public:
-    MadSessionStore(bool enabled, const wxString &directory);
+    MadSessionStore(bool enabled, const wxString &directory, const wxString &lockDir = {});
     virtual ~MadSessionStore() = default;
     MadSessionResult Load(MadSession &session);
     MadSessionResult Save(const MadSession &session);
@@ -45,7 +45,7 @@ protected:
 
 private:
     const bool enabled;
-    const wxString current, pending;
+    const wxString lockDir, current, pending;
     // SingleInstance can be disabled. Only one instance owns the drafts.
     std::unique_ptr<wxSingleInstanceChecker> lock;
 };

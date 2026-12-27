@@ -38,7 +38,9 @@ def sample(binary, workload='startup'):
                     line = 'var%d = value_%d + beta * gamma ' % (i % 100, i % 100)
                     stream.write(line.ljust(63) + '\n')
         env = {key: value for key, value in os.environ.items() if not key.startswith('GIT_')}
-        env.update(HOME=tmp, XDG_CONFIG_HOME=tmp, XDG_DATA_HOME=tmp, GIT_CONFIG_NOSYSTEM='1',
+        env.update(HOME=tmp, XDG_CONFIG_HOME=tmp + '/config', XDG_DATA_HOME=tmp + '/data',
+                   XDG_STATE_HOME=tmp + '/state', XDG_CACHE_HOME=tmp + '/cache', XDG_RUNTIME_DIR=tmp,
+                   XDG_CONFIG_DIRS=tmp + '/system/config', XDG_DATA_DIRS='/usr/share', GIT_CONFIG_NOSYSTEM='1',
                    GDK_BACKEND='x11', NO_AT_BRIDGE='1', LC_ALL='C.UTF-8',
                    MADEDIT_BENCHMARK=workload)
         if workload == 'external':

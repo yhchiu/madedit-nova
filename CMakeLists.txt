@@ -87,6 +87,7 @@ add_library(madedit_core OBJECT
     src/MadDisplay.cpp
     src/MadProject.cpp
     src/MadSettings.cpp
+    src/MadPaths.cpp
     src/MadShortcuts.cpp
     src/MadCompletion.cpp
     src/MadFolding.cpp
@@ -258,6 +259,12 @@ if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
         target_link_libraries(match-state-tests PRIVATE wx::base)
         add_dependencies(madedit-nova match-state-tests)
         add_test(NAME match-state COMMAND match-state-tests)
+        add_executable(paths-tests tests/paths.cpp src/MadPaths.cpp)
+        target_compile_features(paths-tests PRIVATE cxx_std_17)
+        target_include_directories(paths-tests PRIVATE src)
+        target_link_libraries(paths-tests PRIVATE wx::base)
+        add_dependencies(madedit-nova paths-tests)
+        add_test(NAME paths COMMAND paths-tests)
         add_executable(session-tests tests/session.cpp src/MadSession.cpp)
         target_compile_features(session-tests PRIVATE cxx_std_17)
         target_include_directories(session-tests PRIVATE src "${CMAKE_CURRENT_BINARY_DIR}/headers")

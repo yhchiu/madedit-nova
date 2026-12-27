@@ -6,9 +6,12 @@ if [ "${1-}" != --inside ]; then
 fi
 work=$(mktemp -d)
 export HOME="$work" XDG_CONFIG_HOME="$work/config" XDG_DATA_HOME="$work/data"
+export XDG_STATE_HOME="$HOME/state" XDG_CACHE_HOME="$HOME/cache" XDG_RUNTIME_DIR="$HOME/run"
+export XDG_CONFIG_DIRS="$HOME/system/config" XDG_DATA_DIRS="$HOME/system/share:/usr/share"
+mkdir -m 700 -p "$XDG_RUNTIME_DIR"
 export LC_ALL=C.UTF-8 GDK_BACKEND=x11 GSETTINGS_BACKEND=memory NO_AT_BRIDGE=1
 trap 'if [ -n "${pid-}" ]; then kill "$pid" 2>/dev/null || :; fi; rm -rf "$work"' EXIT
-mkdir -p "$work/.madedit-nova" "$3"
+mkdir -p "$XDG_CONFIG_HOME/madedit-nova" "$3"
 out=$3
 cp -R docs/manual/examples "$work/demo"
 # Keep screenshots out of the checkout until visually reviewed.
@@ -25,7 +28,7 @@ int main(int argc, char **argv) {
     return !picture || !gdk_pixbuf_save(picture, argv[2], "png", NULL, NULL);
 }
 C
-cat > "$work/.madedit-nova/madedit-nova.cfg" <<'PROFILE'
+cat > "$XDG_CONFIG_HOME/madedit-nova/madedit-nova.cfg" <<'PROFILE'
 [MadEdit]
 WindowWidth=984
 WindowHeight=530

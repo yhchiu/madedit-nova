@@ -16,6 +16,9 @@ fi
 work=$(mktemp -d)
 export HOME="$work" LC_ALL=C.UTF-8 GDK_BACKEND=x11
 export XDG_CONFIG_HOME="$work/config" XDG_DATA_HOME="$work/data"
+export XDG_STATE_HOME="$HOME/state" XDG_CACHE_HOME="$HOME/cache" XDG_RUNTIME_DIR="$HOME/run"
+export XDG_CONFIG_DIRS="$HOME/system/config" XDG_DATA_DIRS="$HOME/system/share:/usr/share"
+mkdir -m 700 -p "$XDG_RUNTIME_DIR"
 log="$work/madedit-nova.log"
 cleanup() {
     result=$?
@@ -89,6 +92,8 @@ cp "$HOME/.madedit/madedit.cfg" "$work/legacy.cfg"
 ./madedit-nova "$work/first.txt" > "$log" 2>&1 &
 pid=$!
 main=$(wait_window 'MadEdit Nova - .*first[.]txt')
+test -n "$(find "$XDG_RUNTIME_DIR/madedit-nova" -type s -print -quit)"
+test -n "$(find "$XDG_RUNTIME_DIR/madedit-nova" -name '*.lock' -print -quit)"
 xdotool windowfocus --sync "$main"
 xdotool key ctrl+Home
 xdotool type --delay 60 'hello'
@@ -319,13 +324,15 @@ xdotool windowfocus --sync "$main" key --delay 100 alt+f x
 timeout 10 tail --pid="$pid" -f /dev/null
 wait "$pid"
 pid=
-test -s "$work/.madedit-nova/madedit-nova.cfg"
+test -s "$XDG_CONFIG_HOME/madedit-nova/madedit-nova.cfg"
 cmp "$work/legacy.cfg" "$work/.madedit/madedit.cfg"
-test ! -e "$work/.madedit-nova/madedit-nova.sock"
+test -s "$XDG_CACHE_HOME/madedit-nova/FontWidth.dat"
+test ! -e "$XDG_CONFIG_HOME/madedit-nova/FontWidth.dat"
+test -z "$(find "$XDG_RUNTIME_DIR/madedit-nova" -mindepth 1 -print -quit)"
 
 # Give Ctrl+W a personal binding, then verify the reversible navigation
 # overlay without changing the user's saved command through two restarts.
-config="$work/.madedit-nova/madedit-nova.cfg"
+config="$XDG_CONFIG_HOME/madedit-nova/madedit-nova.cfg"
 grep -q '^Ctrl-P= .*menuPrint$' "$config"
 grep -q '^Ctrl-W= .*menuWrapByWindow' "$config"
 sed -i -e 's/^Ctrl-W=.*/Ctrl-W= * menuWordCount/' -e '/^ReloadFilesList=/d' "$config"
@@ -426,8 +433,11 @@ fi
 # Verify a normal exit and restart of the installed program without hooks.
 export HOME="$work/hot-exit"
 export XDG_CONFIG_HOME="$HOME/config" XDG_DATA_HOME="$HOME/data"
-mkdir -p "$HOME/.madedit-nova"
-printf '[MadEdit]\nHotExit=1\nReloadFiles=1\nWindowWidth=930\nWindowHeight=600\n' > "$HOME/.madedit-nova/madedit-nova.cfg"
+export XDG_STATE_HOME="$HOME/state" XDG_CACHE_HOME="$HOME/cache" XDG_RUNTIME_DIR="$HOME/run"
+export XDG_CONFIG_DIRS="$HOME/system/config" XDG_DATA_DIRS="$HOME/system/share:/usr/share"
+mkdir -m 700 -p "$XDG_RUNTIME_DIR"
+mkdir -p "$XDG_CONFIG_HOME/madedit-nova"
+printf '[MadEdit]\nHotExit=1\nReloadFiles=1\nWindowWidth=930\nWindowHeight=600\n' > "$XDG_CONFIG_HOME/madedit-nova/madedit-nova.cfg"
 printf 'original' > "$HOME/base.txt"
 ./madedit-nova "$HOME/base.txt" >> "$log" 2>&1 &
 pid=$!
@@ -453,9 +463,9 @@ timeout 10 tail --pid="$pid" -f /dev/null
 wait "$pid"
 pid=
 printf 'original' | cmp - "$HOME/base.txt"
-test -s "$HOME/.madedit-nova/session/tabs.bin"
-grep -q '^WindowWidth=930$' "$HOME/.madedit-nova/madedit-nova.cfg"
-grep -q '^WindowHeight=600$' "$HOME/.madedit-nova/madedit-nova.cfg"
+test -s "$XDG_STATE_HOME/madedit-nova/session/tabs.bin"
+grep -q '^WindowWidth=930$' "$XDG_CONFIG_HOME/madedit-nova/madedit-nova.cfg"
+grep -q '^WindowHeight=600$' "$XDG_CONFIG_HOME/madedit-nova/madedit-nova.cfg"
 ./madedit-nova >> "$log" 2>&1 &
 pid=$!
 main=$(wait_window 'MadEdit Nova - .*NoName1[*]')
@@ -473,6 +483,9 @@ printf 'editedoriginal' | cmp - "$HOME/base.txt"
 # Verify F12 lands at the definition, past the declaration and call.
 export HOME="$work/symbols"
 export XDG_CONFIG_HOME="$HOME/config" XDG_DATA_HOME="$HOME/data"
+export XDG_STATE_HOME="$HOME/state" XDG_CACHE_HOME="$HOME/cache" XDG_RUNTIME_DIR="$HOME/run"
+export XDG_CONFIG_DIRS="$HOME/system/config" XDG_DATA_DIRS="$HOME/system/share:/usr/share"
+mkdir -m 700 -p "$XDG_RUNTIME_DIR"
 mkdir -p "$HOME"
 printf 'int run();\nint test(){ return run(); }\nint run(){ return 1; }\n' > "$HOME/test.cpp"
 ./madedit-nova "$HOME/test.cpp" >> "$log" 2>&1 &
@@ -489,8 +502,8 @@ printf 'int run();\nint test(){ return run(); }\nint xrun(){ return 1; }\n' | cm
 
 # The popup leaves input focus with the editor, including Compose input.
 printf 'alpha alphabet\n' > "$HOME/complete.txt"
-mkdir -p "$HOME/.madedit-nova"
-printf '[MadEdit]\nLiveCompletion=1\n' > "$HOME/.madedit-nova/madedit-nova.cfg"
+mkdir -p "$XDG_CONFIG_HOME/madedit-nova"
+printf '[MadEdit]\nLiveCompletion=1\n' > "$XDG_CONFIG_HOME/madedit-nova/madedit-nova.cfg"
 cp "$work/.XCompose" "$HOME/.XCompose"
 ./madedit-nova "$HOME/complete.txt" >> "$log" 2>&1 &
 pid=$!
@@ -509,7 +522,7 @@ pid=
 
 # A recording survives a real process restart only when explicitly saved.
 printf 'z' > "$HOME/macro.txt"
-printf '[MadEdit]\nLiveCompletion=0\n' > "$HOME/.madedit-nova/madedit-nova.cfg"
+printf '[MadEdit]\nLiveCompletion=0\n' > "$XDG_CONFIG_HOME/madedit-nova/madedit-nova.cfg"
 ./madedit-nova "$HOME/macro.txt" >> "$log" 2>&1 &
 pid=$!
 main=$(wait_window 'MadEdit Nova - .*macro[.]txt')
@@ -526,7 +539,7 @@ timeout 10 tail --pid="$pid" -f /dev/null
 wait "$pid"
 pid=
 printf 'abz' | cmp - "$HOME/macro.txt"
-grep -q '^demo=v1 U+61 U+62' "$HOME/.madedit-nova/madedit-nova.cfg"
+grep -q '^demo=v1 U+61 U+62' "$XDG_CONFIG_HOME/madedit-nova/madedit-nova.cfg"
 ./madedit-nova "$HOME/macro.txt" >> "$log" 2>&1 &
 pid=$!
 main=$(wait_window 'MadEdit Nova - .*macro[.]txt')

@@ -8,8 +8,8 @@
 #include <algorithm>
 #include <cerrno>
 #include <set>
-#ifdef __WXMSW__
 #include <wx/hashmap.h>
+#ifdef __WXMSW__
 #include <wx/msw/wrapwin.h>
 #else
 #include <sys/stat.h>
@@ -231,8 +231,9 @@ Result WriteVerified(const MadSession &session, const wxString &pending,
 }
 }
 
-MadSessionStore::MadSessionStore(bool enabled, const wxString &directory)
-    : directory(directory), enabled(enabled), current(directory + wxFILE_SEP_PATH + "tabs.bin"),
+MadSessionStore::MadSessionStore(bool enabled, const wxString &directory, const wxString &lockDir)
+    : directory(directory), enabled(enabled), lockDir(lockDir.empty() ? directory : lockDir),
+      current(directory + wxFILE_SEP_PATH + "tabs.bin"),
       pending(directory + wxFILE_SEP_PATH + "tabs.new")
 {}
 
@@ -250,12 +251,14 @@ MadSessionResult MadSessionStore::Prepare(const wxString &name)
     if (!lock)
     {
         auto candidate = std::make_unique<wxSingleInstanceChecker>();
-        // wxSingleInstanceChecker ignores the directory on Windows.
-        wxString lockName = name;
+        // A runtime directory can serve several independent state directories.
 #ifdef __WXMSW__
-        lockName += wxString::Format("-%08lx", wxStringHash{}(directory.Lower()));
+        const auto key = directory.Lower();
+#else
+        const auto &key = directory;
 #endif
-        if (!candidate->Create(lockName, directory)) return Result::Access;
+        const auto lockName = name + wxString::Format("-%08lx", wxStringHash{}(key));
+        if (!candidate->Create(lockName, lockDir)) return Result::Access;
         if (candidate->IsAnotherRunning()) return Result::InUse;
         lock = std::move(candidate);
     }

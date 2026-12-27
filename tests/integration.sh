@@ -7,6 +7,9 @@ done
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export HOME="$work" XDG_CONFIG_HOME="$work/config" XDG_DATA_HOME="$work/data"
+export XDG_STATE_HOME="$HOME/state" XDG_CACHE_HOME="$HOME/cache" XDG_RUNTIME_DIR="$HOME/run"
+export XDG_CONFIG_DIRS="$HOME/system/config" XDG_DATA_DIRS="$HOME/system/share:/usr/share"
+mkdir -m 700 -p "$XDG_RUNTIME_DIR"
 export GDK_BACKEND=x11 LC_ALL=C.UTF-8
 cmake --install . --prefix "$work/app" >/dev/null
 cp -R "$(dirname "$0")/../docs/manual/examples" "$work/app/"

@@ -87,6 +87,8 @@ grep -q '^LegacyTest=1' "$installed"
 grep -q '^WindowWidth=' "$installed"
 test ! -e installed/MadEdit.cfg
 test ! -e installed/data
+test -s "$local_data/madedit-nova/cache/FontWidth.dat"
+test ! -e "$local_data/madedit-nova/FontWidth.dat"
 # Edit and View must fit below the menu bar just like the short Help menu.
 menu_top() {
     xdotool key --delay 120 "alt+$1"
@@ -139,4 +141,6 @@ cmp legacy.cfg MadEdit.cfg
 grep -q '^WindowWidth=' data/madedit-nova/madedit-nova.cfg
 grep -q '^DarkTheme=1' data/madedit-nova/madedit-nova.cfg
 grep -q '^DarkTheme=0' "$installed"
+test -s data/madedit-nova/cache/FontWidth.dat
+test ! -e data/madedit-nova/FontWidth.dat
 test ! -e MadEditNova.cfg
