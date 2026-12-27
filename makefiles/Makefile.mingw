@@ -85,6 +85,10 @@ LINKOBJ = $(OBJ)
 
 # Use the wx-config from the MSYS2 wxWidgets 3.4 installation.
 WXCONFIG ?= wx-config
+NOVA_VERSION := $(shell python3 ../scripts/version.py get)
+ifeq ($(NOVA_VERSION),)
+$(error Invalid VERSION)
+endif
 BOOST_INC ?=
 LIBS = -mwindows $(shell $(WXCONFIG) --libs aui,core,net,base) -limm32
 CXXINCS = $(BOOST_INC) -I../charset-detector/include -I../charset-detector/src -I../charset-detector/src/tables $(shell $(WXCONFIG) --cxxflags)
@@ -110,8 +114,8 @@ clean:
 $(BIN): $(OBJ)
 	$(CPP) $(LINKOBJ) -o "./Release/MadEditNova.exe" $(LIBS)
 
-./Release/MadEditFrame.obj: ../src/MadEditFrame.cpp ../images/madedit-nova-menu.xpm
-	$(CPP) -c ../src/MadEditFrame.cpp -o ./Release/MadEditFrame.obj $(CXXFLAGS)
+./Release/MadEditFrame.obj: ../VERSION ../src/MadEditFrame.cpp ../images/madedit-nova-menu.xpm
+	$(CPP) -DMADEDIT_VERSION=\"$(NOVA_VERSION)\" -c ../src/MadEditFrame.cpp -o ./Release/MadEditFrame.obj $(CXXFLAGS)
 
 ./Release/MadEditApp.obj: ../src/MadEditApp.cpp
 	$(CPP) -c ../src/MadEditApp.cpp -o ./Release/MadEditApp.obj $(CXXFLAGS)
@@ -332,5 +336,7 @@ $(BIN): $(OBJ)
 ./Release/nsUTF8Prober.obj: ../charset-detector/src/nsUTF8Prober.cpp ../charset-detector/src/nsUTF8Prober.h ../charset-detector/src/nsCharSetProber.h ../charset-detector/src/nscore.h ../charset-detector/src/nsCodingStateMachine.h ../charset-detector/src/nsPkgInt.h ../charset-detector/src/nscore.h
 	$(CPP) -c ../charset-detector/src/nsUTF8Prober.cpp -o ./Release/nsUTF8Prober.obj $(CXXFLAGS)
 
-./Release/MadEdit_private.res: ../devcpp/MadEdit_private.rc ../src/MadEditApp.rc ../images/madedit-nova.ico
-	$(WINDRES) -i ../devcpp/MadEdit_private.rc --input-format=rc -o ./Release/MadEdit_private.res -O coff  $(shell $(WXCONFIG) --cppflags)
+./Release/MadEdit_private.res: ../VERSION ../devcpp/MadEdit_private.rc ../src/MadEditApp.rc ../images/madedit-nova.ico
+	$(WINDRES) -DNOVA_VERSION=$(NOVA_VERSION) -DNOVA_MAJOR=$(word 1,$(subst ., ,$(NOVA_VERSION))) \
+        -DNOVA_MINOR=$(word 2,$(subst ., ,$(NOVA_VERSION))) -DNOVA_PATCH=$(word 3,$(subst ., ,$(NOVA_VERSION))) \
+        -i ../devcpp/MadEdit_private.rc --input-format=rc -o ./Release/MadEdit_private.res -O coff  $(shell $(WXCONFIG) --cppflags)

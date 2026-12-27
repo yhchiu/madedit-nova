@@ -157,9 +157,6 @@
 #endif
 
 
-#ifndef MADEDIT_VERSION
-#define MADEDIT_VERSION "0.2.9"
-#endif
 wxString g_MadEdit_Version(wxT("MadEdit Nova v") wxT(MADEDIT_VERSION));
 
 

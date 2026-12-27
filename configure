@@ -2152,6 +2152,12 @@ if test -z "$CYGPATH_W"; then
 fi
 
 
+if test "x$PACKAGE_VERSION" != "x`cat "$srcdir/VERSION"`" ||
+   test "x${MADEDIT_VERSION:-$PACKAGE_VERSION}" != "x$PACKAGE_VERSION"; then
+  echo "configure: version mismatch. Check VERSION, configure and MADEDIT_VERSION." >&2
+  exit 1
+fi
+
 # Define the identity of the package.
  PACKAGE='madedit-nova'
  VERSION='0.2.9'

@@ -4,6 +4,10 @@ CXX  = g++
 CC   = gcc
 
 WXCONFIG ?= wx-config
+NOVA_VERSION := $(shell python3 ../scripts/version.py get)
+ifeq ($(NOVA_VERSION),)
+$(error Invalid VERSION)
+endif
 
 OBJ  = ./Release/MadEditFrame.o \
        ./Release/MadEditApp.o \
@@ -110,8 +114,8 @@ clean: clean-custom
 $(BIN): $(OBJ) | all-before
 	$(CXX) $(LINKOBJ) -o $(BIN) $(LIBS)
 
-./Release/MadEditFrame.o: ../src/MadEditFrame.cpp ../images/madedit-nova-menu.xpm ../madedit-nova.xpm
-	$(CXX) -c ../src/MadEditFrame.cpp -o ./Release/MadEditFrame.o $(CXXFLAGS)
+./Release/MadEditFrame.o: ../VERSION ../src/MadEditFrame.cpp ../images/madedit-nova-menu.xpm ../madedit-nova.xpm
+	$(CXX) -DMADEDIT_VERSION=\"$(NOVA_VERSION)\" -c ../src/MadEditFrame.cpp -o ./Release/MadEditFrame.o $(CXXFLAGS)
 
 ./Release/MadEditApp.o: ../src/MadEditApp.cpp
 	$(CXX) -c ../src/MadEditApp.cpp -o ./Release/MadEditApp.o $(CXXFLAGS)

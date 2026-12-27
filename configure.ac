@@ -2,10 +2,16 @@
 # Process this file with autoconf to produce a configure script.
 
 AC_PREREQ(2.59)
-AC_INIT([madedit-nova], [0.2.9])
+AC_INIT([madedit-nova], m4_esyscmd([tr -d '\r\n' < VERSION]))
 AC_CONFIG_SRCDIR([src/MadEditApp.cpp])
 AC_CONFIG_HEADER([config.h])
 AC_PREFIX_DEFAULT([/usr])
+
+if test "x$PACKAGE_VERSION" != "x`cat "$srcdir/VERSION"`" ||
+   test "x${MADEDIT_VERSION:-$PACKAGE_VERSION}" != "x$PACKAGE_VERSION"; then
+  echo "configure: version mismatch. Check VERSION, configure and MADEDIT_VERSION." >&2
+  exit 1
+fi
 
 AM_INIT_AUTOMAKE
 AM_MAINTAINER_MODE

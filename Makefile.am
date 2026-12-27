@@ -3,7 +3,7 @@ SUBDIRS = syntax po
 bin_PROGRAMS = madedit-nova
 TESTS = tests/wxgtk-smoke.sh
 INCLUDES = -I$(top_srcdir)/charset-detector/include -I$(top_srcdir)/charset-detector/src -I$(top_srcdir)/charset-detector/src/tables
-madedit_nova_CXXFLAGS = -DDATA_DIR=\"${datadir}\"
+madedit_nova_CXXFLAGS = -DMADEDIT_VERSION=\"$(VERSION)\" -DDATA_DIR=\"${datadir}\"
 madedit_nova_SOURCES =	src/MadAboutDialog.cpp \
 	src/MadAboutDialog.h \
 	src/MadCommand.h \
@@ -163,7 +163,7 @@ app_DATA = madedit-nova.desktop
 
 include $(top_srcdir)/makefiles/manual.mk
 
-EXTRA_DIST = LICENSE makefiles/manual.mk $(manual_sources) $(addprefix docs/manual/,$(manual_assets)) \
+EXTRA_DIST = VERSION scripts/version.py tests/version.py LICENSE makefiles/manual.mk $(manual_sources) $(addprefix docs/manual/,$(manual_assets)) \
 	docs/README.md .github/workflows/release.yml tests/release.py \
 	docs/images/edit-en.png docs/images/edit-zh-TW.png \
 	docs/images/hex-en.png docs/images/hex-zh-TW.png \
@@ -788,6 +788,8 @@ noinst_HEADERS =	description-pak \
 DOMAIN = madedit-nova
 podir = $(top_srcdir)/po
 LINGUAS = @ALL_LINGUAS@
+
+madedit_nova-MadEditFrame.$(OBJEXT): Makefile
 
 .PHONY: manual
 manual:
