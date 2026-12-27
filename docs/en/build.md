@@ -11,6 +11,8 @@ cd madedit-nova
 
 [The build script](../../scripts/build.sh) uses Bash, CMake 3.22 or later, Ninja, Python 3.8 or later, `file` and `nice`. It downloads wxWidgets 3.4.0 with `curl` and verifies the archive before extracting it. Choose one target below. Keep the whole output directory together, including `syntax`, `locale` and `help`.
 
+Normal builds read [VERSION](../../VERSION) at the source root. Run `python3 scripts/version.py get` to see it. If you previously exported overrides, run `unset MADEDIT_VERSION MADEDIT_TEST_BUILD` before building. A conflicting `MADEDIT_VERSION` stops a normal build. See [Release versions](releases.md) to change or test a version.
+
 ## Linux on x86-64
 
 On Debian, install the build tools and run the Linux target. Start the resulting program on a GTK 3 desktop.

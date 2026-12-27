@@ -4,6 +4,8 @@
 
 希望連結系統已安裝的函式庫時，可以使用 Autotools。Linux x86-64 的[發行版建置流程](build.md)使用 Debian 10 系統根目錄。原生編譯的執行檔可能需要較新的函式庫。
 
+原始碼包已附上 `configure`，離線編譯不需要 Git。維護者請用[版號工具](releases.md)同步更新 [VERSION](../../VERSION) 和 `configure`。變更版號後，請重新執行 `configure` 和 `make`。若 `configure` 內的版本、`VERSION` 或已設定的 `MADEDIT_VERSION` 互相衝突，設定程序會停止。
+
 ## 使用系統的 wxWidgets
 
 請安裝 C++17 編譯器、GNU Make、gettext、pkg-config、Python 3.8 以上、含 Xpressive 的 Boost 標頭檔、GTK 3 開發套件，以及已啟用 AUI、core、net、base 和 IPC 的 wxGTK 3.4.0 以上版本。在原始碼根目錄執行下列指令。

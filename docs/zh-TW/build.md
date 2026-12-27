@@ -11,6 +11,8 @@ cd madedit-nova
 
 [建置腳本](../../scripts/build.sh)需要 Bash、CMake 3.22 以上、Ninja、Python 3.8 以上、`file` 和 `nice`。腳本會用 `curl` 下載 wxWidgets 3.4.0，驗證後再解壓縮。請依目標平台選擇下列步驟。搬移時請保留整個輸出目錄，包含 `syntax`、`locale` 和 `help`。
 
+一般建置從根目錄的 [VERSION](../../VERSION) 取得版號。執行 `python3 scripts/version.py get` 即可查看。若先前設定過環境變數，請執行 `unset MADEDIT_VERSION MADEDIT_TEST_BUILD` 再建置。一般建置遇到不同的 `MADEDIT_VERSION` 會停止。要改版或試用其他版號，請見[發布版本](releases.md)。
+
 ## 在 x86-64 Linux 上建置 Linux 版
 
 在 Debian 安裝建置工具後，指定 Linux 目標。完成後可在 GTK 3 桌面啟動編輯器。

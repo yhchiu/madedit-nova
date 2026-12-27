@@ -4,6 +4,8 @@
 
 Use this route to link against your installed libraries. The [release build](build.md) uses a Debian 10 sysroot on Linux x86-64. A native build may require newer libraries at runtime.
 
+Source archives include `configure` and build without Git. Maintainers should use the [version tool](releases.md) to keep [VERSION](../../VERSION) and `configure` in sync. Run `configure` and `make` again after a version change. Configuration stops if the embedded version, `VERSION` or an exported `MADEDIT_VERSION` disagree.
+
 ## Use the system wxWidgets
 
 Install a C++17 compiler, GNU Make, gettext, pkg-config, Python 3.8 or later, Boost headers including Xpressive, GTK 3 development files and wxGTK 3.4.0 or later with AUI, core, net, base and IPC enabled. From the source root run

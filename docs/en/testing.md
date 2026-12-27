@@ -9,10 +9,14 @@ Run these checks from the checkout root. See [Building from source](build.md) fo
 ```sh
 python3 tests/manual.py
 ./tests/build-script.sh
+python3 scripts/version.py check
+python3 tests/version.py
 python3 tests/release.py
 ```
 
 The [manual checks](manual.md) use Python 3.8 or later. The build script test runs on Linux with stub tools. The release test requires PyYAML and simulates publication locally without contacting GitHub.
+
+The version check compares `VERSION`, `configure`, both RPM specs and the newest Debian entry. With CMake installed, `tests/version.py` tests version changes, incorrect tags and stale builds in temporary copies. It also checks test package isolation when `dpkg-deb` is available.
 
 ## Checks after compilation
 
