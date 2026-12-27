@@ -348,9 +348,18 @@ static void testCommands()
     g_MainFrame->SetSublimeNavigation(false);
     CHECK(lookup("menuWrapByWindow").keys[0] == "Ctrl-W");
 
-    const bool numbered = g_ActiveMadEdit->GetDisplayLineNumber();
+    auto checkDisplayOptions = [](bool enabled) {
+        CHECK(g_ActiveMadEdit->GetDisplayLineNumber() == enabled);
+        CHECK(g_ActiveMadEdit->GetShowEndOfLine() == enabled);
+        CHECK(g_ActiveMadEdit->GetShowTabChar() == enabled);
+        CHECK(g_ActiveMadEdit->GetShowSpaceChar() == enabled);
+    };
+    checkDisplayOptions(false);
     CHECK(g_MainFrame->ExecuteCommand("menuDisplayLineNumber"));
-    CHECK(g_ActiveMadEdit->GetDisplayLineNumber() != numbered);
+    CHECK(g_MainFrame->ExecuteCommand("menuShowEndOfLine"));
+    CHECK(g_MainFrame->ExecuteCommand("menuShowTabChar"));
+    CHECK(g_MainFrame->ExecuteCommand("menuShowSpaceChar"));
+    checkDisplayOptions(true);
     CHECK(g_MainFrame->ExecuteCommand("menuHexMode"));
     CHECK(g_ActiveMadEdit->GetFileSize() > 0);
     CHECK(g_MainFrame->ExecuteCommand("ecTab"));
@@ -376,6 +385,7 @@ static void testCommands()
     CHECK(!g_MainFrame->ExecuteCommand("ecLeft"));
     CHECK(g_MainFrame->ExecuteCommand("menuNew"));
     CHECK(g_MainFrame->OpenedFileCount() == 1);
+    checkDisplayOptions(true);
 }
 
 static void testQuickPanel()

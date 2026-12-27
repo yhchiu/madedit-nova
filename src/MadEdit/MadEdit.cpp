@@ -688,10 +688,10 @@ MadEdit::MadEdit(wxWindow* parent, wxWindowID id, const wxPoint& pos, const wxSi
 
     m_Config->Read(wxT("AutoIndent"), &m_AutoIndent, true);
 
-    m_Config->Read(wxT("DisplayLineNumber"),   &m_DisplayLineNumber, true);
-    m_Config->Read(wxT("ShowEndOfLine"),   &m_ShowEndOfLine,   true);
-    m_Config->Read(wxT("ShowSpaceChar"),   &m_ShowSpaceChar,   true);
-    m_Config->Read(wxT("ShowTabChar"),     &m_ShowTabChar,     true);
+    m_Config->Read(wxT("DisplayLineNumber"),   &m_DisplayLineNumber, false);
+    m_Config->Read(wxT("ShowEndOfLine"),   &m_ShowEndOfLine,   false);
+    m_Config->Read(wxT("ShowSpaceChar"),   &m_ShowSpaceChar,   false);
+    m_Config->Read(wxT("ShowTabChar"),     &m_ShowTabChar,     false);
     m_Config->Read(wxT("MarkActiveLine"),  &m_MarkActiveLine,  true);
 
     m_Config->Read(wxT("MarkBracePair"), &m_MarkBracePair, true);
