@@ -1422,9 +1422,72 @@ bool MadOptionsDialog::ReadEditing()
     return true;
 }
 
+bool MadOptionsDialog::ConfirmChanges()
+{
+    if (!ReadEditing()) return false;
+    auto warnings = m_Editing.Warnings();
+    auto &config = *g_MainFrame->m_Config;
+    const auto &current = g_MainFrame->Performance();
+    const auto next = PerformanceOptions();
+    extern bool g_DoNotSaveSettings, g_ResetAllKeys;
+
+    if (WxCheckBoxResetAllKeys->IsChecked() && !g_ResetAllKeys)
+        warnings.Add(_("Saving settings on exit will erase all custom keys, context shortcuts and navigation overrides."));
+    if (WxCheckBoxDoNotSaveSettings->IsChecked() && !g_DoNotSaveSettings)
+        warnings.Add(_("Skip saving settings on exit and suspend Hot Exit and periodic recovery for this session."));
+
+    const bool hotExit = WxCheckBoxHotExit->IsChecked();
+    if (hotExit != config.ReadBool("/MadEdit/HotExit", false))
+        warnings.Add(hotExit ? _("Hot Exit will store unsaved text on this computer without encryption.") :
+                               _("Turn off Hot Exit. Unsaved edits will no longer be kept on normal exit."));
+    const auto recovery = MadFeature::PeriodicRecovery;
+    if (current.Selected(recovery) != next.Selected(recovery))
+        warnings.Add(next.Selected(recovery) ?
+            _("Periodic recovery will store drafts on this computer without encryption.") :
+            _("Stop writing crash recovery drafts. Existing drafts will be kept."));
+
+    const auto external = MadFeature::ExternalCommands;
+    if (current.Selected(external) != next.Selected(external))
+        warnings.Add(next.Selected(external) ?
+            _("Enable external commands. When run, they receive selected text and can replace it.") :
+            _("Disable external commands, cancel any running command and close its output panel."));
+
+    // Raising these limits can allocate larger buffers. A lower file
+    // limit can also exclude documents from recovery or stop a running tool.
+    long load, text, line;
+    if (!WxEditMaxSizeToLoad->GetValue().ToLong(&load) ||
+        !WxEditMaxTextFileSize->GetValue().ToLong(&text) ||
+        !WxEditMaxLineLength->GetValue().ToLong(&line)) return false;
+    const auto previousLoad = config.ReadLong("/MadEdit/MaxSizeToLoad", 20000000);
+    const auto previousText = config.ReadLong("/MadEdit/MaxTextFileSize", 10000000);
+    if (load > previousLoad || text > previousText || line > config.ReadLong("/MadEdit/MaxLineLength", 4096))
+        warnings.Add(_("Higher file or line limits can increase memory use and make the editor unresponsive."));
+    if (std::min(load, text) < std::min(previousLoad, previousText) && next.Selected(recovery))
+        warnings.Add(_("Lower file limits can exclude more documents from periodic recovery."));
+    if (std::min(load, text) != std::min(previousLoad, previousText) &&
+        next.Selected(external) && g_MainFrame->External().Running())
+        warnings.Add(_("Changing file limits can stop the running external command."));
+
+    const bool copy = config.ReadBool("/MadEdit/MouseSelectToCopy", false);
+    const bool ctrl = config.ReadBool("/MadEdit/MouseSelectToCopyWithCtrlKey", false);
+    if (WxCheckBoxMouseSelectToCopy->IsChecked() && (!copy || (ctrl && !WxRequireCtrl->IsChecked())))
+        warnings.Add(_("Automatically copying mouse selections can put sensitive text on the clipboard."));
+
+#ifdef __WXMSW__
+    if (ExplorerChanged())
+        warnings.Add(WxCheckBoxRightClickMenu->IsChecked() ?
+            _("Add or replace the MadEdit Nova command in the Windows Explorer context menu.") :
+            _("Remove the MadEdit Nova command from the Windows Explorer context menu."));
+#endif
+    if (NavigationKeys() && !g_MainFrame->IsSublimeNavigation())
+        warnings.Add(g_MainFrame->NavigationPrompt());
+
+    return MadDialog::ConfirmChanges(IsShown() ? static_cast<wxWindow *>(this) : GetParent(), warnings);
+}
+
 bool MadOptionsDialog::SavePreferences()
 {
-    if (!ReadEditing() || !g_MainFrame->Settings().Save(*g_MainFrame, m_Editing)) return false;
+    if (!g_MainFrame->Settings().Save(*g_MainFrame, m_Editing)) return false;
     m_Appearance->Save(g_MainFrame->FindDocument(m_Editing.id));
     return true;
 }
@@ -1465,6 +1528,7 @@ void MadOptionsDialog::LoadOptions(void)
     WxComboBoxEncoding->SetValue(ss);
 
 #ifdef __WXMSW__
+    m_ExplorerEnabled = false;
     wxRegKey *pRegKey = new wxRegKey(wxT("HKEY_CURRENT_USER\\Software\\Classes\\*\\shell\\MadEdit Nova\\command"));
     if(pRegKey->Exists())
     {
@@ -1472,10 +1536,11 @@ void MadOptionsDialog::LoadOptions(void)
         if(pRegKey->QueryValue(wxEmptyString, str))
         {
             wxString exepath=GetExecutablePath();
-            WxCheckBoxRightClickMenu->SetValue( str.Upper().Find(exepath.Upper())>=0 );
+            m_ExplorerEnabled = str.Upper().Find(exepath.Upper()) >= 0;
         }
     }
     delete pRegKey;
+    WxCheckBoxRightClickMenu->SetValue(m_ExplorerEnabled);
 #endif
 
     // Edit page

@@ -3856,3 +3856,75 @@ msgstr "Rimuovere tutte le personalizzazioni di modifica di questo livello?"
 #: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
 msgid "Remove this tab's indentation and Tab overrides? Character pairing and trim-on-save settings will be kept."
 msgstr "Rimuovere le personalizzazioni di rientro e tabulazione per questa scheda? Le impostazioni di coppie di caratteri e rimozione degli spazi finali resteranno invariate."
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Apply these changes?"
+msgstr "Applicare queste modifiche?"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Update the shared project file for everyone who uses it."
+msgstr "Aggiornare il file di progetto condiviso per tutti gli utenti."
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Saving will trim trailing spaces and tabs throughout the document, including untouched lines. This can remove Markdown line breaks."
+msgstr "Al salvataggio verranno rimossi spazi e tabulazioni a fine riga in tutto il documento, anche nelle righe invariate. Si potrebbero perdere interruzioni di riga Markdown."
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Saving will trim trailing spaces and tabs on modified lines. This can remove Markdown line breaks."
+msgstr "Al salvataggio verranno rimossi spazi e tabulazioni alla fine delle righe modificate. Si potrebbero perdere interruzioni di riga Markdown."
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Saving settings on exit will erase all custom keys, context shortcuts and navigation overrides."
+msgstr "Il salvataggio delle impostazioni all’uscita cancellerà tutti i tasti personalizzati, le scorciatoie contestuali e le personalizzazioni di navigazione."
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Skip saving settings on exit and suspend Hot Exit and periodic recovery for this session."
+msgstr "Non salvare le impostazioni all’uscita e sospendere Hot Exit e il recupero periodico per questa sessione."
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Hot Exit will store unsaved text on this computer without encryption."
+msgstr "Hot Exit memorizzerà il testo non salvato su questo computer senza cifratura."
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Turn off Hot Exit. Unsaved edits will no longer be kept on normal exit."
+msgstr "Disattivare Hot Exit. Le modifiche non salvate non verranno più conservate all’uscita normale."
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Periodic recovery will store drafts on this computer without encryption."
+msgstr "Il recupero periodico memorizzerà le bozze su questo computer senza cifratura."
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Stop writing crash recovery drafts. Existing drafts will be kept."
+msgstr "Interrompere la scrittura delle bozze di recupero. Le bozze esistenti saranno conservate."
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Enable external commands. When run, they receive selected text and can replace it."
+msgstr "Abilitare i comandi esterni. Quando vengono eseguiti ricevono il testo selezionato e possono sostituirlo."
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Disable external commands, cancel any running command and close its output panel."
+msgstr "Disabilitare i comandi esterni, annullare il comando in esecuzione e chiudere il pannello di output."
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Higher file or line limits can increase memory use and make the editor unresponsive."
+msgstr "Aumentare i limiti per file o righe può richiedere più memoria e bloccare l’editor."
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Lower file limits can exclude more documents from periodic recovery."
+msgstr "Ridurre i limiti per i file può escludere altri documenti dal recupero periodico."
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Changing file limits can stop the running external command."
+msgstr "Modificare i limiti per i file può interrompere il comando esterno in esecuzione."
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Automatically copying mouse selections can put sensitive text on the clipboard."
+msgstr "La copia automatica del testo selezionato con il mouse può inserire dati sensibili negli appunti."
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Add or replace the MadEdit Nova command in the Windows Explorer context menu."
+msgstr "Aggiungere o sostituire il comando MadEdit Nova nel menu contestuale di Esplora file."
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Remove the MadEdit Nova command from the Windows Explorer context menu."
+msgstr "Rimuovere il comando MadEdit Nova dal menu contestuale di Esplora file."

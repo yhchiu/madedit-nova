@@ -182,7 +182,34 @@ MadSettings::Draft MadSettings::Begin(MadEditFrame &frame, MadEdit *editor) cons
         draft.syntax = editor->GetSyntaxTitle();
         draft.project = frame.Project().file;
     }
+    draft.original = draft.layers;
     return draft;
+}
+
+wxArrayString MadSettings::Draft::Warnings() const
+{
+    wxArrayString warnings;
+    if (layers.member && original.project != layers.project)
+        warnings.Add(_("Update the shared project file for everyone who uses it.") +
+                     " (" + wxFileName(project).GetFullName() + ")");
+
+    // Compare each layer, even if the active document masks the changed
+    // default. Removing an Off override can also enable inherited cleanup.
+    long before = 0, after = 0, expanded = 0;
+    auto compare = [&](const Values &oldValues, const Values &newValues) {
+        before = oldValues[TrimOnSave].value_or(before);
+        after = newValues[TrimOnSave].value_or(after);
+        if (after > before) expanded = std::max(expanded, after);
+    };
+    compare(original.user, layers.user);
+    compare(original.language, layers.language);
+    if (layers.member) compare(original.project, layers.project);
+    compare(original.document, layers.document);
+    if (expanded == 2)
+        warnings.Add(_("Saving will trim trailing spaces and tabs throughout the document, including untouched lines. This can remove Markdown line breaks."));
+    else if (expanded == 1)
+        warnings.Add(_("Saving will trim trailing spaces and tabs on modified lines. This can remove Markdown line breaks."));
+    return warnings;
 }
 
 bool MadSettings::Save(MadEditFrame &frame, const Draft &draft)
@@ -324,15 +351,26 @@ bool MadSettings::Draft::Edit(wxWindow &parent)
         update();
     });
     layout->Add(reset, 0, wxLEFT | wxRIGHT, gap);
+    const bool nested = wxDynamicCast(&parent, wxDialog) != nullptr;
     if (draft.member)
-        layout->Add(new wxStaticText(&dialog, wxID_ANY, wxDynamicCast(&parent, wxDialog) ?
+        layout->Add(new wxStaticText(&dialog, wxID_ANY, nested ?
                     _("Confirm Options to save project changes in the shared project file.") :
                     _("OK saves project changes in the shared project file.")),
                     0, wxALL, gap);
     layout->Add(dialog.CreateSeparatedButtonSizer(wxOK | wxCANCEL), 0, wxALL | wxEXPAND, gap);
     dialog.SetSizerAndFit(layout);
     update();
-    if (dialog.ShowModal() != wxID_OK) return false;
-    layers = draft;
-    return true;
+    while (dialog.ShowModal() == wxID_OK)
+    {
+        // The enclosing Options dialog reviews all pending changes together.
+        if (!nested)
+        {
+            auto candidate = *this;
+            candidate.layers = draft;
+            if (!MadDialog::ConfirmChanges(&parent, candidate.Warnings())) continue;
+        }
+        layers = draft;
+        return true;
+    }
+    return false;
 }

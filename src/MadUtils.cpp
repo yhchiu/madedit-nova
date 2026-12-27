@@ -32,6 +32,14 @@ bool MadDialog::Confirm(wxWindow *parent, const wxString &message)
     return dialog.ShowModal() == wxID_OK;
 }
 
+bool MadDialog::ConfirmChanges(wxWindow *parent, const wxArrayString &warnings)
+{
+    if (warnings.empty()) return true;
+    wxString message = _("Apply these changes?");
+    for (const auto &warning : warnings) message += "\n\n" + warning;
+    return Confirm(parent, message);
+}
+
 void MadDialog::ResizeItem(wxSizer* sizer, wxWindow* item, int ax, int ay)
 {
 #ifdef __WXGTK__

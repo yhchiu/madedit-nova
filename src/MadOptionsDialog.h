@@ -332,6 +332,8 @@ public:
 
 #ifdef __WXMSW__
     wxCheckBox *WxCheckBoxRightClickMenu;
+    bool m_ExplorerEnabled = false;
+    bool ExplorerChanged() const { return WxCheckBoxRightClickMenu->IsChecked() != m_ExplorerEnabled; }
 #endif
 
 public:
@@ -339,9 +341,10 @@ public:
     void CreateGUIControls(void);
 	void MadOptionsDialogActivate(wxActivateEvent& event);
 	void LoadOptions(void);
+    bool ConfirmChanges();
     bool SavePreferences();
     bool NavigationKeys() const { return m_NavigationKeys->IsChecked(); }
-    wxString NextCommand() const { return m_NextCommand; }
+    wxString TakeNextCommand() { wxString next; next.swap(m_NextCommand); return next; }
     struct Topic
     {
         wxString key, title, alias;

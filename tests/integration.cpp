@@ -4112,6 +4112,106 @@ static void testIndentationCommands()
     CHECK(frame.ExecuteCommand("menuCloseAll"));
 }
 
+static void testApplyReview()
+{
+    using F = MadSettings;
+    auto &frame = *g_MainFrame;
+    CHECK(frame.ExecuteCommand("menuNew"));
+    auto old = frame.Settings().Begin(frame, g_ActiveMadEdit);
+    // Removing a document exception can expose whole-file cleanup.
+    auto inherited = old;
+    inherited.original.user[F::TrimOnSave] = 2;
+    inherited.original.document[F::TrimOnSave] = 0;
+    inherited.layers = inherited.original;
+    CHECK(inherited.Warnings().empty());
+    inherited.layers.document[F::TrimOnSave].reset();
+    CHECK(inherited.Warnings().size() == 1 && inherited.Warnings()[0].Contains("untouched"));
+
+    extern bool g_ResetAllKeys, g_DoNotSaveSettings;
+    CHECK(!g_ResetAllKeys && !g_DoNotSaveSettings && !frame.IsSublimeNavigation());
+    struct Review : wxModalDialogHook
+    {
+        int visits = 0;
+        int Enter(wxDialog *dialog) override
+        {
+            auto *options = dynamic_cast<MadOptionsDialog *>(dialog);
+            CHECK(options);
+            CHECK(++visits <= 2);
+            if (visits == 2)
+            {
+                CHECK(options->WxCheckBoxResetAllKeys->IsChecked() && !options->WxCheckBoxAutoIndent->IsChecked());
+                CHECK(!g_ResetAllKeys && !g_DoNotSaveSettings && g_ActiveMadEdit->GetAutoIndent());
+                CHECK(!g_MainFrame->IsSublimeNavigation());
+                return wxID_CANCEL;
+            }
+            options->WxCheckBoxAutoIndent->SetValue(false);
+            options->WxCheckBoxDoNotSaveSettings->SetValue(true);
+            options->WxCheckBoxResetAllKeys->SetValue(true);
+            options->WxCheckBoxHotExit->SetValue(true);
+            auto *nav = wxDynamicCast(dialog->FindWindow("menuSublimeNavigation"), wxCheckBox);
+            CHECK(nav);
+            nav->SetValue(true);
+            for (auto key : {"LinkedPeriodicRecovery", "LinkedExternalCommands"})
+            {
+                auto *box = wxDynamicCast(dialog->FindWindow(key), wxCheckBox);
+                CHECK(box && !box->IsChecked());
+                box->SetValue(true);
+                wxCommandEvent toggle(wxEVT_CHECKBOX, box->GetId());
+                box->ProcessWindowEvent(toggle);
+            }
+            return wxID_OK;
+        }
+    } review;
+    review.Register();
+    ConfirmHook prompt;
+    prompt.Register();
+    CHECK(frame.ExecuteCommand("menuOptions") && review.visits == 2);
+    CHECK(prompt.count == 1);
+    for (auto item : {"custom keys", "Skip saving", "Hot Exit", "Periodic recovery", "external commands", "Ctrl-P"})
+        CHECK(prompt.message.Contains(item));
+    CHECK(!frame.Performance().Enabled(MadFeature::PeriodicRecovery));
+    CHECK(!frame.Performance().Enabled(MadFeature::ExternalCommands));
+    CHECK(!frame.m_Config->ReadBool("/MadEdit/HotExit", false));
+    review.Unregister();
+
+    struct Apply : wxModalDialogHook
+    {
+        int Enter(wxDialog *dialog) override
+        {
+            auto *options = dynamic_cast<MadOptionsDialog *>(dialog);
+            CHECK(options);
+            auto *button = options->FindWindow(wxID_APPLY);
+            CHECK(button);
+            auto apply = [&] {
+                wxCommandEvent click(wxEVT_BUTTON, wxID_APPLY);
+                button->ProcessWindowEvent(click);
+            };
+            ConfirmHook confirm;
+            confirm.Register();
+            options->WxCheckBoxResetAllKeys->SetValue(true);
+            options->WxCheckBoxAutoIndent->SetValue(false);
+            apply();
+            CHECK(confirm.count == 1 && !g_ResetAllKeys && g_ActiveMadEdit->GetAutoIndent());
+            CHECK(options->WxCheckBoxResetAllKeys->IsChecked() && !options->WxCheckBoxAutoIndent->IsChecked());
+            confirm.accept = true;
+            apply();
+            CHECK(confirm.count == 2 && g_ResetAllKeys && !g_ActiveMadEdit->GetAutoIndent());
+            apply();
+            CHECK(confirm.count == 2);
+            options->WxCheckBoxResetAllKeys->SetValue(false);
+            apply();
+            CHECK(!g_ResetAllKeys && confirm.count == 2);
+            return wxID_CANCEL;
+        }
+    } apply;
+    apply.Register();
+    CHECK(frame.ExecuteCommand("menuOptions") && !g_ActiveMadEdit->GetAutoIndent());
+    apply.Unregister();
+    prompt.Unregister();
+    CHECK(frame.Settings().Save(frame, old));
+    CHECK(frame.ExecuteCommand("menuCloseAll"));
+}
+
 static void testTrimOptions()
 {
     using F = MadSettings;
@@ -4150,7 +4250,12 @@ static void testTrimOptions()
         options.mode = mode;
         options.cancel = cancel;
         options.Register();
+        ConfirmHook prompt;
+        prompt.accept = true;
+        prompt.Register();
         CHECK(frame.ExecuteCommand("menuOptions"));
+        CHECK(prompt.count == int(!cancel && mode > options.expected));
+        if (prompt.count) CHECK(prompt.message.Contains(mode == 1 ? "modified lines" : "untouched lines"));
         options.Unregister();
         if (!cancel) options.expected = mode;
         CHECK(settings.Get(frame, *plain).Resolve()[F::TrimOnSave].Value() == options.expected);
@@ -4270,6 +4375,36 @@ static void testEditingSettings()
     hook.save = true;
     CHECK(frame->ExecuteCommand("menuEditingSettings") && edit->GetTabColumns() == 3);
     hook.Unregister();
+    struct ProjectEdit : wxModalDialogHook
+    {
+        int visits = 0;
+        int Enter(wxDialog *dialog) override
+        {
+            auto *width = wxDynamicCast(dialog->FindWindow("TabColumns"), wxChoice);
+            CHECK(width && ++visits <= 2);
+            if (visits == 2)
+            {
+                CHECK(width->GetSelection() == 7);
+                return wxID_CANCEL;
+            }
+            chooseSetting(dialog, "EditingScope", 2);
+            chooseSetting(dialog, "TabColumns", 7);
+            return wxID_OK;
+        }
+    } projectEdit;
+    projectEdit.Register();
+    ConfirmHook review;
+    review.Register();
+    auto originalBytes = diskBytes(project);
+    CHECK(frame->ExecuteCommand("menuEditingSettings") && projectEdit.visits == 2);
+    CHECK(review.count == 1 && review.message.Contains("test.mad-project"));
+    CHECK(get().project[F::TabColumns] == 3 && diskBytes(project) == originalBytes);
+    projectEdit.visits = 0;
+    review.accept = true;
+    CHECK(frame->ExecuteCommand("menuEditingSettings") && edit->GetTabColumns() == 7);
+    CHECK(review.count == 2 && diskBytes(project) != originalBytes);
+    review.Unregister();
+    projectEdit.Unregister();
     draft = get();
     draft.project = {};
     draft.project[F::CompletePair] = 1;
@@ -5222,6 +5357,7 @@ public:
             testPreferenceResets();
             testDisplayPreferences();
             testIndentationCommands();
+            testApplyReview();
             testTrimOptions();
             testContextShortcuts();
             testCompletions();

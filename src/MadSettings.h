@@ -30,7 +30,8 @@ public:
     };
     struct Draft
     {
-        Layers layers;
+        Layers layers, original;
+        wxArrayString Warnings() const;
         MadDocumentId id = 0;
         wxString syntax, project;
         bool Edit(wxWindow &parent);

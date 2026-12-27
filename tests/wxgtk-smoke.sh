@@ -109,6 +109,14 @@ xdotool type --delay 45 EditingSettings
 xdotool key --delay 160 Return space
 layers=$(wait_window '^Editing Settings$')
 xdotool windowfocus --sync "$layers" key Escape
+# Enter on the warning must cancel the reset, reopen the draft and leave
+# the original contextual chord available below.
+xdotool windowfocus --sync "$options" key ctrl+f
+xdotool type --delay 45 ResetKeys
+xdotool key --delay 160 Return space alt+o
+review=$(wait_window '^Confirm changes$')
+xdotool windowfocus --sync "$review" key Return
+options=$(wait_window '^Options$')
 xdotool windowfocus --sync "$options" key Escape
 xdotool windowfocus --sync "$main"
 xdotool key ctrl+Home
@@ -363,7 +371,7 @@ for mode in enable restore; do
         check_dialog 'Word Count' ctrl+w
         xdotool windowfocus --sync "$main" key --delay 100 alt+t n
         dialog=$(wait_window '^Sublime Navigation Shortcuts$')
-        xdotool windowfocus --sync "$dialog" key Return
+        xdotool windowfocus --sync "$dialog" key --delay 120 Tab Return
         sleep .3
     else
         timeout 15 ./madedit-nova "$work/分頁.txt" >> "$log" 2>&1

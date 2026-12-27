@@ -3859,36 +3859,39 @@ void MadEditFrame::OnCommandPalette(wxCommandEvent &)
     panel.Run();
 }
 
+wxString MadEditFrame::NavigationPrompt()
+{
+    wxString prompt = _("Apply these shortcuts? Turn this option off to restore your shortcuts.");
+    prompt += "\n";
+    const auto commands = ListCommands();
+    for(const auto &binding : navigationKeys)
+    {
+        const auto key = ShortCutToString(binding.first);
+        const auto target = MadKeyBindings::MenuIdToText(binding.second);
+        wxString from, to;
+        for(const auto &command : commands)
+        {
+            if(command.id == target)
+                to = command.title;
+            else if(command.keys.Index(key) != wxNOT_FOUND)
+                from = command.title;
+        }
+        prompt += "\n" + key + "   ";
+        if(!from.empty())
+            prompt += from + " -> ";
+        prompt += to;
+    }
+    return prompt;
+}
+
 void MadEditFrame::OnSublimeNavigation(wxCommandEvent &)
 {
-    if(!m_SublimeNavigation)
+    if (!m_SublimeNavigation &&
+        wxMessageBox(NavigationPrompt(), _("Sublime Navigation Shortcuts"),
+                     wxOK | wxCANCEL | wxCANCEL_DEFAULT | wxICON_QUESTION, this) != wxOK)
     {
-        wxString prompt = _("Apply these shortcuts? Turn this option off to restore your shortcuts.");
-        prompt += "\n";
-        const auto commands = ListCommands();
-        for(const auto &binding : navigationKeys)
-        {
-            const auto key = ShortCutToString(binding.first);
-            const auto target = MadKeyBindings::MenuIdToText(binding.second);
-            wxString from, to;
-            for(const auto &command : commands)
-            {
-                if(command.id == target)
-                    to = command.title;
-                else if(command.keys.Index(key) != wxNOT_FOUND)
-                    from = command.title;
-            }
-            prompt += "\n" + key + "   ";
-            if(!from.empty())
-                prompt += from + " -> ";
-            prompt += to;
-        }
-        if(wxMessageBox(prompt, _("Sublime Navigation Shortcuts"),
-                        wxOK | wxCANCEL | wxICON_QUESTION, this) != wxOK)
-        {
-            WxMenuBar1->Check(menuSublimeNavigation, false);
-            return;
-        }
+        WxMenuBar1->Check(menuSublimeNavigation, false);
+        return;
     }
     SetSublimeNavigation(!m_SublimeNavigation);
 }
@@ -6264,16 +6267,21 @@ void MadEditFrame::OnToolsOptions(wxCommandEvent& event)
 
     g_OptionsDialog->LoadOptions();
     g_OptionsDialog->OpenTopic(event.GetString());
-    if (g_OptionsDialog->ShowModal() == wxID_OK && ApplyOptions())
+    while (g_OptionsDialog->ShowModal() == wxID_OK)
     {
-        const auto command = g_OptionsDialog->NextCommand();
+        // A declined review keeps the draft, but never queues a tool for
+        // a later OK. Only Apply reloads the controls from saved settings.
+        const auto command = g_OptionsDialog->TakeNextCommand();
+        if (!ApplyOptions()) continue;
         if (!command.empty() && !ExecuteCommand(command))
             wxMessageBox(_("This command is currently unavailable."), _("Options"), wxOK | wxICON_INFORMATION, this);
+        break;
     }
 }
 
 bool MadEditFrame::ApplyOptions()
 {
+    if (!g_OptionsDialog->ConfirmChanges()) return false;
     if (!g_OptionsDialog->SavePreferences())
     {
         wxMessageBox(_("Settings could not be saved. Refresh the project and try again."),
@@ -6299,19 +6307,22 @@ bool MadEditFrame::ApplyOptions()
     m_Config->Write(wxT("DefaultEncoding"), g_OptionsDialog->WxComboBoxEncoding->GetValue());
 
 #ifdef __WXMSW__
-    if(g_OptionsDialog->WxCheckBoxRightClickMenu->GetValue())
+    if (g_OptionsDialog->ExplorerChanged())
     {
-        wxRegKey *pRegKey = new wxRegKey(wxT("HKEY_CURRENT_USER\\Software\\Classes\\*\\shell\\MadEdit Nova\\command"));
-        pRegKey->Create();
-        wxString exepath=GetExecutablePath();
-        pRegKey->SetValue(wxEmptyString, wxString(wxT('"'))+exepath+wxString(wxT("\" \"%1\"")));
-        delete pRegKey;
-    }
-    else
-    {
-        wxRegKey *pRegKey = new wxRegKey(wxT("HKEY_CURRENT_USER\\Software\\Classes\\*\\shell\\MadEdit Nova"));
-        pRegKey->DeleteSelf();
-        delete pRegKey;
+        if (g_OptionsDialog->WxCheckBoxRightClickMenu->GetValue())
+        {
+            wxRegKey *pRegKey = new wxRegKey(wxT("HKEY_CURRENT_USER\\Software\\Classes\\*\\shell\\MadEdit Nova\\command"));
+            pRegKey->Create();
+            wxString exepath=GetExecutablePath();
+            pRegKey->SetValue(wxEmptyString, wxString(wxT('"'))+exepath+wxString(wxT("\" \"%1\"")));
+            delete pRegKey;
+        }
+        else
+        {
+            wxRegKey *pRegKey = new wxRegKey(wxT("HKEY_CURRENT_USER\\Software\\Classes\\*\\shell\\MadEdit Nova"));
+            pRegKey->DeleteSelf();
+            delete pRegKey;
+        }
     }
 #endif
 
@@ -6438,7 +6449,7 @@ bool MadEditFrame::ApplyOptions()
 
     m_Config->SetPath(oldpath);
     if (m_SublimeNavigation != g_OptionsDialog->NavigationKeys())
-        ExecuteCommand("menuSublimeNavigation");
+        SetSublimeNavigation(g_OptionsDialog->NavigationKeys());
     return true;
 }
 

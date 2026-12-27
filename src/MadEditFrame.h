@@ -382,6 +382,7 @@ public:
     friend class MadGotoSource;
     void OnGotoAnything(wxCommandEvent &event);
     void OnCommandPalette(wxCommandEvent &event);
+    wxString NavigationPrompt();
     void OnSublimeNavigation(wxCommandEvent &event);
     void SetSublimeNavigation(bool enabled);
     bool IsSublimeNavigation() const { return m_SublimeNavigation; }

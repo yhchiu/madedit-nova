@@ -9,12 +9,14 @@
 #define _MADUTILS_H_
 
 #include <wx/defs.h>
+#include <wx/arrstr.h>
 
 class wxSizer;
 class wxWindow;
 
 namespace MadDialog
 {
+    bool ConfirmChanges(wxWindow *parent, const wxArrayString &warnings);
     bool Confirm(wxWindow *parent, const wxString &message);
     void ResizeItem(wxSizer* sizer, wxWindow* item, int ax, int ay);
 }

@@ -4712,3 +4712,75 @@ msgstr "要清除此層級的所有編輯設定覆寫嗎？"
 #: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp src/MadEditFrame.cpp
 msgid "Remove this tab's indentation and Tab overrides? Character pairing and trim-on-save settings will be kept."
 msgstr "要讓此分頁的縮排與 Tab 設定沿用上層嗎？字元配對和儲存時刪除行尾空格的設定會保留。"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Apply these changes?"
+msgstr "要套用下列變更嗎？"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Update the shared project file for everyone who uses it."
+msgstr "更新共用專案檔，影響所有使用此專案的人。"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Saving will trim trailing spaces and tabs throughout the document, including untouched lines. This can remove Markdown line breaks."
+msgstr "儲存時會刪除整份文件的行尾空格與 Tab，包含未修改的行。這可能移除 Markdown 換行。"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Saving will trim trailing spaces and tabs on modified lines. This can remove Markdown line breaks."
+msgstr "儲存時會刪除修改過的行的行尾空格與 Tab。這可能移除 Markdown 換行。"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Saving settings on exit will erase all custom keys, context shortcuts and navigation overrides."
+msgstr "離開時儲存設定會清除所有自訂按鍵、情境快捷鍵和導覽快捷鍵覆寫。"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Skip saving settings on exit and suspend Hot Exit and periodic recovery for this session."
+msgstr "本次離開時不儲存設定，並暫停本次的 Hot Exit 與定期救援。"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Hot Exit will store unsaved text on this computer without encryption."
+msgstr "Hot Exit 會在這台電腦上以未加密方式保存尚未儲存的文字。"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Turn off Hot Exit. Unsaved edits will no longer be kept on normal exit."
+msgstr "關閉 Hot Exit。正常離開時將不再自動保留未儲存的修改。"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Periodic recovery will store drafts on this computer without encryption."
+msgstr "定期救援會在這台電腦上以未加密方式保存草稿。"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Stop writing crash recovery drafts. Existing drafts will be kept."
+msgstr "停止寫入救援草稿，保留既有草稿。"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Enable external commands. When run, they receive selected text and can replace it."
+msgstr "啟用外部命令。執行時會將選取的文字傳給外部程式，程式也能取代選取內容。"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Disable external commands, cancel any running command and close its output panel."
+msgstr "停用外部命令，取消執行中的命令並關閉輸出面板。"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Higher file or line limits can increase memory use and make the editor unresponsive."
+msgstr "提高檔案大小或行長上限可能耗用更多記憶體，導致編輯器無法回應。"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Lower file limits can exclude more documents from periodic recovery."
+msgstr "降低檔案大小上限，可能使更多文件無法使用定期救援。"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Changing file limits can stop the running external command."
+msgstr "變更檔案大小上限可能中止執行中的外部命令。"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Automatically copying mouse selections can put sensitive text on the clipboard."
+msgstr "自動複製滑鼠選取的文字可能將敏感內容放入剪貼簿。"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Add or replace the MadEdit Nova command in the Windows Explorer context menu."
+msgstr "新增或取代 Windows 檔案總管右鍵選單的 MadEdit Nova 命令。"
+
+#: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
+msgid "Remove the MadEdit Nova command from the Windows Explorer context menu."
+msgstr "移除 Windows 檔案總管右鍵選單的 MadEdit Nova 命令。"
