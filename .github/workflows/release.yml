@@ -36,16 +36,6 @@ jobs:
     env:
       TARGET: ${{ matrix.target }}
     steps:
-      - name: Select the release version
-        id: version
-        run: |
-          version=0.0.0
-          if [[ $GITHUB_EVENT_NAME == push ]]; then
-            [[ $GITHUB_REF_NAME =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
-            version=${GITHUB_REF_NAME#v}
-          fi
-          echo "MADEDIT_VERSION=$version" >> "$GITHUB_ENV"
-
       - name: Install Debian build and test tools
         if: runner.os == 'Linux'
         env:
@@ -55,7 +45,7 @@ jobs:
             extra=(g++-mingw-w64-x86-64-posix libboost-dev nsis wine64 fonts-wine
                    libxcursor1 libxrandr2 libxinerama1 libxi6 libxrender1)
           else
-            extra=(pkg-config procps libgtk-3-0t64 libsm6 fonts-noto-cjk python3-yaml)
+            extra=(dpkg-dev pkg-config procps libgtk-3-0t64 libsm6 fonts-noto-cjk python3-yaml)
           fi
           apt-get update
           apt-get install -y --no-install-recommends \
@@ -72,6 +62,21 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Check the source version and select the build mode
+        id: version
+        run: |
+          if [[ $GITHUB_EVENT_NAME == push ]]; then
+            version=$(python3 scripts/version.py check --tag "$GITHUB_REF_NAME")
+            echo "MADEDIT_TEST_BUILD=0" >> "$GITHUB_ENV"
+            echo "PACKAGE_DIR=dist/release" >> "$GITHUB_ENV"
+          else
+            python3 scripts/version.py check
+            version=0.0.0
+            echo "MADEDIT_TEST_BUILD=1" >> "$GITHUB_ENV"
+            echo "PACKAGE_DIR=dist/test-release" >> "$GITHUB_ENV"
+          fi
+          echo "MADEDIT_VERSION=$version" >> "$GITHUB_ENV"
+
       - name: Build and test the editor
         run: |
           export CFLAGS="-ffile-prefix-map=$PWD=."
@@ -80,6 +85,7 @@ jobs:
           case "$TARGET" in
             linux-*)
               ./tests/build-script.sh
+              python3 tests/version.py
               python3 tests/release.py
               ctest --test-dir build/linux-debian10-x86_64 --output-on-failure
               ;;
@@ -95,7 +101,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: desktop-${{ matrix.target }}
-          path: dist/release/*
+          path: ${{ env.PACKAGE_DIR }}/*
           if-no-files-found: error
           compression-level: 0
           retention-days: 7

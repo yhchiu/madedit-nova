@@ -164,6 +164,7 @@ done
 if [[ $JOBS != 1 ]]; then echo "Only JOBS=1 is supported." >&2; exit 2; fi
 
 require cmake ninja file nice python3
+python3 "$root/scripts/version.py" get --build >/dev/null
 export TMPDIR="$root/build/tmp" CMAKE_BUILD_PARALLEL_LEVEL=1 MAKEFLAGS=-j1
 mkdir -p "$TMPDIR"
 runner=(nice -n 15)

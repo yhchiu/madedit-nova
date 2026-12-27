@@ -2,18 +2,24 @@
 """Package a fresh CMake install, never a previously used portable directory."""
 
 import argparse
+import os
 from pathlib import Path, PureWindowsPath
-import re
+import plistlib
 import shutil
 import subprocess
 import tarfile
 import tempfile
+
+from version import build_version, debian_version, read_version, sync
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGETS = ("linux-x86_64", "windows-x86_64", "macos-arm64", "macos-x86_64")
 
 
 def linux(payload, output, version):
+    upstream, revision = debian_version((ROOT / "debian/changelog").read_text(encoding="utf-8"))
+    if version != upstream:
+        revision = "1"
     with tarfile.open(f"{output}-portable.tar.gz", "w:gz") as archive:
         archive.add(payload, arcname="MadEditNova")
 
@@ -28,7 +34,7 @@ def linux(payload, output, version):
     shutil.copyfile(ROOT / "madedit-nova.desktop", deb / "usr/share/applications/madedit-nova.desktop")
     shutil.copyfile(ROOT / "madedit-nova.xpm", deb / "usr/share/pixmaps/madedit-nova.xpm")
     (deb / "DEBIAN/control").write_text(f"""Package: madedit-nova
-Version: {version}
+Version: {version}-{revision}
 Architecture: amd64
 Section: editors
 Priority: optional
@@ -69,18 +75,40 @@ def macos(payload, output, version):
                     f"{output}.pkg"], check=True)
 
 
+def verify_payload(payload, platform, version):
+    # A successful configure can update CMakeCache.txt before a failed link.
+    if platform == "macos":
+        plist = payload / "MadEdit Nova.app/Contents/Info.plist"
+        info = plistlib.loads(plist.read_bytes())
+        matches = all(info.get(key) == version for key in
+                      ("CFBundleVersion", "CFBundleShortVersionString"))
+    else:
+        name, encoding = (("MadEditNova.exe", "utf-16-le") if platform == "windows"
+                          else ("madedit-nova", "utf-32-le"))
+        matches = f"MadEdit Nova v{version}\0".encode(encoding) in (payload / name).read_bytes()
+    if not matches:
+        raise ValueError(f"Installed application does not match {version}. Rebuild before packaging.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("target", choices=TARGETS)
     args = parser.parse_args()
     build = ROOT / "build" / ("linux-debian10-x86_64" if args.target == "linux-x86_64"
                               else args.target)
-    cache = (build / "CMakeCache.txt").read_text()
-    match = re.search(r"^CMAKE_PROJECT_VERSION:STATIC=([0-9]+\.[0-9]+\.[0-9]+)$", cache, re.M)
-    if not match or "CMAKE_PROJECT_NAME:STATIC=MadEditNova" not in cache.splitlines():
-        parser.error("Expected a three-part version in the MadEdit Nova CMake build")
-    version = match.group(1)
-    output = ROOT / "dist/release" / f"MadEditNova-{version}-{args.target}"
+    try:
+        version = build_version()
+        sync(read_version(), check=True)
+        cache = (build / "CMakeCache.txt").read_text().splitlines()
+    except (ValueError, OSError) as error:
+        parser.error(str(error))
+    testing = os.environ.get("MADEDIT_TEST_BUILD") == "1"
+    if ("CMAKE_PROJECT_NAME:STATIC=MadEditNova" not in cache or
+            f"CMAKE_PROJECT_VERSION:STATIC={version}" not in cache or
+            f"MADEDIT_TEST_BUILD:INTERNAL={int(testing)}" not in cache):
+        parser.error(f"Expected a matching MadEdit Nova {version} build. Run scripts/build.sh again.")
+    folder = "test-release" if testing else "release"
+    output = ROOT / "dist" / folder / f"MadEditNova-{version}-{args.target}"
     output.parent.mkdir(parents=True, exist_ok=True)
     platform = args.target.split("-")[0]
     with tempfile.TemporaryDirectory(dir=build) as temp:
@@ -89,6 +117,10 @@ def main():
         if platform != "macos":
             install.append("--strip")
         subprocess.run(install, check=True, stdout=subprocess.DEVNULL)
+        try:
+            verify_payload(payload, platform, version)
+        except (ValueError, OSError, plistlib.InvalidFileException) as error:
+            parser.error(str(error))
         package = {"linux": linux, "windows": windows, "macos": macos}[platform]
         package(payload, output, version)
 

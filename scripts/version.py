@@ -4,6 +4,7 @@
 import argparse
 from datetime import datetime, timezone
 from email.utils import format_datetime
+import os
 from pathlib import Path
 import re
 
@@ -22,6 +23,19 @@ def validate(value):
 
 def read_version():
     return validate((ROOT / "VERSION").read_text(encoding="ascii").rstrip("\n"))
+
+
+def build_version():
+    upstream = read_version()
+    requested = os.environ.get("MADEDIT_VERSION")
+    testing = os.environ.get("MADEDIT_TEST_BUILD", "0")
+    if testing == "1":
+        return validate(requested or "0.0.0")
+    if testing != "0":
+        raise ValueError("MADEDIT_TEST_BUILD must be 0 or 1")
+    if requested and requested != upstream:
+        raise ValueError(f"MADEDIT_VERSION={requested} conflicts with VERSION ({upstream})")
+    return upstream
 
 
 def bump(value, part):
@@ -85,18 +99,22 @@ def sync(version, check=False):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("get")
+    commands.add_parser("get").add_argument("--build", action="store_true",
+                                            help="Resolve the CMake build environment")
     commands.add_parser("set").add_argument("version")
     commands.add_parser("bump").add_argument("part", choices=PARTS)
     commands.add_parser("check").add_argument("--tag", help="Require this exact vX.Y.Z tag")
     args = parser.parse_args()
     try:
+        if args.command == "get":
+            print(build_version() if args.build else read_version())
+            return
         version = read_version()
         if args.command == "check":
             if args.tag is not None and args.tag != "v" + version:
                 raise ValueError(f"Expected tag v{version} from VERSION, got {args.tag!r}")
             sync(version, check=True)
-        elif args.command != "get":
+        else:
             version = validate(args.version) if args.command == "set" else bump(version, args.part)
             sync(version)
         print(version)

@@ -4,11 +4,20 @@ cmake_minimum_required(VERSION 3.22)
 if(DEFINED ENV{OSXCROSS_SDK})
     set(CMAKE_OSX_SYSROOT "$ENV{OSXCROSS_SDK}" CACHE PATH "macOS SDK")
 endif()
-set(MADEDIT_VERSION "$ENV{MADEDIT_VERSION}")
-if(MADEDIT_VERSION STREQUAL "")
-    set(MADEDIT_VERSION "0.2.9")
+find_program(HOST_PYTHON NAMES python3 NO_CMAKE_FIND_ROOT_PATH REQUIRED)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS VERSION scripts/version.py)
+execute_process(COMMAND "${HOST_PYTHON}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/version.py" get --build
+                OUTPUT_VARIABLE nova_version OUTPUT_STRIP_TRAILING_WHITESPACE
+                COMMAND_ERROR_IS_FATAL ANY)
+if(DEFINED MADEDIT_VERSION AND NOT "${MADEDIT_VERSION}" STREQUAL "${nova_version}")
+    message(FATAL_ERROR "MADEDIT_VERSION conflicts with VERSION. Remove the cached override.")
 endif()
-project(MadEditNova VERSION "${MADEDIT_VERSION}" LANGUAGES C CXX)
+if("$ENV{MADEDIT_TEST_BUILD}" STREQUAL "1")
+    set(MADEDIT_TEST_BUILD 1 CACHE INTERNAL "Test packages only")
+else()
+    set(MADEDIT_TEST_BUILD 0 CACHE INTERNAL "Test packages only")
+endif()
+project(MadEditNova VERSION "${nova_version}" LANGUAGES C CXX)
 
 if(MADEDIT_DEBIAN10)
     add_compile_options("-ffile-prefix-map=${CMAKE_SOURCE_DIR}=.")
@@ -165,11 +174,10 @@ if(APPLE)
     set(resources "MadEdit Nova.app/Contents/Resources/")
 endif()
 # Generate static resources on the build host, including for cross builds.
-find_program(MANUAL_PYTHON NAMES python3 NO_CMAKE_FIND_ROOT_PATH REQUIRED)
 set(help_dir "${CMAKE_CURRENT_BINARY_DIR}/help")
 add_custom_target(manual
-    COMMAND "${MANUAL_PYTHON}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/manual-keys.py" --check
-    COMMAND "${MANUAL_PYTHON}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/manual.py" "${help_dir}"
+    COMMAND "${HOST_PYTHON}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/manual-keys.py" --check
+    COMMAND "${HOST_PYTHON}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/manual.py" "${help_dir}"
     COMMENT "Building the offline MadEdit Nova manuals" VERBATIM)
 add_dependencies(madedit-nova manual)
 
@@ -194,7 +202,7 @@ endforeach()
 if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
     enable_testing()
     if(MINGW OR NOT CMAKE_CROSSCOMPILING)
-        add_test(NAME manual-offline COMMAND "${MANUAL_PYTHON}"
+        add_test(NAME manual-offline COMMAND "${HOST_PYTHON}"
                  "${CMAKE_CURRENT_SOURCE_DIR}/tests/manual.py" --install)
         add_executable(process-tests tests/process.cpp src/MadProcess.cpp)
         target_compile_features(process-tests PRIVATE cxx_std_17)

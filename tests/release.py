@@ -2,6 +2,7 @@
 
 import hashlib
 import os
+import shutil
 from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
@@ -22,6 +23,13 @@ class ReleaseTest(unittest.TestCase):
         self.env = dict(PATH=f"{self.work}:{os.defpath}", GITHUB_ENV=str(self.work / "env"),
                         GITHUB_EVENT_NAME="push", GITHUB_REF_NAME="v0.2.10",
                         GITHUB_SHA="built", GH_REPO="example/madedit-nova")
+        for name in ("VERSION", "scripts/version.py", "configure", "debian/changelog",
+                     "madedit-nova.spec", "madedit-nova-static.spec"):
+            destination = self.work / name
+            destination.parent.mkdir(exist_ok=True)
+            shutil.copy(ROOT / name, destination)
+        subprocess.run(["python3", "scripts/version.py", "set", "0.2.10"],
+                       cwd=self.work, check=True, stdout=subprocess.DEVNULL)
         gh = self.work / "gh"
         gh.write_text("""#!/bin/bash
 set -eu
@@ -47,11 +55,15 @@ esac
         self.assertIn("github.event_name == 'push'", JOBS["publish"]["if"])
         self.assertEqual(JOBS["publish"]["needs"], "build")
         self.assertEqual(self.step("build", "version").returncode, 0)
-        self.assertEqual((self.work / "env").read_text(), "MADEDIT_VERSION=0.2.10\n")
-        for tag in ("v1.2", "v1.2.3-rc.1", "v1.2.3.4", "v1a2b3", "1.2.3"):
+        self.assertEqual((self.work / "env").read_text().splitlines(),
+                         ["MADEDIT_TEST_BUILD=0", "PACKAGE_DIR=dist/release", "MADEDIT_VERSION=0.2.10"])
+        for tag in ("v0.2.11", "v00.2.10", "v1.2", "v1.2.3-rc.1", "v1.2.3.4", "v1a2b3", "1.2.3"):
             self.assertNotEqual(self.step("build", "version", GITHUB_REF_NAME=tag).returncode, 0)
         self.assertEqual(self.step("build", "version", GITHUB_EVENT_NAME="workflow_dispatch").returncode, 0)
-        self.assertEqual((self.work / "env").read_text().splitlines()[-1], "MADEDIT_VERSION=0.0.0")
+        self.assertEqual((self.work / "env").read_text().splitlines()[-3:],
+                         ["MADEDIT_TEST_BUILD=1", "PACKAGE_DIR=dist/test-release", "MADEDIT_VERSION=0.0.0"])
+        (self.work / "madedit-nova.spec").write_text("broken")
+        self.assertNotEqual(self.step("build", "version").returncode, 0)
 
     def test_publish_only_complete_set_for_original_commit(self):
         packages = {}

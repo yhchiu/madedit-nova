@@ -7,7 +7,8 @@ mkdir -p "$root/build"
 work=$(mktemp -d "$root/build/script-test.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/scripts" "$work/bin" "$work/tests"
-cp "$root/scripts/build.sh" "$work/scripts/"
+cp "$root/scripts/build.sh" "$root/scripts/version.py" "$work/scripts/"
+cp "$root/VERSION" "$work/"
 cp "$root/tests/windows7-runtime.sh" "$root/tests/windows7-imports.txt" "$work/tests/"
 cd "$work"
 export PATH="$work/bin:$PATH" WX_SOURCE_DIR="$work/wx" TRACE="$work/trace"
@@ -67,6 +68,8 @@ expect_status() {
     fi
 }
 
+expect_status 2 env MADEDIT_TEST_BUILD=0 MADEDIT_VERSION=invalid scripts/build.sh linux
+grep -q 'conflicts with VERSION' output
 expect_status 2 env JOBS=2 scripts/build.sh
 expect_status 2 scripts/build.sh linux unknown
 expect_status 1 env MACOS_ARCH=unknown scripts/build.sh macos

@@ -7,7 +7,9 @@ version=${2:?expected version required}
 if [[ $target == windows-x86_64 && ${3:-} != --in-xvfb ]]; then
     exec xvfb-run -a timeout 90 "$0" "$@" --in-xvfb
 fi
-base="$root/dist/release/MadEditNova-$version-$target"
+folder=release
+if [[ ${MADEDIT_TEST_BUILD:-0} == 1 ]]; then folder=test-release; fi
+base="$root/dist/$folder/MadEditNova-$version-$target"
 work=$(mktemp -d "$root/build/package-test.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 cd "$work"
@@ -15,7 +17,9 @@ cd "$work"
 case "$target" in
     linux-x86_64)
         tar -xzf "$base-portable.tar.gz"
-        [[ $(dpkg-deb -f "$base.deb" Version) == "$version" ]]
+        deb_version=$(dpkg-parsechangelog -l"$root/debian/changelog" -S Version)
+        if [[ $version != "$(cat "$root/VERSION")" ]]; then deb_version="$version-1"; fi
+        [[ $(dpkg-deb -f "$base.deb" Version) == "$deb_version" ]]
         [[ $(dpkg-deb -f "$base.deb" Architecture) == amd64 ]]
         [[ $(dpkg-deb -f "$base.deb" Package) == madedit-nova ]]
         dpkg-deb -x "$base.deb" deb
@@ -35,6 +39,7 @@ case "$target" in
         cmake -E tar xf "$base-portable.zip"
         strings -el MadEditNova/MadEditNova.exe | grep -Fx "MadEdit Nova v$version"
         strings -el MadEditNova/MadEditNova.exe | grep -Fx "MadEditNova.exe"
+        strings -el MadEditNova/MadEditNova.exe | grep -Fx "$version.0"
         export HOME="$work" WINEPREFIX="$work/prefix" WINEDEBUG=-all
         export WINEDLLOVERRIDES='mscoree,mshtml='
         wine=$(command -v wine64 || command -v wine || echo /usr/lib/wine/wine64)
@@ -62,6 +67,8 @@ for exe in sys.argv[2:]:
 PYTHON
         key='HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\MadEditNova'
         "$wine" reg.exe query "$key" /v DisplayName | grep -F 'MadEdit Nova'
+        "$wine" reg.exe query "$key" /v DisplayVersion | tr -d '\r' |
+            awk -v expected="$version" '$1 == "DisplayVersion" && $3 == expected { ok=1 } END { exit !ok }'
         echo settings > "$installed/MadEdit.cfg"
         echo custom > "$installed/syntax/custom.syn"
         "$wine" "$base-setup.exe" /S
@@ -74,6 +81,7 @@ PYTHON
         "$server" -w
         "$wine" reg.exe query "$shell\MadEdit\command" /ve | grep -F original
         if "$wine" reg.exe query "$shell\MadEdit Nova" >/dev/null 2>&1; then exit 1; fi
+        "$server" -w
         [[ ! -e "$installed/MadEditNova.exe" && ! -e "$installed/help" ]]
         [[ ! -e "$installed/Uninstall.exe" && ! -e "$installed/locale" ]]
         grep -qx settings "$installed/MadEdit.cfg"
@@ -87,8 +95,16 @@ PYTHON
         app="MadEdit Nova.app"
         diff -r "$app" "expanded/Payload/$app"
         codesign --verify --strict "$app"
+        python3 - "$version" <<'PYTHON'
+import sys
+from xml.etree import ElementTree
+
+if ElementTree.parse("expanded/PackageInfo").getroot().get("version") != sys.argv[1]:
+    sys.exit("Unexpected PKG version")
+PYTHON
         plist="$app/Contents/Info.plist"
         [[ $(plutil -extract CFBundleShortVersionString raw "$plist") == "$version" ]]
+        [[ $(plutil -extract CFBundleVersion raw "$plist") == "$version" ]]
         [[ $(plutil -extract CFBundleName raw "$plist") == "MadEdit Nova" ]]
         [[ $(plutil -extract CFBundleIdentifier raw "$plist") == example.madedit.MadEditNova ]]
         exe="$app/Contents/MacOS/MadEdit Nova"

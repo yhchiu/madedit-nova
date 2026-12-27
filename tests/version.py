@@ -1,5 +1,6 @@
 """Exercise the maintainer commands on a source tree without Git metadata."""
 
+import os
 from pathlib import Path
 import re
 import shutil
@@ -10,7 +11,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 SPECS = ("madedit-nova.spec", "madedit-nova-static.spec")
-FILES = ("VERSION", "configure", "debian/changelog", "scripts/version.py", *SPECS)
+FILES = ("VERSION", "configure", "debian/changelog", "scripts/version.py", "scripts/package.py", *SPECS)
 
 
 class VersionTest(unittest.TestCase):
@@ -29,15 +30,68 @@ class VersionTest(unittest.TestCase):
     def read(self, name):
         return (self.root / name).read_text(encoding="utf-8")
 
-    def version(self, *args, fail=False):
+    def version(self, *args, fail=False, **env):
         result = subprocess.run([sys.executable, self.root / "scripts/version.py", *args],
-                                cwd=self.root.parent, text=True, capture_output=True)
+                                cwd=self.root.parent, text=True, capture_output=True,
+                                env=dict(os.environ, **env))
         if fail:
             self.assertNotEqual(result.returncode, 0)
             self.assertNotIn("Traceback", result.stderr)
             return result.stderr
         self.assertEqual(result.returncode, 0, result.stderr)
         return result.stdout.strip()
+
+    def test_build_override_requires_explicit_test_mode(self):
+        self.assertEqual(self.version("get", "--build", MADEDIT_TEST_BUILD="0",
+                                      MADEDIT_VERSION=self.original), self.original)
+        test = dict(MADEDIT_TEST_BUILD="1", MADEDIT_VERSION="12.3.4")
+        self.assertEqual(self.version("get", "--build", **test), "12.3.4")
+        self.assertEqual(self.version("get", **test), self.original)
+        self.version("set", "1.2.3")
+        self.assertIn("conflicts", self.version("get", "--build", fail=True,
+                                               MADEDIT_TEST_BUILD="0", MADEDIT_VERSION="1.2.4"))
+        self.version("get", "--build", fail=True, MADEDIT_TEST_BUILD="1", MADEDIT_VERSION="1.2")
+
+    def test_packaging_checks_cache_mode_and_installed_program(self):
+        build = self.root / "build/linux-debian10-x86_64"
+        build.mkdir(parents=True)
+        cache = build / "CMakeCache.txt"
+        self.version("set", "1.2.3")
+        env = dict(os.environ, MADEDIT_TEST_BUILD="0", MADEDIT_VERSION="1.2.3")
+        command = [sys.executable, self.root / "scripts/package.py", "linux-x86_64"]
+        for version, testing, error in (("1.2.2", "0", "matching"), ("1.2.3", "1", "matching"),
+                                        ("1.2.3", "0", "Installed application")):
+            cache.write_text(f"CMAKE_PROJECT_NAME:STATIC=MadEditNova\n"
+                             f"CMAKE_PROJECT_VERSION:STATIC={version}\n"
+                             f"MADEDIT_TEST_BUILD:INTERNAL={testing}\n")
+            (build / "cmake_install.cmake").write_text(
+                'file(WRITE "${CMAKE_INSTALL_PREFIX}/madedit-nova" "old binary")\n')
+            result = subprocess.run(command, env=env, capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(error, result.stderr)
+            self.assertFalse(list((self.root / "dist").rglob("MadEditNova-*")))
+
+    @unittest.skipUnless(shutil.which("dpkg-deb"), "requires dpkg-deb")
+    def test_isolated_test_packages(self):
+        build = self.root / "build/linux-debian10-x86_64"
+        build.mkdir(parents=True)
+        (build / "CMakeCache.txt").write_text("CMAKE_PROJECT_NAME:STATIC=MadEditNova\n"
+                                             "CMAKE_PROJECT_VERSION:STATIC=0.0.0\n"
+                                             "MADEDIT_TEST_BUILD:INTERNAL=1\n")
+        (build / "madedit-nova").write_bytes("MadEdit Nova v0.0.0\0".encode("utf-32-le"))
+        (build / "cmake_install.cmake").write_text(
+            'file(COPY "${CMAKE_CURRENT_LIST_DIR}/madedit-nova" DESTINATION "${CMAKE_INSTALL_PREFIX}")\n')
+        for name in ("madedit-nova.desktop", "madedit-nova.xpm", "images/256x256/madedit-nova.png"):
+            (self.root / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy(ROOT / name, self.root / name)
+        self.version("set", "1.2.3")
+        subprocess.run([sys.executable, self.root / "scripts/package.py", "linux-x86_64"],
+                       env=dict(os.environ, MADEDIT_TEST_BUILD="1", MADEDIT_VERSION="0.0.0"),
+                       stdout=subprocess.DEVNULL, check=True)
+        self.assertFalse((self.root / "dist/release").exists())
+        deb = self.root / "dist/test-release/MadEditNova-0.0.0-linux-x86_64.deb"
+        actual = subprocess.check_output(["dpkg-deb", "-f", deb, "Version"], text=True)
+        self.assertEqual(actual.strip(), "0.0.0-1")
 
     def test_source_and_tag(self):
         self.assertEqual(self.version("get"), self.original)

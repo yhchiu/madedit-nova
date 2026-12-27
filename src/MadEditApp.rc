@@ -17,11 +17,11 @@ BEGIN
         BLOCK "040904B0"
         BEGIN
             VALUE "FileDescription", "MadEdit Nova"
-            VALUE "FileVersion", NOVA_STRING(NOVA_VERSION)
+            VALUE "FileVersion", NOVA_STRING(NOVA_VERSION.0)
             VALUE "InternalName", "MadEditNova"
             VALUE "OriginalFilename", "MadEditNova.exe"
             VALUE "ProductName", "MadEdit Nova"
-            VALUE "ProductVersion", NOVA_STRING(NOVA_VERSION)
+            VALUE "ProductVersion", NOVA_STRING(NOVA_VERSION.0)
         END
     END
     BLOCK "VarFileInfo"
