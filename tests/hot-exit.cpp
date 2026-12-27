@@ -194,6 +194,13 @@ class SessionApp : public MadEditApp
             CHECK(readBytes(saved) == "latest" && frame->Close());
             return;
         }
+        if (step == "after-upgrade")
+        {
+            CHECK(frame->OpenedFileCount() == 1 && g_ActiveMadEdit->GetFileName() == saved);
+            CHECK(!g_ActiveMadEdit->IsModified() && content() == "latest");
+            CHECK(!choices.warnings && frame->Recovery().Count() == 0 && frame->Close());
+            return;
+        }
         if (step == "seed")
         {
             CHECK(!cfg->ReadBool("/MadEdit/HotExit", false) && !wxDirExists(folder));

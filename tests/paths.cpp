@@ -70,6 +70,89 @@ int main()
     CHECK(installed.Prepare(error));
     struct stat st;
     CHECK(stat(installed.RuntimeDir().fn_str(), &st) == 0 && (st.st_mode & 0777) == 0700);
+    // Migrate each category independently, including when new settings exist.
+    const auto current = root / "cfg/madedit-nova/madedit-nova.cfg";
+    const auto syntax = root / "user data/madedit-nova/syntax";
+    const auto state = root / "state/madedit-nova";
+    const auto nova = root / ".madedit-nova";
+    const auto old = root / ".madedit";
+    const auto read = [](const fs::path &file) {
+        std::ifstream stream(file);
+        return std::string(std::istreambuf_iterator<char>(stream), {});
+    };
+    for (const auto &dir : {nova, old})
+    {
+        fs::create_directories(dir / "syntax");
+        fs::create_directories(dir / "session");
+        fs::create_directories(dir / "recovery");
+    }
+    fs::create_directories(syntax);
+    std::ofstream(current) << "current";
+    std::ofstream(nova / "madedit-nova.cfg") << "[MadEdit]\nHotExit=1\n";
+    std::ofstream(old / "madedit.cfg") << "old";
+    std::ofstream(nova / "syntax/personal.sch") << "nova";
+    std::ofstream(old / "syntax/personal.sch") << "old";
+    std::ofstream(old / "syntax/syntax_demo.syn") << "custom";
+    std::ofstream(old / "syntax/extension.list") << "demo";
+    std::ofstream(old / "syntax/demo.att") << "prior";
+    std::ofstream(syntax / "demo.att") << "existing";
+    fs::create_symlink(current, old / "syntax/link.syn");
+    std::ofstream(nova / "session/tabs.bin") << "session";
+    std::ofstream(nova / "session/tabs.new") << "incomplete";
+    std::ofstream(nova / "recovery/draft-1.bin") << "recovery";
+    std::ofstream(nova / "recovery/draft-2.new") << "unfinished";
+    std::ofstream(old / "recovery/draft-3.bin") << "other generation";
+    fs::create_symlink(current, nova / "recovery/draft-4.bin");
+    std::ofstream(nova / "FontWidth.dat") << "old cache";
+    CHECK(installed.Prepare(error));
+    CHECK(read(current) == "current" && read(syntax / "demo.att") == "existing");
+    CHECK(read(syntax / "personal.sch") == "nova" && read(syntax / "syntax_demo.syn") == "custom");
+    CHECK(read(syntax / "extension.list") == "demo" && !fs::exists(syntax / "link.syn"));
+    CHECK(read(state / "session/tabs.bin") == "session" && !fs::exists(state / "session/tabs.new"));
+    CHECK(read(state / "recovery/draft-1.bin") == "recovery");
+    CHECK(!fs::exists(state / "recovery/draft-2.new") && !fs::exists(state / "recovery/draft-3.bin"));
+    CHECK(!fs::exists(state / "recovery/draft-4.bin") && !fs::exists(root / "cache/madedit-nova/FontWidth.dat"));
+    CHECK(stat((state / "session/tabs.bin").c_str(), &st) == 0 && (st.st_mode & 0077) == 0);
+    fs::remove(state / "session/tabs.bin");
+    fs::remove(state / "recovery/draft-1.bin");
+    fs::remove(syntax / "personal.sch");
+    fs::remove(current);
+    CHECK(installed.Prepare(error));
+    CHECK(read(current) == "[MadEdit]\nHotExit=1\n");
+    CHECK(!fs::exists(state / "session/tabs.bin") && !fs::exists(state / "recovery/draft-1.bin"));
+    CHECK(!fs::exists(syntax / "personal.sch"));
+    CHECK(read(nova / "session/tabs.bin") == "session" && read(nova / "recovery/draft-1.bin") == "recovery");
+    CHECK(read(old / "madedit.cfg") == "old" && read(old / "syntax/demo.att") == "prior");
+
+    // An already active state tree wins over the entire old batch.
+    wxSetEnv("XDG_STATE_HOME", home + "/existing");
+    fs::create_directories(root / "existing/madedit-nova/session");
+    std::ofstream(root / "existing/madedit-nova/session/tabs.bin") << "newer";
+    CHECK(MadPaths(app).Prepare(error));
+    CHECK(read(root / "existing/madedit-nova/session/tabs.bin") == "newer");
+    CHECK(!fs::exists(root / "existing/madedit-nova/recovery"));
+    // Interrupt the upgrade after the session copy. Retry the missing file
+    // without replacing the already committed batch or touching the original.
+    wxSetEnv("XDG_STATE_HOME", home + "/retry");
+    const auto retry = root / "retry/madedit-nova";
+    fs::create_directories(retry);
+    std::ofstream(retry / "recovery") << "block";
+    CHECK(!MadPaths(app).Prepare(error));
+    CHECK(read(retry / "session/tabs.bin") == "session");
+    fs::remove(retry / "recovery");
+    CHECK(MadPaths(app).Prepare(error));
+    CHECK(read(retry / "recovery/draft-1.bin") == "recovery");
+
+    // The earlier MadEdit location remains usable on its own.
+    fs::rename(nova, root / "aside");
+    wxSetEnv("XDG_STATE_HOME", home + "/earlier");
+    wxSetEnv("XDG_CONFIG_HOME", home + "/early-config");
+    CHECK(MadPaths(app).Prepare(error));
+    CHECK(read(root / "earlier/madedit-nova/recovery/draft-3.bin") == "other generation");
+    CHECK(read(root / "early-config/madedit-nova/madedit-nova.cfg") == "old");
+    fs::rename(root / "aside", nova);
+    wxSetEnv("XDG_CONFIG_HOME", home + "/cfg");
+    wxSetEnv("XDG_STATE_HOME", home + "/state");
     CHECK(chmod((root / "run").c_str(), 0755) == 0);
     CHECK(MadPaths(app).RuntimeDir() == defaults.RuntimeDir());
     CHECK(chmod((root / "run").c_str(), 0700) == 0);
@@ -88,4 +171,6 @@ int main()
     CHECK(!portable.Prepare(error));
     fs::remove(root / "app/data");
     CHECK(portable.Prepare(error) && fs::is_directory(root / "app/data/madedit-nova/cache"));
+    for (const auto &name : {"madedit-nova.cfg", "syntax", "session", "recovery"})
+        CHECK(!fs::exists(root / "app/data/madedit-nova" / name));
 }

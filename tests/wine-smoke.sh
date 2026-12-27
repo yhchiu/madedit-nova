@@ -71,7 +71,8 @@ local_data=$(echo "$WINEPREFIX"/drive_c/users/*/AppData/Local)
 test -d "$local_data"
 installed="$local_data/madedit-nova/madedit-nova.cfg"
 test ! -e "$installed"
-mkdir -p installed "$local_data/Programs/MadEdit"
+mkdir -p installed "$local_data/Programs/MadEdit/syntax"
+echo personal > "$local_data/Programs/MadEdit/syntax/custom.att"
 cp MadEditNova.exe installed/
 printf '[MadEdit]\r\nDarkTheme=0\r\nMinimap=0\r\nLegacyTest=1\r\n' > "$local_data/Programs/MadEdit/MadEdit.cfg"
 printf 'test\r\n' > other.txt
@@ -87,6 +88,8 @@ grep -q '^LegacyTest=1' "$installed"
 grep -q '^WindowWidth=' "$installed"
 test ! -e installed/MadEdit.cfg
 test ! -e installed/data
+cmp "$local_data/Programs/MadEdit/syntax/custom.att" "$local_data/madedit-nova/syntax/custom.att"
+test ! -e data/madedit-nova/syntax/custom.att
 test -s "$local_data/madedit-nova/cache/FontWidth.dat"
 test ! -e "$local_data/madedit-nova/FontWidth.dat"
 # Edit and View must fit below the menu bar just like the short Help menu.

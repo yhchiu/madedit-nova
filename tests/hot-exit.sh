@@ -53,7 +53,15 @@ run recovery-seed
 printf edit > original.txt
 run recovery-reopen
 run both-seed
+# Upgrade real, matching Hot Exit and recovery batches left by a crash.
+# Reopening must reconcile the newer edits and keep the old bytes intact.
+mv "$MADEDIT_TEST_PROFILE" "$HOME/.madedit-nova"
+mv "$XDG_CONFIG_HOME/madedit-nova/madedit-nova.cfg" "$HOME/.madedit-nova/"
+cp -R "$HOME/.madedit-nova" "$work/before-upgrade"
 run both-reopen
+run after-upgrade
+diff -r "$work/before-upgrade" "$HOME/.madedit-nova"
+test -z "$(find "$MADEDIT_TEST_PROFILE/recovery" -name 'draft-*.bin' -print -quit)"
 
 # Run the very same binary from a different working directory. The portable
 # copy must ignore both host profiles, including old settings and drafts.
