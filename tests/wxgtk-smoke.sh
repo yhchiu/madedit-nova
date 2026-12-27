@@ -117,7 +117,19 @@ xdotool key --delay 160 Return space alt+o
 review=$(wait_window '^Confirm changes$')
 xdotool windowfocus --sync "$review" key Return
 options=$(wait_window '^Options$')
-xdotool windowfocus --sync "$options" key Escape
+# A tool link also applies changes. Declining must not launch the tool,
+# including after unchecking the reset and pressing OK again.
+xdotool windowfocus --sync "$options" key ctrl+f
+xdotool type --delay 45 menuContextShortcuts
+xdotool key --delay 160 Return space
+review=$(wait_window '^Confirm changes$')
+xdotool windowfocus --sync "$review" key Escape
+options=$(wait_window '^Options$')
+xdotool windowfocus --sync "$options" key ctrl+f
+xdotool type --delay 45 ResetKeys
+xdotool key --delay 160 Return space alt+o
+timeout 5 sh -c 'while xdotool search --onlyvisible --name "^Options$" >/dev/null; do sleep .1; done'
+if xdotool search --onlyvisible --name '^Context Shortcuts$' >/dev/null; then exit 1; fi
 xdotool windowfocus --sync "$main"
 xdotool key ctrl+Home
 xdotool type --delay 60 'hello'

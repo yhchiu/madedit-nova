@@ -961,7 +961,10 @@ void MadHighlightingDialog::FreeSyntax(bool restore)
  */
 void MadHighlightingDialog::WxButtonLoadClick(wxCommandEvent& event)
 {
-    if(MadSyntax::LoadScheme(WxComboBoxScheme->GetValue(), g_Syntax))
+    const auto name = WxComboBoxScheme->GetValue();
+    if (!MadDialog::Confirm(this, _("Replace the current syntax colors with this scheme? Unsaved color changes will be lost.") +
+                            "\n\n" + name)) return;
+    if(MadSyntax::LoadScheme(name, g_Syntax))
     {
         WxListCtrlKeyword->SetBackgroundColour(g_KeywordInfoTable[0].attr->bgcolor);
         RepaintKeyword();
@@ -983,6 +986,11 @@ void MadHighlightingDialog::WxButtonLoadClick(wxCommandEvent& event)
 void MadHighlightingDialog::WxButtonSaveClick(wxCommandEvent& event)
 {
     wxString schname = WxComboBoxScheme->GetValue();
+    bool builtIn = false;
+    auto path = MadSyntax::GetSchemeFileByName(schname, g_Syntax, builtIn);
+    if (!builtIn && !path.empty() && wxFileExists(path) &&
+        !MadDialog::Confirm(this, _("Overwrite this saved color scheme now? Cancelling the settings dialog cannot undo this.") +
+                            "\n\n" + schname)) return;
     if(MadSyntax::SaveScheme(schname, g_Syntax))
     {
         WxComboBoxScheme->Clear();
@@ -1005,7 +1013,12 @@ void MadHighlightingDialog::WxButtonSaveClick(wxCommandEvent& event)
  */
 void MadHighlightingDialog::WxButtonDeleteClick(wxCommandEvent& event)
 {
-    if(MadSyntax::DeleteScheme(WxComboBoxScheme->GetValue()))
+    const auto name = WxComboBoxScheme->GetValue();
+    bool builtIn = false;
+    auto path = MadSyntax::GetSchemeFileByName(name, nullptr, builtIn);
+    if (!builtIn && !path.empty() && !MadDialog::Confirm(this,
+        _("Permanently delete this saved color scheme?") + "\n\n" + name)) return;
+    if(MadSyntax::DeleteScheme(name))
     {
         WxComboBoxScheme->Clear();
         size_t cnt=MadSyntax::GetSchemeCount();

@@ -19,13 +19,20 @@ class Choices : public wxModalDialogHook
 {
 public:
     int answer = wxID_CANCEL;
-    int prompts = 0, warnings = 0;
+    int prompts = 0, warnings = 0, reviews = 0;
     bool enable = true, skip = false;
     wxString destination;
     int Enter(wxDialog *dialog) override
     {
         if (auto *options = dynamic_cast<MadOptionsDialog *>(dialog))
         {
+            if (reviews)
+            {
+                CHECK(reviews == 1 && skip && !g_DoNotSaveSettings);
+                CHECK(!g_MainFrame->m_Config->ReadBool("/MadEdit/HotExit", false));
+                CHECK(options->WxCheckBoxHotExit->IsChecked() && options->WxCheckBoxDoNotSaveSettings->IsChecked());
+                return wxID_OK;
+            }
             options->WxCheckBoxHotExit->SetValue(enable);
             options->WxCheckBoxDoNotSaveSettings->SetValue(skip);
             return wxID_OK;
@@ -46,6 +53,14 @@ public:
         }
         if (auto *message = dynamic_cast<wxMessageDialog *>(dialog))
         {
+            if (message->GetCaption() == "Confirm changes")
+            {
+                CHECK(message->GetMessageDialogStyle() & wxCANCEL_DEFAULT);
+                CHECK(message->GetMessage().Contains(enable ? "without encryption" : "Turn off Hot Exit"));
+                CHECK(message->GetMessage().Contains("Skip saving settings") == skip);
+                ++reviews;
+                return skip && reviews == 1 ? wxID_CANCEL : wxID_OK;
+            }
             if (message->GetCaption() == "Hot Exit" || message->GetCaption() == "Periodic crash recovery")
             {
                 ++warnings;
@@ -205,7 +220,7 @@ class SessionApp : public MadEditApp
         {
             CHECK(!cfg->ReadBool("/MadEdit/HotExit", false) && !wxDirExists(folder));
             CHECK(frame->ExecuteCommand("menuOptions"));
-            CHECK(cfg->ReadBool("/MadEdit/HotExit", false));
+            CHECK(choices.reviews == 1 && cfg->ReadBool("/MadEdit/HotExit", false));
             writeBytes(original, base);
             writeBytes(other, "other");
             CHECK(g_ActiveMadEdit->LoadFromFile(original, "BIG5"));
@@ -240,7 +255,7 @@ class SessionApp : public MadEditApp
             if (step == "private")
             {
                 choices.skip = true;
-                CHECK(frame->ExecuteCommand("menuOptions") && g_DoNotSaveSettings);
+                CHECK(frame->ExecuteCommand("menuOptions") && g_DoNotSaveSettings && choices.reviews == 2);
                 frame->ToggleFeature(MadFeature::PeriodicRecovery);
             }
             frame->OpenFile("", false);
@@ -335,7 +350,7 @@ class SessionApp : public MadEditApp
         CHECK(frame->OpenedFileCount() == 4 && readBytes(batch).find(draft) == std::string::npos);
         choices.enable = false;
         CHECK(frame->ExecuteCommand("menuOptions") && !cfg->ReadBool("/MadEdit/HotExit", true));
-        CHECK(frame->Close() && !wxFileExists(batch));
+        CHECK(choices.reviews == 1 && frame->Close() && !wxFileExists(batch));
         CHECK(step == "missing" ? !wxFileExists(original) : readBytes(original) == "edit");
     }
 

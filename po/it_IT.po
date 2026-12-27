@@ -3928,3 +3928,51 @@ msgstr "Aggiungere o sostituire il comando MadEdit Nova nel menu contestuale di 
 #: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
 msgid "Remove the MadEdit Nova command from the Windows Explorer context menu."
 msgstr "Rimuovere il comando MadEdit Nova dal menu contestuale di Esplora file."
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Change Windows file associations? This can change which program opens these files."
+msgstr "Modificare le associazioni dei file di Windows? Potrebbe cambiare il programma che apre questi file."
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Associate"
+msgstr "Associa"
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Remove association"
+msgstr "Rimuovi associazione"
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Replace the current syntax colors with this scheme? Unsaved color changes will be lost."
+msgstr "Sostituire i colori della sintassi con questo schema? Le modifiche ai colori non salvate andranno perse."
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Overwrite this saved color scheme now? Cancelling the settings dialog cannot undo this."
+msgstr "Sovrascrivere subito questo schema di colori? Annullare le impostazioni non ripristinerà lo schema."
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Permanently delete this saved color scheme?"
+msgstr "Eliminare definitivamente questo schema di colori?"
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Remove all saved context shortcuts?"
+msgstr "Rimuovere tutte le scorciatoie contestuali salvate?"
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Replace the saved context shortcut rules with these edits?"
+msgstr "Sostituire le regole delle scorciatoie contestuali salvate con queste modifiche?"
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Remove all saved external commands?"
+msgstr "Rimuovere tutti i comandi esterni salvati?"
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Replace the saved external command definitions with these edits?"
+msgstr "Sostituire le definizioni dei comandi esterni salvate con queste modifiche?"
+
+#: src/MadEditFrame.cpp
+msgid "Apply these shortcuts? Turn this option off to restore your shortcuts."
+msgstr "Applicare queste scorciatoie? Disattivare questa opzione per ripristinare quelle precedenti."
+
+#: src/MadEditFrame.cpp
+msgid "Sublime Navigation Shortcuts"
+msgstr "Scorciatoie di navigazione Sublime"

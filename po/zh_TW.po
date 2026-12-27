@@ -4727,7 +4727,7 @@ msgstr "儲存時會刪除整份文件的行尾空格與 Tab，包含未修改�
 
 #: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
 msgid "Saving will trim trailing spaces and tabs on modified lines. This can remove Markdown line breaks."
-msgstr "儲存時會刪除修改過的行的行尾空格與 Tab。這可能移除 Markdown 換行。"
+msgstr "儲存時會刪除已修改行末端的空格與 Tab。這可能移除 Markdown 換行。"
 
 #: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
 msgid "Saving settings on exit will erase all custom keys, context shortcuts and navigation overrides."
@@ -4784,3 +4784,51 @@ msgstr "新增或取代 Windows 檔案總管右鍵選單的 MadEdit Nova 命令�
 #: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
 msgid "Remove the MadEdit Nova command from the Windows Explorer context menu."
 msgstr "移除 Windows 檔案總管右鍵選單的 MadEdit Nova 命令。"
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Change Windows file associations? This can change which program opens these files."
+msgstr "要變更 Windows 檔案關聯嗎？這可能改變開啟這些檔案的程式。"
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Associate"
+msgstr "建立關聯"
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Remove association"
+msgstr "移除關聯"
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Replace the current syntax colors with this scheme? Unsaved color changes will be lost."
+msgstr "要用此配色方案取代目前語法的配色嗎？尚未儲存的配色變更將會遺失。"
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Overwrite this saved color scheme now? Cancelling the settings dialog cannot undo this."
+msgstr "要立即覆寫此配色方案嗎？之後取消設定也無法復原。"
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Permanently delete this saved color scheme?"
+msgstr "要永久刪除此配色方案嗎？"
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Remove all saved context shortcuts?"
+msgstr "要刪除所有已儲存的情境快捷鍵嗎？"
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Replace the saved context shortcut rules with these edits?"
+msgstr "要以這次的修改取代已儲存的情境快捷鍵規則嗎？"
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Remove all saved external commands?"
+msgstr "要刪除所有已儲存的外部命令嗎？"
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Replace the saved external command definitions with these edits?"
+msgstr "要以這次的修改取代已儲存的外部命令定義嗎？"
+
+#: src/MadEditFrame.cpp
+msgid "Apply these shortcuts? Turn this option off to restore your shortcuts."
+msgstr "要套用下列快捷鍵嗎？關閉此選項即可恢復原本的快捷鍵。"
+
+#: src/MadEditFrame.cpp
+msgid "Sublime Navigation Shortcuts"
+msgstr "Sublime 導覽快捷鍵"

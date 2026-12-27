@@ -50,6 +50,7 @@ cd "$work"
 printf 'abc\r\n' > first.txt
 printf '[MadEdit]\r\nDarkTheme=1\r\nMinimap=1\r\n' > MadEdit.cfg
 printf 'WindowTop=440\r\nWindowLeft=80\r\nWindowWidth=640\r\nWindowHeight=360\r\n' >> MadEdit.cfg
+printf '[KeyBindings]\r\nF6= * menuFileAssociation\r\n' >> MadEdit.cfg
 cp MadEdit.cfg legacy.cfg
 touch madedit-nova.portable
 # Initialize the prefix before searching for windows. Wine's setup dialog
@@ -92,6 +93,18 @@ cmp "$local_data/Programs/MadEdit/syntax/custom.att" "$local_data/madedit-nova/s
 test ! -e data/madedit-nova/syntax/custom.att
 test -s "$local_data/madedit-nova/cache/FontWidth.dat"
 test ! -e "$local_data/madedit-nova/FontWidth.dat"
+# Use a synthetic extension in this private prefix. Cancel is the default
+# and rejecting an association change must leave both the draft and registry intact.
+xdotool windowfocus --sync "$main" key F6
+assoc=$(timeout 10 xdotool search --sync --onlyvisible --limit 1 --name '^File Type Associations$')
+xdotool windowfocus --sync "$assoc" key --delay 150 shift+Tab shift+Tab shift+Tab
+xdotool type --delay 65 novaguard
+xdotool key --delay 150 Tab space alt+o
+review=$(timeout 8 xdotool search --sync --onlyvisible --limit 1 --name '^Confirm changes$')
+xdotool windowfocus --sync "$review" key Return
+timeout 5 sh -c 'while xdotool search --onlyvisible --name "^Confirm changes$" >/dev/null; do sleep .1; done'
+xdotool windowfocus --sync "$assoc" key Escape
+if "$2" reg.exe query 'HKCR\.novaguard' >>wine.log 2>&1; then exit 1; fi
 # Edit and View must fit below the menu bar just like the short Help menu.
 menu_top() {
     xdotool key --delay 120 "alt+$1"

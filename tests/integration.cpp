@@ -5,6 +5,7 @@
 #include "MadEdit/MadEdit.h"
 #include "MadQuickPanel.h"
 #include "MadOptionsDialog.h"
+#include "MadHighlightingDialog.h"
 #include "MadAboutDialog.h"
 #include <wx/scrolwin.h>
 #include "MadFindInFilesDialog.h"
@@ -3442,6 +3443,80 @@ static void chooseSetting(wxWindow *dialog, const wxString &name, int index)
     choice->ProcessWindowEvent(change);
 }
 
+static void testSchemeReview()
+{
+    auto &frame = *g_MainFrame;
+    CHECK(frame.ExecuteCommand("menuNew"));
+    struct Hook : wxModalDialogHook
+    {
+        int Enter(wxDialog *dialog) override
+        {
+            auto *colors = dynamic_cast<MadHighlightingDialog *>(dialog);
+            CHECK(colors);
+            wxActivateEvent activate(wxEVT_ACTIVATE, true);
+            colors->MadHighlightingDialogActivate(activate);
+            const wxString name = "ReviewScheme";
+            colors->WxComboBoxScheme->SetValue(name);
+            ConfirmHook confirm;
+            confirm.Register();
+            wxCommandEvent event;
+            colors->WxButtonSaveClick(event);
+            bool builtIn;
+            const auto path = MadSyntax::GetSchemeFileByName(name, nullptr, builtIn);
+            CHECK(confirm.count == 0 && !builtIn && wxFileExists(path));
+            const auto bytes = diskBytes(path);
+            colors->WxButtonLoadClick(event);
+            CHECK(confirm.count == 1 && confirm.message.Contains(name));
+            colors->WxButtonSaveClick(event);
+            CHECK(confirm.count == 2 && confirm.message.Contains("Overwrite") && diskBytes(path) == bytes);
+            colors->WxButtonDeleteClick(event);
+            CHECK(confirm.count == 3 && confirm.message.Contains("delete") && diskBytes(path) == bytes);
+            confirm.accept = true;
+            colors->WxButtonSaveClick(event);
+            CHECK(confirm.count == 4 && wxFileExists(path));
+            colors->WxButtonDeleteClick(event);
+            CHECK(confirm.count == 5 && !wxFileExists(path));
+            CHECK(MadSyntax::GetSchemeFileByName(name, nullptr, builtIn).empty());
+            return wxID_CANCEL;
+        }
+    } hook;
+    hook.Register();
+    CHECK(frame.ExecuteCommand("menuHighlighting"));
+    hook.Unregister();
+    CHECK(frame.ExecuteCommand("menuCloseAll"));
+}
+
+static void checkDefinitionReview(const wxString &command, const wxString &field, const wxString &key)
+{
+    struct Clear : wxModalDialogHook
+    {
+        wxString name;
+        int visits = 0;
+        int Enter(wxDialog *dialog) override
+        {
+            auto *input = wxDynamicCast(dialog->FindWindow(name), wxTextCtrl);
+            CHECK(input && ++visits <= 2);
+            if (visits == 2)
+            {
+                CHECK(input->GetValue().empty());
+                return wxID_CANCEL;
+            }
+            CHECK(!input->GetValue().empty());
+            input->Clear();
+            return wxID_OK;
+        }
+    } clear;
+    clear.name = field;
+    clear.Register();
+    ConfirmHook prompt;
+    prompt.Register();
+    auto &frame = *g_MainFrame;
+    const auto before = frame.m_Config->Read(key, wxString());
+    CHECK(!before.empty() && frame.ExecuteCommand(command));
+    CHECK(prompt.count == 1 && prompt.message.Contains("Remove all") && clear.visits == 2);
+    CHECK(frame.m_Config->Read(key, wxString()) == before);
+}
+
 static void testPerformanceOptions()
 {
     using Mode = MadPerformanceMode;
@@ -4497,6 +4572,7 @@ static void testContextShortcuts()
     frame->ResetAcceleratorTable();
     CHECK(frame->ExecuteCommand("menuContextShortcuts"));
     hook.Unregister();
+    checkDefinitionReview("menuContextShortcuts", "ShortcutRules", "/ContextShortcuts/Bindings");
     CHECK(lookup("menuHexMode").keys.Index("Ctrl-K Ctrl-H [text]") != wxNOT_FOUND);
     CHECK(shortcuts.Save(rules + "\nany | Ctrl-K | menuTextMode").Contains("line 1"));
     CHECK(shortcuts.Save(rules + "\ntext | Ctrl-K Ctrl-H | menuColumnMode").Contains("line 1"));
@@ -5108,6 +5184,7 @@ static void testExternalCommands()
     hook.rules = defs;
     hook.Register();
     CHECK(frame.ExecuteCommand("menuConfigureExternal") && !tools.Running());
+    checkDefinitionReview("menuConfigureExternal", "ExternalDefinitions", "/ExternalCommands/Definitions");
     CHECK(!tools.Save(defs + "[Command:Upper]\nExecutable=cat\nOutput=OutputPanel").empty());
     CHECK(!tools.Save("[Command:bad]\nExecutable=cat\nOutput=WriteFile").empty());
     CHECK(!tools.Save(defs + "Timeout=60001").empty());
@@ -5355,6 +5432,7 @@ public:
             testInheritedOptions();
             testPreferenceNavigation();
             testPreferenceResets();
+            testSchemeReview();
             testDisplayPreferences();
             testIndentationCommands();
             testApplyReview();

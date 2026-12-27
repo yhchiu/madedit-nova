@@ -3992,3 +3992,51 @@ msgstr "エクスプローラーのコンテキストメニューに MadEdit Nov
 #: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
 msgid "Remove the MadEdit Nova command from the Windows Explorer context menu."
 msgstr "エクスプローラーのコンテキストメニューから MadEdit Nova コマンドを削除します。"
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Change Windows file associations? This can change which program opens these files."
+msgstr "Windows のファイルの関連付けを変更しますか？これらのファイルを開くプログラムが変わる場合があります。"
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Associate"
+msgstr "関連付け"
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Remove association"
+msgstr "関連付けを解除"
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Replace the current syntax colors with this scheme? Unsaved color changes will be lost."
+msgstr "現在の構文の配色をこの配色に置き換えますか？未保存の色の変更は失われます。"
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Overwrite this saved color scheme now? Cancelling the settings dialog cannot undo this."
+msgstr "保存済みの配色を今すぐ上書きしますか？設定ダイアログをキャンセルしても元に戻せません。"
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Permanently delete this saved color scheme?"
+msgstr "保存済みの配色を完全に削除しますか？"
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Remove all saved context shortcuts?"
+msgstr "保存された条件付きショートカットをすべて削除しますか？"
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Replace the saved context shortcut rules with these edits?"
+msgstr "保存済みの条件付きショートカットのルールを今回の編集内容で置き換えますか？"
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Remove all saved external commands?"
+msgstr "保存した外部コマンドをすべて削除しますか？"
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Replace the saved external command definitions with these edits?"
+msgstr "保存済みの外部コマンドの定義を今回の編集内容で置き換えますか？"
+
+#: src/MadEditFrame.cpp
+msgid "Apply these shortcuts? Turn this option off to restore your shortcuts."
+msgstr "次のショートカットを適用しますか？このオプションをオフにすると元の設定に戻ります。"
+
+#: src/MadEditFrame.cpp
+msgid "Sublime Navigation Shortcuts"
+msgstr "Sublime ナビゲーションショートカット"

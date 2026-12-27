@@ -218,8 +218,6 @@ void RemoveType(wxString type)
 }
 
 
-wxArrayString as_remove; // the types will be removed
-
 void GetListBoxSelections(wxListBox *lb, wxArrayString &as)
 {
     wxArrayInt sel;
@@ -250,9 +248,6 @@ void AddTypeToAssociated(wxListBox *WxListBoxAssociated,
         n = WxListBoxAssociated->FindString(type);
         if(n == wxNOT_FOUND) WxListBoxAssociated->Append(type);
 
-        n = as_remove.Index(type);
-        if(n != wxNOT_FOUND) as_remove.RemoveAt(n);
-
         ++idx;
     }
 }
@@ -273,9 +268,6 @@ void AddTypeToPredefined(wxListBox *WxListBoxAssociated,
 
         n = WxListBoxPredefined->FindString(type);
         if(n == wxNOT_FOUND) WxListBoxPredefined->Append(type);
-
-        n = as_remove.Index(type);
-        if(n == wxNOT_FOUND) as_remove.Add(type);
 
         ++idx;
     }
@@ -436,6 +428,7 @@ void MadFileAssociationDialog::CreateGUIControls()
         ++idx;
     }
 
+    originalTypes = WxListBoxAssociated->GetStrings();
     WxListBoxPredefined->Set(as_predefined);
 
     cfg->SetPath(oldpath);
@@ -451,7 +444,7 @@ void MadFileAssociationDialog::CreateGUIControls()
 
 void MadFileAssociationDialog::OnClose(wxCloseEvent& /*event*/)
 {
-    Destroy();
+    EndModal(wxID_CANCEL);
 }
 
 
@@ -493,6 +486,7 @@ void MadFileAssociationDialog::WxButtonAddCustomClick(wxCommandEvent& event)
         type.MakeLower();
         wxString dot(wxT('.'));
         if(type[0] != dot) type = dot + type;
+        if (type == dot || type.find_first_of("/\\") != wxString::npos) return;
 
         wxArrayString sel;
         sel.Add(type);
@@ -502,42 +496,40 @@ void MadFileAssociationDialog::WxButtonAddCustomClick(wxCommandEvent& event)
 
 void MadFileAssociationDialog::WxButtonOKClick(wxCommandEvent& event)
 {
-    wxConfigBase *cfg=wxConfigBase::Get(false);
-    wxString oldpath=cfg->GetPath();
-
-    // clear old filetypes
-    cfg->DeleteGroup(wxT("/AssociatedFileTypes"));
-
-    cfg->SetPath(wxT("/AssociatedFileTypes"));
-
-    // remove types
-    int idx=0;
-    int count = int(as_remove.Count());
-    wxString type;
-    while(idx<count)
+    // Diff this dialog's own snapshot. Cancelling a previous dialog or
+    // removing and re-adding a type must not leave a queued registry edit.
+    const auto current = WxListBoxAssociated->GetStrings();
+    wxArrayString added, removed;
+    for (const auto &type : current)
+        if (originalTypes.Index(type, false) == wxNOT_FOUND) added.Add(type);
+    for (const auto &type : originalTypes)
+        if (current.Index(type, false) == wxNOT_FOUND) removed.Add(type);
+    if (added.empty() && removed.empty())
     {
-        type = as_remove[idx];
-        if(DetectType(type))
-        {
-            RemoveType(type);
-        }
-        ++idx;
+        EndModal(wxID_OK);
+        return;
     }
+    wxString message = _("Change Windows file associations? This can change which program opens these files.");
+    auto list = [&](const wxString &label, const wxArrayString &types) {
+        if (types.empty()) return;
+        message += "\n\n" + label + wxString::Format(" (%u)   ", unsigned(types.size()));
+        for (size_t i = 0; i < types.size() && i < 8; ++i)
+            message += types[i] + "  ";
+        if (types.size() > 8) message += "...";
+    };
+    list(_("Associate"), added);
+    list(_("Remove association"), removed);
+    if (!MadDialog::Confirm(this, message)) return;
 
-    // add types
-    idx=0;
-    count = int(WxListBoxAssociated->GetCount());
-    while(idx<count)
-    {
-        type = WxListBoxAssociated->GetString(idx);
-        AddType(type);
-        cfg->Write(wxString()<<idx, type);
-        ++idx;
-    }
+    for (const auto &type : removed)
+        if (DetectType(type)) RemoveType(type);
+    for (const auto &type : added) AddType(type);
 
-    cfg->SetPath(oldpath);
-
-    Close();
+    auto *cfg = wxConfigBase::Get(false);
+    cfg->DeleteGroup("/AssociatedFileTypes");
+    for (size_t i = 0; i < current.size(); ++i)
+        cfg->Write(wxString::Format("/AssociatedFileTypes/%u", unsigned(i)), current[i]);
+    EndModal(wxID_OK);
 }
 
 #endif //__WXMSW__

@@ -483,7 +483,10 @@ bool MadSyntax::SaveScheme(const wxString &schname, MadSyntax *syn)
     bool star;
     wxString schfile=GetSchemeFileByName(name, syn, star);
 
-    if(star || name.IsEmpty()) return false;
+    if (star || name.empty() || name.find_first_of("/\\:*") != wxString::npos) return false;
+    // A file added after the scheme list was loaded (or a case alias on
+    // Windows) has not gone through the overwrite confirmation.
+    if (schfile.empty() && wxFileExists(s_AttributeFilePath + name + ".sch")) return false;
 
     if(schfile.IsEmpty() || !wxFileExists(schfile))
     {
@@ -532,7 +535,7 @@ bool MadSyntax::DeleteScheme(const wxString &schname)
     bool star;
     wxString schfile=GetSchemeFileByName(schname, NULL, star);
 
-    if(star || schfile.IsEmpty()) return false;
+    if (star || schfile.empty() || !wxRemoveFile(schfile)) return false;
 
     StringPairIterator it=g_NameSchfileTable.begin();
     do
@@ -544,7 +547,6 @@ bool MadSyntax::DeleteScheme(const wxString &schname)
         }
     }while(++it != g_NameSchfileTable.end());
 
-    wxRemoveFile(schfile);
     return true;
 }
 

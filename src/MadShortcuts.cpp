@@ -1,4 +1,5 @@
 #include "MadShortcuts.h"
+#include "MadUtils.h"
 #include "MadEditFrame.h"
 #include "MadEdit/MadEdit.h"
 #include <wx/choice.h>
@@ -263,7 +264,12 @@ void MadShortcuts::Show()
     dialog.SetSizerAndFit(layout);
     while (dialog.ShowModal() == wxID_OK)
     {
-        const auto error = Save(rules->GetValue());
+        const auto text = rules->GetValue();
+        if (text == source) return;
+        if (!source.empty() && !MadDialog::Confirm(&frame, Trim(text).empty() ?
+            _("Remove all saved context shortcuts?") :
+            _("Replace the saved context shortcut rules with these edits?"))) continue;
+        const auto error = Save(text);
         if (error.empty()) return;
         wxMessageBox(error, dialog.GetTitle(), wxOK | wxICON_WARNING, &frame);
     }

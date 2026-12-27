@@ -1,4 +1,5 @@
 #include "MadExternalCommands.h"
+#include "MadUtils.h"
 #include "MadEditFrame.h"
 #include "MadPaths.h"
 #include "MadEdit/MadEdit.h"
@@ -178,7 +179,15 @@ void MadExternalCommands::Configure()
     dialog.SetSizerAndFit(layout);
     while (dialog.ShowModal() == wxID_OK)
     {
-        const auto problem = Save(input->GetValue());
+        const auto text = input->GetValue();
+        if (text == source) return;
+        // A malformed definition can still exist even if Load found no usable text.
+        wxString stored;
+        if ((!source.empty() || (frame.m_Config->Read(ConfigKey, &stored) && !stored.empty())) &&
+            !MadDialog::Confirm(&frame, Trim(text).empty() ?
+                _("Remove all saved external commands?") :
+                _("Replace the saved external command definitions with these edits?"))) continue;
+        const auto problem = Save(text);
         if (problem.empty()) break;
         wxMessageBox(problem, dialog.GetTitle(), wxOK | wxICON_WARNING, &dialog);
     }

@@ -3908,3 +3908,51 @@ msgstr "添加或替换 Windows 文件资源管理器右键菜单中的 MadEdit 
 #: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
 msgid "Remove the MadEdit Nova command from the Windows Explorer context menu."
 msgstr "移除 Windows 文件资源管理器右键菜单中的 MadEdit Nova 命令。"
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Change Windows file associations? This can change which program opens these files."
+msgstr "要更改 Windows 文件关联吗？这可能改变打开这些文件的程序。"
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Associate"
+msgstr "建立关联"
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Remove association"
+msgstr "移除关联"
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Replace the current syntax colors with this scheme? Unsaved color changes will be lost."
+msgstr "要用此配色方案替换当前语法的配色吗？未保存的配色更改将丢失。"
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Overwrite this saved color scheme now? Cancelling the settings dialog cannot undo this."
+msgstr "要立即覆盖此配色方案吗？之后取消设置也无法撤销。"
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Permanently delete this saved color scheme?"
+msgstr "要永久删除此配色方案吗？"
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Remove all saved context shortcuts?"
+msgstr "要删除所有已保存的上下文快捷键吗？"
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Replace the saved context shortcut rules with these edits?"
+msgstr "要用此次更改替换已保存的上下文快捷键规则吗？"
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Remove all saved external commands?"
+msgstr "要删除所有已保存的外部命令吗？"
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Replace the saved external command definitions with these edits?"
+msgstr "要用此次更改替换已保存的外部命令定义吗？"
+
+#: src/MadEditFrame.cpp
+msgid "Apply these shortcuts? Turn this option off to restore your shortcuts."
+msgstr "要应用以下快捷键吗？关闭此选项即可恢复原有快捷键。"
+
+#: src/MadEditFrame.cpp
+msgid "Sublime Navigation Shortcuts"
+msgstr "Sublime 导航快捷键"

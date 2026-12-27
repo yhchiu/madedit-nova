@@ -4067,3 +4067,51 @@ msgstr ""
 #: src/MadUtils.cpp src/MadOptionsDialog.cpp src/MadSettings.cpp
 msgid "Remove the MadEdit Nova command from the Windows Explorer context menu."
 msgstr ""
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Change Windows file associations? This can change which program opens these files."
+msgstr ""
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Associate"
+msgstr ""
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Remove association"
+msgstr ""
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Replace the current syntax colors with this scheme? Unsaved color changes will be lost."
+msgstr ""
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Overwrite this saved color scheme now? Cancelling the settings dialog cannot undo this."
+msgstr ""
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Permanently delete this saved color scheme?"
+msgstr ""
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Remove all saved context shortcuts?"
+msgstr ""
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Replace the saved context shortcut rules with these edits?"
+msgstr ""
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Remove all saved external commands?"
+msgstr ""
+
+#: src/MadFileAssociationDialog.cpp src/MadHighlightingDialog.cpp src/MadShortcuts.cpp src/MadExternalCommands.cpp
+msgid "Replace the saved external command definitions with these edits?"
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Apply these shortcuts? Turn this option off to restore your shortcuts."
+msgstr ""
+
+#: src/MadEditFrame.cpp
+msgid "Sublime Navigation Shortcuts"
+msgstr ""

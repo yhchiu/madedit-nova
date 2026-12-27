@@ -49,9 +49,17 @@ Apply saves the changes and keeps Options open. OK saves and closes it. Cancel d
 
 On Windows, Tools → File Type Associations... lets you add a predefined file type or use Add Custom File Type for an extension. Remove drops an association. Confirm with OK. System permissions and default application policies can affect results.
 
+## Confirm changes
+
+Confirm changes defaults to Cancel. Press Enter or Esc to return to the pending edits. Cancel the outer dialog as well to discard them.
+
+- The editor asks before resetting defaults or a layer, removing overrides, promoting tab settings to defaults, replacing a custom performance profile, or deleting or reassigning a shortcut.
+- Apply, OK and Apply changes and open show a single review of sensitive changes. These include writing a shared project, expanding automatic trimming, changing draft storage, resetting all keys and enabling external commands. Cancelling the review prevents writes and stops the requested tool from opening.
+- Overwriting or deleting a saved color scheme changes the file immediately. Cancelling syntax settings later cannot undo it. Replacing existing context shortcuts or external command definitions and changing Windows file associations also require confirmation.
+
 ## Trim trailing spaces on save
 
-In Tools → Options → Edit, check Trim trailing spaces on save, choose a scope and press OK. The option is off by default.
+In Tools → Options → Edit, check Trim trailing spaces on save, choose a scope and press OK. The option is off by default. Confirm when enabling it or expanding its scope. Subsequent saves run automatically.
 
 - Modified lines only tracks edits from the moment you enable it. Tracking starts over after each successful save. Edits made before enabling the option are excluded.
 - Whole document also removes trailing spaces and tabs from untouched lines. For a one-time cleanup, use Edit → Advanced → Trim Trailing Spaces.
