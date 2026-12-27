@@ -36,7 +36,7 @@ sudo apt install libboost-dev g++-mingw-w64-x86-64-posix binutils-mingw-w64-x86-
 ./scripts/build.sh windows
 ```
 
-把整個 `dist/windows-x86_64/` 複製到 Windows 上可寫入的目錄，再執行 `MadEditNova.exe`。腳本會靜態連結 wxWidgets 和 MinGW 執行階段，安裝前會檢查 [Windows 相容性](testing.md)。
+把整個 `dist/windows-x86_64/` 複製到 Windows，再執行 `MadEditNova.exe`。此建置使用安裝版的設定目錄。腳本會靜態連結 wxWidgets 和 MinGW 執行階段，安裝前會檢查 [Windows 相容性](testing.md)。
 
 ## macOS
 

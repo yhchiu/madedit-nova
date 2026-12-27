@@ -8,6 +8,8 @@ Start with the [build prerequisites](build.md) and run the commands below at the
 
 Packaging checks the source metadata, CMake cache, build mode and installed application. If a version check fails, run `python3 scripts/version.py check`, then rebuild and package in the same environment.
 
+Only portable archives include the empty `madedit-nova.portable` marker beside the executable. On macOS the marker goes inside `Contents/Resources` before signing the portable app. Installers and plain CMake installs use the [per-user settings directory](upgrading.md).
+
 ## Linux x86-64
 
 Install `dpkg-dev` on Debian so the test can compare the full DEB version with `dpkg-parsechangelog`. The filename uses the upstream version, such as `0.2.10`. The package version includes the Debian revision, such as `0.2.10-1`.

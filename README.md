@@ -32,7 +32,7 @@ Under **Assets**, look for `MadEditNova-<version>-` followed by the suffix for y
 
 Run the installer for your system. The `.deb` is for Debian and Ubuntu. The Windows installer is unsigned. The macOS packages have no Developer ID signature or notarization.
 
-For a portable copy, extract the entire archive to a writable folder. Launch `MadEditNova.exe` on Windows, `./madedit-nova` on Linux or `MadEdit Nova.app` on macOS.
+For a portable copy, extract the entire archive to a writable folder. Launch `MadEditNova.exe` on Windows, `./madedit-nova` on Linux or `MadEdit Nova.app` on macOS. Portable settings and drafts live in `data/madedit-nova/` beside the executable or app. Keep the `data` folder when moving or upgrading your copy.
 
 [System requirements](docs/manual/en/00-start.md) · [Upgrade from MadEdit](docs/en/upgrading.md)
 

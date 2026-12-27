@@ -2,9 +2,19 @@
 
 ## Personal settings
 
-MadEdit Nova keeps the original [MadEdit] settings section and draft locations. Close the old editor and back up your settings and drafts before upgrading. macOS keeps the MadEdit folder under your Library/Application Support directory. Windows setup copies MadEdit.cfg from the previous default installation only if the new folder has no settings file. For portable use, place the file beside MadEditNova.exe.
+The installed and portable editions keep separate settings. Both use the [MadEdit] section.
 
-Confirm Tools → Options with OK. Linux normally uses ~/.madedit/madedit.cfg. Windows writes MadEdit.cfg beside the executable. FontWidth.dat caches character widths. Close the program and back up before editing settings by hand. If using MadEdit Nova itself, choose the session-only option under General to skip saving settings at exit. This also skips Hot Exit and periodic recovery for this run.
+| Installed edition | Settings file |
+| --- | --- |
+| Windows | `%LOCALAPPDATA%\madedit-nova\madedit-nova.cfg` |
+| Linux | `~/.madedit-nova/madedit-nova.cfg` |
+| macOS | `~/Library/Application Support/madedit-nova/madedit-nova.cfg` |
+
+Portable archives include a `madedit-nova.portable` marker beside the executable or in the app’s Contents/Resources folder on macOS. The editor creates `data/madedit-nova/madedit-nova.cfg` beside the executable or the .app. Move the data folder with the editor and keep it private.
+
+Before upgrading, save any drafts in the old editor, close it and back up your settings. If the new file is missing, the installed edition copies the old settings. The portable edition only imports a previous MadEdit.cfg beside the Windows executable. Old drafts stay in their original location.
+
+Confirm Tools → Options with OK. FontWidth.dat caches character widths. Close the program and back up before editing settings by hand. If using MadEdit Nova itself, choose the session-only option under General to skip saving settings at exit. This also skips Hot Exit and periodic recovery for this run.
 
 - General controls language, single instance, recording caret movements in undo history, file size limits, default encoding, reopening files, Hot Exit and caret restoration. If Ctrl+Z only moves the caret, check movement recording.
 - Edit controls maximum line length before wrapping (restart required), wrap column, tab and indent widths, spaces for tabs, automatic indentation, character pairs, mouse copying and middle-button paste. Insert date codes from the menu, for example %Y-%m-%d %H:%M:%S. You can request English names.
@@ -23,4 +33,4 @@ General → Hot Exit starts off. Enable it to keep unsaved edits and unnamed dra
 
 Performance → Periodic crash recovery starts off. About two seconds after editing stops, MadEdit Nova writes and verifies drafts of changed text, one per document across all views. An unexpected stop can lose the last few seconds. Limits are 4 MiB each, 64 MiB total and 1,024 drafts. Hex, binary, disk-backed data and smaller user limits restrict recovery. Turning it off stops further writes and retains completed drafts. Saving or explicitly discarding removes the corresponding draft.
 
-Unencrypted contents live under session and recovery respectively in local user data, usually ~/.madedit on Linux and local application data on Windows. Keep these directories private. If the disk file changed or disappeared, save the recovered copy separately before comparing. Unreadable data is preserved. Exit and make a private backup before moving an affected directory aside.
+Hot Exit and periodic recovery store unencrypted files in the session and recovery subfolders of the current settings directory, respectively. Keep these directories private. If the disk file changed or disappeared, save the recovered copy separately before comparing. Unreadable data is preserved. Exit and make a private backup before moving an affected directory aside.

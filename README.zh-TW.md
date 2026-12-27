@@ -32,7 +32,7 @@ MadEdit Nova 是支援 **Windows、Linux 與 macOS** 的文字與十六進位編
 
 下載安裝版後，請執行對應的安裝程式。`.deb` 適用於 Debian 和 Ubuntu。Windows 安裝程式未簽章，macOS 套件未經 Developer ID 簽章與公證。
 
-使用可攜版時，請將整個壓縮檔解壓至可寫入的資料夾。Windows 執行 `MadEditNova.exe`，Linux 執行 `./madedit-nova`，macOS 開啟 `MadEdit Nova.app`。
+使用可攜版時，請將整個壓縮檔解壓至可寫入的資料夾。Windows 執行 `MadEditNova.exe`，Linux 執行 `./madedit-nova`，macOS 開啟 `MadEdit Nova.app`。可攜版的設定與草稿會保存在執行檔或應用程式旁的 `data/madedit-nova/`，搬移或升級時請保留 `data` 資料夾。
 
 [系統需求](docs/manual/zh-TW/00-start.md) · [從 MadEdit 升級](docs/zh-TW/upgrading.md)
 

@@ -8,6 +8,8 @@
 
 封裝前會檢查版本資料、CMake 快取、建置模式和實際安裝的程式。若檢查失敗，先執行 `python3 scripts/version.py check`，再以相同環境重新建置和封裝。
 
+只有可攜版壓縮檔會在執行檔旁放入空白標記檔 `madedit-nova.portable`。macOS 會在可攜版應用程式簽章前，將標記放入 `Contents/Resources`。安裝套件及直接用 CMake 安裝的程式會使用[個人設定目錄](upgrading.md)。
+
 ## Linux x86-64
 
 在 Debian 安裝 `dpkg-dev`，讓測試可以用 `dpkg-parsechangelog` 核對 DEB 內的完整版本。下載檔名使用軟體版號，例如 `0.2.10`，套件的 `Version` 欄位另含 Debian 修訂號，例如 `0.2.10-1`。

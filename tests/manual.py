@@ -144,7 +144,11 @@ class ManualTest(unittest.TestCase):
                 self.assertIn('class="head">MadEdit Nova', page)
                 for launcher in ("MadEditNova.exe", "./madedit-nova", "MadEdit Nova.app"):
                     self.assertIn(launcher, page)
-                self.assertIn("~/.madedit/madedit.cfg", page)
+                for location in (r"%LOCALAPPDATA%\madedit-nova\madedit-nova.cfg",
+                                 "~/.madedit-nova/madedit-nova.cfg",
+                                 "~/Library/Application Support/madedit-nova/madedit-nova.cfg",
+                                 "data/madedit-nova/madedit-nova.cfg", "madedit-nova.portable"):
+                    self.assertIn(location, page)
                 self.assertIn("[MadEdit]", page)
                 self.assertIn('href="#00-start"', page)
                 self.assertNotIn("https://", page)

@@ -36,7 +36,7 @@ sudo apt install libboost-dev g++-mingw-w64-x86-64-posix binutils-mingw-w64-x86-
 ./scripts/build.sh windows
 ```
 
-Copy `dist/windows-x86_64/` to a writable directory on Windows and run `MadEditNova.exe`. The script links wxWidgets and the MinGW runtime statically and checks [Windows compatibility](testing.md) before installing.
+Copy `dist/windows-x86_64/` to Windows and run `MadEditNova.exe`. This build uses the installed settings location. The script links wxWidgets and the MinGW runtime statically and checks [Windows compatibility](testing.md) before installing.
 
 ## macOS
 

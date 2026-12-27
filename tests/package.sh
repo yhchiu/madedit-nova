@@ -13,6 +13,7 @@ base="$root/dist/$folder/MadEditNova-$version-$target"
 work=$(mktemp -d "$root/build/package-test.XXXXXXXX")
 trap 'rm -rf "$work"' EXIT
 cd "$work"
+marker=madedit-nova.portable
 
 case "$target" in
     linux-x86_64)
@@ -31,7 +32,8 @@ case "$target" in
         cmp "$root/madedit-nova.desktop" deb/usr/share/applications/madedit-nova.desktop
         cmp "$root/madedit-nova.xpm" deb/usr/share/pixmaps/madedit-nova.xpm
         cmp "$root/images/256x256/madedit-nova.png" deb/usr/share/icons/hicolor/256x256/apps/madedit-nova.png
-        diff -r MadEditNova deb/usr/lib/madedit-nova
+        [[ ! -e deb/usr/lib/madedit-nova/$marker ]]
+        diff -r -x "$marker" MadEditNova deb/usr/lib/madedit-nova
         strings -eL MadEditNova/madedit-nova | grep -Fx "MadEdit Nova v$version"
         resources=MadEditNova
         ;;
@@ -48,12 +50,13 @@ case "$target" in
         locations=("$WINEPREFIX"/drive_c/users/*/AppData/Local)
         programs="${locations[0]}/Programs"
         installed="$programs/MadEdit Nova"
+        profile="${locations[0]}/madedit-nova"
         legacy="$programs/MadEdit/MadEdit.cfg"
         mkdir -p "$programs/MadEdit"
         echo original > "$legacy"
         "$wine" "$base-setup.exe" /S
-        diff -r -x Uninstall.exe -x MadEdit.cfg MadEditNova "$installed"
-        grep -qx original "$installed/MadEdit.cfg"
+        [[ ! -e "$installed/$marker" && ! -e "$profile" && ! -e "$installed/MadEdit.cfg" ]]
+        diff -r -x Uninstall.exe -x "$marker" MadEditNova "$installed"
         # The largest icon in each executable is the same PNG shipped on Linux.
         python3 - "$root/images/256x256/madedit-nova.png" "$installed/MadEditNova.exe" \
             "$base-setup.exe" "$installed/Uninstall.exe" <<'PYTHON'
@@ -69,10 +72,15 @@ PYTHON
         "$wine" reg.exe query "$key" /v DisplayName | grep -F 'MadEdit Nova'
         "$wine" reg.exe query "$key" /v DisplayVersion | tr -d '\r' |
             awk -v expected="$version" '$1 == "DisplayVersion" && $3 == expected { ok=1 } END { exit !ok }'
-        echo settings > "$installed/MadEdit.cfg"
+        mkdir -p "$profile"
+        echo settings > "$profile/madedit-nova.cfg"
+        echo previous > "$installed/MadEdit.cfg"
+        touch "$installed/$marker"
         echo custom > "$installed/syntax/custom.syn"
         "$wine" "$base-setup.exe" /S
-        grep -qx settings "$installed/MadEdit.cfg"
+        [[ ! -e "$installed/$marker" ]]
+        grep -qx settings "$profile/madedit-nova.cfg"
+        grep -qx previous "$installed/MadEdit.cfg"
         shell='HKCU\Software\Classes\*\shell'
         command=$("$wine" winepath.exe -w "$installed/MadEditNova.exe" | tr -d '\r')
         "$wine" reg.exe add "$shell\MadEdit Nova\command" /ve /d "\"$command\" \"%1\"" /f
@@ -84,7 +92,8 @@ PYTHON
         "$server" -w
         [[ ! -e "$installed/MadEditNova.exe" && ! -e "$installed/help" ]]
         [[ ! -e "$installed/Uninstall.exe" && ! -e "$installed/locale" ]]
-        grep -qx settings "$installed/MadEdit.cfg"
+        grep -qx settings "$profile/madedit-nova.cfg"
+        grep -qx previous "$installed/MadEdit.cfg"
         grep -qx original "$legacy"
         grep -qx custom "$installed/syntax/custom.syn"
         resources=MadEditNova
@@ -93,8 +102,14 @@ PYTHON
         ditto -x -k "$base-portable.zip" .
         pkgutil --expand-full "$base.pkg" expanded
         app="MadEdit Nova.app"
-        diff -r "$app" "expanded/Payload/$app"
-        codesign --verify --strict "$app"
+        installed="expanded/Payload/$app"
+        [[ ! -e "$installed/Contents/Resources/$marker" ]]
+        # Compare the extracted copies without the two different signatures.
+        for bundle in "$app" "$installed"; do
+            codesign --verify --strict "$bundle"
+            codesign --remove-signature "$bundle"
+        done
+        diff -r -x "$marker" "$app" "$installed"
         python3 - "$version" <<'PYTHON'
 import sys
 from xml.etree import ElementTree
@@ -117,6 +132,8 @@ PYTHON
     *) echo "Unknown target: $target" >&2; exit 2 ;;
 esac
 
+[[ -f "$resources/$marker" && ! -s "$resources/$marker" ]]
+[[ ! -e "$resources/data" && ! -e "$resources/madedit-nova.cfg" ]]
 cmp "$root/LICENSE" "$resources/LICENSE"
 for file in help/{en,zh-TW}/index.html help/manual.css syntax/{extension.list,syntax_cpp.syn} \
             locale/{it_IT,ja_JP,zh_CN,zh_TW}/LC_MESSAGES/madedit-nova.mo; do

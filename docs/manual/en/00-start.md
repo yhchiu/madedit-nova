@@ -12,7 +12,7 @@ Menu paths use the English interface. Three dots indicate that a command opens a
 
 On macOS, choose the Apple Silicon or Intel build and open MadEdit Nova.app. When upgrading, close the previous editor and review [settings and recovery](60-settings.md) first.
 
-On x64 Windows run MadEditNova.exe on Windows 7 SP1, Windows Server 2012 with a graphical desktop or a compatible later release. The Linux x86-64 package targets Debian 10 with GTK 3.24 and X11. Run ./madedit-nova. Keep the syntax, locale and help folders beside the executable. Choose a writable directory for personal settings on Windows.
+On x64 Windows run MadEditNova.exe on Windows 7 SP1, Windows Server 2012 with a graphical desktop or a compatible later release. The Linux x86-64 package targets Debian 10 with GTK 3.24 and X11. Run ./madedit-nova. Keep the syntax, locale and help folders beside the executable. Extract portable archives to a writable folder and keep the madedit-nova.portable marker in place.
 
 Pass one or more filenames on the command line, quoting each path that contains spaces. You can also drop files from your file manager. Change interface language or Single Instance under Tools → Options → General and restart. In single-instance mode subsequent launches pass files to the running window.
 

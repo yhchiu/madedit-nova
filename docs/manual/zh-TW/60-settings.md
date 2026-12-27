@@ -2,9 +2,19 @@
 
 ## 個人設定
 
-MadEdit Nova 沿用原版 MadEdit 的設定區段 [MadEdit] 和草稿位置。升級前請關閉舊版並備份設定與草稿。macOS 沿用使用者 Library/Application Support 下的 MadEdit 資料夾。Windows 安裝程式會在新目錄沒有設定檔時，從舊版預設安裝目錄複製 MadEdit.cfg。可攜版請自行把設定檔放在 MadEditNova.exe 旁。
+安裝版和可攜版各自保存設定，兩者都沿用 [MadEdit] 區段。
 
-Tools → Options 按 OK 套用。Linux 通常寫入 ~/.madedit/madedit.cfg，Windows 寫入程式旁的 MadEdit.cfg。FontWidth.dat 是字寬快取。手動改設定請先結束程式並備份。若用 MadEdit Nova 自己改，勾 General 當次不儲存設定，避免離開時覆蓋手動變更。這會一併略過當次 Hot Exit 和定期救援。
+| 安裝版平台 | 設定檔 |
+| --- | --- |
+| Windows | `%LOCALAPPDATA%\madedit-nova\madedit-nova.cfg` |
+| Linux | `~/.madedit-nova/madedit-nova.cfg` |
+| macOS | `~/Library/Application Support/madedit-nova/madedit-nova.cfg` |
+
+可攜版壓縮檔內有 `madedit-nova.portable` 標記，位於執行檔旁，macOS 則在應用程式的 Contents/Resources 內。程式會在執行檔或 .app 旁建立 `data/madedit-nova/madedit-nova.cfg`。搬移時請帶著 data 資料夾，並妥善保管。
+
+升級前請先用舊版另存需要的草稿，關閉程式並備份設定。若新設定檔不存在，安裝版會複製舊設定。可攜版只會匯入 Windows 執行檔旁的舊 MadEdit.cfg。舊草稿保留在原處。
+
+Tools → Options 按 OK 套用。FontWidth.dat 是字寬快取。手動改設定請先結束程式並備份。若用 MadEdit Nova 自己改，勾 General 當次不儲存設定，避免離開時覆蓋手動變更。這會一併略過當次 Hot Exit 和定期救援。
 
 - General 管理語言、單一執行個體、把游標移動記入復原清單、載入與文字大小上限、預設編碼、重開檔案、Hot Exit 和還原游標。若 Ctrl+Z 只移動游標，可檢查記錄游標的選項。
 - Edit 設定強制折行前的最長行長（重啟生效）、指定欄折行的寬度、Tab 與縮排欄數、空白代替 Tab、自動縮排、字元配對、滑鼠複製和中鍵貼上。日期格式可用選單插入代碼，例如 %Y-%m-%d %H:%M:%S，或選用英文名稱。
@@ -23,4 +33,4 @@ General → Hot Exit 預設關閉。勾選後正常退出會嘗試保存未存�
 
 Performance → Periodic crash recovery 預設關閉。停止編輯約兩秒後逐份寫入並驗證修改過的文字，每份文件共用一份草稿。突然中止仍可能失去最後數秒。每份最多 4 MiB，總計 64 MiB、1,024 份。Hex、二進位、磁碟支援的內容及更小的使用者門檻會限制救援。停用會停止後續寫入。已完成的草稿會保留，存檔或明確放棄才移除對應草稿。
 
-兩者分別在本機使用者資料的 session、recovery 子目錄保存未加密內容。Linux 通常在 ~/.madedit，Windows 在使用者本機應用程式資料區。請勿分享。磁碟原檔已改變或遺失時，先將復原副本另存再比較。無法讀取的資料會保留，先退出並私下備份，再移開有問題的目錄。
+兩者分別在目前設定目錄下的 session、recovery 子目錄保存未加密內容。請勿分享。磁碟原檔已改變或遺失時，先將復原副本另存再比較。無法讀取的資料會保留，先退出並私下備份，再移開有問題的目錄。

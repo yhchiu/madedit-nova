@@ -14,6 +14,7 @@ from version import build_version, debian_version, read_version, sync
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGETS = ("linux-x86_64", "windows-x86_64", "macos-arm64", "macos-x86_64")
+PORTABLE_MARKER = "madedit-nova.portable"
 
 
 def linux(payload, output, version):
@@ -22,6 +23,7 @@ def linux(payload, output, version):
         revision = "1"
     with tarfile.open(f"{output}-portable.tar.gz", "w:gz") as archive:
         archive.add(payload, arcname="MadEditNova")
+        archive.addfile(tarfile.TarInfo(f"MadEditNova/{PORTABLE_MARKER}"))
 
     deb = payload.parent / "deb"
     for folder in ("DEBIAN", "usr/bin", "usr/lib", "usr/share/applications", "usr/share/pixmaps"):
@@ -51,8 +53,7 @@ Description: Text and hex editor with syntax highlighting
 
 
 def windows(payload, output, version):
-    shutil.make_archive(f"{output}-portable", "zip", payload.parent, payload.name)
-    # Remove only shipped files. Settings and custom syntax files live beside the EXE.
+    # Remove only shipped files. Leave any legacy settings and custom syntax intact.
     uninstall = payload.parent / "uninstall.nsh"
     with uninstall.open("w", encoding="utf-8") as script:
         for path in sorted(payload.rglob("*"), reverse=True):
@@ -62,17 +63,22 @@ def windows(payload, output, version):
     subprocess.run(["makensis", "-V2", f"-DVERSION={version}", f"-DSOURCE={payload}",
                     f"-DUNINSTALL={uninstall}", f"-DOUTPUT={output}-setup.exe",
                     ROOT / "scripts/madedit-nova.nsi"], check=True)
+    (payload / PORTABLE_MARKER).touch(exist_ok=False)
+    shutil.make_archive(f"{output}-portable", "zip", payload.parent, payload.name)
 
 
 def macos(payload, output, version):
     app = payload / "MadEdit Nova.app"
-    # Seal resources added by cmake --install. This is an ad hoc signature.
-    subprocess.run(["codesign", "--force", "--sign", "-", app], check=True)
-    subprocess.run(["ditto", "-c", "-k", "--keepParent", app, f"{output}-portable.zip"],
-                   check=True)
+    # Each bundle needs its own ad hoc signature covering its resources.
+    sign = ["codesign", "--force", "--sign", "-", app]
+    subprocess.run(sign, check=True)
     subprocess.run(["pkgbuild", "--component", app, "--install-location", "/Applications",
                     "--identifier", "example.madedit.MadEditNova", "--version", version,
                     f"{output}.pkg"], check=True)
+    (app / "Contents/Resources" / PORTABLE_MARKER).touch(exist_ok=False)
+    subprocess.run(sign, check=True)
+    subprocess.run(["ditto", "-c", "-k", "--keepParent", app, f"{output}-portable.zip"],
+                   check=True)
 
 
 def verify_payload(payload, platform, version):

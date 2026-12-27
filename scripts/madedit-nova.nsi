@@ -15,11 +15,8 @@ UninstPage instfiles
 Section
     SetOutPath "$INSTDIR"
     File /r "${SOURCE}\*"
-    ; Only seed a new profile. Never move or replace either edition's settings.
-    IfFileExists "$INSTDIR\MadEdit.cfg" profile_done
-    IfFileExists "$LOCALAPPDATA\Programs\MadEdit\MadEdit.cfg" 0 profile_done
-    CopyFiles /SILENT "$LOCALAPPDATA\Programs\MadEdit\MadEdit.cfg" "$INSTDIR"
-    profile_done:
+    ; A previous portable extraction must not change the installed edition.
+    Delete "$INSTDIR\madedit-nova.portable"
     WriteUninstaller "$INSTDIR\Uninstall.exe"
     CreateShortcut "$SMPROGRAMS\MadEdit Nova.lnk" "$INSTDIR\MadEditNova.exe"
     WriteRegStr HKCU "${REGKEY}" "DisplayName" "MadEdit Nova"

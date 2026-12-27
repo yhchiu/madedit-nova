@@ -10,7 +10,7 @@ Change the interface language under General and restart. Check the locale folder
 
 ## Save fails or settings disappear
 
-Keep the tab open. Try Save As... in a writable local directory with free space and verify the new copy. Check read-only state, parent directory, permissions and space for temporary data. For preferences check the session-only option to skip saving, write access beside MadEditNova.exe on Windows and higher layers in Editing Settings. A document override expires with its tab.
+Keep the tab open. Try Save As... in a writable local directory with free space and verify the new copy. Check read-only state, parent directory, permissions and space for temporary data. For preferences check the session-only option to skip saving, write access to the [settings folder](60-settings.md) for this edition and higher layers in Editing Settings. A document override expires with its tab.
 
 ## A draft is unavailable or keeps returning
 
