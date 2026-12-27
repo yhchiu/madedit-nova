@@ -382,6 +382,120 @@ public:
     }
 };
 
+const MadDisplay::Field &MadDisplay::Describe(size_t field)
+{
+    static constexpr Field fields[] = {
+        {"DisplayLineNumber", wxTRANSLATE("&Display Line Number"), 0},
+        {"ShowEndOfLine", wxTRANSLATE("Show End Of Line"), 0},
+        {"ShowTabChar", wxTRANSLATE("Show Tab Char"), 0},
+        {"ShowSpaceChar", wxTRANSLATE("Show Space Char"), 0},
+        {"MarkActiveLine", wxTRANSLATE("Mark Active Line"), 1},
+        {"MarkBracePair", wxTRANSLATE("Mark Brace Pair"), 1},
+        {"FixedWidthMode", wxTRANSLATE("&Fixed Width Mode"), 0},
+        {"WordWrapMode", wxTRANSLATE("&Word Wrap"), 0},
+        {"LineSpacing", wxTRANSLATE("Line spacing"), 100}
+    };
+    static_assert(std::size(fields) == FieldCount);
+    return fields[field];
+}
+
+MadDisplay::View MadDisplay::Preferences(MadEdit *editor) const
+{
+    View result;
+    for (size_t i = 0; i < FieldCount; ++i)
+    {
+        const auto &field = Describe(i);
+        const auto value = frame.m_Config->ReadLong(wxString("/MadEdit/") + field.key, field.fallback);
+        result.defaults[i] = i == Spacing ? std::clamp(value, 100L, 500L) :
+                             i == Wrap ? std::clamp(value, 0L, 2L) : long(value != 0);
+    }
+    if (editor)
+    {
+        auto it = overrides.find(editor->Document().Id());
+        if (it != overrides.end()) result.local = it->second;
+    }
+    return result;
+}
+
+namespace
+{
+void ApplyField(MadEdit &editor, size_t field, long value)
+{
+    // Applying one document's values must not write font or layout defaults.
+    editor.SetStorePropertiesToGlobalConfig(false);
+    switch (field)
+    {
+    case MadDisplay::Numbers: editor.SetDisplayLineNumber(value); break;
+    case MadDisplay::Endings: editor.SetShowEndOfLine(value); break;
+    case MadDisplay::Tabs: editor.SetShowTabChar(value); break;
+    case MadDisplay::Spaces: editor.SetShowSpaceChar(value); break;
+    case MadDisplay::ActiveLine: editor.SetMarkActiveLine(value); break;
+    case MadDisplay::Braces: editor.SetMarkBracePair(value); break;
+    case MadDisplay::Fixed: editor.SetFixedWidthMode(value); break;
+    case MadDisplay::Wrap: editor.SetWordWrapMode(MadWordWrapMode(value)); break;
+    case MadDisplay::Spacing: editor.SetLineSpacing(value); break;
+    }
+    editor.SetStorePropertiesToGlobalConfig(true);
+}
+}
+
+void MadDisplay::ChangeView(MadEdit &editor, size_t field, long value)
+{
+    auto draft = Preferences(&editor);
+    if (frame.m_Config->ReadBool("/MadEdit/LocalViewChanges", false))
+        draft.local[field] = value;
+    else
+    {
+        draft.defaults[field] = value;
+        draft.local[field].reset();
+    }
+    Commit(&editor, draft);
+}
+
+void MadDisplay::Commit(MadEdit *editor, const View &draft)
+{
+    const auto previous = Preferences(editor);
+    if (draft.local == previous.local && draft.defaults == previous.defaults) return;
+    if (editor)
+    {
+        const auto id = editor->Document().Id();
+        if (draft.local == Overrides{}) overrides.erase(id);
+        else overrides[id] = draft.local;
+    }
+    for (size_t i = 0; i < FieldCount; ++i)
+    {
+        const bool changed = draft.defaults[i] != previous.defaults[i];
+        if (changed) frame.m_Config->Write(wxString("/MadEdit/") + Describe(i).key, draft.defaults[i]);
+        if (!changed && draft.local[i] == previous.local[i]) continue;
+        for (int n = 0; n < frame.OpenedFileCount(); ++n)
+        {
+            auto *other = frame.EditorAt(n);
+            if (other == editor) ApplyField(*editor, i, draft.local[i].value_or(draft.defaults[i]));
+            else if (changed)
+            {
+                const auto it = overrides.find(other->Document().Id());
+                if (it == overrides.end() || !it->second[i]) ApplyField(*other, i, draft.defaults[i]);
+            }
+        }
+    }
+}
+
+void MadDisplay::SetMinimap(bool show)
+{
+    if (enabled == show) return;
+    enabled = show;
+    frame.m_Config->Write("/MadEdit/Minimap", enabled);
+    SyncMinimap();
+}
+
+void MadDisplay::SetTheme(bool dark, bool contrast)
+{
+    frame.m_Config->Write("/MadEdit/HighContrast", contrast);
+    frame.m_Config->Write("/MadEdit/DarkTheme", dark);
+    NativeTheme(dark || contrast);
+    ApplyTheme(dark, contrast);
+}
+
 MadDisplay::MadDisplay(MadEditFrame &owner) : frame(owner), minimap(new MadMinimap(&frame))
 {
     enabled = frame.m_Config->ReadBool("/MadEdit/Minimap", false);
@@ -391,9 +505,7 @@ MadDisplay::MadDisplay(MadEditFrame &owner) : frame(owner), minimap(new MadMinim
         .Resizable(false).BestSize(width, 200).MinSize(width, 1));
     minimap->Hide();
     frame.Bind(wxEVT_MENU, [this](wxCommandEvent &) {
-        enabled = !enabled;
-        frame.m_Config->Write("/MadEdit/Minimap", enabled);
-        SyncMinimap();
+        SetMinimap(!enabled);
     }, menuMinimap);
     frame.Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent &e) {
         e.Check(enabled);
@@ -401,21 +513,13 @@ MadDisplay::MadDisplay(MadEditFrame &owner) : frame(owner), minimap(new MadMinim
     }, menuMinimap);
     Bind(wxEVT_TIMER, [this](wxTimerEvent &) { SyncMinimap(); });
     frame.Bind(wxEVT_MENU, [this](wxCommandEvent &) {
-        bool dark = !MadSyntax::DarkTheme() || MadSyntax::HighContrast();
-        frame.m_Config->Write("/MadEdit/HighContrast", false);
-        frame.m_Config->Write("/MadEdit/DarkTheme", dark);
-        NativeTheme(dark);
-        ApplyTheme(dark);
+        SetTheme(!MadSyntax::DarkTheme() || MadSyntax::HighContrast(), false);
     }, menuDarkTheme);
     frame.Bind(wxEVT_UPDATE_UI, [](wxUpdateUIEvent &e) {
         e.Check(MadSyntax::DarkTheme() && !MadSyntax::HighContrast());
     }, menuDarkTheme);
     frame.Bind(wxEVT_MENU, [this](wxCommandEvent &) {
-        const bool contrast = !MadSyntax::HighContrast();
-        const bool dark = frame.m_Config->ReadBool("/MadEdit/DarkTheme", false);
-        frame.m_Config->Write("/MadEdit/HighContrast", contrast);
-        NativeTheme(dark || contrast);
-        ApplyTheme(dark, contrast);
+        SetTheme(frame.m_Config->ReadBool("/MadEdit/DarkTheme", false), !MadSyntax::HighContrast());
     }, menuHighContrast);
     frame.Bind(wxEVT_UPDATE_UI, [](wxUpdateUIEvent &e) { e.Check(MadSyntax::HighContrast()); }, menuHighContrast);
     frame.Bind(wxEVT_MENU, [this](wxCommandEvent &) {

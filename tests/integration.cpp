@@ -3836,6 +3836,93 @@ static void testPreferenceNavigation()
     CHECK(frame.ExecuteCommand("menuCloseAll"));
 }
 
+static void testDisplayPreferences()
+{
+    using V = MadDisplay;
+    auto &frame = *g_MainFrame;
+    auto &display = frame.Display();
+    const auto initial = display.Preferences(nullptr);
+    CHECK(!frame.m_Config->ReadBool("/MadEdit/LocalViewChanges", false));
+    frame.m_Config->Write("/MadEdit/LocalViewChanges", true);
+    const bool numbers = initial.defaults[V::Numbers] != 0;
+    CHECK(frame.ExecuteCommand("menuNew"));
+    auto *one = g_ActiveMadEdit;
+    CHECK(frame.ExecuteCommand("menuDisplayLineNumber"));
+    CHECK(one->GetDisplayLineNumber() != numbers);
+    CHECK(display.Preferences(one).local[V::Numbers] == !numbers);
+    CHECK(frame.ExecuteCommand("menuNew"));
+    auto *two = g_ActiveMadEdit;
+    CHECK(two != one && two->GetDisplayLineNumber() == numbers);
+    two->ProcessCommand(ecWrapByColumn);
+    CHECK(display.Preferences(two).local[V::Wrap] == wwmWrapByColumn);
+    CHECK(frame.ExecuteCommand("menuWrapByWindow"));
+    CHECK(two->GetWordWrapMode() == wwmWrapByWindow);
+    CHECK(display.Preferences(nullptr).defaults == initial.defaults);
+    struct Hook : wxModalDialogHook
+    {
+        bool apply = false;
+        int Enter(wxDialog *dialog) override
+        {
+            auto *options = dynamic_cast<MadOptionsDialog *>(dialog);
+            CHECK(options);
+            auto choice = [&](const wxString &key) {
+                auto *box = wxDynamicCast(options->FindWindow(key), wxChoice);
+                CHECK(box);
+                return box;
+            };
+            auto check = [&](const wxString &key) {
+                auto *box = wxDynamicCast(options->FindWindow(key), wxCheckBox);
+                CHECK(box);
+                return box;
+            };
+            auto toggle = [&](const wxString &key) {
+                auto *box = check(key);
+                box->SetValue(!box->GetValue());
+                wxCommandEvent event(wxEVT_CHECKBOX, box->GetId());
+                box->ProcessWindowEvent(event);
+            };
+            CHECK(choice("DocumentWordWrapMode")->GetSelection() == wwmWrapByWindow + 1);
+            CHECK(choice("DocumentDisplayLineNumber")->GetSelection() == 0);
+            toggle("LinkedGitStatus");
+            CHECK(check("GitStatus")->GetValue() == check("LinkedGitStatus")->GetValue());
+            CHECK(choice("PerformanceMode")->GetSelection() == int(MadPerformanceMode::Custom));
+            toggle("GitStatus");
+            CHECK(check("GitStatus")->GetValue() == check("LinkedGitStatus")->GetValue());
+            choice("DisplayLineNumber")->SetSelection(!choice("DisplayLineNumber")->GetSelection());
+            choice("DocumentDisplayLineNumber")->SetSelection(1);
+            choice("DiffBase")->SetSelection(1);
+            CHECK(choice("LocalViewChanges")->GetSelection() == 1);
+            choice("LocalViewChanges")->SetSelection(0);
+            if (apply)
+            {
+                auto *button = options->FindWindow(wxID_APPLY);
+                CHECK(button);
+                wxCommandEvent click(wxEVT_BUTTON, wxID_APPLY);
+                button->ProcessWindowEvent(click);
+                choice("DocumentDisplayLineNumber")->SetSelection(2);
+            }
+            return wxID_CANCEL;
+        }
+    } hook;
+    hook.Register();
+    CHECK(frame.ExecuteCommand("menuOptions") && display.Preferences(nullptr).defaults == initial.defaults);
+    hook.apply = true;
+    CHECK(frame.ExecuteCommand("menuOptions"));
+    hook.Unregister();
+    CHECK(!two->GetDisplayLineNumber() && one->GetDisplayLineNumber() != numbers);
+    CHECK(display.Preferences(nullptr).defaults[V::Numbers] == !numbers);
+    CHECK(frame.m_Config->ReadLong("/MadEdit/DiffBase", -1) == 1);
+    CHECK(!frame.m_Config->ReadBool("/MadEdit/LocalViewChanges", true));
+    CHECK(frame.ExecuteCommand("menuNew") && g_ActiveMadEdit->GetDisplayLineNumber() != numbers);
+    display.Commit(nullptr, initial);
+    CHECK(one->GetDisplayLineNumber() != numbers && !two->GetDisplayLineNumber());
+    CHECK(g_ActiveMadEdit->GetDisplayLineNumber() == numbers);
+    display.Commit(one, initial);
+    CHECK(one->GetDisplayLineNumber() == numbers);
+    frame.Changes()->SetSource(MadRevision::Source::Disk);
+    CHECK(frame.ExecuteCommand("menuCloseAll"));
+}
+
 static void testTrimOptions()
 {
     using F = MadSettings;
@@ -4935,6 +5022,7 @@ public:
             testEditingSettings();
             testInheritedOptions();
             testPreferenceNavigation();
+            testDisplayPreferences();
             testTrimOptions();
             testContextShortcuts();
             testCompletions();

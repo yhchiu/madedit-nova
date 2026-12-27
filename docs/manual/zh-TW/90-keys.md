@@ -313,7 +313,7 @@
 | 編輯設定… | — | — | menuEditingSettings |
 | 選項... | — | — | menuOptions |
 | Command Palette... | Ctrl+Shift+P | Ctrl+Shift+P | menuCommandPalette |
-| Sublime Navigation Shortcuts | — | — | menuSublimeNavigation |
+| Sublime 導覽快捷鍵 | — | — | menuSublimeNavigation |
 | 語法高亮度設定... | — | — | menuHighlighting |
 | 檔案關聯... | — | 無此項 | menuFileAssociation |
 | 有 Unicode BOM (Byte-Order Mark) → 插入/刪除 BOM | — | — | menuToggleBOM |

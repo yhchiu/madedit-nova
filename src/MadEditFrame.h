@@ -251,6 +251,7 @@ public:
     void OnViewHexMode(wxCommandEvent& event);
 
     void OnToolsOptions(wxCommandEvent& event);
+    bool ApplyOptions();
     void OnToolsHighlighting(wxCommandEvent& event);
 #ifdef __WXMSW__
     void OnToolsFileAssociation(wxCommandEvent& event);

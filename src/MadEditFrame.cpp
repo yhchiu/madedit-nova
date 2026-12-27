@@ -4376,7 +4376,11 @@ void MadEditFrame::OpenFile(const wxString &filename, bool mustExist, bool prese
                     if (event.closed) g_MainFrame->Folding().StopAnalysis();
                     else g_MainFrame->Folding().Refresh();
                 }
-                if (g_MainFrame && event.closed) g_MainFrame->Settings().Forget(event.id);
+                if (g_MainFrame && event.closed)
+                {
+                    g_MainFrame->Settings().Forget(event.id);
+                    g_MainFrame->Display().Forget(event.id);
+                }
                 if (g_MainFrame && !event.closed && g_ActiveMadEdit == madedit && g_MainFrame->Changes() &&
                     g_MainFrame->Performance().Enabled(MadFeature::IncrementalDiff))
                     g_MainFrame->Changes()->Edited();
@@ -6087,7 +6091,7 @@ void MadEditFrame::OnViewFixedWidthMode(wxCommandEvent& event)
 {
     if(g_ActiveMadEdit==NULL) return;
 
-    g_ActiveMadEdit->SetFixedWidthMode(event.IsChecked());
+    m_Display->ChangeView(*g_ActiveMadEdit, MadDisplay::Fixed, event.IsChecked());
 }
 
 void MadEditFrame::OnViewTabColumn(wxCommandEvent& event)
@@ -6107,63 +6111,63 @@ void MadEditFrame::OnViewLineSpacing(wxCommandEvent& event)
     if(g_ActiveMadEdit==NULL) return;
 
     int ls=(event.GetId()-menuLineSpacing100)*5 + 100;
-    g_ActiveMadEdit->SetLineSpacing(ls);
+    m_Display->ChangeView(*g_ActiveMadEdit, MadDisplay::Spacing, ls);
 }
 
 void MadEditFrame::OnViewNoWrap(wxCommandEvent& event)
 {
     if(g_ActiveMadEdit==NULL) return;
 
-    g_ActiveMadEdit->SetWordWrapMode(wwmNoWrap);
+    m_Display->ChangeView(*g_ActiveMadEdit, MadDisplay::Wrap, wwmNoWrap);
 }
 void MadEditFrame::OnViewWrapByWindow(wxCommandEvent& event)
 {
     if(g_ActiveMadEdit==NULL) return;
 
-    g_ActiveMadEdit->SetWordWrapMode(wwmWrapByWindow);
+    m_Display->ChangeView(*g_ActiveMadEdit, MadDisplay::Wrap, wwmWrapByWindow);
 }
 void MadEditFrame::OnViewWrapByColumn(wxCommandEvent& event)
 {
     if(g_ActiveMadEdit==NULL) return;
 
-    g_ActiveMadEdit->SetWordWrapMode(wwmWrapByColumn);
+    m_Display->ChangeView(*g_ActiveMadEdit, MadDisplay::Wrap, wwmWrapByColumn);
 }
 
 void MadEditFrame::OnViewDisplayLineNumber(wxCommandEvent& event)
 {
     if(g_ActiveMadEdit==NULL) return;
 
-    g_ActiveMadEdit->SetDisplayLineNumber(event.IsChecked());
+    m_Display->ChangeView(*g_ActiveMadEdit, MadDisplay::Numbers, event.IsChecked());
 }
 void MadEditFrame::OnViewShowEndOfLine(wxCommandEvent& event)
 {
     if(g_ActiveMadEdit==NULL) return;
 
-    g_ActiveMadEdit->SetShowEndOfLine(event.IsChecked());
+    m_Display->ChangeView(*g_ActiveMadEdit, MadDisplay::Endings, event.IsChecked());
 }
 void MadEditFrame::OnViewShowTabChar(wxCommandEvent& event)
 {
     if(g_ActiveMadEdit==NULL) return;
 
-    g_ActiveMadEdit->SetShowTabChar(event.IsChecked());
+    m_Display->ChangeView(*g_ActiveMadEdit, MadDisplay::Tabs, event.IsChecked());
 }
 void MadEditFrame::OnViewShowSpaceChar(wxCommandEvent& event)
 {
     if(g_ActiveMadEdit==NULL) return;
 
-    g_ActiveMadEdit->SetShowSpaceChar(event.IsChecked());
+    m_Display->ChangeView(*g_ActiveMadEdit, MadDisplay::Spaces, event.IsChecked());
 }
 void MadEditFrame::OnViewMarkActiveLine(wxCommandEvent& event)
 {
     if(g_ActiveMadEdit==NULL) return;
 
-    g_ActiveMadEdit->SetMarkActiveLine(event.IsChecked());
+    m_Display->ChangeView(*g_ActiveMadEdit, MadDisplay::ActiveLine, event.IsChecked());
 }
 void MadEditFrame::OnViewMarkBracePair(wxCommandEvent& event)
 {
     if(g_ActiveMadEdit==NULL) return;
 
-    g_ActiveMadEdit->SetMarkBracePair(event.IsChecked());
+    m_Display->ChangeView(*g_ActiveMadEdit, MadDisplay::Braces, event.IsChecked());
 }
 
 void MadEditFrame::OnViewTextMode(wxCommandEvent& event)
@@ -6192,172 +6196,182 @@ void MadEditFrame::OnToolsOptions(wxCommandEvent& event)
 
     g_OptionsDialog->LoadOptions();
     g_OptionsDialog->OpenTopic(event.GetString());
-    if(g_OptionsDialog->ShowModal()==wxID_OK)
+    if (g_OptionsDialog->ShowModal() == wxID_OK && ApplyOptions())
     {
-        if (!g_OptionsDialog->SaveEditing())
-        {
-            wxMessageBox(_("Settings could not be saved. Refresh the project and try again."),
-                         _("Options"), wxOK | wxICON_WARNING, this);
-            return;
-        }
-        // save options
-        wxString oldpath=m_Config->GetPath();
-        m_Config->SetPath(wxT("/MadEdit"));
+        const auto command = g_OptionsDialog->NextCommand();
+        if (!command.empty() && !ExecuteCommand(command))
+            wxMessageBox(_("This command is currently unavailable."), _("Options"), wxOK | wxICON_INFORMATION, this);
+    }
+}
 
-        bool rcm, msc, mscck, mmp;
-        wxString mc;
+bool MadEditFrame::ApplyOptions()
+{
+    if (!g_OptionsDialog->SavePreferences())
+    {
+        wxMessageBox(_("Settings could not be saved. Refresh the project and try again."),
+                     _("Options"), wxOK | wxICON_WARNING, this);
+        return false;
+    }
+    // save options
+    wxString oldpath=m_Config->GetPath();
+    m_Config->SetPath(wxT("/MadEdit"));
 
-        m_Config->Write(wxT("Language"), g_OptionsDialog->WxComboBoxLanguage->GetValue());
-        m_Config->Write(wxT("SingleInstance"), g_OptionsDialog->WxCheckBoxSingleInstance->GetValue());
+    bool rcm, msc, mscck, mmp;
+    wxString mc;
 
-        rcm=g_OptionsDialog->WxCheckBoxRecordCaretMovements->GetValue();
-        m_Config->Write(wxT("RecordCaretMovements"), rcm);
+    m_Config->Write(wxT("Language"), g_OptionsDialog->WxComboBoxLanguage->GetValue());
+    m_Config->Write(wxT("SingleInstance"), g_OptionsDialog->WxCheckBoxSingleInstance->GetValue());
 
-        m_Config->Write(wxT("MaxSizeToLoad"), g_OptionsDialog->WxEditMaxSizeToLoad->GetValue());
+    rcm=g_OptionsDialog->WxCheckBoxRecordCaretMovements->GetValue();
+    m_Config->Write(wxT("RecordCaretMovements"), rcm);
 
-        m_Config->Write(wxT("MaxTextFileSize"), g_OptionsDialog->WxEditMaxTextFileSize->GetValue());
-        m_Config->Write(wxT("DefaultEncoding"), g_OptionsDialog->WxComboBoxEncoding->GetValue());
+    m_Config->Write(wxT("MaxSizeToLoad"), g_OptionsDialog->WxEditMaxSizeToLoad->GetValue());
+
+    m_Config->Write(wxT("MaxTextFileSize"), g_OptionsDialog->WxEditMaxTextFileSize->GetValue());
+    m_Config->Write(wxT("DefaultEncoding"), g_OptionsDialog->WxComboBoxEncoding->GetValue());
 
 #ifdef __WXMSW__
-        if(g_OptionsDialog->WxCheckBoxRightClickMenu->GetValue())
-        {
-            wxRegKey *pRegKey = new wxRegKey(wxT("HKEY_CURRENT_USER\\Software\\Classes\\*\\shell\\MadEdit Nova\\command"));
-            pRegKey->Create();
-            wxString exepath=GetExecutablePath();
-            pRegKey->SetValue(wxEmptyString, wxString(wxT('"'))+exepath+wxString(wxT("\" \"%1\"")));
-            delete pRegKey;
-        }
-        else
-        {
-            wxRegKey *pRegKey = new wxRegKey(wxT("HKEY_CURRENT_USER\\Software\\Classes\\*\\shell\\MadEdit Nova"));
-            pRegKey->DeleteSelf();
-            delete pRegKey;
-        }
+    if(g_OptionsDialog->WxCheckBoxRightClickMenu->GetValue())
+    {
+        wxRegKey *pRegKey = new wxRegKey(wxT("HKEY_CURRENT_USER\\Software\\Classes\\*\\shell\\MadEdit Nova\\command"));
+        pRegKey->Create();
+        wxString exepath=GetExecutablePath();
+        pRegKey->SetValue(wxEmptyString, wxString(wxT('"'))+exepath+wxString(wxT("\" \"%1\"")));
+        delete pRegKey;
+    }
+    else
+    {
+        wxRegKey *pRegKey = new wxRegKey(wxT("HKEY_CURRENT_USER\\Software\\Classes\\*\\shell\\MadEdit Nova"));
+        pRegKey->DeleteSelf();
+        delete pRegKey;
+    }
 #endif
 
-        m_Config->Write(wxT("MaxLineLength"), g_OptionsDialog->WxEditMaxLineLength->GetValue());
+    m_Config->Write(wxT("MaxLineLength"), g_OptionsDialog->WxEditMaxLineLength->GetValue());
 
-        mc=g_OptionsDialog->WxEditMaxColumns->GetValue();
-        m_Config->Write(wxT("MaxColumns"), mc);
+    mc=g_OptionsDialog->WxEditMaxColumns->GetValue();
+    m_Config->Write(wxT("MaxColumns"), mc);
 
-        m_Config->Write(wxT("DateTimeFormat"), g_OptionsDialog->WxEditDateTime->GetValue());
-        m_Config->Write(wxT("DateTimeInEnglish"), g_OptionsDialog->WxCheckBoxDateTimeInEnglish->GetValue());
+    m_Config->Write(wxT("DateTimeFormat"), g_OptionsDialog->WxEditDateTime->GetValue());
+    m_Config->Write(wxT("DateTimeInEnglish"), g_OptionsDialog->WxCheckBoxDateTimeInEnglish->GetValue());
 
-        msc=g_OptionsDialog->WxCheckBoxMouseSelectToCopy->GetValue();
-        m_Config->Write(wxT("MouseSelectToCopy"), msc);
+    msc=g_OptionsDialog->WxCheckBoxMouseSelectToCopy->GetValue();
+    m_Config->Write(wxT("MouseSelectToCopy"), msc);
 
-        mscck=g_OptionsDialog->WxRequireCtrl->GetValue();
-        m_Config->Write(wxT("MouseSelectToCopyWithCtrlKey"), mscck);
+    mscck=g_OptionsDialog->WxRequireCtrl->GetValue();
+    m_Config->Write(wxT("MouseSelectToCopyWithCtrlKey"), mscck);
 
-        mmp=g_OptionsDialog->WxCheckBoxMiddleMouseToPaste->GetValue();
-        m_Config->Write(wxT("MiddleMouseToPaste"), mmp);
+    mmp=g_OptionsDialog->WxCheckBoxMiddleMouseToPaste->GetValue();
+    m_Config->Write(wxT("MiddleMouseToPaste"), mmp);
 
-        extern bool g_DoNotSaveSettings;
-        g_DoNotSaveSettings=g_OptionsDialog->WxCheckBoxDoNotSaveSettings->GetValue();
+    extern bool g_DoNotSaveSettings;
+    g_DoNotSaveSettings=g_OptionsDialog->WxCheckBoxDoNotSaveSettings->GetValue();
 
-        m_Config->Write(wxT("ReloadFiles"), g_OptionsDialog->WxCheckBoxReloadFiles->GetValue());
-        m_Config->Write("HotExit", g_OptionsDialog->WxCheckBoxHotExit->GetValue());
-        ApplyPerformance(g_OptionsDialog->PerformanceOptions());
-        m_Config->Write(wxT("RestoreCaretPos"), g_OptionsDialog->WxCheckBoxRestoreCaretPos->GetValue());
-
-
-        bool bb;
-        long ll;
-        wxString ss;
-        bb=g_OptionsDialog->WxCheckBoxPrintSyntax->GetValue();
-        m_Config->Write(wxT("PrintSyntax"), bb);
-
-        bb=g_OptionsDialog->WxCheckBoxPrintLineNumber->GetValue();
-        m_Config->Write(wxT("PrintLineNumber"), bb);
-
-        bb=g_OptionsDialog->WxCheckBoxPrintEndOfLine->GetValue();
-        m_Config->Write(wxT("PrintEndOfLine"), bb);
-
-        bb=g_OptionsDialog->WxCheckBoxPrintTabChar->GetValue();
-        m_Config->Write(wxT("PrintTabChar"), bb);
-
-        bb=g_OptionsDialog->WxCheckBoxPrintSpaceChar->GetValue();
-        m_Config->Write(wxT("PrintSpaceChar"), bb);
-
-        ll=g_OptionsDialog->WxRadioBoxPrintOffset->GetSelection();
-        m_Config->Write(wxT("PrintOffsetHeader"), ll);
-
-        bb=g_OptionsDialog->WxCheckBoxPrintPageHeader->GetValue();
-        m_Config->Write(wxT("PrintPageHeader"), bb);
-
-        ss=g_OptionsDialog->WxEditHeaderLeft->GetValue();
-        m_Config->Write(wxT("PageHeaderLeft"), ss);
-        ss=g_OptionsDialog->WxEditHeaderCenter->GetValue();
-        m_Config->Write(wxT("PageHeaderCenter"), ss);
-        ss=g_OptionsDialog->WxEditHeaderRight->GetValue();
-        m_Config->Write(wxT("PageHeaderRight"), ss);
-
-        bb=g_OptionsDialog->WxCheckBoxPrintPageFooter->GetValue();
-        m_Config->Write(wxT("PrintPageFooter"), bb);
-
-        ss=g_OptionsDialog->WxEditFooterLeft->GetValue();
-        m_Config->Write(wxT("PageFooterLeft"), ss);
-        ss=g_OptionsDialog->WxEditFooterCenter->GetValue();
-        m_Config->Write(wxT("PageFooterCenter"), ss);
-        ss=g_OptionsDialog->WxEditFooterRight->GetValue();
-        m_Config->Write(wxT("PageFooterRight"), ss);
-
-        int count=int(m_Notebook->GetPageCount());
-        for(int i=0;i<count;i++)
-        {
-            MadEdit *madedit=m_Notebook->EditorAt(i);
-
-            madedit->SetRecordCaretMovements(rcm);
-            madedit->SetMouseSelectToCopy(msc);
-            madedit->SetMouseSelectToCopyWithCtrlKey(mscck);
-            madedit->SetMiddleMouseToPaste(mmp);
-            long lo;
-            if(mc.ToLong(&lo)) madedit->SetMaxColumns(lo);
-        }
+    m_Config->Write(wxT("ReloadFiles"), g_OptionsDialog->WxCheckBoxReloadFiles->GetValue());
+    m_Config->Write("HotExit", g_OptionsDialog->WxCheckBoxHotExit->GetValue());
+    ApplyPerformance(g_OptionsDialog->PerformanceOptions());
+    m_Config->Write(wxT("RestoreCaretPos"), g_OptionsDialog->WxCheckBoxRestoreCaretPos->GetValue());
 
 
-        extern bool g_ResetAllKeys;
-        g_ResetAllKeys=g_OptionsDialog->WxCheckBoxResetAllKeys->GetValue();
+    bool bb;
+    long ll;
+    wxString ss;
+    bb=g_OptionsDialog->WxCheckBoxPrintSyntax->GetValue();
+    m_Config->Write(wxT("PrintSyntax"), bb);
 
-        // apply the changed keybindings
-        if(g_OptionsDialog->ChangedTreeItemDataList.size()!=0)
-        {
-            // Remove every displaced shortcut before assigning the new owners.
-            for(auto *item : g_OptionsDialog->ChangedTreeItemDataList)
-            {
-                auto *cd = item->cmddata;
-                if(cd->menu_id)
-                    MadEdit::ms_KeyBindings.RemoveByMenuId(cd->menu_id);
-                else
-                    MadEdit::ms_KeyBindings.RemoveByCommand(cd->command);
-            }
+    bb=g_OptionsDialog->WxCheckBoxPrintLineNumber->GetValue();
+    m_Config->Write(wxT("PrintLineNumber"), bb);
 
-            for(auto *tid : g_OptionsDialog->ChangedTreeItemDataList)
-            {
-                CommandData *cd = tid->cmddata;
-                if(cd->menu_id > 0)
-                {
-                    size_t idx=0, count=tid->keys.GetCount();
-                    for(;idx<count;idx++)
-                    {
-                        MadEdit::ms_KeyBindings.Add(StringToShortCut(tid->keys[idx]), idx==0, cd->menu_id, true);
-                    }
-                }
-                else if(cd->command > 0)
-                {
-                    size_t idx=0, count=tid->keys.GetCount();
-                    for(;idx<count;idx++)
-                    {
-                        MadEdit::ms_KeyBindings.Add(StringToShortCut(tid->keys[idx]), cd->command, true);
-                    }
-                }
-            }
+    bb=g_OptionsDialog->WxCheckBoxPrintEndOfLine->GetValue();
+    m_Config->Write(wxT("PrintEndOfLine"), bb);
 
-            ResetAcceleratorTable();
-        }
+    bb=g_OptionsDialog->WxCheckBoxPrintTabChar->GetValue();
+    m_Config->Write(wxT("PrintTabChar"), bb);
 
-        m_Config->SetPath(oldpath);
+    bb=g_OptionsDialog->WxCheckBoxPrintSpaceChar->GetValue();
+    m_Config->Write(wxT("PrintSpaceChar"), bb);
+
+    ll=g_OptionsDialog->WxRadioBoxPrintOffset->GetSelection();
+    m_Config->Write(wxT("PrintOffsetHeader"), ll);
+
+    bb=g_OptionsDialog->WxCheckBoxPrintPageHeader->GetValue();
+    m_Config->Write(wxT("PrintPageHeader"), bb);
+
+    ss=g_OptionsDialog->WxEditHeaderLeft->GetValue();
+    m_Config->Write(wxT("PageHeaderLeft"), ss);
+    ss=g_OptionsDialog->WxEditHeaderCenter->GetValue();
+    m_Config->Write(wxT("PageHeaderCenter"), ss);
+    ss=g_OptionsDialog->WxEditHeaderRight->GetValue();
+    m_Config->Write(wxT("PageHeaderRight"), ss);
+
+    bb=g_OptionsDialog->WxCheckBoxPrintPageFooter->GetValue();
+    m_Config->Write(wxT("PrintPageFooter"), bb);
+
+    ss=g_OptionsDialog->WxEditFooterLeft->GetValue();
+    m_Config->Write(wxT("PageFooterLeft"), ss);
+    ss=g_OptionsDialog->WxEditFooterCenter->GetValue();
+    m_Config->Write(wxT("PageFooterCenter"), ss);
+    ss=g_OptionsDialog->WxEditFooterRight->GetValue();
+    m_Config->Write(wxT("PageFooterRight"), ss);
+
+    int count=int(m_Notebook->GetPageCount());
+    for(int i=0;i<count;i++)
+    {
+        MadEdit *madedit=m_Notebook->EditorAt(i);
+
+        madedit->SetRecordCaretMovements(rcm);
+        madedit->SetMouseSelectToCopy(msc);
+        madedit->SetMouseSelectToCopyWithCtrlKey(mscck);
+        madedit->SetMiddleMouseToPaste(mmp);
+        long lo;
+        if(mc.ToLong(&lo)) madedit->SetMaxColumns(lo);
     }
+
+
+    extern bool g_ResetAllKeys;
+    g_ResetAllKeys=g_OptionsDialog->WxCheckBoxResetAllKeys->GetValue();
+
+    // apply the changed keybindings
+    if(g_OptionsDialog->ChangedTreeItemDataList.size()!=0)
+    {
+        // Remove every displaced shortcut before assigning the new owners.
+        for(auto *item : g_OptionsDialog->ChangedTreeItemDataList)
+        {
+            auto *cd = item->cmddata;
+            if(cd->menu_id)
+                MadEdit::ms_KeyBindings.RemoveByMenuId(cd->menu_id);
+            else
+                MadEdit::ms_KeyBindings.RemoveByCommand(cd->command);
+        }
+
+        for(auto *tid : g_OptionsDialog->ChangedTreeItemDataList)
+        {
+            CommandData *cd = tid->cmddata;
+            if(cd->menu_id > 0)
+            {
+                size_t idx=0, count=tid->keys.GetCount();
+                for(;idx<count;idx++)
+                {
+                    MadEdit::ms_KeyBindings.Add(StringToShortCut(tid->keys[idx]), idx==0, cd->menu_id, true);
+                }
+            }
+            else if(cd->command > 0)
+            {
+                size_t idx=0, count=tid->keys.GetCount();
+                for(;idx<count;idx++)
+                {
+                    MadEdit::ms_KeyBindings.Add(StringToShortCut(tid->keys[idx]), cd->command, true);
+                }
+            }
+        }
+
+        ResetAcceleratorTable();
+    }
+
+    m_Config->SetPath(oldpath);
+    if (m_SublimeNavigation != g_OptionsDialog->NavigationKeys())
+        ExecuteCommand("menuSublimeNavigation");
+    return true;
 }
 
 void MadEditFrame::OnToolsHighlighting(wxCommandEvent& event)

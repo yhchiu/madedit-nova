@@ -50,6 +50,7 @@ class MadChanges : public wxEvtHandler
 public:
     MadChanges(MadEditFrame &owner, MadTaskQueue &queue);
     void Configure(bool limitsChanged);
+    void SetSource(MadRevision::Source value);
     bool Active() const
     {
         return poll.IsRunning() || delay.IsRunning() || diffDelay.IsRunning() ||

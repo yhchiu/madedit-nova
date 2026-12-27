@@ -3716,3 +3716,51 @@ msgstr "会话与恢复"
 #: src/MadOptionsDialog.cpp src/MadSettings.cpp
 msgid "Confirm Options to save project changes in the shared project file."
 msgstr "在“选项”中确认后才会将项目更改写入共享项目文件。"
+
+#: src/MadOptionsDialog.cpp src/MadDisplay.cpp src/MadEditFrame.cpp
+msgid "Line spacing"
+msgstr "行距"
+
+#: src/MadOptionsDialog.cpp src/MadDisplay.cpp src/MadEditFrame.cpp
+msgid "Theme"
+msgstr "主题"
+
+#: src/MadOptionsDialog.cpp src/MadDisplay.cpp src/MadEditFrame.cpp
+msgid "Compare against"
+msgstr "比较基准"
+
+#: src/MadOptionsDialog.cpp src/MadDisplay.cpp src/MadEditFrame.cpp
+msgid "Use this tab as default"
+msgstr "将此标签页的显示设置设为默认值"
+
+#: src/MadOptionsDialog.cpp src/MadDisplay.cpp src/MadEditFrame.cpp
+msgid "Reset display defaults"
+msgstr "重置显示默认值"
+
+#: src/MadOptionsDialog.cpp src/MadDisplay.cpp src/MadEditFrame.cpp
+msgid "Appearance and display"
+msgstr "外观与显示"
+
+#: src/MadOptionsDialog.cpp src/MadDisplay.cpp src/MadEditFrame.cpp
+msgid "Workspace and Git"
+msgstr "工作区与 Git"
+
+#: src/MadOptionsDialog.cpp src/MadDisplay.cpp src/MadEditFrame.cpp
+msgid "Fonts and tools"
+msgstr "字体与工具"
+
+#: src/MadOptionsDialog.cpp src/MadDisplay.cpp src/MadEditFrame.cpp
+msgid "Apply changes and open"
+msgstr "应用更改并打开"
+
+#: src/MadOptionsDialog.cpp src/MadDisplay.cpp src/MadEditFrame.cpp
+msgid "This command is currently unavailable."
+msgstr "此命令当前不可用。"
+
+#: src/MadOptionsDialog.cpp src/MadDisplay.cpp src/MadEditFrame.cpp
+msgid "Sublime &Navigation Shortcuts"
+msgstr "Sublime 导航快捷键(&N)"
+
+#: src/MadOptionsDialog.cpp
+msgid "View menu scope"
+msgstr "视图菜单应用范围"

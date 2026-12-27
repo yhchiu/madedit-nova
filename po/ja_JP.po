@@ -3800,3 +3800,51 @@ msgstr "セッションと復元"
 #: src/MadOptionsDialog.cpp src/MadSettings.cpp
 msgid "Confirm Options to save project changes in the shared project file."
 msgstr "オプションを確定すると共有プロジェクトファイルに変更を保存します。"
+
+#: src/MadOptionsDialog.cpp src/MadDisplay.cpp src/MadEditFrame.cpp
+msgid "Line spacing"
+msgstr "行間"
+
+#: src/MadOptionsDialog.cpp src/MadDisplay.cpp src/MadEditFrame.cpp
+msgid "Theme"
+msgstr "テーマ"
+
+#: src/MadOptionsDialog.cpp src/MadDisplay.cpp src/MadEditFrame.cpp
+msgid "Compare against"
+msgstr "比較対象"
+
+#: src/MadOptionsDialog.cpp src/MadDisplay.cpp src/MadEditFrame.cpp
+msgid "Use this tab as default"
+msgstr "このタブの表示を既定値にする"
+
+#: src/MadOptionsDialog.cpp src/MadDisplay.cpp src/MadEditFrame.cpp
+msgid "Reset display defaults"
+msgstr "表示の既定値をリセット"
+
+#: src/MadOptionsDialog.cpp src/MadDisplay.cpp src/MadEditFrame.cpp
+msgid "Appearance and display"
+msgstr "外観と表示"
+
+#: src/MadOptionsDialog.cpp src/MadDisplay.cpp src/MadEditFrame.cpp
+msgid "Workspace and Git"
+msgstr "ワークスペースと Git"
+
+#: src/MadOptionsDialog.cpp src/MadDisplay.cpp src/MadEditFrame.cpp
+msgid "Fonts and tools"
+msgstr "フォントとツール"
+
+#: src/MadOptionsDialog.cpp src/MadDisplay.cpp src/MadEditFrame.cpp
+msgid "Apply changes and open"
+msgstr "変更を適用して開く"
+
+#: src/MadOptionsDialog.cpp src/MadDisplay.cpp src/MadEditFrame.cpp
+msgid "This command is currently unavailable."
+msgstr "現在このコマンドは使用できません。"
+
+#: src/MadOptionsDialog.cpp src/MadDisplay.cpp src/MadEditFrame.cpp
+msgid "Sublime &Navigation Shortcuts"
+msgstr "Sublime ナビゲーションショートカット(&N)"
+
+#: src/MadOptionsDialog.cpp
+msgid "View menu scope"
+msgstr "表示メニューの適用範囲"

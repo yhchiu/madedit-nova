@@ -3736,3 +3736,51 @@ msgstr "Sessione e ripristino"
 #: src/MadOptionsDialog.cpp src/MadSettings.cpp
 msgid "Confirm Options to save project changes in the shared project file."
 msgstr "Confermare le opzioni per salvare le modifiche nel file di progetto condiviso."
+
+#: src/MadOptionsDialog.cpp src/MadDisplay.cpp src/MadEditFrame.cpp
+msgid "Line spacing"
+msgstr "Interlinea"
+
+#: src/MadOptionsDialog.cpp src/MadDisplay.cpp src/MadEditFrame.cpp
+msgid "Theme"
+msgstr "Tema"
+
+#: src/MadOptionsDialog.cpp src/MadDisplay.cpp src/MadEditFrame.cpp
+msgid "Compare against"
+msgstr "Confronta con"
+
+#: src/MadOptionsDialog.cpp src/MadDisplay.cpp src/MadEditFrame.cpp
+msgid "Use this tab as default"
+msgstr "Usa questa scheda come predefinita"
+
+#: src/MadOptionsDialog.cpp src/MadDisplay.cpp src/MadEditFrame.cpp
+msgid "Reset display defaults"
+msgstr "Ripristina le opzioni di visualizzazione"
+
+#: src/MadOptionsDialog.cpp src/MadDisplay.cpp src/MadEditFrame.cpp
+msgid "Appearance and display"
+msgstr "Aspetto e visualizzazione"
+
+#: src/MadOptionsDialog.cpp src/MadDisplay.cpp src/MadEditFrame.cpp
+msgid "Workspace and Git"
+msgstr "Area di lavoro e Git"
+
+#: src/MadOptionsDialog.cpp src/MadDisplay.cpp src/MadEditFrame.cpp
+msgid "Fonts and tools"
+msgstr "Caratteri e strumenti"
+
+#: src/MadOptionsDialog.cpp src/MadDisplay.cpp src/MadEditFrame.cpp
+msgid "Apply changes and open"
+msgstr "Applica modifiche e apri"
+
+#: src/MadOptionsDialog.cpp src/MadDisplay.cpp src/MadEditFrame.cpp
+msgid "This command is currently unavailable."
+msgstr "Questo comando non è disponibile al momento."
+
+#: src/MadOptionsDialog.cpp src/MadDisplay.cpp src/MadEditFrame.cpp
+msgid "Sublime &Navigation Shortcuts"
+msgstr "Scorciatoie di &navigazione Sublime"
+
+#: src/MadOptionsDialog.cpp
+msgid "View menu scope"
+msgstr "Ambito del menu Visualizza"

@@ -14,6 +14,8 @@
 #include "MadEdit/MadEditCommand.h"
 #include "MadEdit/MadEdit.h"
 #include "MadEditFrame.h"
+#include "MadDisplay.h"
+#include "MadChanges.h"
 #include "MadUtils.h"
 #include <wx/display.h>
 #include <algorithm>
@@ -95,6 +97,21 @@ const std::vector<MadOptionsDialog::Topic> &MadOptionsDialog::Topics()
         add("MouseSelectToCopy", wxTRANSLATE("Copy selected text automatically"), "mouse clipboard");
         add("MouseSelectToCopyWithCtrlKey", wxTRANSLATE("Require Ctrl for automatic copy"));
         add("MiddleMouseToPaste", wxTRANSLATE("Paste text from clipboard when pressing middle mouse button"));
+        for (size_t i = 0; i < MadDisplay::FieldCount; ++i)
+            add(MadDisplay::Describe(i).key, MadDisplay::Describe(i).label);
+        add("LocalViewChanges", wxTRANSLATE("View menu scope"));
+        add("Theme", wxTRANSLATE("Theme"), _("Dark Theme") + " " + _("High Contrast Theme") + " DarkTheme HighContrast");
+        add("Minimap", wxTRANSLATE("Minimap"));
+        add("SideBar", wxTRANSLATE("Side Bar"));
+        add("DiffBase", wxTRANSLATE("Compare against"), "incremental diff disk Git HEAD index");
+        add("menuSetFont", wxTRANSLATE("Set Font..."), L"font size typeface 字型 字級");
+        add("menuHighlighting", wxTRANSLATE("&Syntax Highlighting Settings..."), L"syntax colors 配色");
+        add("menuContextShortcuts", wxTRANSLATE("Context Shortcuts..."));
+        add("menuSublimeNavigation", wxTRANSLATE("Sublime &Navigation Shortcuts"));
+        add("menuConfigureExternal", wxTRANSLATE("Configure External Commands..."));
+#ifdef __WXMSW__
+        add("menuFileAssociation", wxTRANSLATE("&File Type Associations..."));
+#endif
         add("PerformanceMode", wxTRANSLATE("Performance &mode"), "lightweight standard developer custom");
         for (size_t i = 0; i < std::size(featureLabels); ++i)
             add(wxString(MadPerformance::Key(MadFeature(i))).AfterLast('/'), featureLabels[i]);
@@ -264,11 +281,15 @@ class MadPerformancePage final : public wxScrolledWindow
     wxChoice *mode;
     std::array<wxCheckBox *, size_t(MadFeature::Count)> options{};
 
+    std::map<MadFeature, wxCheckBox *> mirrors;
+    wxWindow *external = nullptr;
     void ShowSelection()
     {
+        if (external) external->Enable(draft.Enabled(MadFeature::ExternalCommands));
         mode->SetSelection(int(draft.Selection()));
         for (size_t i = 0; i < options.size(); ++i)
             options[i]->SetValue(draft.Selected(MadFeature(i)));
+        for (const auto &entry : mirrors) entry.second->SetValue(draft.Selected(entry.first));
     }
 
 public:
@@ -309,13 +330,25 @@ public:
                 box->SetName(wxString(MadPerformance::Key(feature)).AfterLast('/'));
                 box->Bind(wxEVT_CHECKBOX, [this, feature, box](wxCommandEvent &) {
                     draft.Set(feature, box->GetValue());
-                    mode->SetSelection(int(draft.Selection()));
+                    ShowSelection();
                 });
                 layout->Add(box, 0, wxLEFT | wxRIGHT | wxTOP, gap);
             }
         }
         layout->AddSpacer(gap);
         SetSizer(layout);
+    }
+    void SetExternalTool(wxWindow *tool) { external = tool; }
+    void Mirror(wxWindow *page, MadFeature feature)
+    {
+        auto *box = new wxCheckBox(page, wxID_ANY, wxGetTranslation(featureLabels[size_t(feature)]));
+        mirrors[feature] = box;
+        box->SetName("Linked" + wxString(MadPerformance::Key(feature)).AfterLast('/'));
+        box->Bind(wxEVT_CHECKBOX, [this, feature, box](wxCommandEvent &) {
+            draft.Set(feature, box->IsChecked());
+            ShowSelection();
+        });
+        page->GetSizer()->Add(box, 0, wxALL, page->FromDIP(5));
     }
     void Load(const MadPerformance &options)
     {
@@ -521,6 +554,171 @@ wxTextCtrl *Number(wxWindow *page, const wxString &key, int width = 110)
 }
 }
 
+class MadAppearancePage final : public wxScrolledWindow
+{
+    using V = MadDisplay;
+    MadEditFrame &frame;
+    wxChoice *theme, *diffBase, *scope;
+    wxCheckBox *minimap, *sidebar;
+    wxButton *promote;
+    std::array<wxChoice *, V::FieldCount> personal{}, local{};
+    V::View draft;
+
+    void ShowView()
+    {
+        for (size_t i = 0; i < V::FieldCount; ++i)
+        {
+            const int base = i == V::Spacing ? 100 : 0;
+            personal[i]->SetSelection(draft.defaults[i] - base);
+            local[i]->SetSelection(draft.local[i] ? 1 + *draft.local[i] - base : 0);
+        }
+    }
+    void ReadView()
+    {
+        for (size_t i = 0; i < V::FieldCount; ++i)
+        {
+            const int base = i == V::Spacing ? 100 : 0;
+            draft.defaults[i] = personal[i]->GetSelection() + base;
+            const int choice = local[i]->GetSelection();
+            if (choice > 0) draft.local[i] = choice - 1 + base;
+            else draft.local[i].reset();
+        }
+    }
+public:
+    MadAppearancePage(wxWindow *parent, MadEditFrame &owner, MadPerformancePage &performance)
+        : wxScrolledWindow(parent, wxID_ANY, wxDefaultPosition, wxDefaultSize,
+                           wxTAB_TRAVERSAL | wxVSCROLL | wxHSCROLL), frame(owner)
+    {
+        const int gap = FromDIP(6);
+        SetScrollRate(FromDIP(10), FromDIP(10));
+        auto *layout = new wxBoxSizer(wxVERTICAL);
+        SetSizer(layout);
+        theme = new wxChoice(this, wxID_ANY);
+        theme->Append(_("Default"));
+        theme->Append(_("Dark Theme"));
+        theme->Append(_("High Contrast Theme"));
+        FieldRow(this, "Theme", theme);
+        auto *row = new wxBoxSizer(wxHORIZONTAL);
+        sidebar = Check(this, "SideBar", row);
+        row->AddSpacer(gap * 3);
+        minimap = Check(this, "Minimap", row);
+        AddRow(this, row);
+        performance.Mirror(this, MadFeature::ColourMinimap);
+        scope = new wxChoice(this, wxID_ANY);
+        scope->Append(_("User defaults"));
+        scope->Append(_("Document (this tab only)"));
+        FieldRow(this, "LocalViewChanges", scope);
+        auto *grid = new wxFlexGridSizer(3, gap, gap * 2);
+        for (const auto &title : {_("Setting"), _("User defaults"), _("Document (this tab only)")})
+            grid->Add(new wxStaticText(this, wxID_ANY, title), 0, wxALIGN_CENTER_VERTICAL);
+        for (size_t i = 0; i < V::FieldCount; ++i)
+        {
+            const auto key = wxString(V::Describe(i).key);
+            grid->Add(new wxStaticText(this, wxID_ANY, TopicTitle(key)), 0, wxALIGN_CENTER_VERTICAL);
+            personal[i] = new wxChoice(this, wxID_ANY);
+            local[i] = new wxChoice(this, wxID_ANY);
+            personal[i]->SetName(key);
+            local[i]->SetName("Document" + key);
+            local[i]->Append(_("Inherit"));
+            wxArrayString choices;
+            if (i == V::Wrap)
+            {
+                for (const auto &label : {_("&No Wrap"), _("Wrap By &Window"), _("Wrap By Column")})
+                    choices.Add(wxMenuItem::GetLabelText(label));
+            }
+            else if (i == V::Spacing)
+            {
+                for (int n = 100; n <= 500; ++n) choices.Add(wxString::Format("%d%%", n));
+            }
+            else
+            {
+                choices.Add(_("Off"));
+                choices.Add(_("On"));
+            }
+            for (auto *box : {personal[i], local[i]})
+            {
+                box->Append(choices);
+                grid->Add(box, 0, wxEXPAND);
+            }
+        }
+        layout->Add(grid, 0, wxALL, gap);
+        auto *buttons = new wxBoxSizer(wxHORIZONTAL);
+        promote = new wxButton(this, wxID_ANY, _("Use this tab as default"));
+        promote->SetName("UseViewAsDefault");
+        promote->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) {
+            ReadView();
+            for (size_t i = 0; i < V::FieldCount; ++i)
+                if (draft.local[i]) draft.defaults[i] = *draft.local[i];
+            draft.local = {};
+            ShowView();
+        });
+        buttons->Add(promote, 0, wxRIGHT, gap);
+        auto *reset = new wxButton(this, wxID_ANY, _("Reset display defaults"));
+        reset->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) {
+            ReadView();
+            for (size_t i = 0; i < V::FieldCount; ++i) draft.defaults[i] = V::Describe(i).fallback;
+            ShowView();
+        });
+        buttons->Add(reset);
+        AddRow(this, buttons);
+    }
+    void AddWorkspace(wxWindow *page, MadPerformancePage &performance)
+    {
+        performance.Mirror(page, MadFeature::WatchWorkspace);
+        performance.Mirror(page, MadFeature::GitStatus);
+        performance.Mirror(page, MadFeature::IncrementalDiff);
+        diffBase = new wxChoice(page, wxID_ANY);
+        for (const auto &title : {_("Diff Against Disk"), _("Diff Against Git HEAD"), _("Diff Against Git Index")})
+            diffBase->Append(title);
+        FieldRow(page, "DiffBase", diffBase);
+    }
+    void Load(MadEdit *editor)
+    {
+        auto &config = *frame.m_Config;
+        theme->SetSelection(config.ReadBool("/MadEdit/HighContrast", false) ? 2 :
+                            config.ReadBool("/MadEdit/DarkTheme", false) ? 1 : 0);
+        scope->SetSelection(config.ReadBool("/MadEdit/LocalViewChanges", false) ? 1 : 0);
+        minimap->SetValue(frame.Display().MinimapEnabled());
+        sidebar->SetValue(frame.m_AuiManager.GetPane("workspace").IsShown());
+        sidebar->Enable(!frame.InFocusMode());
+        diffBase->SetSelection(std::clamp(config.ReadLong("/MadEdit/DiffBase", 0), 0L, 2L));
+        draft = frame.Display().Preferences(editor);
+        ShowView();
+        for (auto *box : local) box->Enable(editor != nullptr);
+        promote->Enable(editor != nullptr);
+    }
+    void Save(MadEdit *editor)
+    {
+        ReadView();
+        frame.Display().Commit(editor, draft);
+        auto &config = *frame.m_Config;
+        const int selected = theme->GetSelection();
+        if (config.ReadBool("/MadEdit/LocalViewChanges", false) != (scope->GetSelection() == 1))
+            config.Write("/MadEdit/LocalViewChanges", scope->GetSelection() == 1);
+        const bool previous = config.ReadBool("/MadEdit/DarkTheme", false);
+        const bool dark = selected == 2 ? previous : selected == 1;
+        if (previous != dark || config.ReadBool("/MadEdit/HighContrast", false) != (selected == 2))
+            frame.Display().SetTheme(dark, selected == 2);
+        frame.Display().SetMinimap(minimap->IsChecked());
+        if (sidebar->IsEnabled() && frame.m_AuiManager.GetPane("workspace").IsShown() != sidebar->IsChecked())
+            frame.ExecuteCommand("menuSideBar");
+        if (config.ReadLong("/MadEdit/DiffBase", 0) != diffBase->GetSelection())
+            frame.Changes()->SetSource(MadRevision::Source(diffBase->GetSelection()));
+    }
+};
+
+void MadOptionsDialog::AddTool(wxWindow *page, const wxString &command, wxSizer *row)
+{
+    auto *open = new wxButton(page, wxID_ANY, TopicTitle(command));
+    open->SetName(command);
+    open->Bind(wxEVT_BUTTON, [this, command](wxCommandEvent &) {
+        if (!ValidateNumbers()) return;
+        m_NextCommand = command;
+        EndModal(wxID_OK);
+    });
+    (row ? row : page->GetSizer())->Add(open, 0, wxALL, FromDIP(5));
+}
+
 void MadOptionsDialog::CreatePreferences()
 {
     WxNoteBookPage1 = AddPage(_("General"));
@@ -537,6 +735,8 @@ void MadOptionsDialog::CreatePreferences()
     WxCheckBoxRightClickMenu = Check(WxNoteBookPage1, "RightClickMenu");
 #endif
 
+    m_Appearance = new MadAppearancePage(WxNotebook1, *g_MainFrame, *m_PerformancePage);
+    WxNotebook1->AddPage(m_Appearance, _("Appearance and display"));
     using F = MadSettings;
     auto *edit = AddPage(_("Edit"));
     WxNoteBookPage2 = edit;
@@ -604,6 +804,19 @@ void MadOptionsDialog::CreatePreferences()
     WxCheckBoxReloadFiles = Check(session, "ReloadFiles");
     WxCheckBoxHotExit = Check(session, "HotExit");
     WxCheckBoxRestoreCaretPos = Check(session, "RestoreCaretPos");
+    m_PerformancePage->Mirror(session, MadFeature::PeriodicRecovery);
+    m_Appearance->AddWorkspace(AddPage(_("Workspace and Git")), *m_PerformancePage);
+
+    auto *tools = AddPage(_("Fonts and tools"));
+    m_PerformancePage->Mirror(tools, MadFeature::ExternalCommands);
+    Heading(tools, _("Apply changes and open"));
+    AddTool(tools, "menuSetFont");
+    AddTool(tools, "menuHighlighting");
+    AddTool(tools, "menuConfigureExternal");
+    m_PerformancePage->SetExternalTool(tools->FindWindow("menuConfigureExternal"));
+#ifdef __WXMSW__
+    AddTool(tools, "menuFileAssociation");
+#endif
 }
 
 bool MadOptionsDialog::ValidateNumbers()
@@ -664,8 +877,8 @@ void MadOptionsDialog::CreateGUIControls(void)
 	this->SetAutoLayout(true);
 
     CreateNavigation();
-    CreatePreferences();
     m_PerformancePage = new MadPerformancePage(WxNotebook1);
+    CreatePreferences();
     WxNotebook1->AddPage(m_PerformancePage, _("Performance"));
     WxNoteBookPage3 = AddPage(_("Print"));
 	WxBoxSizer14 = new wxBoxSizer(wxHORIZONTAL);
@@ -810,6 +1023,12 @@ void MadOptionsDialog::CreateGUIControls(void)
 	WxFlexGridSizer2->Add(WxButton6,0,wxALIGN_LEFT | wxALL,1);
 
     WxNoteBookPage4 = AddPage(_("Keys"));
+    m_NavigationKeys = Check(WxNoteBookPage4, "menuSublimeNavigation");
+    auto *shortcuts = new wxBoxSizer(wxHORIZONTAL);
+    shortcuts->Add(new wxStaticText(WxNoteBookPage4, wxID_ANY, _("Apply changes and open")), 0,
+                   wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
+    AddTool(WxNoteBookPage4, "menuContextShortcuts", shortcuts);
+    AddRow(WxNoteBookPage4, shortcuts);
 	WxBoxSizer18 = new wxBoxSizer(wxHORIZONTAL);
     WxNoteBookPage4->GetSizer()->Add(WxBoxSizer18, 1, wxEXPAND);
 	WxNoteBookPage4->SetAutoLayout(true);
@@ -1074,13 +1293,19 @@ void MadOptionsDialog::CreateGUIControls(void)
     }
     while(cd->command > 0);
 
-    auto size = FromDIP(wxSize(960, 650));
+    auto size = FromDIP(wxSize(960, 720));
     const auto area = wxDisplay(GetParent()).GetClientArea().GetSize();
     size.DecTo(area - FromDIP(wxSize(40, 60)));
     SetMinClientSize(FromDIP(wxSize(500, 315)));
     SetClientSize(size);
     CentreOnParent();
     WxButtonCancel->SetId(wxID_CANCEL);
+    auto *apply = new wxButton(this, wxID_APPLY);
+    apply->Bind(wxEVT_BUTTON, [this](wxCommandEvent &) {
+        if (ValidateNumbers() && g_MainFrame->ApplyOptions()) LoadOptions();
+    });
+    WxBoxSizer2->Insert(0, apply, 0, wxALIGN_CENTER | wxALL, FromDIP(5));
+    Layout();
 }
 
 void MadOptionsDialog::MadOptionsDialogClose(wxCloseEvent& event)
@@ -1162,13 +1387,18 @@ bool MadOptionsDialog::ReadEditing()
     return true;
 }
 
-bool MadOptionsDialog::SaveEditing()
+bool MadOptionsDialog::SavePreferences()
 {
-    return ReadEditing() && g_MainFrame->Settings().Save(*g_MainFrame, m_Editing);
+    if (!ReadEditing() || !g_MainFrame->Settings().Save(*g_MainFrame, m_Editing)) return false;
+    m_Appearance->Save(g_MainFrame->FindDocument(m_Editing.id));
+    return true;
 }
 
 void MadOptionsDialog::LoadOptions(void)
 {
+    m_NextCommand.clear();
+    m_NavigationKeys->SetValue(g_MainFrame->IsSublimeNavigation());
+    WxNotebook1->FindWindow("menuSetFont")->Enable(g_ActiveMadEdit && !g_MainFrame->Previewing());
     m_PerformancePage->Load(g_MainFrame->Performance());
     wxConfigBase *cfg=wxConfigBase::Get(false);
     wxString oldpath=cfg->GetPath();
@@ -1221,6 +1451,7 @@ void MadOptionsDialog::LoadOptions(void)
     WxEditMaxColumns->SetValue(wxString()<<ll);
 
     m_Editing = g_MainFrame->Settings().Begin(*g_MainFrame, g_ActiveMadEdit);
+    m_Appearance->Load(g_MainFrame->FindDocument(m_Editing.id));
     LoadEditing();
 
     cfg->Read(wxT("DateTimeFormat"), &ss, wxT("%c"));

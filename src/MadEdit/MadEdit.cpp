@@ -8,6 +8,7 @@
 #include "MadEdit.h"
 #include "../MadBookmarks.h"
 #include "../MadEditFrame.h"
+#include "../MadDisplay.h"
 #include "MadEncoding.h"
 #include "MadSyntax.h"
 #include "MadUndo.h"
@@ -6948,14 +6949,16 @@ void MadEdit::ProcessCommand(MadEditCommand command)
         break;
 
     case ecNoWrap:
-        SetWordWrapMode(wwmNoWrap);
-        break;
     case ecWrapByWindow:
-        SetWordWrapMode(wwmWrapByWindow);
-        break;
     case ecWrapByColumn:
-        SetWordWrapMode(wwmWrapByColumn);
+    {
+        const auto mode = command == ecNoWrap ? wwmNoWrap :
+                          command == ecWrapByWindow ? wwmWrapByWindow : wwmWrapByColumn;
+        if (g_MainFrame && g_MainFrame->FindDocument(Document().Id()) == this)
+            g_MainFrame->Display().ChangeView(*this, MadDisplay::Wrap, mode);
+        else SetWordWrapMode(mode);
         break;
+    }
 
     case ecUndo:
         Undo();

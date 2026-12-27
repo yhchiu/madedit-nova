@@ -115,13 +115,9 @@ MadChanges::MadChanges(MadEditFrame &owner, MadTaskQueue &queue)
     }, menuIncrementalDiff, menuDiffIndex);
     frame.Bind(wxEVT_MENU, [this](wxCommandEvent &event) {
         if (event.GetId() != menuIncrementalDiff)
-        {
-            source = MadRevision::Source(event.GetId() - menuDiffDisk);
-            frame.m_Config->Write("/MadEdit/DiffBase", long(source));
-        }
+            SetSource(MadRevision::Source(event.GetId() - menuDiffDisk));
         if (event.GetId() == menuIncrementalDiff || !incremental)
             frame.ToggleFeature(MadFeature::IncrementalDiff);
-        else Edited();
     }, menuIncrementalDiff, menuDiffIndex);
     Bind(wxEVT_TIMER, [this](wxTimerEvent &) { Compare(); }, diffDelay.GetId());
     frame.Bind(wxEVT_UPDATE_UI, [this](wxUpdateUIEvent &event) {
@@ -199,6 +195,13 @@ void MadChanges::UpdatePoll()
         if (!poll.IsRunning()) poll.Start(3000);
     }
     else poll.Stop();
+}
+
+void MadChanges::SetSource(MadRevision::Source value)
+{
+    source = value;
+    frame.m_Config->Write("/MadEdit/DiffBase", long(source));
+    if (incremental) Edited();
 }
 
 void MadChanges::Configure(bool limitsChanged)

@@ -71,10 +71,15 @@ class KeyTextCtrl;
 
 class MadPerformance;
 class MadPerformancePage;
+class MadAppearancePage;
 
 class MadOptionsDialog : public wxDialog
 {
     MadPerformancePage *m_PerformancePage;
+    MadAppearancePage *m_Appearance;
+    wxString m_NextCommand;
+    wxCheckBox *m_NavigationKeys;
+    void AddTool(wxWindow *page, const wxString &command, wxSizer *row = nullptr);
     wxCheckBox *m_TrimOnSave;
     wxChoice *m_TrimScope;
     MadSettings::Draft m_Editing;
@@ -334,7 +339,9 @@ public:
     void CreateGUIControls(void);
 	void MadOptionsDialogActivate(wxActivateEvent& event);
 	void LoadOptions(void);
-    bool SaveEditing();
+    bool SavePreferences();
+    bool NavigationKeys() const { return m_NavigationKeys->IsChecked(); }
+    wxString NextCommand() const { return m_NextCommand; }
     struct Topic
     {
         wxString key, title, alias;
