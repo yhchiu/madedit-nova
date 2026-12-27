@@ -1624,13 +1624,134 @@ void MadEdit::WordCount(bool selection, int &wordCount, int &charCount, int &spa
     }
 }
 
+void MadEdit::SetTrimOnSave(TrimMode mode)
+{
+    if (m_TrimOnSave != mode) m_EditedRanges = {};
+    m_TrimOnSave = mode;
+}
+
 void MadEdit::TrimTrailingSpaces()
 {
-    if(m_Selections || IsReadOnly() || m_EditMode==emHexMode)
-        return;
+    if (!m_Selections) TrimLines(false);
+}
 
-    // use Regular Expressions to trim all trailing spaces
-    ReplaceTextAll(wxT("[ \t]+(\r|\n|$)"), wxT("$1"), true, true, false);
+void MadEdit::TrimLines(bool modifiedOnly)
+{
+    if (IsReadOnly() || !IsTextFile() || m_EditMode == emHexMode || !GetFileSize()) return;
+    const auto &ranges = m_EditedRanges.Ranges();
+    if (modifiedOnly && ranges.empty()) return;
+
+    vector<wxFileOffset> begins, ends;
+    const auto type = GetEncodingType();
+    wxByte space[4], tab[4];
+    const auto encode = m_Encoding->UCS4toMultiByte;
+    const wxFileOffset width = (m_Encoding->*encode)(' ', space);
+    if (!width || (m_Encoding->*encode)('\t', tab) != size_t(width)) return;
+
+    auto inspect = [&](MadLineIterator line, wxFileOffset base) {
+        const auto first = line->m_RowIndices.front().m_Start;
+        const auto end = line->m_Size - line->m_NewLineSize;
+        if (end <= first || (end - first) % width) return;
+        auto start = end;
+        // Compare complete encoded units, never a low byte of a wide character.
+        while (start > first)
+        {
+            wxByte unit[4];
+            line->Get(start - width, unit, width);
+            if (!std::equal(unit, unit + width, space) && !std::equal(unit, unit + width, tab)) break;
+            start -= width;
+        }
+        if (start == end) return;
+        if (type == etDoubleByte)
+        {
+            // Confirm the start isn't the second byte of a legacy character.
+            MadUCQueue chars;
+            m_Lines->InitNextUChar(line, first);
+            while (m_Lines->m_NextUChar_Pos < start)
+            {
+                chars.clear();
+                if (!(m_Lines->*m_Lines->NextUChar)(chars)) return;
+            }
+            start = m_Lines->m_NextUChar_Pos;
+            if (start >= end) return;
+        }
+        begins.push_back(base + start);
+        ends.push_back(base + end);
+    };
+
+    wxFileOffset next = 0;
+    if (!modifiedOnly)
+    {
+        for (auto line = m_Lines->m_LineList.begin(); line != m_Lines->m_LineList.end(); ++line)
+        {
+            inspect(line, next);
+            next += line->m_Size;
+        }
+    }
+    else
+    {
+        // Visit each touched physical line once. A paste ending with a newline
+        // at the beginning of a line leaves the original following line alone.
+        for (const auto &range : ranges)
+        {
+            if (range.begin < next && range.end <= next) continue;
+            wxFileOffset base = std::max(range.begin, next);
+            MadLineIterator line;
+            int row;
+            m_UpdateValidPos = -1;
+            GetLineByPos(line, base, row);
+            m_UpdateValidPos = 0;
+            const bool split = range.begin > base + line->m_RowIndices.front().m_Start;
+            do
+            {
+                inspect(line, base);
+                base += line->m_Size;
+                next = base;
+            }
+            while (++line != m_Lines->m_LineList.end() &&
+                   (base < range.end || (split && base == range.end)));
+        }
+    }
+    if (begins.empty()) return;
+
+    MadDocument::Transaction transaction(m_Document);
+    const auto before = CurrentSelections();
+    vector<wxByte *> data(begins.size(), nullptr);
+    vector<wxFileOffset> lengths(begins.size(), 0);
+    const auto span = ends.back() - begins.front();
+    auto *undo = span <= 2 * 1024 * 1024 || (begins.size() >= 40 && span <= 10 * 1024 * 1024)
+        ? OverwriteDataSingle(begins, ends, nullptr, &data, lengths)
+        : OverwriteDataMultiple(begins, ends, nullptr, &data, lengths);
+
+    // Remap the ordered selection endpoints in a single pass over the cuts.
+    if (before.items.size() == 1 && before.items.front().range.begin == before.items.front().range.end)
+        return;
+    size_t cut = 0;
+    wxFileOffset removed = 0;
+    auto adjust = [&](wxFileOffset pos) {
+        while (cut < ends.size() && ends[cut] <= pos)
+        {
+            removed += ends[cut] - begins[cut];
+            ++cut;
+        }
+        return (cut < begins.size() ? std::min(pos, begins[cut]) : pos) - removed;
+    };
+    auto after = before;
+    for (auto &item : after.items)
+    {
+        item.range.begin = adjust(item.range.begin);
+        item.range.end = adjust(item.range.end);
+    }
+    if (m_EditMode == emColumnMode)
+    {
+        const auto &selection = after.items.front();
+        SetCaretPosition(m_CaretPos.pos, selection.Start(), selection.Finish());
+    }
+    else if (SetSelections(after))
+    {
+        undo->before = std::make_shared<const MadSelectionSet>(before);
+        undo->after = std::make_shared<const MadSelectionSet>(std::move(after));
+    }
 }
 
 

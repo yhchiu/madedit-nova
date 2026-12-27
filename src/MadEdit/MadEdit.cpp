@@ -765,6 +765,11 @@ MadEdit::MadEdit(wxWindow* parent, wxWindowID id, const wxPoint& pos, const wxSi
     m_Document.Observe([this](const MadDocumentChange &event) {
         if (event.closed) return;
         if (event.reset) DropSelections();
+        if (m_TrimOnSave == TrimMode::ModifiedLines)
+        {
+            if (event.reset || !IsModified()) m_EditedRanges = {};
+            else for (const auto &edit : event.edits) m_EditedRanges.Apply(edit);
+        }
         UpdateFields(event);
         UpdateFolds(event);
         if (IsSplit()) UpdateOtherView(event);
@@ -4281,6 +4286,9 @@ MadLineIterator MadEdit::DeleteInsertData(wxFileOffset pos,
             }
             else if(lit1!=m_Lines->m_LineList.end())
             {
+                if (m_TrimOnSave == TrimMode::ModifiedLines && !inssize && !delsize &&
+                    headsize == lit->m_RowIndices.front().m_Start)
+                    m_Document.edits.back().removedWholeLines = true;
                 lit->m_Size += (lit1->m_Size - delsize);
 
                 MadBlockVector &blocks1=lit1->m_Blocks;

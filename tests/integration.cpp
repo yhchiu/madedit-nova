@@ -1055,6 +1055,112 @@ static std::string diskBytes(const wxString &path)
     return bytes;
 }
 
+static void testTrimOnSave()
+{
+    using Mode = MadEdit::TrimMode;
+    MadEdit edit(g_MainFrame, wxID_ANY, wxPoint(-1024, -1024));
+    edit.SetStorePropertiesToGlobalConfig(false);
+    edit.SetRecordCaretMovements(false);
+    const auto path = wxGetCwd() + "/trim.txt";
+    auto load = [&](const wxString &text) {
+        writeSample(path, text);
+        CHECK(edit.LoadFromFile(path, "UTF-8"));
+    };
+    auto save = [&](const std::string &expected) {
+        CHECK(edit.SaveToFile(path) && !edit.IsModified());
+        CHECK(diskBytes(path) == expected);
+        MadDocumentSnapshot snapshot;
+        CHECK(edit.ReadSnapshot(1024, snapshot) == MadReadResult::Success);
+        CHECK(std::string(snapshot.bytes.begin(), snapshot.bytes.end()) == expected);
+    };
+    auto change = [&](wxFileOffset start, wxFileOffset end, std::string_view replacement) {
+        CHECK(edit.RestoreChange(edit.Document().Version(), {start, end}, replacement));
+    };
+    load("keep \t\r\nchange  \nlast\t");
+    edit.ProcessCommand('x');
+    save("xkeep \t\r\nchange  \nlast\t");
+    edit.SetTrimOnSave(Mode::ModifiedLines);
+    change(edit.LineStart(2), edit.LineStart(2), "more ");
+    change(edit.LineStart(1), edit.LineStart(1), "add  \n");
+    save("xkeep \t\r\nadd\nchange  \nmore last");
+    edit.Undo();
+    CHECK(edit.IsModified() && edit.GetFileSize() == wxFileOffset(diskBytes(path).size() + 3));
+    edit.Redo();
+    CHECK(!edit.IsModified());
+    const auto clean = edit.Document().Version();
+    save("xkeep \t\r\nadd\nchange  \nmore last");
+    CHECK(edit.Document().Version() == clean);
+
+    // Deleting a complete line must not touch its successor. A join does.
+    change(edit.LineStart(1), edit.LineStart(2), "");
+    save("xkeep \t\r\nchange  \nmore last");
+    change(edit.LineStart(1) - 2, edit.LineStart(1), "");
+    save("xkeep \tchange\nmore last");
+    load("abc \ndef \nghi ");
+    CHECK(edit.ReplaceTextAll("a", "xyz", false, true, false) == 1);
+    edit.Undo();
+    change(edit.LineStart(2), edit.LineStart(2) + 1, "");
+    save("abc \ndef \nhi");
+    // Failed saves keep the pending edits. A reload and turning the option
+    // off both drop them, even if the same byte positions still exist.
+    load("first  \nsecond  ");
+    change(0, 0, "x");
+    {
+        wxLogNull quiet;
+        CHECK(!edit.SaveToFile(wxGetCwd() + "/no-such-folder/file.txt"));
+    }
+    CHECK(edit.IsModified());
+    save("xfirst\nsecond  ");
+    change(0, 0, "y");
+    load("first  \nsecond  ");
+    change(edit.LineStart(1), edit.LineStart(1), "z");
+    edit.SetTrimOnSave(Mode::Off);
+    change(0, 0, "x");
+    edit.SetTrimOnSave(Mode::ModifiedLines);
+    save("xfirst  \nzsecond  ");
+
+    load("a  \nb  \na  ");
+    CHECK(edit.ReplaceTextAll("a", "abc", false, true, false) == 2);
+    CHECK(edit.SetSelections({{{{0, 3}, true}, {{10, 15}, false}}, 1}));
+    save("abc\nb  \nabc");
+    CHECK(edit.MultipleSelections() && edit.MultipleSelections()->items[1].Finish() == 11);
+    edit.Undo();
+    CHECK(edit.MultipleSelections() && edit.MultipleSelections()->items[1].Finish() == 15);
+    edit.Redo();
+    CHECK(edit.MultipleSelections() && edit.MultipleSelections()->items[0].reversed);
+
+    load(L"\ufeff一  \r\n\t\r二\t \nthree\u00a0 \t");
+    edit.SetTrimOnSave(Mode::WholeDocument);
+    const auto original = diskBytes(path);
+    edit.SetReadOnly(true);
+    save(original);
+    edit.SetEditMode(emHexMode);
+    save(original);
+    edit.SetEditMode(emTextMode);
+    save(u8"\ufeff一\r\n\r二\nthree\u00a0");
+    edit.Undo();
+    CHECK(edit.IsModified() && edit.GetFileSize() == wxFileOffset(original.size()));
+    edit.SetTrimOnSave(Mode::Off);
+    save(original);
+    edit.TrimTrailingSpaces();
+    save(u8"\ufeff一\r\n\r二\nthree\u00a0");
+
+    for (auto encoding : {"BIG5", "UTF-16LE", "UTF-16BE", "UTF-32LE", "UTF-32BE"})
+    {
+        edit.SetEncoding(encoding);
+        edit.SetText(L"中  \r\n字\t");
+        edit.SetTrimOnSave(Mode::WholeDocument);
+        CHECK(edit.SaveToFile(path));
+        wxString text;
+        edit.GetText(text);
+        CHECK(text == L"中\r\n字");
+        edit.Undo();
+        text.clear();
+        edit.GetText(text);
+        CHECK(text == L"中  \r\n字\t");
+    }
+}
+
 static void click(wxDialog *dialog, const wxString &label)
 {
     auto *button = wxWindow::FindWindowByLabel(label, dialog);
@@ -4596,6 +4702,7 @@ public:
             testCommands();
             testQuickPanel();
             testDocument();
+            testTrimOnSave();
             testAnchors();
             MadRegionTest::run();
             MadRegionTest::edits();

@@ -3163,6 +3163,9 @@ bool MadEdit::SaveToFile(const wxString &filename)
         return false;
     }
 
+    if (m_TrimOnSave != TrimMode::Off)
+        TrimLines(m_TrimOnSave == TrimMode::ModifiedLines);
+
     wxFileOffset tempsize=m_Lines->GetMaxTempSize(filename);
     wxMemorySize memsize=wxGetFreeMemory();
 
@@ -3186,6 +3189,7 @@ bool MadEdit::SaveToFile(const wxString &filename)
         return false;
     }
 
+    m_EditedRanges = {};
     m_SavePoint = m_UndoBuffer->GetPrevUndo();
     m_Modified=false;
     wxLogNull nolog;

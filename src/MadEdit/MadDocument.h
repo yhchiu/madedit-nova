@@ -12,6 +12,7 @@ using MadDocumentId = std::uint64_t;
 struct MadByteChange
 {
     wxFileOffset position, removed, inserted;
+    bool removedWholeLines = false; // deletion leaves the following line intact
 };
 
 struct MadDocumentChange

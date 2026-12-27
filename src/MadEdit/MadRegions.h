@@ -38,6 +38,58 @@ struct MadRegion
     }
 };
 
+// Keep disjoint touched byte ranges around the most recent edit. Ranges
+// to its right share a displacement, so typing or a batch of replacements
+// in document order does not shift every subsequent range on each edit.
+class MadEditedRanges
+{
+    std::vector<MadRegion> left, right;
+    wxFileOffset shift = 0;
+
+    void MoveLeft()
+    {
+        const auto range = right.back();
+        left.push_back({range.begin + shift, range.end + shift});
+        right.pop_back();
+    }
+public:
+    void Apply(const MadByteChange &edit)
+    {
+        const auto start = edit.position, stop = start + edit.removed;
+        while (!left.empty() && left.back().begin >= start)
+        {
+            const auto range = left.back();
+            right.push_back({range.begin - shift, range.end - shift});
+            left.pop_back();
+        }
+        while (!right.empty() && right.back().begin + shift < start) MoveLeft();
+
+        MadRegion touched{start, stop};
+        if (!left.empty() && left.back().end >= start)
+        {
+            touched.begin = left.back().begin;
+            touched.end = std::max(touched.end, left.back().end);
+            left.pop_back();
+        }
+        while (!right.empty() && right.back().begin + shift <= stop)
+        {
+            touched.end = std::max(touched.end, right.back().end + shift);
+            right.pop_back();
+        }
+        const auto delta = edit.inserted - edit.removed;
+        shift += delta;
+        touched.end += delta;
+        // A zero-width edit marks a join or a deletion inside a line.
+        if (touched.begin != touched.end || !edit.removedWholeLines) left.push_back(touched);
+    }
+
+    const std::vector<MadRegion> &Ranges()
+    {
+        while (!right.empty()) MoveLeft();
+        return left;
+    }
+};
+
 struct MadDirectedRegion
 {
     MadRegion range;

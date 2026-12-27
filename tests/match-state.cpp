@@ -6,6 +6,22 @@
 
 int main()
 {
+    MadEditedRanges touched;
+    touched.Apply({20, 0, 1});
+    touched.Apply({10, 0, 1});
+    touched.Apply({11, 0, 4});
+    touched.Apply({4, 2, 0});
+    const auto &ranges = touched.Ranges();
+    CHECK(ranges.size() == 3 && ranges[0].begin == 4 && ranges[0].end == 4);
+    CHECK(ranges[1].begin == 8 && ranges[1].end == 13);
+    CHECK(ranges[2].begin == 23 && ranges[2].end == 24);
+    touched.Apply({5, 18, 3});
+    CHECK(touched.Ranges().size() == 2 && ranges[1].begin == 5 && ranges[1].end == 9);
+    touched.Apply({0, 5, 0, true});
+    CHECK(touched.Ranges().size() == 1 && ranges[0].begin == 0 && ranges[0].end == 4);
+    touched.Apply({0, 4, 0, true});
+    CHECK(touched.Ranges().empty());
+
     MadSelectionSet set{{{{5, 9}, true}, {{1, 6}, false}, {{9, 12}, false},
                           {{7, 7}, false}, {{13, 13}, false}, {{13, 13}, true},
                           {{0, 0}, false}}};

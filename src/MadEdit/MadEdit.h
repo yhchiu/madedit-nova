@@ -191,6 +191,8 @@ public:
     bool SetSelections(MadSelectionSet selections);
     MadSelections MultipleSelections() const { return m_Selections; }
     void CollapseSelections();
+    enum class TrimMode { Off, ModifiedLines, WholeDocument };
+    void SetTrimOnSave(TrimMode mode);
     enum class Lines { Duplicate, Up, Down, Join, Comment };
     void EditLines(Lines action);
     void SelectOccurrence(bool skip);
@@ -277,6 +279,9 @@ private:
     MadTextMarks m_TextMarks;
     std::vector<MadAnchor> m_GutterMarks;
     std::vector<MadDiffKind> m_DiffMarks;
+    TrimMode m_TrimOnSave = TrimMode::Off;
+    MadEditedRanges m_EditedRanges;
+    void TrimLines(bool modifiedOnly);
     MadDocument m_Document;
     MadDiskBaseline m_Disk;
     bool m_UnsavedBase = false;
