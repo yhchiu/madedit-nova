@@ -260,7 +260,7 @@ private: // for NextWord()
     size_t nw_KeyLength;
     MadUCQueue nw_ucqueue;
 
-    enum class Cursor { Scan, End, Stream };
+    enum class Cursor : wxByte { Scan, End, Stream };
     Cursor nw_Cursor;
     std::unique_ptr<MadLexer> m_Lexer;
     int NextStreamWord(int &wordwidth);

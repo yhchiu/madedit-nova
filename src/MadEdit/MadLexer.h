@@ -19,6 +19,11 @@ public:
     MadLineState Finish() const;
     Token Next(MadLines &lines, MadUCQueue &input, bool paint);
     Token pending{0, aeText};
+    MadAttributeElement Background() const
+    {
+        if (mode == Comment || mode == Block) return aeComment;
+        return mode == Code ? aeText : aeString;
+    }
 
 private:
     static constexpr size_t limit = 256;
@@ -33,6 +38,7 @@ private:
     enum Mode { Code, String, Raw, Block, Comment, Rune };
     MadSyntax &syntax;
     Language language;
+    MadAttributeElement continuation = aeNone;
     wxByte mode = Code, level = 0;
     MadLexer(MadSyntax &definition, Language lang) : syntax(definition), language(lang) {}
 };
@@ -68,12 +74,14 @@ inline void MadLexer::Start(const MadLineState &line)
     mode = line.StringId;
     level = line.CommentId;
     pending.length = 0;
+    continuation = aeNone;
 }
 
 inline MadLineState MadLexer::Finish() const
 {
     static_assert(sizeof(MadLineState) == 6, "Preserve the existing six-byte line state");
     MadLineState line;
+    line.RangeId = 1; // Stream definitions have no user-defined ranges.
     if (mode == Raw || mode == Block || (mode == String && language == Rust))
     {
         line.StringId = mode;
@@ -91,6 +99,13 @@ inline MadLexer::Token MadLexer::Next(MadLines &lines, MadUCQueue &input, bool p
 inline MadLexer::Token MadLexer::Scan(Input &at, bool paint)
 {
     const int c = at();
+    if (continuation != aeNone)
+    {
+        Token tail{1, continuation};
+        while (tail.length < limit && identifier(at(tail.length))) ++tail.length;
+        if (!identifier(at(tail.length))) continuation = aeNone;
+        return tail;
+    }
     if (mode == Comment)
     {
         size_t n = 1;
@@ -178,8 +193,13 @@ inline MadLexer::Token MadLexer::Scan(Input &at, bool paint)
                 }
             }
             if (at(n) == '\'') return {n + 1, aeString};
+            // A missing apostrophe must not turn the quoted character
+            // into an opening multiline string or comment on the next edit.
+            if (at(1) == '\\') return {at(2) >= 0 ? 3u : 2u, aeString};
+            if (at(1) >= 0 && !identifier(at(1))) return {2, aeString};
             n = 1;
             while (n < limit && identifier(at(n))) ++n;
+            if (identifier(at(n))) continuation = aeSpecialWord;
             return {n, aeSpecialWord};
         }
     }
@@ -192,14 +212,16 @@ inline MadLexer::Token MadLexer::Scan(Input &at, bool paint)
     if (!identifier(c)) return {1, aeDelimiter};
     size_t n = 1;
     while (n < limit && identifier(at(n))) ++n;
-    if (c >= '0' && c <= '9') return {n, aeNumber};
+    const bool number = c >= '0' && c <= '9';
+    if (identifier(at(n))) continuation = number ? aeNumber : aeText;
+    if (number) return {n, aeNumber};
     if (paint && n < limit)
     {
         wxString word;
         for (size_t i = 0; i < n; ++i) word += wxUniChar(static_cast<unsigned int>(at(i)));
         for (const auto &group : syntax.m_CustomKeyword)
             if (group.m_Keywords.count(group.m_CaseSensitive ? word : word.Lower()))
-                return {n, aeText, &group};
+                return {n, aeSpecialWord, &group};
     }
     return {n, aeText};
 }

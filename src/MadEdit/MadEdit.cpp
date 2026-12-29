@@ -3104,6 +3104,7 @@ void MadEdit::ReformatAll()
     MadLineIterator first = m_Lines->m_LineList.begin();
     MadLineIterator last = m_Lines->m_LineList.end();
     --last;
+    first->m_State = MadLineState(); // No continuation from the previous syntax.
     m_Lines->Reformat(first, last);
 
     // reset validpos

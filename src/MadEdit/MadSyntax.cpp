@@ -1005,6 +1005,8 @@ void MadSyntax::ParseSyntax(const wxString &filename)
         }
     }
 
+    // User-defined ranges retain their original interpretation of RangeId.
+    if (!m_CustomRange.empty()) m_Lexer.reset();
     if(m_Lexer || !m_LineComment.empty() || !m_BlockCommentOn.empty() || !m_StringChar.IsEmpty()
         || !m_DirectiveLeading.IsEmpty() || !m_CustomRange.empty() || !m_LeftBrace.empty())
     {
@@ -1325,17 +1327,18 @@ void MadSyntax::InitNextWord2(MadLineIterator &lit, size_t row)
     if(m_CheckState)
     {
         MadLineState &state = lit->m_State;
-        if (m_Lexer)
-        {
-            m_Lexer->Start(state);
-            if (nw_Cursor != Cursor::End && (nw_MadLines->*nw_MadLines->NextUChar)(nw_ucqueue))
-                nw_Cursor = Cursor::Stream;
-            return;
-        }
-
         nw_SynRange = 0;
         if((nw_State.rangeid = state.RangeId) != 0)
         {
+            if (m_CustomRange.empty() && m_Lexer)
+            {
+                m_Lexer->Start(state);
+                const auto &bg = DisplayAttributes(m_Lexer->Background())->bgcolor;
+                if (bg.IsOk()) nw_CurrentBgColor = bg;
+                if (nw_Cursor != Cursor::End && (nw_MadLines->*nw_MadLines->NextUChar)(nw_ucqueue))
+                    nw_Cursor = Cursor::Stream;
+                return;
+            }
             nw_SynRange = GetSyntaxRange(nw_State.rangeid);
             nw_CurrentBgColor = s_DarkTheme && !m_Printing ? wxNullColour : nw_SynRange->bgcolor; // set bgcolor for empty lines
             if(nw_CurrentBgColor==wxNullColour)
@@ -1518,6 +1521,8 @@ int MadSyntax::NextStreamWord(int &wordwidth)
 {
     auto &token = m_Lexer->pending;
     if (!token.length) token = m_Lexer->Next(*nw_MadLines, nw_ucqueue, true);
+    const auto &bg = DisplayAttributes(token.style)->bgcolor;
+    nw_CurrentBgColor = bg.IsOk() ? bg : DisplayAttributes(aeText)->bgcolor;
     const bool spaces = IsSpace(nw_ucqueue.front().first);
     if (spaces) SetAttributes(aeSpace);
     else SetAttributes(token.style, token.keyword);
@@ -1545,6 +1550,11 @@ int MadSyntax::NextStreamWord(int &wordwidth)
     {
         nw_LineWidth = 0;
         if ((++nw_RowIndexIter)->m_Width == 0) nw_Cursor = Cursor::End;
+    }
+    if (!token.length)
+    {
+        const auto &next = DisplayAttributes(m_Lexer->Background())->bgcolor;
+        nw_CurrentBgColor = next.IsOk() ? next : DisplayAttributes(aeText)->bgcolor;
     }
     if (nw_Cursor == Cursor::Stream && nw_ucqueue.empty())
         (nw_MadLines->*nw_MadLines->NextUChar)(nw_ucqueue);

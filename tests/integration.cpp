@@ -173,8 +173,67 @@ public:
         checkEdits(edit, "/* a /* inner */\nb */ fn end() {}", {"/* inner", "*/\n", "*/ fn"});
         checkEdits(edit, "let x = \"ab\\\"cd\";\nfn end() {}", {"\\", "\";"});
         checkEdits(edit, "r#\"" + wxString('z', 65536) + L"\n中\"#\nfn f() {}", {"\"#"});
+        auto *syntax = edit.GetSyntax();
+        int width;
+        auto checkNext = [&] {
+            auto line = std::next(edit.m_Lines->m_LineList.begin());
+            CHECK(line->m_State.StringId == 0 && line->m_State.CommentId == 0);
+            syntax->InitNextWord2(line, 0);
+            CHECK(syntax->NextWord(width) == 2 && syntax->nw_Color == syntax->m_CustomKeyword[0].m_Attr.color);
+        };
+        for (wxString value : {"'\"'", "'\\\"'"})
+        {
+            edit.SetText("let x = " + value + ";\nfn good() {}");
+            edit.SetCaretPosition(8 + value.size() - 1);
+            edit.ProcessCommand(ecDelete);
+            checkNext();
+            edit.Undo();
+            checkNext();
+            edit.Redo();
+            checkNext();
+        }
+        const wxString hashes('#', 255);
+        edit.SetText("r" + hashes + "\"a\"" + hashes + "\nfn end() {}");
+        checkNext();
+        wxString nested;
+        for (int i = 0; i < 255; ++i) nested += "/*";
+        for (int i = 0; i < 255; ++i) nested += "*/";
+        edit.SetText(nested + "\nfn end() {}");
+        checkNext();
+        edit.SetText(wxString('x', 256) + "fn");
+        auto line = edit.m_Lines->m_LineList.begin();
+        syntax->InitNextWord2(line, 0);
+        int total = 0;
+        while (int n = syntax->NextWord(width))
+        {
+            CHECK(syntax->nw_Color == syntax->GetAttributes(aeText)->color);
+            total += n;
+        }
+        CHECK(total == 258);
+
+        syntax->m_CustomKeyword[0].m_Attr.bgcolor = *wxGREEN;
+        syntax->GetAttributes(aeString)->bgcolor = *wxBLUE;
+        syntax->GetAttributes(aeComment)->bgcolor = *wxRED;
+        edit.SetText("fn\n/* a\n\n*/\n\" b\n\n\"");
+        line = edit.m_Lines->m_LineList.begin();
+        syntax->InitNextWord2(line, 0);
+        CHECK(syntax->NextWord(width) && syntax->nw_BgColor == *wxGREEN);
+        for (wxColour bg : {*wxRED, *wxBLUE})
+        {
+            syntax->InitNextWord2(++line, 0);
+            CHECK(syntax->NextWord(width) && syntax->nw_BgColor == bg);
+            CHECK(syntax->NextWord(width) && syntax->nw_Word[0] == ' ' && syntax->nw_BgColor == bg);
+            syntax->InitNextWord2(++line, 0);
+            CHECK(!syntax->NextWord(width) && syntax->nw_CurrentBgColor == bg);
+            ++line;
+        }
         edit.SetSyntax("Go");
         checkEdits(edit, "var s = `one\nsecond\\`\nfunc f() {}", {"`one", "`\n", "\\"});
+        const auto path = wxGetCwd() + "/reloaded.cpp";
+        wxFile file(path, wxFile::write);
+        CHECK(file.Write("void f() {}") && file.Close() && edit.LoadFromFile(path, "UTF-8"));
+        CHECK(edit.GetSyntaxTitle() == "C/C++");
+        verifyReopen(edit);
     }
 
     static void inheritedEditing()

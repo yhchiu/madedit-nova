@@ -847,6 +847,7 @@ void MadLines::Empty(bool freeAll)
 
         // reserve one empty line
         iter->Empty();
+        iter->m_State = MadLineState();
         // to second line
         ++iter;
 
@@ -1630,6 +1631,8 @@ MadLineState MadLines::ReformatLine(MadLineIterator iter)
 
     iter->m_BracePairIndices.clear();
 
+    // Use the existing non-global range path for streaming definitions.
+    if constexpr (Stream) iter->m_State.RangeId = 1;
     if(iter->m_Size == 0)                    // is a empty line
         return iter->m_State;
 
