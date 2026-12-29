@@ -17,7 +17,7 @@
 | [01 語法基準與退化偵測](issues/01-baseline.md) | 無 | 已結案，見[本機結果](issues/01-baseline.md#本機結果)。已審查 `ef72033`，補強報表與快照核對。額外壓力樣本另列，不回填基準 |
 | [02 補齊可直接共用的副檔名與檔名](issues/02-aliases.md) | 01 | 已實作，安裝版整合測試通過，已審查 `1727192` |
 | [03 更新 JavaScript、HTML 與 CSS](issues/03-web-keywords.md) | 02 | 已實作，安裝版整合測試通過，待組審 |
-| [04 更新 Python 與 PHP](issues/04-script-keywords.md) | 02 | 待辦 |
+| [04 更新 Python 與 PHP](issues/04-script-keywords.md) | 02 | 已實作，安裝版整合測試通過，待組審 |
 | [05 更新 C/C++、Java 與 C#](issues/05-compiled-keywords.md) | 02 | 待辦 |
 | [06 首行、隱藏檔與複合檔名辨識](issues/06-detection.md) | 03、04、05 | 待辦 |
 

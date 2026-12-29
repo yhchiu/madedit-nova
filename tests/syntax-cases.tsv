@@ -36,3 +36,5 @@ web.mjs	JavaScript	awaiting "await" // async	t:awaiting	s:await	c:async
 web.cjs	JavaScript	let answer = 1;	1:let	n:1
 page.html	HTML	<main id="nav"><nav><article><video><canvas><!-- main -->	6:main	7:id	s:nav	6:nav	6:article	6:video	6:canvas	c:main
 page.css	CSS	.gridder { display:grid; gap:calc(2px); grid-template-columns:repeat(2,1fr); content:"flex"; /* gap */ }	t:gridder	2:display	4:grid	2:gap	5:calc	2:grid-template-columns	4:repeat	s:flex	c:gap
+script.py	Python	async def f():\n    nonlocal value\n    with x:\n        await run("繁中\"with") # await\nmatch = case = awaiting	1:async	1:def	1:nonlocal	1:with	1:await	s:繁中	s:with	c:await	t:match	t:case	t:awaiting
+script.php	PHP	<?php namespace A; trait T {} enum E {} $f = fn() => match($x) {}; "trait"; // fn\nmatching(); ?>	1:namespace	1:trait	1:enum	1:fn	1:match	s:trait	c:fn	t:matching
