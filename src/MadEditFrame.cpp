@@ -9,6 +9,7 @@
 #include "MadEdit/MadEditCommand.h"
 #include "MadEdit/MadEncoding.h"
 #include "MadEdit/MadSyntax.h"
+#include "MadSyntaxFamily.h"
 #include "MadEdit/TradSimp.h"
 #include "MadEditFrame.h"
 #include "MadSearchDialog.h"
@@ -690,6 +691,33 @@ void ApplySyntaxAttributes(MadSyntax *syn)
         me->ApplySyntaxAttributes(syn, true);
     }
     g_MainFrame->Display().RefreshMinimap();
+}
+
+// Only palette changes need to enumerate inherited definitions. Dispatch
+// each title separately so a document containing both JS and TS gets both.
+void ApplySyntaxFamily(MadSyntax *syn, bool preview)
+{
+    ApplySyntaxAttributes(syn);
+    for (size_t i = 0; i < MadSyntax::GetSyntaxCount(); ++i)
+    {
+        const auto title = MadSyntax::GetSyntaxTitle(i);
+        if (MadPreviousSyntax(title) != syn->m_Title ||
+            wxFileExists(MadSyntax::GetAttributeFileByTitle(title))) continue;
+
+        if (preview)
+        {
+            MadSyntax palette(false);
+            palette.m_Title = title;
+            palette.AssignAttributes(syn, true);
+            ApplySyntaxAttributes(&palette);
+        }
+        else
+        {
+            // Without a saved parent palette, children have their own defaults.
+            std::unique_ptr<MadSyntax> saved(MadSyntax::GetSyntaxByTitle(title));
+            ApplySyntaxAttributes(saved.get());
+        }
+    }
 }
 
 void OnEditSelectionChanged(MadEdit *madedit)
@@ -6169,8 +6197,8 @@ void MadEditFrame::OnViewSetFont(wxCommandEvent& event)
         if(font.GetUnderlined()) style |= fsUnderline;
         attr->style = style;
 
-        ApplySyntaxAttributes(syn);
         syn->SaveAttributes();
+        ApplySyntaxFamily(syn, false);
     }
 }
 

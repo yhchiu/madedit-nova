@@ -478,6 +478,54 @@ public:
         }
     }
 
+    static void inheritedPalettes(bool overridden)
+    {
+        using E = MadEmbedded;
+        open("md", "Markdown", "~~~js\n'x'\n~~~\n~~~ts\n'y'\n~~~", {});
+        auto *md = g_ActiveMadEdit;
+        open("vue", "Vue", "<script lang='ts'>'x'</script>", {});
+        auto *vue = g_ActiveMadEdit;
+        open("ts", "TypeScript", "'x'", {});
+        auto *ts = g_ActiveMadEdit;
+        open("jsx", "JSX", "'x'", {});
+        auto *jsx = g_ActiveMadEdit;
+        open("tsx", "TSX", "'x'", {});
+        auto *tsx = g_ActiveMadEdit;
+        auto color = [](MadSyntax *syntax) -> wxColour & { return syntax->GetAttributes(aeString)->color; };
+        auto check = [&](wxColour jsColor, wxColour tsColor) {
+            auto &defs = md->GetSyntax()->m_Embedded->definitions;
+            CHECK(color(defs[E::JavaScript].get()) == jsColor);
+            CHECK(color(defs[E::TypeScript].get()) == tsColor);
+            CHECK(color(vue->GetSyntax()->m_Embedded->definitions[E::TypeScript].get()) == tsColor);
+            CHECK(color(ts->GetSyntax()) == tsColor);
+            CHECK(color(jsx->GetSyntax()) == jsColor && color(tsx->GetSyntax()) == jsColor);
+        };
+        MadHighlightingDialog dialog(g_MainFrame, wxID_ANY);
+        auto *parent = dialog.GetSyntax("JavaScript");
+        const auto original = color(parent), originalTS = color(ts->GetSyntax());
+        const wxColour ink(25, 56, 89);
+        color(parent) = ink;
+        dialog.SetToModifiedSyntax(parent);
+        check(ink, overridden ? originalTS : ink);
+        auto *child = dialog.GetSyntax("TypeScript");
+        CHECK(color(child) == (overridden ? originalTS : ink));
+        color(child) = *wxGREEN;
+        dialog.SetToModifiedSyntax(child);
+        color(parent) = *wxBLUE;
+        dialog.SetToModifiedSyntax(parent);
+        check(*wxBLUE, *wxGREEN);
+        dialog.FreeSyntax(true);
+        check(original, originalTS);
+        parent = dialog.GetSyntax("JavaScript");
+        color(parent) = ink;
+        dialog.SetToModifiedSyntax(parent);
+        dialog.FreeSyntax(false);
+        check(ink, overridden ? originalTS : ink);
+        CHECK(wxFileExists(MadSyntax::GetAttributeFileByTitle("TypeScript")) == overridden);
+        for (auto *editor : {md, vue, ts, jsx, tsx}) verifyReopen(*editor);
+        CHECK(g_MainFrame->ExecuteCommand("menuCloseAll"));
+    }
+
     static void scriptPreferences()
     {
         auto &frame = *g_MainFrame;
@@ -6305,7 +6353,9 @@ public:
                 {
                     MadSyntaxTest::embedded();
                     MadSyntaxTest::inheritedEditing();
+                    MadSyntaxTest::inheritedPalettes(false);
                     MadSyntaxTest::scriptPreferences();
+                    MadSyntaxTest::inheritedPalettes(true);
                 }
                 CallAfter([] { g_MainFrame->Close(); });
                 return wxApp::OnRun();

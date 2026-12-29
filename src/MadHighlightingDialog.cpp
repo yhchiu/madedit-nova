@@ -8,6 +8,7 @@
 #include "MadHighlightingDialog.h"
 #include "MadUtils.h"
 #include "MadEdit/MadSyntax.h"
+#include "MadSyntaxFamily.h"
 #include <wx/colordlg.h>
 
 
@@ -24,6 +25,7 @@
 
 
 extern void ApplySyntaxAttributes(MadSyntax *syn);
+extern void ApplySyntaxFamily(MadSyntax *syn, bool preview);
 
 MadHighlightingDialog *g_HighlightingDialog=NULL;
 
@@ -171,8 +173,9 @@ struct MadHighlightingDialog::SyntaxDraft
     vector<std::pair<MadAttributes *, MadAttributes>> attributes;
     vector<std::pair<wxColour *, wxColour>> colors;
 
-    explicit SyntaxDraft(const wxString &title) : syntax(MadSyntax::GetSyntaxByTitle(title))
+    SyntaxDraft(const wxString &title, MadSyntax *parent) : syntax(MadSyntax::GetSyntaxByTitle(title))
     {
+        if (parent) syntax->AssignAttributes(parent);
         for (int i = aeText; i < aeActiveLine; ++i)
         {
             auto *attr = syntax->GetAttributes(MadAttributeElement(i));
@@ -197,13 +200,6 @@ struct MadHighlightingDialog::SyntaxDraft
         for (const auto &[color, saved] : colors)
             if (*color != saved) return true;
         return false;
-    }
-
-    void Restore()
-    {
-        for (const auto &[attr, saved] : attributes) *attr = saved;
-        for (const auto &[color, saved] : colors) *color = saved;
-        ApplySyntaxAttributes(syntax.get());
     }
 };
 
@@ -858,7 +854,12 @@ MadSyntax *MadHighlightingDialog::GetSyntax(const wxString &title)
         return m_Syntax->syntax.get();
     for (const auto &draft : m_ModifiedSyntax)
         if (draft->syntax->m_Title.CmpNoCase(title) == 0) return draft->syntax.get();
-    m_Syntax = std::make_unique<SyntaxDraft>(title);
+    MadSyntax *parent = nullptr;
+    for (const auto &draft : m_ModifiedSyntax)
+        if (MadPreviousSyntax(title) == draft->syntax->m_Title && draft->Changed() &&
+            !wxFileExists(MadSyntax::GetAttributeFileByTitle(title)))
+            parent = draft->syntax.get();
+    m_Syntax = std::make_unique<SyntaxDraft>(title, parent);
     return m_Syntax->syntax.get();
 }
 
@@ -866,7 +867,12 @@ void MadHighlightingDialog::SetToModifiedSyntax(MadSyntax *syn)
 {
     if (m_Syntax && syn == m_Syntax->syntax.get())
         m_ModifiedSyntax.push_back(std::move(m_Syntax));
-    ApplySyntaxAttributes(syn);// apply syntax attributes to editor
+    for (const auto &draft : m_ModifiedSyntax)
+        if (draft->syntax.get() == syn) ApplySyntaxFamily(syn, draft->Changed());
+    // An unsaved child override takes precedence regardless of edit order.
+    for (const auto &draft : m_ModifiedSyntax)
+        if (MadPreviousSyntax(draft->syntax->m_Title) == syn->m_Title && draft->Changed())
+            ApplySyntaxAttributes(draft->syntax.get());
 }
 
 void MadHighlightingDialog::SetAttrFC(const wxColor &color, const wxString &colorname)
@@ -964,11 +970,16 @@ void MadHighlightingDialog::RepaintKeyword()
 
 void MadHighlightingDialog::FreeSyntax(bool restore)
 {
+    if (!restore)
+        for (const auto &draft : m_ModifiedSyntax)
+            if (draft->Changed()) draft->syntax->SaveAttributes();
+
+    // Resolve inheritance after every write. A child draft may have been
+    // opened while its parent was previewing a palette that was discarded.
     for (const auto &draft : m_ModifiedSyntax)
     {
-        if (!draft->Changed()) continue;
-        if (restore) draft->Restore();
-        else draft->syntax->SaveAttributes();
+        std::unique_ptr<MadSyntax> saved(MadSyntax::GetSyntaxByTitle(draft->syntax->m_Title));
+        ApplySyntaxFamily(saved.get(), false);
     }
     g_Syntax = nullptr;
     g_KeywordInfoTable.clear();
