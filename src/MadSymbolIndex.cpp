@@ -91,7 +91,7 @@ MadSymbols::Language MadSymbolIndex::LanguageFor(const wxString &path)
     const auto ext = wxFileName(path).GetExt().Lower();
     if (ext == "py" || ext == "pyw" || ext == "python") return Language::Python;
     if (ext == "js" || ext == "jsx" || ext == "mjs" || ext == "cjs" ||
-        ext == "ts" || ext == "tsx") return Language::JavaScript;
+        ext == "ts" || ext == "tsx" || ext == "mts" || ext == "cts") return Language::JavaScript;
     static const wxString extensions = " c cc cpp cxx h hh hpp hxx ";
     return extensions.Contains(" " + ext + " ") ? Language::Cxx : Language::Unsupported;
 }

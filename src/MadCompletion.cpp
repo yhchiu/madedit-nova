@@ -1,3 +1,4 @@
+#include "MadScriptSyntax.h"
 #include "MadCompletion.h"
 #include "MadEditFrame.h"
 #include "MadEdit/MadEdit.h"
@@ -73,7 +74,7 @@ void MadCompletion::CollectExternal(MadEdit &editor, const wxString &prefix)
     {
         auto &other = *frame.EditorAt(i);
         open.insert(PathKey(other.GetFileName()));
-        if (&other == &editor || !remaining || other.GetSyntaxTitle() != syntax || !Eligible(frame, other))
+        if (&other == &editor || !remaining || !MadSharedWords(other.GetSyntaxTitle(), syntax) || !Eligible(frame, other))
             continue;
         other.CollectWords(prefix, 4096, 80, words);
         --remaining;

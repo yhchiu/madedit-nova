@@ -1,3 +1,4 @@
+#include "MadScriptSyntax.h"
 #include "MadShortcuts.h"
 #include "MadUtils.h"
 #include "MadEditFrame.h"
@@ -161,16 +162,22 @@ std::optional<wxString> MadShortcuts::Lookup(MadEdit &editor, MadEditShortCut fi
 {
     const auto found = table.find(first);
     if (found == table.end()) return {};
-    const auto active = Current(editor);
-    for (const auto &rule : found->second)
-    {
-        if (second && second != rule.second) continue;
-        if (!rule.when.Matches(active)) continue;
-        if (rule.command.StartsWith("external:") && !frame.External().Available(rule.command)) continue;
-        if (!second && rule.second) return wxString();
-        return rule.command;
-    }
-    return {};
+    auto active = Current(editor);
+    auto match = [&]() -> std::optional<wxString> {
+        for (const auto &rule : found->second)
+        {
+            if (second && second != rule.second) continue;
+            if (!rule.when.Matches(active)) continue;
+            if (rule.command.StartsWith("external:") && !frame.External().Available(rule.command)) continue;
+            if (!second && rule.second) return wxString();
+            return rule.command;
+        }
+        return {};
+    };
+    auto result = match();
+    if (result || !MadInheritsJavaScript(active.syntax)) return result;
+    active.syntax = "JavaScript";
+    return match();
 }
 
 void MadShortcuts::Cancel()

@@ -25,7 +25,7 @@
 
 | 工作單 | 直接前置 | 狀態 |
 | --- | --- | --- |
-| [07 獨立 TypeScript 規則與相容性](issues/07-typescript.md) | 06 | 待辦 |
+| [07 獨立 TypeScript 規則與相容性](issues/07-typescript.md) | 06 | 已實作，安裝版整合測試通過，待組審 |
 | [08 PowerShell](issues/08-powershell.md) | 06 | 待辦 |
 | [09 Rust 與 Go 基礎規則](issues/09-rust-go.md) | 06 | 待辦 |
 | [10 Kotlin 與 Kotlin Script](issues/10-kotlin.md) | 06 | 待辦 |

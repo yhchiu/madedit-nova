@@ -1,3 +1,4 @@
+#include "MadScriptSyntax.h"
 #include "MadSettings.h"
 #include "MadUtils.h"
 #include "MadEditFrame.h"
@@ -127,6 +128,13 @@ MadSettings::Layers MadSettings::Get(MadEditFrame &frame, MadEdit &editor) const
     result.user = user;
     auto lang = languages.find(SyntaxKey(editor.GetSyntaxTitle()));
     if (lang != languages.end()) result.language = lang->second;
+    if (MadInheritsJavaScript(editor.GetSyntaxTitle()))
+    {
+        auto base = languages.find("JavaScript");
+        if (base != languages.end())
+            for (size_t i = 0; i < Count; ++i)
+                if (!result.language[i]) result.language[i] = base->second[i];
+    }
     const auto doc = documents.find(editor.Document().Id());
     if (doc != documents.end())
     {
@@ -254,15 +262,19 @@ bool MadSettings::Commit(MadEditFrame &frame, MadEdit &editor, const Layers &lay
     {
         const auto key = SyntaxKey(syntax);
         WriteValues(*frame.m_Config, languageRoot + key + "/", before.language, layers.language);
-        if (layers.language == Values{}) languages.erase(key);
-        else languages[key] = layers.language;
+        // Do not materialize inherited fields as explicit overrides.
+        auto &stored = languages[key];
+        for (size_t i = 0; i < Count; ++i)
+            if (before.language[i] != layers.language[i]) stored[i] = layers.language[i];
+        if (stored == Values{}) languages.erase(key);
     }
     documents[editor.Document().Id()].local = layers.document;
     for (int i = 0; i < frame.OpenedFileCount(); ++i)
     {
         auto &other = *frame.EditorAt(i);
         if (&other == &editor || before.user != layers.user ||
-            (before.language != layers.language && other.GetSyntaxTitle() == syntax) ||
+            (before.language != layers.language && (other.GetSyntaxTitle() == syntax ||
+                (syntax == "JavaScript" && MadInheritsJavaScript(other.GetSyntaxTitle())))) ||
             (projectChanged && !frame.Workspace().Relative(other.GetFileName()).empty()))
             Update(frame, other, true);
     }

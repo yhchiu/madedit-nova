@@ -366,6 +366,7 @@ madedit_nova_SOURCES = src/MadAboutDialog.cpp \
 	src/MadWorkspace.cpp \
 	src/MadPerformance.h \
 	src/MadProject.h \
+	src/MadScriptSyntax.h \
 	src/MadSettings.h \
 	src/MadPaths.h \
 	src/MadShortcuts.h \

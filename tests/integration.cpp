@@ -99,6 +99,45 @@ public:
         CHECK(syntax->GetAttributes(aeText)->bgcolor == paper);
     }
 
+    static void scriptPreferences()
+    {
+        auto &frame = *g_MainFrame;
+        auto &config = *frame.m_Config;
+        config.Write("/EditingLanguages/JavaScript/TabColumns", 3L);
+        config.Write("/EditingLanguages/TypeScript/IndentColumns", 5L);
+        config.Write("/Snippets/JavaScript/alias", "legacy");
+        frame.Settings().Load(config);
+        CHECK(frame.Shortcuts().Save("syntax=JavaScript | Ctrl-9 | menuColumnMode").empty());
+        const auto stroke = StringToShortCut("Ctrl-9");
+        frame.OpenFile("", false);
+        auto &edit = *g_ActiveMadEdit;
+        edit.SetSyntax("JavaScript");
+        const wxColour old(20, 40, 60);
+        edit.GetSyntax()->GetAttributes(aeString)->color = old;
+        edit.GetSyntax()->SaveAttributes();
+        edit.SetSyntax("TypeScript");
+        frame.Settings().Update(frame, edit, true);
+        CHECK(edit.GetTabColumns() == 3 && edit.GetIndentColumns() == 5);
+        CHECK(edit.GetSyntax()->GetAttributes(aeString)->color == old);
+        wxFileOffset from = 0;
+        CHECK(edit.Completions(true, from).at("alias") == "legacy");
+        CHECK(frame.Shortcuts().Lookup(edit, stroke, 0) == "menuColumnMode");
+        config.Write("/Snippets/TypeScript/alias", "specific");
+        CHECK(edit.Completions(true, from).at("alias") == "specific");
+        CHECK(frame.Shortcuts().Save("syntax=JavaScript | Ctrl-9 | menuColumnMode\n"
+                                     "syntax=TypeScript | Ctrl-9 | menuTextMode").empty());
+        CHECK(frame.Shortcuts().Lookup(edit, stroke, 0) == "menuTextMode");
+        edit.GetSyntax()->GetAttributes(aeString)->color = *wxRED;
+        edit.GetSyntax()->SaveAttributes();
+        edit.SetSyntax("JavaScript");
+        CHECK(edit.GetSyntax()->GetAttributes(aeString)->color == old);
+        CHECK(edit.Completions(true, from).at("alias") == "legacy");
+        CHECK(frame.Shortcuts().Lookup(edit, stroke, 0) == "menuColumnMode");
+        edit.SetSyntax("TypeScript");
+        CHECK(edit.GetSyntax()->GetAttributes(aeString)->color == *wxRED);
+        CHECK(frame.ExecuteCommand("menuCloseAll"));
+    }
+
     // Each row specifies a file name, title, source and optional ordered
     // style checks. Numeric styles refer to the existing keyword groups.
     static void fixtures()
@@ -5696,6 +5735,7 @@ public:
             if (wxGetenv("MADEDIT_SYNTAX_CASES"))
             {
                 MadSyntaxTest::fixtures();
+                if (wxFileExists("binary.plist")) MadSyntaxTest::scriptPreferences();
                 CallAfter([] { g_MainFrame->Close(); });
                 return wxApp::OnRun();
             }

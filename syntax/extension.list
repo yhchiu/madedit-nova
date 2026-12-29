@@ -66,7 +66,7 @@ js	syntax_javascript.syn
 jsx	syntax_javascript.syn
 mjs	syntax_javascript.syn
 cjs	syntax_javascript.syn
-ts	syntax_javascript.syn
+ts	syntax_typescript.syn
 tsx	syntax_javascript.syn
 json	syntax_json.syn
 
@@ -150,3 +150,5 @@ jsonl	syntax_json.syn
 ndjson	syntax_json.syn
 geojson	syntax_json.syn
 webmanifest	syntax_json.syn
+mts	syntax_typescript.syn
+cts	syntax_typescript.syn

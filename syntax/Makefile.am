@@ -44,6 +44,7 @@ syntax_DATA =	extension.list \
 	syntax_vhdl.syn \
 	syntax_x86asm.syn \
 	syntax_yaml.syn \
+	syntax_typescript.syn \
 	syntax_xml.syn
 
 EXTRA_DIST = $(syntax_DATA)

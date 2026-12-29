@@ -66,3 +66,8 @@ Dockerfile.dev	Plain Text	FROM scratch
 .env.local	Plain Text	A=B
 =Gemfile.lock	Plain Text	<empty>
 invalid-python	Plain Text	#!/usr/bin/env python3.-1
+types.ts	TypeScript	type Map<T> = { readonly [K in keyof T]: T[K] }; x satisfies Map<string>;	1:type	1:readonly	1:keyof	1:satisfies	5:string
+api.d.ts	TypeScript	declare interface Foo<T> { name: string; }	1:declare	1:interface	5:string
+api.mts	TypeScript	type X<T> = T extends infer R ? R : never	1:infer	5:never
+api.cts	TypeScript	export const n: number = 42	1:export	5:number	n:42
+view.tsx	JavaScript	const x = 1;	1:const

@@ -5,6 +5,7 @@
 // Licence:     GPL
 ///////////////////////////////////////////////////////////////////////////////
 
+#include "../MadScriptSyntax.h"
 #include "MadEdit.h"
 #include "../MadNavigation.h"
 #include "../MadSettings.h"
@@ -2348,6 +2349,7 @@ std::map<wxString, wxString> MadEdit::Completions(bool snippets, wxFileOffset &f
             }
         };
         read("/Snippets");
+        if (MadInheritsJavaScript(GetSyntaxTitle())) read("/Snippets/JavaScript");
         read("/Snippets/" + MadSettings::SyntaxKey(GetSyntaxTitle()));
         m_Config->SetPath(path);
         if (!prefix.empty())
