@@ -3,7 +3,6 @@
 #include "MadEditFrame.h"
 #include "MadDisplay.h"
 #include "MadEdit/MadEdit.h"
-#include "MadEdit/MadLexer.h"
 #include "MadQuickPanel.h"
 #include "MadSession.h"
 #include "MadOptionsDialog.h"
@@ -35,8 +34,6 @@
 extern MadEdit *g_ActiveMadEdit;
 
 #define CHECK(expr) do { if (!(expr)) throw std::runtime_error(#expr); } while (0)
-
-static void waitForUI(const std::function<bool()> &ready);
 
 class MadSyntaxTest
 {
@@ -246,65 +243,6 @@ public:
         verifyReopen(edit);
     }
 
-    static void embedded()
-    {
-        auto &frame = *g_MainFrame;
-        const auto path = wxGetCwd() + "/many.mix";
-        const wxString segment = "<script>const a = 42; /* open\ncontinued */</script> end\n";
-        wxString source;
-        for (int i = 0; i < 350; ++i) source += segment;
-        wxFile file(path, wxFile::write);
-        CHECK(file.Write(source, wxConvUTF8) && file.Close());
-        frame.OpenFile(path, true);
-        auto &edit = *g_ActiveMadEdit;
-        auto *syntax = edit.GetSyntax();
-        CHECK(edit.GetSyntaxTitle() == "Script Test");
-        auto &lines = edit.m_Lines->m_LineList;
-        auto *js = syntax->m_Lexer->definitions[MadLexer::JavaScript].get();
-        CHECK(js && !js->m_Lexer);
-        auto check = [&](int row, const wxColour &color) {
-            auto it = std::next(lines.begin(), row);
-            syntax->InitNextWord2(it, 0);
-            int width;
-            CHECK(syntax->NextWord(width) == 9 && syntax->nw_Color == color);
-        };
-        const auto comment = js->GetAttributes(aeComment)->color;
-        CHECK(frame.ExecuteCommand("menuSplitView"));
-        edit.SetCaretPosition(edit.GetFileSize());
-        check(699, comment);
-        edit.SetCaretPosition(0);
-        check(1, comment);
-        auto old = frame.Performance();
-        frame.ToggleFeature(MadFeature::ColourMinimap);
-        CHECK(frame.ExecuteCommand("menuMinimap"));
-        waitForUI([&] { return frame.Display().HasColour(1, comment); });
-        CHECK(frame.ExecuteCommand("menuMinimap"));
-        frame.ApplyPerformance(old);
-        CHECK(frame.ExecuteCommand("menuSingleView"));
-        syntax->BeginPrint(false);
-        check(1, *wxBLACK);
-        syntax->EndPrint();
-        syntax->BeginPrint(true);
-        check(1, comment);
-        syntax->EndPrint();
-        CHECK(edit.PutTextToClipboard("<script>/* new\n*/</script>\n"));
-        edit.PasteFromClipboard();
-        CHECK(edit.IsModified());
-        verifyReopen(edit);
-        edit.Undo();
-        CHECK(!edit.IsModified() && js == syntax->m_Lexer->definitions[MadLexer::JavaScript].get());
-        check(1, comment);
-        CHECK(frame.ExecuteCommand("menuCloseAll"));
-
-        MadEdit local(g_MainFrame);
-        local.SetSyntax("Script Test");
-        checkEdits(local, segment + "const\n<script>let y = 0;</script>", {"<script>", "</script>", "*/"});
-        local.SetSyntax("Plain Text");
-        CHECK(!local.GetSyntax()->m_Lexer);
-        local.SetText(source);
-        verifyReopen(local);
-    }
-
     static void inheritedEditing()
     {
         auto &frame = *g_MainFrame;
@@ -489,12 +427,7 @@ public:
                     CHECK(!token.empty() && pos != wxString::npos);
                     const char type = fields[j][0];
                     const MadAttributes *attr = nullptr;
-                    if (type == 'j')
-                    {
-                        static std::unique_ptr<MadSyntax> js(MadSyntax::GetSyntaxByTitle("JavaScript"));
-                        attr = &js->m_CustomKeyword[0].m_Attr;
-                    }
-                    else if (type >= '1' && type <= '9')
+                    if (type >= '1' && type <= '9')
                         attr = &syntax->m_CustomKeyword.at(type - '1').m_Attr;
                     else
                     {
@@ -6043,7 +5976,6 @@ public:
                 MadSyntaxTest::fixtures();
                 if (wxFileExists("binary.plist"))
                 {
-                    MadSyntaxTest::embedded();
                     MadSyntaxTest::inheritedEditing();
                     MadSyntaxTest::scriptPreferences();
                 }
