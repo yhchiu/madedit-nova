@@ -21,5 +21,18 @@ if command -v git >/dev/null; then
 fi
 tests=$(cd "$(dirname "$0")" && pwd)
 cd "$work/app"
+if [ "${1:-}" = syntax ]; then
+    export MADEDIT_SYNTAX_CASES=1
+    cp "$tests/syntax-cases.tsv" .
+    xvfb-run -a ./madedit-integration
+    mkdir -p "$XDG_DATA_HOME/madedit-nova/syntax"
+    printf '%s\n' 'inl syntax_python.syn' 'ini syntax_python.syn' > "$XDG_DATA_HOME/madedit-nova/syntax/extension.list"
+    mkdir overrides
+    cd overrides
+    export XDG_CONFIG_HOME="$work/override-config"
+    printf 'api.inl\tPython\tpass\nuser.ini\tPython\tpass\n' > syntax-cases.tsv
+    xvfb-run -a ../madedit-integration
+    exit 0
+fi
 xvfb-run -a ./madedit-integration
 python3 "$tests/manual.py" --keys factory-keys.tsv

@@ -1,0 +1,33 @@
+# File, detected title, UTF-8 input and ordered style checks (tab separated).
+sample.bash	UNIX Shell Script	echo hello
+sample.zsh	UNIX Shell Script	echo hello
+sample.ksh	UNIX Shell Script	echo hello
+sample.pyi	Python	def f(): ...
+sample.ipp	C/C++	int x;
+sample.tpp	C/C++	int x;
+sample.inl	C/C++	int x;
+sample.ixx	C/C++	int x;
+sample.csx	C#	var x = 1;
+sample.ddl	SQL	SELECT x;
+sample.dml	SQL	SELECT x;
+sample.mdown	Markdown	## Title
+sample.mkd	Markdown	## Title
+sample.mkdn	Markdown	## Title
+sample.mdtxt	Markdown	## Title
+sample.svg	XML	<root/>
+sample.xsd	XML	<root/>
+sample.xsl	XML	<root/>
+sample.xslt	XML	<root/>
+sample.xhtml	XML	<root/>
+sample.jsonl	JSON	{"a":1}\n{"b":true}	n:1	1:true
+sample.ndjson	JSON	{"a":1}\n{"b":true}	n:1	1:true
+sample.geojson	JSON	{"a":1}\n{"b":true}	n:1	1:true
+sample.webmanifest	JSON	{"a":1}\n{"b":true}	n:1	1:true
+Gemfile	Ruby	gem "test"
+Rakefile	Ruby	gem "test"
+case.PyI	Python	pass
+unknown.zztest	Plain Text	unknown
+.hidden	Plain Text	value
+file.plist	XML	<?xml version="1.0"?>
+other.plist	Plain Text	bplist00
+empty.jsonl	JSON	<empty>

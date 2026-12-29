@@ -2,3 +2,6 @@
 
 makefile	syntax_conf.syn
 CMakeLists	syntax_conf.syn
+
+Gemfile	syntax_ruby.syn
+Rakefile	syntax_ruby.syn

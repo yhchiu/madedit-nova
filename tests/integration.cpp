@@ -20,6 +20,8 @@
 #endif
 
 #include <wx/file.h>
+#include <wx/textfile.h>
+#include <map>
 #include <wx/choice.h>
 #include <wx/modalhook.h>
 #include <wx/msgdlg.h>
@@ -94,6 +96,102 @@ public:
         CHECK(syntax->DisplayAttributes(aeText)->bgcolor == *wxWHITE);
         syntax->EndPrint();
         CHECK(syntax->GetAttributes(aeText)->bgcolor == paper);
+    }
+
+    // Each row specifies a file name, title, source and optional ordered
+    // style checks. Numeric styles refer to the existing keyword groups.
+    static void fixtures()
+    {
+        wxTextFile rows;
+        CHECK(rows.Open("syntax-cases.tsv", wxConvUTF8));
+        CHECK(wxMkdir("samples") && wxMkdir("saved"));
+        for (size_t i = 0; i < rows.GetLineCount(); ++i)
+        {
+            if (rows[i].empty() || rows[i].StartsWith("#")) continue;
+            auto fields = wxSplit(rows[i], '\t', 0);
+            CHECK(fields.size() >= 3);
+            auto name = fields[0], title = fields[1], text = fields[2];
+            if (text == "<empty>") text.clear();
+            text.Replace("\\n", "\n");
+            text.Replace("\\t", "\t");
+            const auto path = wxGetCwd() + "/samples/" + name;
+            wxFile file(path, wxFile::write);
+            CHECK(file.IsOpened() && (text.empty() || file.Write(text, wxConvUTF8)) && file.Close());
+            g_MainFrame->OpenFile(path, true);
+            auto &edit = *g_ActiveMadEdit;
+            CHECK(edit.GetFileName() == path);
+            if (edit.GetSyntaxTitle() != title)
+                throw std::runtime_error((name + " expected " + title + ", got " + edit.GetSyntaxTitle()).ToStdString());
+
+            auto verify = [&] {
+                auto *syntax = edit.GetSyntax();
+                wxString actual;
+                std::vector<wxColour> colors;
+                std::vector<bool> bold;
+                auto &lines = edit.m_Lines->m_LineList;
+                for (auto line = lines.begin(); line != lines.end(); ++line)
+                {
+                    if (line != lines.begin()) {
+                        actual += '\n';
+                        colors.emplace_back();
+                        bold.push_back(false);
+                    }
+                    syntax->InitNextWord2(line, 0);
+                    int width;
+                    while (int count = syntax->NextWord(width))
+                    {
+                        for (int j = 0; j < count; ++j)
+                            actual += wxChar(syntax->nw_Word[j]);
+                        colors.insert(colors.end(), count, syntax->nw_Color);
+                        bold.insert(bold.end(), count, syntax->nw_Font->GetWeight() == wxFONTWEIGHT_BOLD);
+                    }
+                }
+                CHECK(actual == text);
+                size_t start = 0;
+                for (size_t j = 3; j < fields.size(); ++j)
+                {
+                    auto token = fields[j].Mid(2);
+                    token.Replace("\\t", "\t");
+                    const auto pos = text.find(token, start);
+                    CHECK(!token.empty() && pos != wxString::npos);
+                    const char type = fields[j][0];
+                    const MadAttributes *attr = nullptr;
+                    if (type >= '1' && type <= '9')
+                        attr = &syntax->m_CustomKeyword.at(type - '1').m_Attr;
+                    else
+                    {
+                        static const std::map<char, MadAttributeElement> styles = {
+                            {'t', aeText}, {'s', aeString}, {'n', aeNumber}, {'a', aeSpecialWord},
+                            {'h', aeDirective}, {'c', aeComment}, {'d', aeDelimiter}, {'w', aeSpace}
+                        };
+                        attr = syntax->GetAttributes(styles.at(type));
+                    }
+                    start = pos + token.size();
+                    for (size_t k = pos; k < start; ++k)
+                        if (colors[k] != attr->color ||
+                            (text[k] != '\t' && bold[k] != bool(attr->style & fsBold)))
+                            throw std::runtime_error((name + " wrong style for " + fields[j] +
+                                " at " + wxString::Format("%zu", k)).ToStdString());
+                }
+            };
+            verify();
+            edit.SetCaretPosition(0);
+            edit.ProcessCommand('x');
+            edit.Undo();
+            verify();
+            edit.SetSyntax(title == MadPlainTextTitle ? "C/C++" : MadPlainTextTitle);
+            edit.SetSyntax(title);
+            CHECK(edit.GetSyntaxTitle() == title);
+            verify();
+            const auto saved = wxGetCwd() + "/saved/" + name;
+            CHECK(edit.SaveToFile(saved));
+            CHECK(g_MainFrame->ExecuteCommand("menuCloseAll"));
+            g_MainFrame->OpenFile(saved, true);
+            CHECK(g_ActiveMadEdit->GetSyntaxTitle() == title);
+            wxString copy;
+            g_ActiveMadEdit->GetText(copy);
+            CHECK(copy == text && g_MainFrame->ExecuteCommand("menuCloseAll"));
+        }
     }
 
     static void run()
@@ -5570,6 +5668,12 @@ public:
             auto developer = g_MainFrame->Performance();
             developer.Select(MadPerformanceMode::Developer);
             g_MainFrame->ApplyPerformance(developer);
+            if (wxGetenv("MADEDIT_SYNTAX_CASES"))
+            {
+                MadSyntaxTest::fixtures();
+                CallAfter([] { g_MainFrame->Close(); });
+                return wxApp::OnRun();
+            }
             testDesktopIcon();
             MadSyntaxTest::run();
             testTasks();

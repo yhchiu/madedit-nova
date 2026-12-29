@@ -9,3 +9,5 @@ src/*.wxform whitespace=cr-at-eol
 devcpp/*.dev whitespace=cr-at-eol
 vc*/*.vcproj whitespace=cr-at-eol
 vc*/*.sln whitespace=cr-at-eol
+syntax/filename.list whitespace=cr-at-eol
+syntax/*.syn whitespace=cr-at-eol
