@@ -1,4 +1,16 @@
-# format: [filename][spaces][syn file]
+# Plain names match stems. Prefix a full filename with = for an exact match.
 
 makefile	syntax_conf.syn
-CMakeLists	syntax_conf.syn
+=CMakeLists.txt	syntax_conf.syn
+=Gemfile	syntax_ruby.syn
+=Rakefile	syntax_ruby.syn
+=.bashrc	syntax_sh.syn
+=.bash_profile	syntax_sh.syn
+=.bash_login	syntax_sh.syn
+=.bash_logout	syntax_sh.syn
+=.zshrc	syntax_sh.syn
+=.zprofile	syntax_sh.syn
+=.zlogin	syntax_sh.syn
+=.zshenv	syntax_sh.syn
+=.profile	syntax_sh.syn
+=.kshrc	syntax_sh.syn

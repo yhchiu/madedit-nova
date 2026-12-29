@@ -11,3 +11,4 @@ vc*/*.vcproj whitespace=cr-at-eol
 vc*/*.sln whitespace=cr-at-eol
 syntax/filename.list whitespace=cr-at-eol
 syntax/*.syn whitespace=cr-at-eol
+syntax/firstline.list whitespace=cr-at-eol

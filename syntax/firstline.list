@@ -1,14 +1,18 @@
-# format: [line (sub)string][spaces][syn file]
+# An @ prefix matches an exact shebang interpreter. Other keys match substrings.
 
-bin/sh		syntax_sh.syn
-bin/bash	syntax_sh.syn
+@sh	syntax_sh.syn
+@bash	syntax_sh.syn
+@zsh	syntax_sh.syn
+@ksh	syntax_sh.syn
+@python	syntax_python.syn
+@python2	syntax_python.syn
+@python3	syntax_python.syn
+@make	syntax_conf.syn
+@awk	syntax_awk.syn
+@perl	syntax_perl.syn
+@ruby	syntax_ruby.syn
+
 ?xml		syntax_xml.syn
-bin/make	syntax_conf.syn
-bin/awk		syntax_awk.syn
-bin/perl	syntax_perl.syn
-bin/python	syntax_python.syn
-bin/ruby	syntax_ruby.syn
-
 <!DOCTYPE	syntax_html.syn
 <html		syntax_html.syn
 <HTML		syntax_html.syn

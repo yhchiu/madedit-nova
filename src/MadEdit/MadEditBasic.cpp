@@ -15,6 +15,7 @@
 #include <wx/clipbrd.h>
 
 #include <wx/filename.h>
+#include "MadSyntaxDetection.h"
 
 
 #ifdef _DEBUG
@@ -3102,8 +3103,8 @@ void MadEdit::RestoreDraft(MadSessionTab &tab, bool allowOriginal)
     if (!doc.path.empty())
     {
         wxFileName name(doc.path);
-        std::unique_ptr<MadSyntax> syntax(MadSyntax::GetSyntaxByExt(name.GetExt()));
-        if (!syntax) syntax.reset(MadSyntax::GetSyntaxByFileName(name.GetName()));
+        std::unique_ptr<MadSyntax> syntax(MadDetectSyntax(name, doc.bytes.data(),
+            int(std::min<size_t>(doc.bytes.size(), 4096))));
         if (syntax) SetSyntax(syntax->m_Title);
         if (allowOriginal && tab.disk.Matches(doc.path))
         {

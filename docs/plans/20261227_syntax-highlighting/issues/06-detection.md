@@ -8,6 +8,10 @@
 
 ## 驗收
 
-- [ ] 測試 `#!/usr/bin/env python3`、`#!/usr/bin/env bash`、直接路徑、含空行、相似名稱及一般文字反例。驗證 `.bashrc`、`.zshrc`、`.profile` 和 `CMakeLists.txt`，為後續的 `.env.local`、`Dockerfile.dev`、特定 JSON 設定檔準備衝突測試。
-- [ ] 核對載入、空檔、另存及個人覆寫。不得為辨識多讀整份檔案或在輸入時重跑。若牽涉引擎，實作前檢查設計，完成後做第一階段累積驗收。
+- [x] 測試 `#!/usr/bin/env python3`、`#!/usr/bin/env bash`、直接路徑、含空行、相似名稱及一般文字反例。驗證 `.bashrc`、`.zshrc`、`.profile` 和 `CMakeLists.txt`，為後續的 `.env.local`、`Dockerfile.dev`、特定 JSON 設定檔準備衝突測試。
+- [x] 核對載入、空檔、另存及個人覆寫。不得為辨識多讀整份檔案或在輸入時重跑。若牽涉引擎，實作前檢查設計，完成後做第一階段累積驗收。
 - [ ] 核對固定成本與功能相容性，效能樣本併入 [工作單 14 的本機量測](../spec.md#本輪適用方式)。
+
+## 驗證紀錄
+
+副檔名優先，首行只看既有前綴，再查完整檔名與舊檔名表。`@` 比對解譯器，`=` 比對完整名稱，個人表優先。只在載入、空檔及草稿還原時查詢。未增加逐字、逐行或繪圖工作。安裝、另存重開、個人覆寫及 Hot Exit 通過。已測 Gemfile.lock、`.env.json`、`Dockerfile.dev`、`tsconfig.json` 等衝突，後兩類的專用規則由 12、13 接手。

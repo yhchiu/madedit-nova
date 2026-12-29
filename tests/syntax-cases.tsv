@@ -45,3 +45,22 @@ escapes.css	CSS	.a {content:"x\"grid"; gap:1rem;}\n.b {display:grid; color:var(-
 colors.py	Python	True False None	2:True	2:False	2:None
 colors.java	Java	Thread.yield(); open();	3:yield	3:open
 colors.html	HTML	<table summary="note">	7:summary
+.bashrc	UNIX Shell Script	echo ok
+.zshrc	UNIX Shell Script	<empty>
+.profile	UNIX Shell Script	# startup
+.bash_profile	UNIX Shell Script	export a=b
+Gemfile	Ruby	"gem"	s:gem
+Rakefile	Ruby	<empty>
+CMakeLists.txt	UNIX Configuration	<empty>
+script	Python	\n \n#!/usr/bin/env python3\npass	1:pass
+python-tool	Python	#!/usr/bin/python3.11 -u\npass
+shell	UNIX Shell Script	#!/usr/bin/env bash
+direct	UNIX Shell Script	#!/bin/bash -e
+similar	Plain Text	#!/bin/bashful
+similar2	Plain Text	#!/usr/bin/env python30
+ordinary	Plain Text	example /usr/bin/python
+.env.json	JSON	{"name":1}
+settings.json	JSON	{}
+tsconfig.json	JSON	{}
+Dockerfile.dev	Plain Text	FROM scratch
+.env.local	Plain Text	A=B

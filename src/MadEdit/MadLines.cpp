@@ -10,6 +10,7 @@
 #include "MadSyntax.h"
 #include "MadEdit.h"
 #include <wx/filename.h>
+#include "MadSyntaxDetection.h"
 
 #ifdef _DEBUG
 #include <crtdbg.h>
@@ -2915,15 +2916,8 @@ bool MadLines::LoadFromFile(const wxString &filename, const wxString &encoding)
         delete m_Syntax;
 
         wxFileName fn(filename);
-        m_Syntax = MadSyntax::GetSyntaxByExt(fn.GetExt());
-        if(m_Syntax==NULL)
-        {
-            m_Syntax = MadSyntax::GetSyntaxByFileName(fn.GetName());
-            if(m_Syntax==NULL)
-            {
-                m_Syntax = MadSyntax::GetSyntaxByTitle(MadPlainTextTitle);
-            }
-        }
+        m_Syntax = MadDetectSyntax(fn);
+        if (!m_Syntax) m_Syntax = MadSyntax::GetSyntaxByTitle(MadPlainTextTitle);
 
         wxFont *font=m_MadEdit->m_TextFont;
         m_Syntax->InitNextWord1(m_MadEdit->m_Lines, m_MadEdit->m_WordBuffer, m_MadEdit->m_WidthBuffer, font->GetFaceName(), font->GetPointSize(), font->GetFamily());
@@ -3010,19 +3004,8 @@ bool MadLines::LoadFromFile(const wxString &filename, const wxString &encoding)
     else
     {
         wxFileName fn(filename);
-        m_Syntax = MadSyntax::GetSyntaxByExt(fn.GetExt());
-        if(m_Syntax==NULL)
-        {
-            m_Syntax = MadSyntax::GetSyntaxByFirstLine(buf, s);
-            if(m_Syntax==NULL)
-            {
-                m_Syntax = MadSyntax::GetSyntaxByFileName(fn.GetName());
-                if(m_Syntax==NULL)
-                {
-                    m_Syntax = MadSyntax::GetSyntaxByTitle(MadPlainTextTitle);
-                }
-            }
-        }
+        m_Syntax = MadDetectSyntax(fn, buf, s);
+        if (!m_Syntax) m_Syntax = MadSyntax::GetSyntaxByTitle(MadPlainTextTitle);
     }
 
     wxFont *font=m_MadEdit->m_TextFont;
