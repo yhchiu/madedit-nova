@@ -349,6 +349,37 @@ public:
         edit.SetEditMode(emTextMode);
         CHECK(syntax->m_Embedded);
         CHECK(frame.ExecuteCommand("menuCloseAll"));
+
+        open("tsx", "TSX", "x\nabcdef\nx\nconst r = /\\{x\\}/;", {});
+        auto &column = *g_ActiveMadEdit;
+        column.SetEditMode(emColumnMode);
+        column.SetCaretPosition(1);
+        column.ProcessCommand(ecRight);
+        column.ProcessCommand(ecRight);
+        frame.ApplyPerformance(basic);
+        CHECK(column.m_CaretPos.extraspaces == 2);
+        column.ProcessCommand('z');
+        wxString text;
+        column.GetText(text);
+        CHECK(text.StartsWith("x  z"));
+        column.Undo();
+        column.SetCaretPosition(1);
+        column.ProcessCommand(ecRight);
+        column.ProcessCommand(ecSelDown);
+        column.ProcessCommand(ecSelDown);
+        column.ProcessCommand(ecSelRight);
+        const auto left = column.m_SelLeftXPos, right = column.m_SelRightXPos;
+        CHECK(left > 0 && right > left);
+        frame.ApplyPerformance(previous);
+        CHECK(column.m_Selection && column.m_SelLeftXPos == left && column.m_SelRightXPos == right);
+        column.SetEditMode(emTextMode);
+        column.SetCaretPosition(column.LineStart(3) + 12);
+        CHECK(column.m_RightBrace_rowid == 3);
+        frame.ApplyPerformance(basic);
+        CHECK(column.m_RightBrace_rowid == -1);
+        frame.ApplyPerformance(previous);
+        CHECK(column.m_RightBrace_rowid == 3);
+        CHECK(frame.ExecuteCommand("menuCloseAll"));
     }
 
     static void incrementalPaint()

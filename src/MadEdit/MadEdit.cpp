@@ -3130,13 +3130,31 @@ void MadEdit::ReformatAll(bool highlightingOnly)
     m_ValidPos_rowid=0;
     m_ValidPos_pos=0;
 
+    if (highlightingOnly)
+    {
+        // Reformat can rebuild fragments of long lines. Rebind iterators
+        // without losing virtual columns or moving the viewport.
+        auto rebind = [this](MadCaretPos &caret) {
+            wxFileOffset offset;
+            GetLineByLine(caret.iter, offset, caret.lineid);
+        };
+        rebind(m_CaretPos);
+        if (m_Selection)
+        {
+            rebind(m_SelectionPos1);
+            rebind(m_SelectionPos2);
+        }
+        FindBracePairUnderCaretPos();
+        return;
+    }
+
     m_UpdateValidPos=-1;
 
     UpdateCaretByPos(m_CaretPos, m_ActiveRowUChars, m_ActiveRowWidths, m_CaretRowUCharPos);
 
     m_UpdateValidPos=0;
 
-    if(!InPrinting() && !highlightingOnly)
+    if(!InPrinting())
     {
         AppearCaret();
         UpdateScrollBarPos();
