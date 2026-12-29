@@ -1,0 +1,7 @@
+Title=CSV
+Delimiter=,
+StringChar="
+SpaceColor=DarkCyan
+DelimiterColor=DarkCyan
+StringColor=Maroon
+NumberColor=Blue

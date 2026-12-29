@@ -68,6 +68,9 @@ syntax_DATA =	extension.list \
 	syntax_terraform.syn \
 	syntax_proto.syn \
 	syntax_systemverilog.syn \
+	syntax_log.syn \
+	syntax_csv.syn \
+	syntax_tsv.syn \
 	syntax_xml.syn
 
 EXTRA_DIST = $(syntax_DATA)

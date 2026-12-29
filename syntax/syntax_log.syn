@@ -1,0 +1,18 @@
+Title=Log
+CaseSensitive=No
+NumberColor=SlateGray
+
+[1.Information]
+Color=DarkGreen
+Style=Bold
+Keyword=trace debug info notice verbose
+
+[2.Warning]
+Color=DarkOrange
+Style=Bold
+Keyword=warn warning
+
+[3.Error]
+Color=Red
+Style=Bold
+Keyword=err error fatal critical crit alert emergency emerg panic severe

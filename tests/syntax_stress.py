@@ -7,7 +7,7 @@ from pathlib import Path
 import syntax_performance as bench
 
 
-def fixtures():
+def fixtures(stage):
     # The first snapshot predates these stress cases. Never merge them
     # into the shared series or imply a measurement on the initial build.
     workloads = {
@@ -24,16 +24,31 @@ def fixtures():
         'ini_config': ('many.ini', '[section]\nname = "sample"', 'type'),
         'kotlin_script': ('many.kt', 'data class X(val value: Int)', 'type'),
     }
+    if stage >= 19:
+        workloads.update({
+            'swift_types': ('view.swift', 'let a: Int? = nil', 'type'),
+            'dart_async': ('main.dart', 'void f() async { await g(); }', 'type'),
+            'r_vector': ('vector.R', 'v <- c(' + '1,2,' * 256 + '3)', 'type'),
+            'zig_expr': ('value.zig', 'const x = @as(u32, 1);', 'type'),
+            'styles': ('style.scss', '.item' * 100 + ' { ' * 12 + 'color: #bbb;' + ' }' * 12, 'type'),
+            'queries': ('query.gql', 'query App { item { id name } }', 'type'),
+            'hcl_config': ('plan.tf', 'variable "n" { type = number }', 'type'),
+            'schema': ('data.proto', 'message Id { uint64 id = 1; }', 'type'),
+            'hardware': ('chip.sv', 'always_ff @(posedge clk) q <= d;', 'type'),
+            'tabular': ('report.tsv', 'a\t\t"entry"\t42', 'disk'),
+        })
     cases = {}
     for key, (filename, line, action) in workloads.items():
         row = (line + '\n').encode()
         cases[key] = filename, row * (1048576 // len(row) + 1), action
+    if stage >= 19:
+        cases['open_csv'] = 'open.csv', b'"field' + (b',,' * 128 + b'line\n') * 4096, 'type'
     return cases
 
 
 def observe(package):
     version = bench.identity(package)
-    cases = fixtures()
+    cases = fixtures(int(package.name))
     data, languages = {}, {}
     for key, case in cases.items():
         print(key, flush=True)

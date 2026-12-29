@@ -131,3 +131,7 @@ top.sv	SystemVerilog	interface bus; logic a; always_ff @(posedge clk) a <= 1'b0;
 defs.svh	SystemVerilog	`define WIDTH 8\nlogic clk;	h:define	1:logic
 legacy.v	Verilog	module top;
 legacy.vhd	VHDL	entity top
+trace.log	Log	12:34:56 [INFO] 正常\nwarn ERROR Fatal errormsg	n:12	1:INFO	2:warn	3:ERROR	3:Fatal	t:errormsg
+data.csv	CSV	,,"a,b","a""b",繁中,\n"one\ntwo",end	d:,,	s:a,b	s:a""b	t:繁中	s:one	s:two	d:,	t:end
+bad.csv	CSV	"missing\nstill open	s:missing	s:still
+data.tsv	TSV	first\t\t"quoted,field"\t末	w:\t	w:\t	s:quoted,field	w:\t	t:末
