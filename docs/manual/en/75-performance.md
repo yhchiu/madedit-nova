@@ -6,12 +6,26 @@ Choose Tools → Options → Performance and confirm with OK. To diagnose a slow
 
 | Preset | What runs |
 | --- | --- |
-| Lightweight | New profile default. All optional features here are off. Folder opening scans once. Manual completion, folding, plain minimap and Hot Exit are independent. |
-| Standard | Adds workspace watching and background project symbol indexing. Useful for frequent navigation. |
+| Lightweight | New profiles use Basic highlighting. The optional checkboxes are off. Folder opening scans once. Manual completion, folding, plain minimap and Hot Exit are independent. |
+| Standard | Uses Full highlighting and adds workspace watching and background project symbol indexing. Useful for frequent navigation. |
 | Developer | Also enables live and cross-file completion, automatic folding analysis, Git status and incremental diff. |
 | Custom | Starts with current selections. Enable only what you need. |
 
 No preset enables periodic recovery, syntax-colored minimap or external commands. Recheck these after changing presets. Upgrades can retain earlier choices. Disable watching for slow storage, exclude generated directories and narrow workspace roots before expanding file limits. Turning off background indexing still permits manual project queries. To reduce typing pauses, disable automatic folding, live suggestions and incremental comparison individually. Hide the minimap to release cached colors.
+
+## Change syntax highlighting
+
+For a quick check, choose View → Syntax highlighting for this tab → Basic or Off and repeat the slow edit. This affects both views of the same document. Choose Use language or global setting to reset it. Closing the tab also clears this choice.
+
+To save a preference, open Tools → Options → Performance. Set Syntax highlighting for all languages. Under Highlighting by language, select a language and choose its level or Use global setting. Click OK. A tab choice takes priority over a language choice, which takes priority over the global level. Changing the preset keeps language and tab choices.
+
+| Level | What you see |
+| --- | --- |
+| Full | Definition rules plus advanced scanning for Rust, Go, JSX, TSX, Vue, Svelte and Markdown, including supported embedded languages. |
+| Basic | Definition rules, including keywords, comments and strings where available. Markdown keeps headings and fences. Vue and Svelte use outer rules. Other languages generally look the same as Full. |
+| Off | Plain text colors in the editor and minimap. The selected language still controls editing preferences, comment commands, snippets and brace navigation. |
+
+Older profiles keep Full. If the previous preset was Lightweight, the resulting combination appears as Custom. Select Lightweight to adopt Basic. Changing levels rescans affected open text tabs and can take time for large files. The editor keeps your text and undo history. File size alone does not change this setting.
 
 ## Three different size decisions
 

@@ -30,7 +30,7 @@ Tools → Convert Chinese Char 可對檔案或剪貼簿分別做簡轉繁、繁�
 
 未另指定配色、情境快捷鍵或片段時，TypeScript、JSX 和 TSX 沿用 JavaScript，INI 沿用 Windows Registry File，JSONC 沿用 JSON，Makefile 和 CMake 沿用 UNIX Configuration。原本套用這些舊規則的檔案也保留編輯偏好，包括 .ts、.jsx、.tsx、.ini、上述兩個 JSON 專案檔名、Makefile、.mak 和 CMakeLists.txt。儲存前可核對行尾清理與縮排選項。
 
-語法上色以詞彙辨識為主。Rust 原始字串最多 255 個井號，註解最多巢狀 255 層。複雜泛型可能誤判為標籤。JSX 和 TSX 最多追蹤四組交替的標籤與表達式，每組最多 31 層標籤或 15 層大括號。Vue 和 Svelte 支援基本模板表達式，以及 JavaScript、TypeScript、CSS、SCSS、Sass 和 Less 的指令碼或樣式區段。未知區段語言以一般文字顯示。
+以下詞彙分析功能需選用[完整上色](75-performance.md)。Rust 原始字串最多 255 個井號，註解最多巢狀 255 層。複雜泛型可能誤判為標籤。JSX 和 TSX 最多追蹤四組交替的標籤與表達式，每組最多 31 層標籤或 15 層大括號。Vue 和 Svelte 支援基本模板表達式，以及 JavaScript、TypeScript、CSS、SCSS、Sass 和 Less 的指令碼或樣式區段。未知區段語言以一般文字顯示。
 
 Markdown 圍欄後可標 js、javascript、ts、typescript、c、cpp、c++、py 或 python。未知或省略語言時沿用圍欄色。前面最多三個空格，結尾用同種標記且至少等長。圍欄向前查看最多 4096 字元。行內程式碼、粗體和連結限短單行。若用兩個空格換行，請保留行尾空格。
 

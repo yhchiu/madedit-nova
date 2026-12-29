@@ -6,7 +6,7 @@ Try Help → User Manual. If it works, inspect F1 under Options → Keys. If the
 
 ## Wrong language, missing colors or unreadable characters
 
-Change the interface language under General and restart. Check the locale folder. Some labels remain in English. For missing highlighting check syntax files and select Syntax Type manually. For empty boxes try a font covering the script. For incorrect characters stop editing and check the original bytes and [source encoding](25-format.md). If a conversion lost information, undo before closing or return to a backup.
+Change the interface language under General and restart. Check the locale folder. Some labels remain in English. For missing colors, check the [tab, language and global highlighting levels](75-performance.md), then check syntax files and select Syntax Type manually. For empty boxes try a font covering the script. For incorrect characters stop editing and check the original bytes and [source encoding](25-format.md). If a conversion lost information, undo before closing or return to a backup.
 
 ## Save fails or settings disappear
 
