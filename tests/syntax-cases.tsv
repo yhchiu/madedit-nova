@@ -171,6 +171,7 @@ fences.md	Markdown	# Intro\n   ~~~~  JS example\nconst a = "~~~";\n~~~\nlet b=2;
 aliases.md	Markdown	```c++\nint x = 42;\n```\n~~~python\ndef f(): # hi\n    return "s"\n~~~\n```cpp\nreturn 1;	k:int	n:42	c:```	b:def	c:hi	b:return	s:"s"	c:~~~	c:```cpp	k:return
 unlabelled.md	Markdown	```\nlet a\n```\n~~~other\nconst y\n~~~\n    ~~~ts\nstring	c:let	c:const	t:string
 inline.md	Markdown	- **bold** and `code` [ref](doc)\n1. __strong__\n``a`b``	h:-	a:bold	s:code	d:ref	d:doc	h:1.	a:strong	s:a`b
+brackets.md	Markdown	[[[[ref](doc) [open [next](more)	t:[[[	d:[ref](doc)	t:[open	d:[next](more)
 recovery.md	Markdown	```py\ns = """text\nok\n```\n# After\n~~~typescript\nconst q: string = "ok";	s:text	s:ok	c:```	h:After	j:const	y:string	s:"ok"
 regex.vue	Vue	<script>const re = /[/*]/; let q = a / b;</script>\n<style>p { color: red }</style>	j:const	s:/[/*]/	j:let	d:/	a:</script	p:color
 regex.svelte	Svelte	<script lang="ts">const re: string = /[/*]/.source;</script>\n<style>p { color: red }</style>	y:string	s:/[/*]/	a:</script	p:color

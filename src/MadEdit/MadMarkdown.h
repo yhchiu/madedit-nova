@@ -112,7 +112,11 @@ class MadMarkdown final : public MadEmbedded
         }
         if (c == '[')
         {
-            while (n < limit && at(n) >= 0 && at(n) != ']') ++n;
+            // Only the last opener in a run can start a simple inline link.
+            // Leave it for the next token and never search past a new label.
+            while (n < limit && at(n) == '[') ++n;
+            if (n > 1) return {n - 1, aeText};
+            while (n < limit && at(n) >= 0 && at(n) != ']' && at(n) != '[') ++n;
             if (at.matches("](", n))
             {
                 n += 2;

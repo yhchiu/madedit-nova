@@ -205,6 +205,25 @@ public:
                        {"<script", "'ts", "</script>\n", "<style", "</style>"});
         }
         edit.SetSyntax("Markdown");
+        auto inlineWords = [&](wxChar ch) {
+            const wxString text(ch, 8192);
+            edit.SetText(text);
+            auto first = edit.m_Lines->m_LineList.begin();
+            auto *syntax = edit.GetSyntax();
+            syntax->InitNextWord2(first, 0);
+            size_t words = 0, total = 0;
+            int width;
+            while (int n = syntax->NextWord(width))
+            {
+                CHECK(syntax->nw_Color == syntax->GetAttributes(aeText)->color);
+                total += n;
+                ++words;
+            }
+            CHECK(total == text.size());
+            return words;
+        };
+        const auto proseWords = inlineWords('x');
+        CHECK(inlineWords('[') <= proseWords * 2);
         checkEdits(edit, "~~~ts\nconst val: string = '~~~';\n~~~\n# next\n",
                    {"~~~ts", "ts", "~~~\n", "val"});
         wxString block = "~~~js\n";
