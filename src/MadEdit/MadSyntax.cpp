@@ -1333,7 +1333,7 @@ void MadSyntax::InitNextWord2(MadLineIterator &lit, size_t row)
             if (m_CustomRange.empty() && m_Lexer)
             {
                 m_Lexer->Start(state);
-                const auto &bg = DisplayAttributes(m_Lexer->Background())->bgcolor;
+                const auto &bg = m_Lexer->Definition().DisplayAttributes(m_Lexer->Background())->bgcolor;
                 if (bg.IsOk()) nw_CurrentBgColor = bg;
                 if (nw_Cursor != Cursor::End && (nw_MadLines->*nw_MadLines->NextUChar)(nw_ucqueue))
                     nw_Cursor = Cursor::Stream;
@@ -1521,11 +1521,24 @@ int MadSyntax::NextStreamWord(int &wordwidth)
 {
     auto &token = m_Lexer->pending;
     if (!token.length) token = m_Lexer->Next(*nw_MadLines, nw_ucqueue, true);
-    const auto &bg = DisplayAttributes(token.keyword ? aeText : token.style)->bgcolor;
+    auto &colors = m_Lexer->palette ? *m_Lexer->palette : *this;
+    const auto &bg = colors.DisplayAttributes(token.keyword ? aeText : token.style)->bgcolor;
     nw_CurrentBgColor = bg.IsOk() ? bg : DisplayAttributes(aeText)->bgcolor;
     const bool spaces = IsSpace(nw_ucqueue.front().first);
     if (spaces) SetAttributes(aeSpace);
-    else SetAttributes(token.style, token.keyword);
+    else if (&colors == this) SetAttributes(token.style, token.keyword);
+    else
+    {
+        // Keyword indices, theme and print colours belong to the child.
+        colors.nw_CurrentBgColor = nw_CurrentBgColor;
+        colors.nw_FontName = nw_FontName;
+        colors.nw_FontSize = nw_FontSize;
+        colors.nw_FontFamily = nw_FontFamily;
+        colors.SetAttributes(token.style, token.keyword);
+        nw_Font = colors.nw_Font;
+        nw_Color = colors.nw_Color;
+        nw_BgColor = colors.nw_BgColor;
+    }
     const int start = nw_LineWidth;
     int count = 0;
     do
@@ -1553,7 +1566,7 @@ int MadSyntax::NextStreamWord(int &wordwidth)
     }
     if (!token.length)
     {
-        const auto &next = DisplayAttributes(m_Lexer->Background())->bgcolor;
+        const auto &next = m_Lexer->Definition().DisplayAttributes(m_Lexer->Background())->bgcolor;
         nw_CurrentBgColor = next.IsOk() ? next : DisplayAttributes(aeText)->bgcolor;
     }
     if (nw_Cursor == Cursor::Stream && nw_ucqueue.empty())
@@ -2336,6 +2349,9 @@ int MadSyntax::NextWord(int &wordwidth)
 // for Printing
 void MadSyntax::BeginPrint(bool printSyntax)
 {
+    if (m_Lexer)
+        for (auto &child : m_Lexer->definitions)
+            if (child) child->BeginPrint(printSyntax);
     m_Printing = true;
     m_PrintSyntax=printSyntax;
 
@@ -2378,6 +2394,9 @@ void MadSyntax::BeginPrint(bool printSyntax)
 
 void MadSyntax::EndPrint()
 {
+    if (m_Lexer)
+        for (auto &child : m_Lexer->definitions)
+            if (child) child->EndPrint();
     m_Printing = false;
     if(m_PrintSyntax) return;
 

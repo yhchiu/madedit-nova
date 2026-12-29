@@ -2,6 +2,7 @@
 #define MADEDIT_MADLEXER_H
 
 #include "MadSyntax.h"
+#include <array>
 
 // Opt-in streaming scanner. The formatter consumes exactly the same tokens
 // as the painter, skipping colour lookup. Neither owns a copy of the line.
@@ -18,7 +19,11 @@ public:
     void Start(const MadLineState &line);
     MadLineState Finish() const;
     Token Next(MadLines &lines, MadUCQueue &input, bool paint);
+    enum Child : wxByte { Outer, JavaScript, Children };
+    std::array<std::unique_ptr<MadSyntax>, Children> definitions;
+    MadSyntax *palette = nullptr;
     Token pending{0, aeText};
+    const MadSyntax &Definition() const { return definitions[child] ? *definitions[child] : syntax; }
     MadAttributeElement Background() const
     {
         if (mode == Comment || mode == Block) return aeComment;
@@ -34,7 +39,10 @@ private:
     }
     struct Input;
     Token Scan(Input &at, bool paint);
-    enum Language { Rust, Go };
+    Token Script(Input &at, bool paint);
+    void Load(Child id, const wxString &title);
+    Child child = Outer;
+    enum Language { Rust, Go, ScriptBlock };
     enum Mode { Code, String, Raw, Block, Comment, Rune };
     MadSyntax &syntax;
     Language language;
@@ -50,6 +58,13 @@ struct MadLexer::Input
     MadLines &lines;
     MadUCQueue &queue;
 
+    bool matches(const char *s, size_t offset = 0)
+    {
+        for (; *s; ++s)
+            if ((*this)(offset++) != *s) return false;
+        return true;
+    }
+
     int operator()(size_t index = 0)
     {
         while (index >= queue.size())
@@ -64,13 +79,36 @@ struct MadLexer::Input
 
 inline std::unique_ptr<MadLexer> MadLexer::Create(const wxString &name, MadSyntax &syntax)
 {
+    // An embedded definition supplies a palette and keyword tables only.
+    // Even a personal definition pointing to itself cannot load more children.
+    static thread_local bool loading = false;
+    if (loading) return {};
+    struct Guard
+    {
+        bool &flag;
+        ~Guard() { flag = false; }
+    } guard{loading};
+    loading = true;
+    if (name == "script")
+    {
+        std::unique_ptr<MadLexer> scanner(new MadLexer(syntax, ScriptBlock));
+        scanner->Load(JavaScript, "JavaScript");
+        return scanner;
+    }
     if (name == "rust") return std::unique_ptr<MadLexer>(new MadLexer(syntax, Rust));
     if (name == "go") return std::unique_ptr<MadLexer>(new MadLexer(syntax, Go));
     return {};
 }
 
+inline void MadLexer::Load(Child id, const wxString &title)
+{
+    if (!MadSyntax::GetSyntaxFileByTitle(title).empty())
+        definitions[id].reset(MadSyntax::GetSyntaxByTitle(title));
+}
+
 inline void MadLexer::Start(const MadLineState &line)
 {
+    child = static_cast<Child>(line.LineComment);
     mode = line.StringId;
     level = line.CommentId;
     pending.length = 0;
@@ -82,6 +120,7 @@ inline MadLineState MadLexer::Finish() const
     static_assert(sizeof(MadLineState) == 6, "Preserve the existing six-byte line state");
     MadLineState line;
     line.RangeId = 1; // Stream definitions have no user-defined ranges.
+    line.LineComment = child;
     if (mode == Raw || mode == Block || (mode == String && language == Rust))
     {
         line.StringId = mode;
@@ -93,6 +132,30 @@ inline MadLineState MadLexer::Finish() const
 inline MadLexer::Token MadLexer::Next(MadLines &lines, MadUCQueue &input, bool paint)
 {
     Input at{lines, input};
+    palette = definitions[child].get();
+    if (language == ScriptBlock) return Script(at, paint);
+    return Scan(at, paint);
+}
+
+inline MadLexer::Token MadLexer::Script(Input &at, bool paint)
+{
+    if (child == Outer)
+    {
+        if (at.matches("<script>"))
+        {
+            child = JavaScript;
+            return {8, aeDirective};
+        }
+        size_t n = 1;
+        while (n < limit && at(n) >= 0 && at(n) != '<') ++n;
+        return {n, aeText};
+    }
+    if (mode == Code && at.matches("</script>"))
+    {
+        child = Outer;
+        palette = nullptr;
+        return {9, aeDirective};
+    }
     return Scan(at, paint);
 }
 
@@ -133,12 +196,12 @@ inline MadLexer::Token MadLexer::Scan(Input &at, bool paint)
     }
     if (mode == Raw || mode == String || mode == Rune)
     {
-        const int quote = mode == Rune ? '\'' : mode == Raw && language == Go ? 96 : '"';
+        const int quote = mode == Rune ? '\'' : mode == Raw && language != Rust ? 96 : '"';
         size_t n = 0;
         while (n < limit && at(n) >= 0)
         {
             int ch = at(n++);
-            if (ch == '\\' && mode != Raw && at(n) >= 0) ++n;
+            if (ch == '\\' && (mode != Raw || child == JavaScript) && at(n) >= 0) ++n;
             else if (ch == quote)
             {
                 size_t count = 0;
@@ -157,7 +220,7 @@ inline MadLexer::Token MadLexer::Scan(Input &at, bool paint)
     if (c == '/' && at(1) == '/') { mode = Comment; return {2, aeComment}; }
     if (c == '/' && at(1) == '*') { mode = Block; level = 1; return {2, aeComment}; }
     if (c == '"') { mode = String; return {1, aeString}; }
-    if (language == Go)
+    if (language == Go || child == JavaScript)
     {
         if (c == 96) { mode = Raw; return {1, aeString}; }
         if (c == '\'') { mode = Rune; return {1, aeString}; }
@@ -219,7 +282,7 @@ inline MadLexer::Token MadLexer::Scan(Input &at, bool paint)
     {
         wxString word;
         for (size_t i = 0; i < n; ++i) word += wxUniChar(static_cast<unsigned int>(at(i)));
-        for (const auto &group : syntax.m_CustomKeyword)
+        for (const auto &group : (palette ? *palette : syntax).m_CustomKeyword)
             if (group.m_Keywords.count(group.m_CaseSensitive ? word : word.Lower()))
                 return {n, aeSpecialWord, &group};
     }
