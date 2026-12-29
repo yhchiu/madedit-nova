@@ -1521,7 +1521,7 @@ int MadSyntax::NextStreamWord(int &wordwidth)
 {
     auto &token = m_Lexer->pending;
     if (!token.length) token = m_Lexer->Next(*nw_MadLines, nw_ucqueue, true);
-    const auto &bg = DisplayAttributes(token.style)->bgcolor;
+    const auto &bg = DisplayAttributes(token.keyword ? aeText : token.style)->bgcolor;
     nw_CurrentBgColor = bg.IsOk() ? bg : DisplayAttributes(aeText)->bgcolor;
     const bool spaces = IsSpace(nw_ucqueue.front().first);
     if (spaces) SetAttributes(aeSpace);

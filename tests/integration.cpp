@@ -211,6 +211,11 @@ public:
         }
         CHECK(total == 258);
 
+        syntax->GetAttributes(aeSpecialWord)->bgcolor = *wxRED;
+        edit.SetText("fn");
+        line = edit.m_Lines->m_LineList.begin();
+        syntax->InitNextWord2(line, 0);
+        CHECK(syntax->NextWord(width) && syntax->nw_BgColor == syntax->GetAttributes(aeText)->bgcolor);
         syntax->m_CustomKeyword[0].m_Attr.bgcolor = *wxGREEN;
         syntax->GetAttributes(aeString)->bgcolor = *wxBLUE;
         syntax->GetAttributes(aeComment)->bgcolor = *wxRED;
@@ -227,6 +232,8 @@ public:
             CHECK(!syntax->NextWord(width) && syntax->nw_CurrentBgColor == bg);
             ++line;
         }
+        edit.SetSyntax("C/C++");
+        verifyReopen(edit);
         edit.SetSyntax("Go");
         checkEdits(edit, "var s = `one\nsecond\\`\nfunc f() {}", {"`one", "`\n", "\\"});
         const auto path = wxGetCwd() + "/reloaded.cpp";
