@@ -52,7 +52,7 @@
 | [21 內嵌語言區段與增量更新](issues/21-embedded.md) | 20 | 已實作，安裝版整合測試通過，已審查 `734661c` |
 | [22 JSX 與 TSX](issues/22-jsx-tsx.md) | 21 | 已實作，安裝版整合測試通過，已審查 `82fc83b` |
 | [23 Vue 與 Svelte 單檔元件](issues/23-vue-svelte.md) | 21 | 已實作，安裝版整合測試通過，待組審 |
-| [24 Markdown 圍欄與行內語法](issues/24-markdown.md) | 21 | 待辦 |
+| [24 Markdown 圍欄與行內語法](issues/24-markdown.md) | 21 | 已實作，安裝版整合測試通過，待組審 |
 | [25 完整回歸、手冊與發行驗收](issues/25-release.md) | 22、23、24 | 待辦 |
 
 ## 退化追蹤

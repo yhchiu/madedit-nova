@@ -184,6 +184,9 @@ public:
             checkEdits(edit, "<script lang='ts'>\nconst x = '</script>';\n</script>\n<style>\np {}\n</style>",
                        {"<script", "'ts", "</script>\n", "<style", "</style>"});
         }
+        edit.SetSyntax("Markdown");
+        checkEdits(edit, "~~~ts\nconst val: string = '~~~';\n~~~\n# next\n",
+                   {"~~~ts", "ts", "~~~\n", "val"});
         edit.SetSyntax("Rust");
         CHECK(edit.GetSyntax()->m_Lexer && !edit.GetSyntax()->m_Embedded);
         checkEdits(edit, L"let s = r##\"繁中\r\n\"# no\r\n\"##;\r\nfn end() {}", {"r##", "##;", "\"##"});
@@ -622,6 +625,13 @@ public:
                         static std::unique_ptr<MadSyntax> js(MadSyntax::GetSyntaxByTitle("JavaScript"));
                         attr = &js->m_CustomKeyword[0].m_Attr;
                     }
+                    else if (type == 'k' || type == 'b')
+                    {
+                        auto id = type == 'k' ? MadEmbedded::Cpp : MadEmbedded::Python;
+                        auto *child = syntax->m_Embedded->definitions[id].get();
+                        CHECK(child);
+                        attr = &child->m_CustomKeyword.at(0).m_Attr;
+                    }
                     else if (type == 'y' || type == 'p')
                     {
                         auto id = type == 'y' ? MadEmbedded::TypeScript : MadEmbedded::CSS;
@@ -691,8 +701,8 @@ public:
     static void run()
     {
         for (auto ext : {"md", "markdown"})
-            open(ext, "Markdown", L"# 標題\n```cpp\n# 中文\n```\nend\n~~~\ncode\n~~~\n",
-                 {"hhh", "cccccc", "ccc", "ccc", "ttt", "ccc", "cccc", "ccc"});
+            open(ext, "Markdown", L"# 標題\n```cpp\n\"中文\"\n```\nend\n~~~\ncode\n~~~\n",
+                 {"hhh", "cccccc", "ssss", "ccc", "ttt", "ccc", "cccc", "ccc"});
         open("json", "JSON", LR"({"鍵":"a\"#","值":-1.25e+3}
 [true,false,null]
 )", {"dsssdssssssdsssdnnnnnnnnd", "dkkkkdkkkkkdkkkkd"});

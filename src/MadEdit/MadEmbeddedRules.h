@@ -3,6 +3,7 @@
 #include "MadEmbedded.h"
 #include "MadJSX.h"
 #include "MadComponent.h"
+#include "MadMarkdown.h"
 
 template<bool Style>
 inline MadEmbedded::Token MadEmbedded::Word(Input &at, bool paint)
@@ -108,6 +109,7 @@ inline std::unique_ptr<MadEmbedded> MadEmbedded::Create(const wxString &name, Ma
 {
     if (name == "jsx" || name == "tsx") return std::make_unique<MadJSX>(syntax);
     if (name == "vue" || name == "svelte") return std::make_unique<MadComponent>(syntax, name == "vue");
+    if (name == "markdown") return std::make_unique<MadMarkdown>(syntax);
     if (name == "script") return std::make_unique<MadScriptBlock>(syntax);
     return {};
 }

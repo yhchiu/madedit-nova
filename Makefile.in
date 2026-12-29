@@ -411,6 +411,7 @@ madedit_nova_SOURCES = src/MadAboutDialog.cpp \
 	src/MadEdit/MadEmbedded.h \
 	src/MadEdit/MadEmbeddedRules.h \
 	src/MadEdit/MadComponent.h \
+	src/MadEdit/MadMarkdown.h \
 	src/MadEdit/MadJSX.h \
 	src/MadEdit/MadLexer.h \
 	src/MadEdit/MadSyntax.h \

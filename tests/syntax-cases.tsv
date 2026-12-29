@@ -167,3 +167,8 @@ unknown.vue	Vue	<script lang="other">const x = 42;</script><style lang="x">color
 bad.svelte	Svelte	<script\n lang=ts>/* hi\n*/ const n: number=1;	c:hi	j:const	y:number	n:1
 other.vue	Vue	<style lang="less">@fg: red; .mix {content:"</style>"; display:flex}</style><style lang="sass">$a: red\n.row\n  color: $a</style>	a:@fg	a:.mix	s:</style>	p:display	a:$a	p:color	a:$a
 expr.svelte	Svelte	<button on:click={() => { if (true) go(); }}>{value}</button><script>const y = 0;</script>	a:button	h:on:click	j:if	j:true	a:button	j:const
+fences.md	Markdown	# Intro\n   ~~~~  JS example\nconst a = "~~~";\n~~~\nlet b=2;\n~~~~~  \n```ts\nlet x: string;\n```\nend	h:Intro	c:~~~~	j:const	s:"~~~"	j:let	c:~~~~~	c:```ts	j:let	y:string	c:```	t:end
+aliases.md	Markdown	```c++\nint x = 42;\n```\n~~~python\ndef f(): # hi\n    return "s"\n~~~\n```cpp\nreturn 1;	k:int	n:42	c:```	b:def	c:hi	b:return	s:"s"	c:~~~	c:```cpp	k:return
+unlabelled.md	Markdown	```\nlet a\n```\n~~~other\nconst y\n~~~\n    ~~~ts\nstring	c:let	c:const	t:string
+inline.md	Markdown	- **bold** and `code` [ref](doc)\n1. __strong__\n``a`b``	h:-	a:bold	s:code	d:ref	d:doc	h:1.	a:strong	s:a`b
+recovery.md	Markdown	```py\ns = """text\nok\n```\n# After\n~~~typescript\nconst q: string = "ok";	s:text	s:ok	c:```	h:After	j:const	y:string	s:"ok"
