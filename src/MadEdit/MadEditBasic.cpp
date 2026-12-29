@@ -3118,6 +3118,7 @@ void MadEdit::RestoreDraft(MadSessionTab &tab, bool allowOriginal)
             m_ModificationTime = time_t(m_Disk.modified);
         }
     }
+    if (tab.mode != emHexMode || doc.bytes.empty()) m_Syntax->ActivateScanner();
     m_Document.reset = true;
     auto first = m_Lines->m_LineList.begin();
     if (!doc.bytes.empty())

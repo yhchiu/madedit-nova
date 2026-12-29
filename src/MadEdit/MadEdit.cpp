@@ -3098,6 +3098,7 @@ void MadEdit::RecountLineWidth(bool bForceRecount)
 
 void MadEdit::ReformatAll()
 {
+    m_Syntax->ActivateScanner();
     Unfold(true);
     m_Lines->m_MaxLineWidth = 0;
 

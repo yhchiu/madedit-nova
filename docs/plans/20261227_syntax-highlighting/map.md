@@ -49,7 +49,7 @@
 | 工作單 | 直接前置 | 狀態 |
 | --- | --- | --- |
 | [20 跨行狀態與特殊字串的可行性](issues/20-line-state.md) | 19 | 已實作，安裝版整合測試通過，已審查 `bbc08ca`，複審修正至 `153508e` |
-| [21 內嵌語言區段與增量更新](issues/21-embedded.md) | 20 | 已實作，安裝版整合測試通過，待組審 |
+| [21 內嵌語言區段與增量更新](issues/21-embedded.md) | 20 | 已實作，安裝版整合測試通過，已審查 `734661c` |
 | [22 JSX 與 TSX](issues/22-jsx-tsx.md) | 21 | 待辦 |
 | [23 Vue 與 Svelte 單檔元件](issues/23-vue-svelte.md) | 21 | 待辦 |
 | [24 Markdown 圍欄與行內語法](issues/24-markdown.md) | 21 | 待辦 |

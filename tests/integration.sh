@@ -27,6 +27,7 @@ if [ "${1:-}" = syntax ]; then
     cp "$tests/../CMakeLists.txt" "$tests/../cmake/mingw64.cmake" build-files/
     cp "$tests/syntax-cases.tsv" .
     printf '%s\n' 'Title=Script Test' 'Lexer=script' 'DirectiveColor=Navy' 'CommentColor=Teal' 'StringColor=Red' > syntax/syntax_script_test.syn
+    printf '%s\n' 'Title=Range Test' 'Lexer=script' 'CustomRange=1 < > F8F8F8' > syntax/syntax_range_test.syn
     echo 'mix syntax_script_test.syn' >> syntax/extension.list
     python3 -c 'from pathlib import Path
 print("personal.ini\tINI\t" + Path("examples/personal.ini").read_text().replace("\n", "\\n"))' >> syntax-cases.tsv

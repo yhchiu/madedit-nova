@@ -781,8 +781,7 @@ void MadSyntax::ParseSyntax(const wxString &filename)
         }
         else if(entry == "lexer")
         {
-            m_Lexer = MadLexer::Create(value, *this);
-            if (!m_Lexer) m_Embedded = MadEmbedded::Create(value, *this);
+            m_ScannerName = value;
         }
         else if(entry == "signednumbers")
         {
@@ -1009,12 +1008,8 @@ void MadSyntax::ParseSyntax(const wxString &filename)
     }
 
     // User-defined ranges retain their original interpretation of RangeId.
-    if (!m_CustomRange.empty())
-    {
-        m_Lexer.reset();
-        m_Embedded.reset();
-    }
-    if(m_Lexer || m_Embedded || !m_LineComment.empty() || !m_BlockCommentOn.empty() || !m_StringChar.IsEmpty()
+    if (!m_CustomRange.empty()) m_ScannerName.clear();
+    if(!m_ScannerName.empty() || !m_LineComment.empty() || !m_BlockCommentOn.empty() || !m_StringChar.IsEmpty()
         || !m_DirectiveLeading.IsEmpty() || !m_CustomRange.empty() || !m_LeftBrace.empty())
     {
         m_CheckState = true;
@@ -1022,8 +1017,19 @@ void MadSyntax::ParseSyntax(const wxString &filename)
 
 }
 
+// Call only after choosing text mode. Detection, palette previews, binary
+// files and embedded child definitions must not instantiate scanners.
+void MadSyntax::ActivateScanner()
+{
+    if (m_ScannerName.empty()) return;
+    m_Lexer = MadLexer::Create(m_ScannerName, *this);
+    if (!m_Lexer) m_Embedded = MadEmbedded::Create(m_ScannerName, *this);
+    m_ScannerName.clear();
+}
+
 void MadSyntax::Reset()
 {
+    m_ScannerName.clear();
     m_Title = MadPlainTextTitle;
     m_CaseSensitive = false;
     m_Delimiter = wxT("~`!@#$%^&*()-+=|\\{}[]:;\"\',.<>/?");

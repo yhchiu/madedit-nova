@@ -145,3 +145,4 @@ nest.rs	Rust	/* start /* nested */\nouter */ fn good() {}\nlet s = r#"unfinished
 tick.go	Go	var s = `one\n繁中\`; func done() {}\nvar t = "unfinished\nfunc f() {}	1:var	s:one	s:繁中\`	1:func	1:var	s:unfinished	1:func
 blocks.mix	Script Test	const <script>const x = "</script>"; /* open\ncontinued */ let y = 2;</script> const	t:const	h:<script>	j:const	s:</script>	c:open	c:continued	j:let	h:</script>	t:const
 unknown.mix	Script Test	<unknown>const</unknown><script>\nconst	t:const	j:const
+empty.mix	Script Test	<empty>

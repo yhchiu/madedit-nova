@@ -258,6 +258,37 @@ public:
         for (int i = 0; i < 350; ++i) source += segment;
         wxFile file(path, wxFile::write);
         CHECK(file.Write(source, wxConvUTF8) && file.Close());
+        std::unique_ptr<MadSyntax> detected(MadSyntax::GetSyntaxByExt("mix"));
+        CHECK(detected && !detected->m_Embedded);
+        {
+            MadEdit oversized(g_MainFrame);
+            const auto limit = frame.m_Config->ReadLong("/MadEdit/MaxTextFileSize", 10000000);
+            frame.m_Config->Write("/MadEdit/MaxTextFileSize", 64L);
+            CHECK(oversized.LoadFromFile(path, "UTF-8"));
+            frame.m_Config->Write("/MadEdit/MaxTextFileSize", limit);
+            CHECK(!oversized.IsTextFile() && oversized.GetSyntaxTitle() == "Script Test");
+            CHECK(!oversized.GetSyntax()->m_Embedded);
+            oversized.SetEditMode(emTextMode);
+            CHECK(oversized.GetSyntax()->m_Embedded);
+            verifyReopen(oversized);
+        }
+        {
+            MadEdit draft(g_MainFrame);
+            MadSessionTab tab;
+            tab.document.path = path;
+            tab.document.encoding = "UTF-8";
+            const std::string text = "<script>/*a\n*/</script>";
+            tab.document.bytes.assign(text.begin(), text.end());
+            tab.mode = emTextMode;
+            draft.RestoreDraft(tab, false);
+            CHECK(draft.GetSyntax()->m_Embedded);
+            verifyReopen(draft);
+        }
+        {
+            MadEdit ranges(g_MainFrame);
+            ranges.SetSyntax("Range Test");
+            CHECK(!ranges.GetSyntax()->m_Embedded && !ranges.GetSyntax()->m_CustomRange.empty());
+        }
         frame.OpenFile(path, true);
         auto &edit = *g_ActiveMadEdit;
         auto *syntax = edit.GetSyntax();
@@ -361,6 +392,21 @@ public:
         auto blank = std::next(local.m_Lines->m_LineList.begin());
         local.GetSyntax()->InitNextWord2(blank, 0);
         CHECK(local.GetSyntax()->nw_CurrentBgColor == paper);
+        // Newline indicators are document decorations, alongside line
+        // numbers. They keep the outer space ink on the inherited paper.
+        local.SetShowEndOfLine(true);
+        local.GetSyntax()->GetAttributes(aeSpace)->color = *wxGREEN;
+        wxBitmap marker(240, local.m_RowHeight);
+        wxMemoryDC markerDC(marker);
+        markerDC.SetFont(*local.m_TextFont);
+        local.PaintTextLines(&markerDC, wxRect(0, 0, 240, local.m_RowHeight), 1, 1, outer);
+        markerDC.SelectObject(wxNullBitmap);
+        const auto markerImage = marker.ConvertToImage();
+        int ink = 0;
+        for (int x = 0; x < markerImage.GetWidth(); ++x)
+            for (int y = 0; y < markerImage.GetHeight(); ++y)
+                if (markerImage.GetGreen(x, y) > 200 && markerImage.GetRed(x, y) < 80) ++ink;
+        CHECK(ink > 0);
         local.SetSyntax("Plain Text");
         CHECK(!local.GetSyntax()->m_Lexer && !local.GetSyntax()->m_Embedded);
         local.SetText(source);

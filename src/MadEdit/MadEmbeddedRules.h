@@ -102,16 +102,6 @@ public:
 
 inline std::unique_ptr<MadEmbedded> MadEmbedded::Create(const wxString &name, MadSyntax &syntax)
 {
-    // Child definitions supply colours and keywords only. Personal files
-    // cannot recursively activate a second container.
-    static thread_local bool loading = false;
-    if (loading) return {};
-    struct Guard
-    {
-        bool &flag;
-        ~Guard() { flag = false; }
-    } guard{loading};
-    loading = true;
     if (name == "script") return std::make_unique<MadScriptBlock>(syntax);
     return {};
 }

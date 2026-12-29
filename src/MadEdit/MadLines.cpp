@@ -2950,6 +2950,7 @@ bool MadLines::LoadFromFile(const wxString &filename, const wxString &encoding)
         wxFont *font=m_MadEdit->m_TextFont;
         m_Syntax->InitNextWord1(m_MadEdit->m_Lines, m_MadEdit->m_WordBuffer, m_MadEdit->m_WidthBuffer, font->GetFaceName(), font->GetPointSize(), font->GetFamily());
         m_MadEdit->m_Syntax = m_Syntax;
+        m_Syntax->ActivateScanner();
 
         m_MadEdit->m_LoadingFile = false;
 
@@ -3047,6 +3048,10 @@ bool MadLines::LoadFromFile(const wxString &filename, const wxString &encoding)
     m_MadEdit->m_Config->SetPath(oldpath);
 
     bool ok=false;
+    auto formatText = [&] {
+        m_Syntax->ActivateScanner();
+        Reformat(iter, iter);
+    };
     bool isbinary=false;
 
     if(m_Size>=maxtextfilesize)
@@ -3058,37 +3063,37 @@ bool MadLines::LoadFromFile(const wxString &filename, const wxString &encoding)
         if(!encoding.IsEmpty())
         {
             m_MadEdit->SetEncoding(encoding);
-            Reformat(iter, iter);
+            formatText();
             ok=true;
         }
         else if(IsTextUTF16LE(buf, s))
         {
             m_MadEdit->SetEncoding(wxT("utf-16le"));
-            Reformat(iter, iter);
+            formatText();
             ok=true;
         }
         else if(IsTextUTF16BE(buf, s))
         {
             m_MadEdit->SetEncoding(wxT("utf-16be"));
-            Reformat(iter, iter);
+            formatText();
             ok=true;
         }
         else if(IsTextUTF8(buf, s))
         {
             m_MadEdit->SetEncoding(wxT("utf-8"));
-            Reformat(iter, iter);
+            formatText();
             ok=true;
         }
         else if(IsTextUTF32LE(buf, s))
         {
             m_MadEdit->SetEncoding(wxT("utf-32le"));
-            Reformat(iter, iter);
+            formatText();
             ok=true;
         }
         else if(IsTextUTF32BE(buf, s))
         {
             m_MadEdit->SetEncoding(wxT("utf-32be"));
-            Reformat(iter, iter);
+            formatText();
             ok=true;
         }
     }
@@ -3160,7 +3165,7 @@ bool MadLines::LoadFromFile(const wxString &filename, const wxString &encoding)
         }
         else
         {
-            Reformat(iter, iter);
+            formatText();
         }
     }
 

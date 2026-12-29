@@ -263,6 +263,8 @@ private: // for NextWord()
 
     enum class Cursor : wxByte { Scan, End, Stream, Embedded };
     Cursor nw_Cursor;
+    wxString m_ScannerName;
+    void ActivateScanner();
     std::unique_ptr<MadLexer> m_Lexer;
     std::unique_ptr<MadEmbedded> m_Embedded;
     bool UpdateEmbedded(MadSyntax *changed);
