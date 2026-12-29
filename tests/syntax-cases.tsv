@@ -64,3 +64,4 @@ settings.json	JSON	{}
 tsconfig.json	JSON	{}
 Dockerfile.dev	Plain Text	FROM scratch
 .env.local	Plain Text	A=B
+=Gemfile.lock	Plain Text	<empty>

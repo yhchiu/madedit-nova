@@ -3104,7 +3104,7 @@ void MadEdit::RestoreDraft(MadSessionTab &tab, bool allowOriginal)
     {
         wxFileName name(doc.path);
         std::unique_ptr<MadSyntax> syntax(MadDetectSyntax(name, doc.bytes.data(),
-            int(std::min<size_t>(doc.bytes.size(), 4096))));
+            int(std::min<size_t>(doc.bytes.size(), 4096)), doc.bytes.size() > 4096));
         if (syntax) SetSyntax(syntax->m_Title);
         if (allowOriginal && tab.disk.Matches(doc.path))
         {

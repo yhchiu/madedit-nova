@@ -1,3 +1,4 @@
+# madedit-list-v2
 # An @ prefix matches an exact shebang interpreter. Other keys match substrings.
 
 @sh	syntax_sh.syn

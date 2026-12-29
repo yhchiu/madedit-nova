@@ -54,18 +54,22 @@ WX_DECLARE_HASH_MAP( wxString, wxString, wxStringHash, wxStringEqual, StringMap 
 
 // synfile of below is filename only
 StringMap g_ExtSynfileMap;
-StringMap g_FirstlineSynfileMap;
-StringMap g_FilenameSynfileMap;
-static StringMap personalNames, personalFirstLines;
+struct DetectionRules
+{
+    StringMap names, exact, patterns, interpreters;
+};
+static DetectionRules personalRules, installedRules;
 
 
-void LoadListFile(const wxString &listfile, StringMap &map, bool noCase)
+static void LoadListFile(const wxString &listfile, StringMap &map, bool noCase,
+                         StringMap *exact = nullptr)
 {
     wxTextFile list;
 
     if(wxFileExists(listfile) && list.Open(listfile) && !list.Eof())
     {
         wxString str = list.GetFirstLine(), tok1, tok2;
+        const bool versioned = exact && str == "# madedit-list-v2";
         for(;;)
         {
             str.Trim(false);
@@ -82,11 +86,10 @@ void LoadListFile(const wxString &listfile, StringMap &map, bool noCase)
                         tok1.MakeUpper();
                     }
 
-                    StringMap::iterator it=map.find(tok1);
-                    if(it==map.end())
-                    {
+                    if (versioned && tok1.size() > 1 && tok1[0] == (noCase ? '=' : '@'))
+                        exact->insert(StringMap::value_type(tok1.Mid(1), tok2));
+                    else
                         map.insert(StringMap::value_type(tok1, tok2));
-                    }
                 }
             }
 
@@ -212,9 +215,9 @@ void MadSyntax::LoadSyntaxFiles()
 
 
         LoadListFile(g_SynPaths[i]+wxT("extension.list"), g_ExtSynfileMap, true);
-        const bool personal = g_SynPaths[i] == s_AttributeFilePath;
-        LoadListFile(g_SynPaths[i]+"firstline.list", personal ? personalFirstLines : g_FirstlineSynfileMap, false);
-        LoadListFile(g_SynPaths[i]+"filename.list", personal ? personalNames : g_FilenameSynfileMap, true);
+        auto &rules = g_SynPaths[i] == s_AttributeFilePath ? personalRules : installedRules;
+        LoadListFile(g_SynPaths[i]+"firstline.list", rules.patterns, false, &rules.interpreters);
+        LoadListFile(g_SynPaths[i]+"filename.list", rules.names, true, &rules.exact);
     }
 
     // make sure "Plain Text" was added, otherwise add it
@@ -322,7 +325,7 @@ MadSyntax* MadSyntax::GetSyntaxByExt(const wxString &ext)
     return it == g_ExtSynfileMap.end() ? nullptr : LoadMappedSyntax(it->second);
 }
 
-static wxString Interpreter(const wxString &line)
+static wxString Interpreter(const wxString &line, bool truncated)
 {
     if (!line.StartsWith("#!")) return {};
     wxStringTokenizer tokens(line.Mid(2));
@@ -333,17 +336,14 @@ static wxString Interpreter(const wxString &line)
         if (name == "-S") name = tokens.GetNextToken();
         name = name.AfterLast('/');
     }
-    if (name.StartsWith("python3.") || name.StartsWith("python2."))
-    {
-        const auto minor = name.Mid(8);
-        if (!minor.empty() && minor.IsNumber()) name = name.Left(7);
-    }
+    // A complete token needs a separator if the buffer ended mid-line.
+    if (truncated && !tokens.HasMoreTokens() && !line.EndsWith(" ") && !line.EndsWith("\t"))
+        return {};
     return name;
 }
 
-MadSyntax* MadSyntax::GetSyntaxByFirstLine(wxByte *data, int size)
+static MadSyntax *MatchFirstLine(wxByte *data, int size, bool truncated)
 {
-    if (!s_Loaded) LoadSyntaxFiles();
     // Ignore leading blank lines and the UTF-8 signature. Do not advance
     // past the buffer when the first line has no terminator.
     if (size >= 3 && data[0] == 0xef && data[1] == 0xbb && data[2] == 0xbf)
@@ -356,28 +356,42 @@ MadSyntax* MadSyntax::GetSyntaxByFirstLine(wxByte *data, int size)
     {
         const wxByte ch = *data++;
         --size;
-        if (!ch) break;
+        if (!ch) { truncated = false; break; }
         if (ch == '\r' || ch == '\n')
         {
-            if (!line.empty()) break;
+            if (!line.empty()) { truncated = false; break; }
         }
         else if (!line.empty() || (ch != ' ' && ch != '\t'))
             line += wxChar(ch);
     }
     if (line.empty()) return nullptr;
-    const auto interpreter = Interpreter(line);
-    for (auto *rules : {&personalFirstLines, &g_FirstlineSynfileMap})
+    const auto interpreter = Interpreter(line, truncated);
+    for (auto *rules : {&personalRules, &installedRules})
     {
         if (!interpreter.empty())
         {
-            auto it = rules->find("@" + interpreter);
-            if (it != rules->end()) return LoadMappedSyntax(it->second);
+            auto it = rules->interpreters.find(interpreter);
+            if (it != rules->interpreters.end()) return LoadMappedSyntax(it->second);
+            if (interpreter.StartsWith("python3.") || interpreter.StartsWith("python2."))
+            {
+                const auto minor = interpreter.Mid(8);
+                if (!minor.empty() && minor.IsNumber())
+                {
+                    it = rules->interpreters.find(interpreter.Left(7));
+                    if (it != rules->interpreters.end()) return LoadMappedSyntax(it->second);
+                }
+            }
         }
-        for (const auto &entry : *rules)
-            if (entry.first[0] != '@' && line.Find(entry.first) >= 0)
-                return LoadMappedSyntax(entry.second);
+        for (const auto &entry : rules->patterns)
+            if (line.Find(entry.first) >= 0) return LoadMappedSyntax(entry.second);
     }
     return nullptr;
+}
+
+MadSyntax* MadSyntax::GetSyntaxByFirstLine(wxByte *data, int size)
+{
+    if (!s_Loaded) LoadSyntaxFiles();
+    return MatchFirstLine(data, size, false);
 }
 
 MadSyntax* MadSyntax::GetSyntaxByFileName(const wxString &filename)
@@ -385,23 +399,23 @@ MadSyntax* MadSyntax::GetSyntaxByFileName(const wxString &filename)
     if (!s_Loaded) LoadSyntaxFiles();
     const auto full = filename.Upper();
     const auto stem = wxFileName(full).GetName();
-    for (auto *rules : {&personalNames, &g_FilenameSynfileMap})
+    for (auto *rules : {&personalRules, &installedRules})
     {
-        auto exact = rules->find("=" + full);
-        if (exact != rules->end()) return LoadMappedSyntax(exact->second);
+        auto exact = rules->exact.find(full);
+        if (exact != rules->exact.end()) return LoadMappedSyntax(exact->second);
         // Unmarked entries keep the historical stem lookup.
-        auto it = rules->find(stem);
-        if (it != rules->end()) return LoadMappedSyntax(it->second);
+        auto it = rules->names.find(stem);
+        if (it != rules->names.end()) return LoadMappedSyntax(it->second);
     }
     return nullptr;
 }
 
-MadSyntax *MadDetectSyntax(const wxFileName &file, unsigned char *prefix, int size)
+MadSyntax *MadDetectSyntax(const wxFileName &file, unsigned char *prefix, int size, bool truncated)
 {
     const auto ext = file.GetExt();
     if (auto *syntax = MadSyntax::GetSyntaxByExt(ext)) return syntax;
     if (size > 0)
-        if (auto *syntax = MadSyntax::GetSyntaxByFirstLine(prefix, size)) return syntax;
+        if (auto *syntax = MatchFirstLine(prefix, size, truncated)) return syntax;
     return MadSyntax::GetSyntaxByFileName(file.GetFullName());
 }
 

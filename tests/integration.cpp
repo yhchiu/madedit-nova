@@ -4,6 +4,7 @@
 #include "MadDisplay.h"
 #include "MadEdit/MadEdit.h"
 #include "MadQuickPanel.h"
+#include "MadSession.h"
 #include "MadOptionsDialog.h"
 #include "MadHighlightingDialog.h"
 #include "MadAboutDialog.h"
@@ -102,6 +103,18 @@ public:
     // style checks. Numeric styles refer to the existing keyword groups.
     static void fixtures()
     {
+        for (bool clipped : {false, true})
+        {
+            MadSessionTab tab;
+            tab.document.path = wxGetCwd() + "/draft";
+            tab.document.encoding = "UTF-8";
+            const std::string source = clipped ? std::string(4082, '\n') + "#!/bin/python30" : "#!/usr/bin/env python3";
+            tab.document.bytes.assign(source.begin(), source.end());
+            g_MainFrame->OpenFile("", false);
+            g_ActiveMadEdit->RestoreDraft(tab, false);
+            CHECK(g_ActiveMadEdit->GetSyntaxTitle() == (clipped ? "Plain Text" : "Python"));
+            CHECK(g_MainFrame->ExecuteCommand("menuCloseAll"));
+        }
         wxTextFile rows;
         CHECK(rows.Open("syntax-cases.tsv", wxConvUTF8));
         if (wxFileExists("binary.plist"))

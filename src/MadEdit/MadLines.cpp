@@ -3004,7 +3004,7 @@ bool MadLines::LoadFromFile(const wxString &filename, const wxString &encoding)
     else
     {
         wxFileName fn(filename);
-        m_Syntax = MadDetectSyntax(fn, buf, s);
+        m_Syntax = MadDetectSyntax(fn, buf, s, m_Size > s);
         if (!m_Syntax) m_Syntax = MadSyntax::GetSyntaxByTitle(MadPlainTextTitle);
     }
 
