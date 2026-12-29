@@ -4,7 +4,7 @@ CaseSensitive=No
 Delimiter=~`!@#$%^&*()+=|\{}[]:;"',.<>/?
 LineComment=
 BlockComment=/* */
-EscapeChar=
+EscapeChar=\
 StringChar="'
 DirectiveLeading=
 KeywordPrefix=
@@ -88,14 +88,14 @@ Color=CornflowerBlue
 BgColor=
 Style=Bold
 InRange=0
-Keyword=counter attr url rgb rect var calc min max clamp minmax fit-content rgba hsl hsla
+Keyword=counter attr url rgb rect calc min max clamp minmax fit-content rgba hsl hsla
 
 [6.Units]
 Color=Black
 BgColor=
 Style=Bold
 InRange=0
-Keyword=em ex px in cm mm pt pc mhz khz deg rad gra ms s fr rem vw vh vmin vmax
+Keyword=em ex px in cm mm pt pc mhz khz deg rad gra ms s
 
 [7.Colors]
 Color=Red
