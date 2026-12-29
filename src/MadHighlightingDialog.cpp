@@ -869,10 +869,25 @@ void MadHighlightingDialog::SetToModifiedSyntax(MadSyntax *syn)
         m_ModifiedSyntax.push_back(std::move(m_Syntax));
     for (const auto &draft : m_ModifiedSyntax)
         if (draft->syntax.get() == syn) ApplySyntaxFamily(syn, draft->Changed());
-    // An unsaved child override takes precedence regardless of edit order.
-    for (const auto &draft : m_ModifiedSyntax)
-        if (MadPreviousSyntax(draft->syntax->m_Title) == syn->m_Title && draft->Changed())
-            ApplySyntaxAttributes(draft->syntax.get());
+    // On the next visit, initialize untouched and reverted children from
+    // the current parent preview. Keep unsaved explicit overrides intact.
+    auto inherits = [&](const auto &draft) {
+        return MadPreviousSyntax(draft->syntax->m_Title) == syn->m_Title;
+    };
+    if (m_Syntax && inherits(m_Syntax)) m_Syntax.reset();
+    for (auto it = m_ModifiedSyntax.begin(); it != m_ModifiedSyntax.end(); )
+    {
+        if (inherits(*it))
+        {
+            if (!(*it)->Changed())
+            {
+                it = m_ModifiedSyntax.erase(it);
+                continue;
+            }
+            ApplySyntaxAttributes((*it)->syntax.get());
+        }
+        ++it;
+    }
 }
 
 void MadHighlightingDialog::SetAttrFC(const wxColor &color, const wxString &colorname)

@@ -528,6 +528,21 @@ public:
         check(ink, overridden ? originalTS : ink);
         auto *child = dialog.GetSyntax("TypeScript");
         CHECK(color(child) == (overridden ? originalTS : ink));
+        CHECK(dialog.GetSyntax("JavaScript") == parent);
+        color(parent) = *wxBLACK;
+        dialog.SetToModifiedSyntax(parent);
+        child = dialog.GetSyntax("TypeScript");
+        const auto inherited = overridden ? originalTS : *wxBLACK;
+        CHECK(color(child) == inherited);
+        color(child) = *wxGREEN;
+        dialog.SetToModifiedSyntax(child);
+        color(child) = inherited;
+        dialog.SetToModifiedSyntax(child);
+        CHECK(dialog.GetSyntax("JavaScript") == parent);
+        color(parent) = ink;
+        dialog.SetToModifiedSyntax(parent);
+        child = dialog.GetSyntax("TypeScript");
+        CHECK(color(child) == (overridden ? originalTS : ink));
         color(child) = *wxGREEN;
         dialog.SetToModifiedSyntax(child);
         color(parent) = *wxBLUE;
@@ -541,6 +556,21 @@ public:
         dialog.FreeSyntax(false);
         check(ink, overridden ? originalTS : ink);
         CHECK(wxFileExists(MadSyntax::GetAttributeFileByTitle("TypeScript")) == overridden);
+        if (overridden)
+        {
+            parent = dialog.GetSyntax("JavaScript");
+            color(parent) = *wxBLUE;
+            dialog.SetToModifiedSyntax(parent);
+            CHECK(color(dialog.GetSyntax("TSX")) == *wxBLUE);
+            CHECK(dialog.GetSyntax("JavaScript") == parent);
+            color(parent) = *wxGREEN;
+            dialog.SetToModifiedSyntax(parent);
+            child = dialog.GetSyntax("TSX");
+            child->GetAttributes(aeNumber)->style ^= fsItalic;
+            dialog.SetToModifiedSyntax(child);
+            dialog.FreeSyntax(false);
+            check(*wxGREEN, originalTS);
+        }
         for (auto *editor : {md, vue, ts, jsx, tsx}) verifyReopen(*editor);
         CHECK(g_MainFrame->ExecuteCommand("menuCloseAll"));
     }
