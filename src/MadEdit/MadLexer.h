@@ -1,0 +1,207 @@
+#ifndef MADEDIT_MADLEXER_H
+#define MADEDIT_MADLEXER_H
+
+#include "MadSyntax.h"
+
+// Opt-in streaming scanner. The formatter consumes exactly the same tokens
+// as the painter, skipping colour lookup. Neither owns a copy of the line.
+class MadLexer
+{
+public:
+    struct Token
+    {
+        size_t length;
+        MadAttributeElement style;
+        const MadSyntaxKeyword *keyword = nullptr;
+    };
+    static std::unique_ptr<MadLexer> Create(const wxString &name, MadSyntax &syntax);
+    void Start(const MadLineState &line);
+    MadLineState Finish() const;
+    Token Next(MadLines &lines, MadUCQueue &input, bool paint);
+    Token pending{0, aeText};
+
+private:
+    static constexpr size_t limit = 256;
+    static bool identifier(int ch)
+    {
+        return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
+               (ch >= '0' && ch <= '9') || ch == '_' || ch >= 128;
+    }
+    struct Input;
+    Token Scan(Input &at, bool paint);
+    enum Language { Rust, Go };
+    enum Mode { Code, String, Raw, Block, Comment, Rune };
+    MadSyntax &syntax;
+    Language language;
+    wxByte mode = Code, level = 0;
+    MadLexer(MadSyntax &definition, Language lang) : syntax(definition), language(lang) {}
+};
+
+// Keep lookahead inside a physical line, even while the formatter is
+// splitting a newly inserted block into lines. -1 also handles embedded NUL.
+struct MadLexer::Input
+{
+    MadLines &lines;
+    MadUCQueue &queue;
+
+    int operator()(size_t index = 0)
+    {
+        while (index >= queue.size())
+        {
+            if (!queue.empty() && (queue.back().first == '\n' || queue.back().first == '\r')) return -1;
+            if (!(lines.*lines.NextUChar)(queue)) return -1;
+        }
+        const int ch = queue[index].first;
+        return ch == '\n' || ch == '\r' ? -1 : ch;
+    }
+};
+
+inline std::unique_ptr<MadLexer> MadLexer::Create(const wxString &name, MadSyntax &syntax)
+{
+    if (name == "rust") return std::unique_ptr<MadLexer>(new MadLexer(syntax, Rust));
+    if (name == "go") return std::unique_ptr<MadLexer>(new MadLexer(syntax, Go));
+    return {};
+}
+
+inline void MadLexer::Start(const MadLineState &line)
+{
+    mode = line.StringId;
+    level = line.CommentId;
+    pending.length = 0;
+}
+
+inline MadLineState MadLexer::Finish() const
+{
+    static_assert(sizeof(MadLineState) == 6, "Preserve the existing six-byte line state");
+    MadLineState line;
+    if (mode == Raw || mode == Block || (mode == String && language == Rust))
+    {
+        line.StringId = mode;
+        line.CommentId = level;
+    }
+    return line;
+}
+
+inline MadLexer::Token MadLexer::Next(MadLines &lines, MadUCQueue &input, bool paint)
+{
+    Input at{lines, input};
+    return Scan(at, paint);
+}
+
+inline MadLexer::Token MadLexer::Scan(Input &at, bool paint)
+{
+    const int c = at();
+    if (mode == Comment)
+    {
+        size_t n = 1;
+        while (n < limit && at(n) >= 0) ++n;
+        return {n, aeComment};
+    }
+    if (mode == Block)
+    {
+        size_t n = 0;
+        while (n < limit && at(n) >= 0)
+        {
+            if (at(n) == '*' && at(n + 1) == '/')
+            {
+                n += 2;
+                if (!--level) { mode = Code; break; }
+            }
+            else if (language == Rust && at(n) == '/' && at(n + 1) == '*' && level < 255)
+            {
+                ++level;
+                n += 2;
+            }
+            else ++n;
+        }
+        return {n, aeComment};
+    }
+    if (mode == Raw || mode == String || mode == Rune)
+    {
+        const int quote = mode == Rune ? '\'' : mode == Raw && language == Go ? 96 : '"';
+        size_t n = 0;
+        while (n < limit && at(n) >= 0)
+        {
+            int ch = at(n++);
+            if (ch == '\\' && mode != Raw && at(n) >= 0) ++n;
+            else if (ch == quote)
+            {
+                size_t count = 0;
+                while (count < level && at(n + count) == '#') ++count;
+                if (count == level)
+                {
+                    mode = Code;
+                    level = 0;
+                    n += count;
+                    break;
+                }
+            }
+        }
+        return {n, aeString};
+    }
+    if (c == '/' && at(1) == '/') { mode = Comment; return {2, aeComment}; }
+    if (c == '/' && at(1) == '*') { mode = Block; level = 1; return {2, aeComment}; }
+    if (c == '"') { mode = String; return {1, aeString}; }
+    if (language == Go)
+    {
+        if (c == 96) { mode = Raw; return {1, aeString}; }
+        if (c == '\'') { mode = Rune; return {1, aeString}; }
+    }
+    if (language == Rust)
+    {
+        size_t prefix = c == 'b' || c == 'c' ? 1 : 0;
+        if (at(prefix) == 'r')
+        {
+            size_t n = ++prefix;
+            while (n - prefix < 255 && at(n) == '#') ++n;
+            if (at(n) == '"')
+            {
+                mode = Raw;
+                level = n - prefix;
+                return {n + 1, aeString};
+            }
+        }
+        if (c == '\'')
+        {
+            // Only a single scalar or escape followed by a quote is a
+            // character. A lifetime must not consume the next string.
+            size_t n = 2;
+            if (at(1) == '\\')
+            {
+                n = 3;
+                if (at(2) == 'x') n = 5;
+                if (at(2) == 'u' && at(3) == '{')
+                {
+                    n = 4;
+                    while (n < 18 && identifier(at(n))) ++n;
+                    if (at(n) == '}') ++n;
+                }
+            }
+            if (at(n) == '\'') return {n + 1, aeString};
+            n = 1;
+            while (n < limit && identifier(at(n))) ++n;
+            return {n, aeSpecialWord};
+        }
+    }
+    if (syntax.IsSpace(c))
+    {
+        size_t n = 1;
+        while (n < limit && syntax.IsSpace(at(n))) ++n;
+        return {n, aeSpace};
+    }
+    if (!identifier(c)) return {1, aeDelimiter};
+    size_t n = 1;
+    while (n < limit && identifier(at(n))) ++n;
+    if (c >= '0' && c <= '9') return {n, aeNumber};
+    if (paint && n < limit)
+    {
+        wxString word;
+        for (size_t i = 0; i < n; ++i) word += wxUniChar(static_cast<unsigned int>(at(i)));
+        for (const auto &group : syntax.m_CustomKeyword)
+            if (group.m_Keywords.count(group.m_CaseSensitive ? word : word.Lower()))
+                return {n, aeText, &group};
+    }
+    return {n, aeText};
+}
+
+#endif

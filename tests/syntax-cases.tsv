@@ -77,7 +77,7 @@ module.psm1	PowerShell	<# note\nend #>\nparam($arg)	c:note	c:end	1:param	a:$arg
 data.psd1	PowerShell	@{ Key = '#value' }	s:#value
 batch.cmd	DOS Batch	echo ok
 batch.bat	DOS Batch	echo ok
-main.rs	Rust	fn get<'a, T>(x: &'a T) -> &'a T { x }\nlet c = 'x';\nprintln!("Hi"); // text	1:fn	a:'a	a:'a	1:let	a:'x	s:Hi	c:text
+main.rs	Rust	fn get<'a, T>(x: &'a T) -> &'a T { x }\nlet c = 'x';\nprintln!("Hi"); // text	1:fn	a:'a	a:'a	1:let	s:'x'	s:Hi	c:text
 char.rs	Rust	let c = '\nfn next() {}	1:let	1:fn
 main.go	Go	func f(c chan int) { defer g(); go h() }\nvar s = `one\ntwo` // tag	1:func	1:chan	2:int	1:defer	1:go	s:one	s:two	c:tag
 app.kt	Kotlin	@Serializable data class User(val name: String?)\nsuspend fun User.label() = when (name) { null -> "n/a" }	a:@Serializable	1:data	1:class	2:String	1:suspend	1:fun	1:when	1:null	s:n/a
@@ -139,3 +139,7 @@ quoted.csv	CSV	"alpha",beta	s:alpha	d:,	t:beta
 quoted.tsv	TSV	"alpha"\tbeta	s:alpha	w:\t	t:beta
 note.proto	Protocol Buffers	// line\n/* block */ message Test {}	c:line	c:block	1:message
 note.sv	SystemVerilog	// line\n/* block */ logic clk;	c:line	c:block	1:logic
+raw.rs	Rust	let x = br##"繁中"#\nstill \"##; fn end() {}	1:let	s:br##"	s:繁中"#	s:still	s:\"##	1:fn
+runes.rs	Rust	let c = '"'; let s = '\u{1234}'; let b = '\''; fn f<'a>() {}	s:'"'	1:let	s:'\u{1234}'	1:let	s:'\''	1:fn	a:'a
+nest.rs	Rust	/* start /* nested */\nouter */ fn good() {}\nlet s = r#"unfinished\nfn	c:start	c:nested	c:outer	1:fn	1:let	s:unfinished	s:fn
+tick.go	Go	var s = `one\n繁中\`; func done() {}\nvar t = "unfinished\nfunc f() {}	1:var	s:one	s:繁中\`	1:func	1:var	s:unfinished	1:func

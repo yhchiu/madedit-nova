@@ -1,4 +1,5 @@
 Title=Go
+Lexer=go
 CaseSensitive=Yes
 LineComment=//
 BlockComment=/* */

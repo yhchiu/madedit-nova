@@ -7,6 +7,7 @@
 
 #include "../MadSyntaxFamily.h"
 #include "MadSyntax.h"
+#include "MadLexer.h"
 #include "MadEdit.h"
 #include "MadEncoding.h"
 
@@ -776,6 +777,10 @@ void MadSyntax::ParseSyntax(const wxString &filename)
         {
             m_KeySeparator = value[0];
         }
+        else if(entry == "lexer")
+        {
+            m_Lexer = MadLexer::Create(value, *this);
+        }
         else if(entry == "signednumbers")
         {
             m_SignedNumbers = value.CmpNoCase("yes") == 0;
@@ -1000,7 +1005,7 @@ void MadSyntax::ParseSyntax(const wxString &filename)
         }
     }
 
-    if(!m_LineComment.empty() || !m_BlockCommentOn.empty() || !m_StringChar.IsEmpty()
+    if(m_Lexer || !m_LineComment.empty() || !m_BlockCommentOn.empty() || !m_StringChar.IsEmpty()
         || !m_DirectiveLeading.IsEmpty() || !m_CustomRange.empty() || !m_LeftBrace.empty())
     {
         m_CheckState = true;
@@ -1059,6 +1064,7 @@ void MadSyntax::Reset()
     }
     m_CustomKeyword.clear();
 
+    m_Lexer.reset();
     m_CheckState = false;
 
     nw_MaxKeywordLen=0;
@@ -1300,9 +1306,6 @@ void MadSyntax::InitNextWord2(MadLineIterator &lit, size_t row)
 {
     nw_LineIter = lit;
 
-    nw_State.Reset();
-
-    nw_CommentUntilEOL = false;
     nw_BeginOfLine = (row==0);
     nw_CurrentBgColor = DisplayAttributes(aeText)->bgcolor; // set bgcolor for empty lines
 
@@ -1317,9 +1320,18 @@ void MadSyntax::InitNextWord2(MadLineIterator &lit, size_t row)
     nw_RestCount = 0;
     nw_MaxLength = lit->m_RowIndices[row+1].m_Start - nw_RowIndexIter->m_Start;
 
+    nw_Cursor = nw_RowIndexIter->m_Width ? Cursor::Scan : Cursor::End;
+    if (!nw_ucqueue.empty()) nw_ucqueue.clear();
     if(m_CheckState)
     {
         MadLineState &state = lit->m_State;
+        if (m_Lexer)
+        {
+            m_Lexer->Start(state);
+            if (nw_Cursor != Cursor::End && (nw_MadLines->*nw_MadLines->NextUChar)(nw_ucqueue))
+                nw_Cursor = Cursor::Stream;
+            return;
+        }
 
         nw_SynRange = 0;
         if((nw_State.rangeid = state.RangeId) != 0)
@@ -1350,25 +1362,12 @@ void MadSyntax::InitNextWord2(MadLineIterator &lit, size_t row)
             }
         }
 
-        if((nw_State.linecmt = state.LineComment) !=0)
-        {
-            nw_CommentUntilEOL = true;
-        }
-
+        nw_State.linecmt = state.LineComment;
         nw_State.directive = state.Directive;
     }
+    else nw_State.Reset();
+    nw_CommentUntilEOL = nw_State.linecmt != 0;
     nw_NextState = nw_State;
-
-    nw_EndOfLine = false;
-    if(nw_RowIndexIter->m_Width == 0)
-    {
-        nw_EndOfLine = true;
-    }
-
-    if(!nw_ucqueue.empty())
-    {
-        nw_ucqueue.clear();
-    }
 }
 
 void MadSyntax::SetEncoding(MadEncoding *encoding)
@@ -1515,6 +1514,49 @@ int MadSyntax::FindStringNoCase(MadUCQueue & ucqueue, size_t first,
     return 0;
 }
 
+int MadSyntax::NextStreamWord(int &wordwidth)
+{
+    auto &token = m_Lexer->pending;
+    if (!token.length) token = m_Lexer->Next(*nw_MadLines, nw_ucqueue, true);
+    const bool spaces = IsSpace(nw_ucqueue.front().first);
+    if (spaces) SetAttributes(aeSpace);
+    else SetAttributes(token.style, token.keyword);
+    const int start = nw_LineWidth;
+    int count = 0;
+    do
+    {
+        const auto ch = nw_ucqueue.front().first;
+        nw_ucqueue.pop_front();
+        nw_Word[count] = ch;
+        int width = nw_MadEdit->GetUCharWidth(ch);
+        if (ch == '\t')
+        {
+            const int tab = nw_MadEdit->m_TabColumns * nw_MadEdit->GetUCharWidth(' ');
+            width = std::min(tab - nw_LineWidth % tab, nw_RowIndexIter->m_Width - nw_LineWidth);
+        }
+        nw_Widths[count++] = width;
+        nw_LineWidth += width;
+    }
+    while (--token.length && count < nw_MadEdit->m_MaxLineLength && nw_LineWidth < nw_RowIndexIter->m_Width &&
+           IsSpace(nw_ucqueue.front().first) == spaces);
+    nw_Word[count] = 0;
+    wordwidth = nw_LineWidth - start;
+    if (nw_LineWidth == nw_RowIndexIter->m_Width)
+    {
+        nw_LineWidth = 0;
+        if ((++nw_RowIndexIter)->m_Width == 0) nw_Cursor = Cursor::End;
+    }
+    if (nw_Cursor == Cursor::Stream && nw_ucqueue.empty())
+        (nw_MadLines->*nw_MadLines->NextUChar)(nw_ucqueue);
+    if (nw_Cursor == Cursor::End || nw_ucqueue.empty() ||
+        nw_ucqueue.front().first == '\r' || nw_ucqueue.front().first == '\n')
+    {
+        nw_ucqueue.clear();
+        nw_Cursor = Cursor::End;
+    }
+    return count;
+}
+
 // return wordlength
 int MadSyntax::NextWord(int &wordwidth)
 {
@@ -1523,8 +1565,11 @@ int MadSyntax::NextWord(int &wordwidth)
 
     if(nw_RestCount == 0)
     {
-        if(nw_EndOfLine && nw_ucqueue.empty())
-            return 0;
+        if(nw_Cursor != Cursor::Scan)
+        {
+            if (nw_ucqueue.empty()) return 0;
+            if (nw_Cursor == Cursor::Stream) return NextStreamWord(wordwidth);
+        }
 
         MadStringIterator sit, sitend;
         size_t strlen;
@@ -1534,7 +1579,7 @@ int MadSyntax::NextWord(int &wordwidth)
 
         do
         {
-            if(nw_EndOfLine == false)
+            if(nw_Cursor == Cursor::Scan)
             {
                 (nw_MadLines->*NextUChar)(nw_ucqueue);
             }
@@ -1552,7 +1597,6 @@ int MadSyntax::NextWord(int &wordwidth)
 
             if(nw_FirstIndex >= ucsize)
             {
-                //nw_EndOfLine = true;
 
                 if(nw_RestCount == 0)
                     return 0;
@@ -2266,7 +2310,7 @@ int MadSyntax::NextWord(int &wordwidth)
 
         if((++nw_RowIndexIter)->m_Width == 0)
         {
-            nw_EndOfLine = true;
+            nw_Cursor = Cursor::End;
         }
         else
         {

@@ -23,6 +23,7 @@
 #include <wx/colour.h>
 #include <wx/string.h>
 
+#include <memory>
 #include <vector>
 using std::vector;
 
@@ -87,6 +88,7 @@ struct MadState
 };
 
 
+class MadLexer;
 class MadEdit;
 class MadEncoding;
 class wxFileConfig;
@@ -258,7 +260,10 @@ private: // for NextWord()
     size_t nw_KeyLength;
     MadUCQueue nw_ucqueue;
 
-    bool nw_EndOfLine;
+    enum class Cursor { Scan, End, Stream };
+    Cursor nw_Cursor;
+    std::unique_ptr<MadLexer> m_Lexer;
+    int NextStreamWord(int &wordwidth);
     wxColor nw_Color, nw_BgColor, nw_CurrentBgColor;
     wxFont *nw_Font;
 

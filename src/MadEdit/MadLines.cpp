@@ -8,6 +8,7 @@
 #include "MadLines.h"
 #include "MadEncoding.h"
 #include "MadSyntax.h"
+#include "MadLexer.h"
 #include "MadEdit.h"
 #include <wx/filename.h>
 #include "MadSyntaxDetection.h"
@@ -1622,7 +1623,8 @@ int MadLines::FindStringNoCase(MadUCQueue &ucqueue, MadStringIterator begin,
 }
 
 
-MadLineState MadLines::Reformat(MadLineIterator iter)
+template<bool Stream>
+MadLineState MadLines::ReformatLine(MadLineIterator iter)
 {
     ReformatCount = 1;
 
@@ -1638,7 +1640,7 @@ MadLineState MadLines::Reformat(MadLineIterator iter)
     MadLineIterator nextline = iter;
     ++nextline;
 
-    iter->m_State.CommentOff = false;
+    if constexpr (!Stream) iter->m_State.CommentOff = false;
     MadLineState state = iter->m_State;
 
     InitNextUChar(iter, 0);
@@ -1693,7 +1695,7 @@ MadLineState MadLines::Reformat(MadLineIterator iter)
     MadStringIterator sit, sitend;
     vector < wxString > strvec;
     MadSyntaxRange *srange = NULL;
-    if(state.RangeId)
+    if(!Stream && state.RangeId)
         srange = m_Syntax->GetSyntaxRange(state.RangeId);
 
     int CheckState = m_Syntax->m_CheckState;
@@ -1720,6 +1722,8 @@ MadLineState MadLines::Reformat(MadLineIterator iter)
             bomlen=0;
 
             bool BeginOfLine=true;
+            size_t remaining = 0;
+            if constexpr (Stream) m_Syntax->m_Lexer->Start(state);
 
             do
             {
@@ -1732,7 +1736,7 @@ MadLineState MadLines::Reformat(MadLineIterator iter)
                 {
                     wxASSERT(ucqueue.size() == 1);
 
-                    if(prevuc != m_Syntax->nw_EscapeChar)
+                    if(!Stream && prevuc != m_Syntax->nw_EscapeChar)
                     {
                         state.LineComment = 0;
                         state.Directive = 0;
@@ -1767,7 +1771,7 @@ MadLineState MadLines::Reformat(MadLineIterator iter)
                 {
                     wxASSERT(ucqueue.size() == 1);
 
-                    if(prevuc != m_Syntax->nw_EscapeChar)
+                    if(!Stream && prevuc != m_Syntax->nw_EscapeChar)
                     {
                         state.LineComment = 0;
                         state.Directive = 0;
@@ -1782,6 +1786,13 @@ MadLineState MadLines::Reformat(MadLineIterator iter)
                     ucqueue.clear();
 
                     break;
+                }
+
+                if constexpr (Stream)
+                {
+                    if (!remaining)
+                        remaining = m_Syntax->m_Lexer->Next(*this, ucqueue, false).length;
+                    --remaining;
                 }
 
                 if(eatUCharCount == 0)
@@ -1899,6 +1910,7 @@ MadLineState MadLines::Reformat(MadLineIterator iter)
                                 }
                             }
 
+                            if constexpr (Stream) goto _NOCHECK_;
                             if(state.LineComment==0)
                             {
                                 // check EscapeChar
@@ -2309,6 +2321,7 @@ MadLineState MadLines::Reformat(MadLineIterator iter)
             while(!ucqueue.empty() || (this->*NextUChar)(ucqueue));
 
             wxASSERT(ucqueue.empty());
+            if constexpr (Stream) state = m_Syntax->m_Lexer->Finish();
 
             if(rowidx.m_Width > m_MaxLineWidth)
                 m_MaxLineWidth = rowidx.m_Width;
@@ -2394,6 +2407,13 @@ MadLineState MadLines::Reformat(MadLineIterator iter)
 // return reformated line count
 size_t MadLines::Reformat(MadLineIterator first, MadLineIterator last)
 {
+    // Select once per edit. The ordinary loop has no lexer dispatch.
+    return m_Syntax->m_Lexer ? ReformatBatch<true>(first, last) : ReformatBatch<false>(first, last);
+}
+
+template<bool Stream>
+size_t MadLines::ReformatBatch(MadLineIterator first, MadLineIterator last)
+{
     MadLineState state;
     MadLineIterator next = first, end = m_LineList.end();
     bool bContinue = true, bIsNotEnd = true, bStateIsNotOkay;
@@ -2434,7 +2454,7 @@ size_t MadLines::Reformat(MadLineIterator first, MadLineIterator last)
             bIsNotEnd = false;
 
         // reformat this line
-        state = Reformat(first);
+        state = ReformatLine<Stream>(first);
         count += ReformatCount;
 
         if(bIsNotEnd)

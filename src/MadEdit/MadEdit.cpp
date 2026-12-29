@@ -1785,7 +1785,7 @@ void MadEdit::PaintTextLines(wxDC *dc, const wxRect &rect, int toprow, int rowco
                 {
                     if(subrowid + 1 == int(lineiter->RowCount()))
                     {
-                        m_Syntax->nw_EndOfLine = true;
+                        m_Syntax->nw_Cursor = MadSyntax::Cursor::End;
                         break;
                     }
                     /***/
@@ -1802,7 +1802,7 @@ void MadEdit::PaintTextLines(wxDC *dc, const wxRect &rect, int toprow, int rowco
             while(wordlength && m_Syntax->nw_LineWidth != 0);
 
             // show end of line
-            if(m_Syntax->nw_EndOfLine && left < maxright && m_ShowEndOfLine)
+            if(m_Syntax->nw_Cursor == MadSyntax::Cursor::End && left < maxright && m_ShowEndOfLine)
             {
                 m_Syntax->SetAttributes(aeSpace);
 
@@ -1857,7 +1857,7 @@ void MadEdit::PaintTextLines(wxDC *dc, const wxRect &rect, int toprow, int rowco
 
             if(bPaintSelection)
             {
-                if(!m_ShowEndOfLine && m_Syntax->nw_EndOfLine)
+                if(!m_ShowEndOfLine && m_Syntax->nw_Cursor == MadSyntax::Cursor::End)
                     left += GetUCharWidth(0x20);
 
                 if(m_EditMode == emTextMode)
@@ -1991,7 +1991,7 @@ void MadEdit::PaintTextLines(wxDC *dc, const wxRect &rect, int toprow, int rowco
             text_top += m_RowHeight;
             row_top += m_RowHeight;
         }
-        while(--rowcount > 0 && !m_Syntax->nw_EndOfLine);
+        while(--rowcount > 0 && m_Syntax->nw_Cursor != MadSyntax::Cursor::End);
 
         if(rowcount == 0)
         {

@@ -134,6 +134,49 @@ public:
         }
     }
 
+    static void checkEdits(MadEdit &edit, const wxString &source,
+                           std::initializer_list<wxString> boundaries)
+    {
+        edit.SetText(source);
+        verifyReopen(edit);
+        for (const auto &marker : boundaries)
+        {
+            const auto pos = source.find(marker);
+            CHECK(pos != wxString::npos);
+            edit.SetCaretPosition(source.Left(pos).utf8_str().length());
+            edit.ProcessCommand(ecDelete);
+            wxString changed;
+            edit.GetText(changed);
+            CHECK(changed != source);
+            verifyReopen(edit);
+            edit.Undo();
+            verifyReopen(edit);
+            edit.Redo();
+            verifyReopen(edit);
+            edit.Undo();
+            changed.clear();
+            edit.GetText(changed);
+            CHECK(changed == source);
+        }
+    }
+
+    static void streamingEdits()
+    {
+        MadEdit edit(g_MainFrame);
+        for (auto title : {"Plain Text", "C/C++", "JavaScript", "Python"})
+        {
+            edit.SetSyntax(title);
+            CHECK(!edit.GetSyntax()->m_Lexer);
+        }
+        edit.SetSyntax("Rust");
+        checkEdits(edit, L"let s = r##\"繁中\r\n\"# no\r\n\"##;\r\nfn end() {}", {"r##", "##;", "\"##"});
+        checkEdits(edit, "/* a /* inner */\nb */ fn end() {}", {"/* inner", "*/\n", "*/ fn"});
+        checkEdits(edit, "let x = \"ab\\\"cd\";\nfn end() {}", {"\\", "\";"});
+        checkEdits(edit, "r#\"" + wxString('z', 65536) + L"\n中\"#\nfn f() {}", {"\"#"});
+        edit.SetSyntax("Go");
+        checkEdits(edit, "var s = `one\nsecond\\`\nfunc f() {}", {"`one", "`\n", "\\"});
+    }
+
     static void inheritedEditing()
     {
         auto &frame = *g_MainFrame;
@@ -237,6 +280,7 @@ public:
     // style checks. Numeric styles refer to the existing keyword groups.
     static void fixtures()
     {
+        streamingEdits();
         for (bool clipped : {false, true})
         {
             MadSessionTab tab;

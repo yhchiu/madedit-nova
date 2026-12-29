@@ -1,4 +1,5 @@
 Title=Rust
+Lexer=rust
 CaseSensitive=Yes
 LineComment=//
 BlockComment=/* */
