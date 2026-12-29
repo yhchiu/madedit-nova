@@ -27,11 +27,11 @@ if [ "${1:-}" = syntax ]; then
     python3 -c 'import plistlib; open("binary.plist", "wb").write(plistlib.dumps({"a": 1}, fmt=plistlib.FMT_BINARY))'
     xvfb-run -a ./madedit-integration
     mkdir -p "$XDG_DATA_HOME/madedit-nova/syntax"
-    printf '%s\n' 'inl syntax_python.syn' 'ini syntax_python.syn' > "$XDG_DATA_HOME/madedit-nova/syntax/extension.list"
+    printf '%s\n' 'inl syntax_python.syn' 'ini syntax_python.syn' 'jshtml syntax_js_html.syn' > "$XDG_DATA_HOME/madedit-nova/syntax/extension.list"
     mkdir overrides
     cd overrides
     export XDG_CONFIG_HOME="$work/override-config"
-    printf 'api.inl\tPython\tpass\nuser.ini\tPython\tpass\n' > syntax-cases.tsv
+    printf 'api.inl\tPython\tpass\nuser.ini\tPython\tpass\nweb.jshtml\tJavaScript in HTML\t<main><!-- async function f() {} -->\t6:main\t1:async\n' > syntax-cases.tsv
     xvfb-run -a ../madedit-integration
     exit 0
 fi

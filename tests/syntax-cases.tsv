@@ -31,3 +31,8 @@ unknown.zztest	Plain Text	unknown
 file.plist	XML	<?xml version="1.0"?>
 other.plist	Plain Text	bplist00
 empty.jsonl	JSON	<empty>
+web.js	JavaScript	export async function f(){ let a = await g(); yield a; }	1:export	1:async	1:function	1:let	1:await	1:yield
+web.mjs	JavaScript	awaiting "await" // async	t:awaiting	s:await	c:async
+web.cjs	JavaScript	let answer = 1;	1:let	n:1
+page.html	HTML	<main id="nav"><nav><article><video><canvas><!-- main -->	6:main	7:id	s:nav	6:nav	6:article	6:video	6:canvas	c:main
+page.css	CSS	.gridder { display:grid; gap:calc(2px); grid-template-columns:repeat(2,1fr); content:"flex"; /* gap */ }	t:gridder	2:display	4:grid	2:gap	5:calc	2:grid-template-columns	4:repeat	s:flex	c:gap
