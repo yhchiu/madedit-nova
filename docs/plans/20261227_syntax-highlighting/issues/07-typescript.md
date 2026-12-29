@@ -15,3 +15,5 @@
 ## 驗證紀錄
 
 TypeScript 的前四群沿用 JavaScript 配色，未設定時讀取舊屬性、各欄偏好、快捷鍵與片段，寫入仍用新標題。保留跨分頁補全與符號索引，新增 mts、cts。`.tsx` 暫用 JavaScript。Release 的 symbols、syntax-resources、wxgtk-syntax、wxgtk-integration 通過，含 JS 查 TS 定義、回查及個人設定。長型別壓力樣本併入 14。
+
+獨立審查後分離 JavaScript 繼承值與 TypeScript 覆寫。重設儲存清理時會預覽並警告繼承的全文清理，能明確保留與舊值相同的設定。補測 object 型別、跨語法補全與兩種摺疊。整合測試首次逾時，直接執行與原 CTest 複查均通過。雙語手冊與按鍵檢查通過。

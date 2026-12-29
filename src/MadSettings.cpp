@@ -94,7 +94,7 @@ MadSettings::Resolved MadSettings::Layers::Resolve() const
     {
         result[i] = MadSetting<long>(Describe(i).fallback);
         result[i].Set(Scope::User, user[i]);
-        result[i].Set(Scope::Language, language[i]);
+        result[i].Set(Scope::Language, language[i] ? language[i] : inheritedLanguage[i]);
         if (member) result[i].Set(Scope::Project, project[i]);
         result[i].Set(Scope::Document, document[i]);
     }
@@ -131,9 +131,7 @@ MadSettings::Layers MadSettings::Get(MadEditFrame &frame, MadEdit &editor) const
     if (MadInheritsJavaScript(editor.GetSyntaxTitle()))
     {
         auto base = languages.find("JavaScript");
-        if (base != languages.end())
-            for (size_t i = 0; i < Count; ++i)
-                if (!result.language[i]) result.language[i] = base->second[i];
+        if (base != languages.end()) result.inheritedLanguage = base->second;
     }
     const auto doc = documents.find(editor.Document().Id());
     if (doc != documents.end())
@@ -210,6 +208,7 @@ wxArrayString MadSettings::Draft::Warnings() const
         if (after > before) expanded = std::max(expanded, after);
     };
     compare(original.user, layers.user);
+    compare(original.inheritedLanguage, layers.inheritedLanguage);
     compare(original.language, layers.language);
     if (layers.member) compare(original.project, layers.project);
     compare(original.document, layers.document);
@@ -242,7 +241,7 @@ bool MadSettings::Save(MadEditFrame &frame, const Draft &draft)
 bool MadSettings::Commit(MadEditFrame &frame, MadEdit &editor, const Layers &layers)
 {
     const auto before = Get(frame, editor);
-    if (layers.member != before.member) return false;
+    if (layers.member != before.member || layers.inheritedLanguage != before.inheritedLanguage) return false;
     for (const auto *layer : {&layers.user, &layers.language, &layers.project, &layers.document})
         for (size_t i = 0; i < layer->size(); ++i)
         {
@@ -262,11 +261,8 @@ bool MadSettings::Commit(MadEditFrame &frame, MadEdit &editor, const Layers &lay
     {
         const auto key = SyntaxKey(syntax);
         WriteValues(*frame.m_Config, languageRoot + key + "/", before.language, layers.language);
-        // Do not materialize inherited fields as explicit overrides.
-        auto &stored = languages[key];
-        for (size_t i = 0; i < Count; ++i)
-            if (before.language[i] != layers.language[i]) stored[i] = layers.language[i];
-        if (stored == Values{}) languages.erase(key);
+        if (layers.language == Values{}) languages.erase(key);
+        else languages[key] = layers.language;
     }
     documents[editor.Document().Id()].local = layers.document;
     for (int i = 0; i < frame.OpenedFileCount(); ++i)

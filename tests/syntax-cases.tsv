@@ -71,3 +71,4 @@ api.d.ts	TypeScript	declare interface Foo<T> { name: string; }	1:declare	1:inter
 api.mts	TypeScript	type X<T> = T extends infer R ? R : never	1:infer	5:never
 api.cts	TypeScript	export const n: number = 42	1:export	5:number	n:42
 view.tsx	JavaScript	const x = 1;	1:const
+object.ts	TypeScript	let input: object	5:object

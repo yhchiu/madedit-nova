@@ -105,6 +105,8 @@ public:
         auto &config = *frame.m_Config;
         config.Write("/EditingLanguages/JavaScript/TabColumns", 3L);
         config.Write("/EditingLanguages/TypeScript/IndentColumns", 5L);
+        config.Write("/EditingLanguages/JavaScript/TrimTrailingSpacesOnSave", 2L);
+        config.Write("/EditingLanguages/TypeScript/TrimTrailingSpacesOnSave", 0L);
         config.Write("/Snippets/JavaScript/alias", "legacy");
         frame.Settings().Load(config);
         CHECK(frame.Shortcuts().Save("syntax=JavaScript | Ctrl-9 | menuColumnMode").empty());
@@ -118,6 +120,17 @@ public:
         edit.SetSyntax("TypeScript");
         frame.Settings().Update(frame, edit, true);
         CHECK(edit.GetTabColumns() == 3 && edit.GetIndentColumns() == 5);
+        auto draft = frame.Settings().Begin(frame, &edit);
+        CHECK(!draft.layers.language[MadSettings::TabColumns]);
+        CHECK(draft.layers.Resolve()[MadSettings::TrimOnSave].Value() == 0);
+        draft.layers.language[MadSettings::TrimOnSave].reset();
+        draft.layers.language[MadSettings::TabColumns] = 3;
+        CHECK(draft.layers.Resolve()[MadSettings::TrimOnSave].Value() == 2);
+        CHECK(!draft.Warnings().empty());
+        CHECK(frame.Settings().Save(frame, draft));
+        CHECK(config.ReadLong("/EditingLanguages/TypeScript/TabColumns", 0L) == 3);
+        CHECK(!config.HasEntry("/EditingLanguages/TypeScript/TrimTrailingSpacesOnSave"));
+        CHECK(frame.Settings().Get(frame, edit).Resolve()[MadSettings::TrimOnSave].Value() == 2);
         CHECK(edit.GetSyntax()->GetAttributes(aeString)->color == old);
         wxFileOffset from = 0;
         CHECK(edit.Completions(true, from).at("alias") == "legacy");
@@ -5039,6 +5052,11 @@ static void testCompletions()
             engine.Typed(edit);
             CHECK(engine.Pending() == live);
         }
+    other.SetSyntax("JavaScript");
+    edit.SetSyntax("TypeScript");
+    CHECK(engine.Query(edit, from).count("alphaOpen"));
+    other.SetSyntax("C/C++");
+    edit.SetSyntax("C/C++");
     edit.ProcessCommand('p');
     CHECK(!engine.Pending());
     edit.Undo();
@@ -5193,6 +5211,12 @@ static void testAutoFolding()
     CHECK(!analysis.Pending() && !analysis.Cached());
     edit.SetEditMode(emTextMode);
     wait();
+    for (const auto *title : {"JavaScript", "TypeScript"})
+    {
+        edit.SetSyntax(title);
+        wait();
+        CHECK(analysis.EndLine(edit, 0) == 4);
+    }
     edit.SetSyntax("Python");
     wait();
     CHECK(analysis.EndLine(edit, 0) == -1);

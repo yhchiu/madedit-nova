@@ -17,13 +17,14 @@ public:
     using Resolved = std::array<MadSetting<long>, Count>;
     struct Layers
     {
-        Values user, language, project, document;
+        Values user, language, project, document, inheritedLanguage;
         bool member = false;
         Resolved Resolve() const;
         bool operator==(const Layers &other) const
         {
             return user == other.user && language == other.language && project == other.project &&
-                   document == other.document && member == other.member;
+                   document == other.document && member == other.member &&
+                   inheritedLanguage == other.inheritedLanguage;
         }
     };
     struct Definition

@@ -18,6 +18,6 @@ Tools → Convert Chinese Char 可對檔案或剪貼簿分別做簡轉繁、繁�
 
 ## 語法與色彩
 
-開檔依副檔名、首行、檔名辨識，找不到時用一般文字。View → Syntax Type 可手動切換，例如 Markdown、JSON、YAML、Python 或 C/C++。TypeScript 沿用 JavaScript 配色。語法也影響括號、註解與片段。
+開檔依副檔名、首行、檔名辨識，找不到時用一般文字。View → Syntax Type 可手動切換，例如 Markdown、JSON、YAML、Python 或 C/C++。TypeScript 適用於 .ts、.d.ts、.mts 和 .cts。未另外指定時沿用 JavaScript 的配色、語言偏好、情境快捷鍵和片段。.tsx 暫時使用 JavaScript。語法也影響括號、註解與片段。
 
 Tools → Syntax Highlighting Settings... 選語法和項目，調前景、背景、粗體、斜體、底線。Other Color 可選其他顏色。Load 載入配色，Save 用新名稱儲存，Delete 刪除自訂配色。帶星號方案受保護。按 OK 套用。syntax 目錄的 .syn 定義語法，.sch 保存配色，extension.list、firstline.list、filename.list 提供辨識規則。更改前先備份，重啟後以樣本確認。
