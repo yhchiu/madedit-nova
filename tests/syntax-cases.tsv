@@ -155,3 +155,9 @@ plain.js	JavaScript	const v = <NewTag/>;	t:NewTag
 plain.ts	TypeScript	const v = <NewTag/>;	t:NewTag
 args.tsx	TSX	const v = <List<string> items={values}/>; let x;	a:List	5:string	h:items	1:let
 text.jsx	JSX	const v = <p>(text)</p>; let x;	a:p	t:(text)	a:p	1:let
+blank.jsx	JSX	const v = <A label="a\n\nb" key='a\n\nb'/>; const next = 1;	h:label	s:a	s:b	h:key	s:a	s:b	1:const
+slash.jsx	JSX	const v = <A path="dir\" key='dir\' />; const after = 2;	s:dir\	h:key	s:dir\	1:const
+shift.jsx	JSX	const x = 1<<bits;\nconst y = /<span>[\/]/.test(s); let n = x / 2;\nexport default <App ok={true}/>;	d:<<	1:const	s:<span>	1:let	d:/	n:2	1:default	a:App	h:ok	1:true
+blank.tsx	TSX	const v = <A label="a\n\nb" key='a\n\nb'/>; const next = 1;	h:label	s:a	s:b	h:key	s:a	s:b	1:const
+slash.tsx	TSX	const v = <A path="dir\" key='dir\' />; const after = 2;	s:dir\	h:key	s:dir\	1:const
+shift.tsx	TSX	const x = 1<<bits;\nconst y = /<span>[\/]/.test(s); let n = x / 2;\nexport default <App ok={true}/>;	d:<<	1:const	s:<span>	1:let	d:/	n:2	1:default	a:App	h:ok	1:true

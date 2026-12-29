@@ -46,7 +46,7 @@ public:
         state.CommentId = depth;
         state.Directive = flags;
         state.CommentOff = extra;
-        if (mode == Block || mode == Backtick || escaped)
+        if (mode >= Backtick || escaped)
             state.StringId = mode;
         return state;
     }
@@ -101,10 +101,19 @@ protected:
     }
     static bool space(int c) { return c == ' ' || c == '\t'; }
     virtual Token Read(Input &at, bool paint) = 0;
+    Token AttributeText(Input &at)
+    {
+        const int quote = mode == AttributeDouble ? '"' : '\'';
+        size_t n = 0;
+        while (n < limit && at(n) >= 0)
+            if (at(n++) == quote) { mode = Code; break; }
+        return {n, aeString};
+    }
     Token Script(Input &at, bool paint);
     Token Word(Input &at, bool paint);
 
-    enum Mode { Code, String, Single, Backtick, Block, Comment };
+    // Modes from Backtick onwards persist even across empty lines.
+    enum Mode { Code, String, Single, Comment, Backtick, Block, AttributeSingle, AttributeDouble };
     MadSyntax &syntax;
     Child child = Outer;
     wxByte mode = Code, depth = 0, flags = 0, extra = 0;

@@ -27,4 +27,4 @@ Workspace text search skips binary files and Hex views. Switch to Hex search for
 - Navigate Back and Navigate Forward revisit confirmed locations. Toggle Bookmark marks or unmarks a line. Next Bookmark and Previous Bookmark cycle through them. Clear Bookmarks clears this document. F2 is unassigned by default.
 - Use Goto Symbol in Project... for project symbols. Press F12 on an identifier for definitions or Shift+F12 for references. Inspect multiple candidates in the panel. Cancel Symbol Indexing stops indexing. With background indexing off, manual queries can still build an index that is released when the panel closes.
 
-Symbol navigation covers C/C++, Python, JavaScript and TypeScript. The last two can refer to one another. Matching uses ASCII identifiers and lexical rules. Check imports, dynamic types, interpolated strings and complex expressions with a text search as well.
+Symbol navigation covers C/C++, Python, JavaScript, TypeScript, JSX and TSX. The four script types can refer to one another. Matching uses ASCII identifiers and lexical rules. Check imports, dynamic types, interpolated strings and complex expressions with a text search as well.

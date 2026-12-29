@@ -21,7 +21,7 @@ trace=print("${1:value}", ${1})$0
 
 游標放縮排區塊標頭或先選多行，按 Ctrl+Alt+[（編輯 → 區塊摺疊 → 摺疊區塊）。第一行保留，藍線標示隱藏範圍。上下鍵會跳過。Ctrl+Alt+] 展開該區，「全部展開」則展開所有區塊。跳入、編輯、改折行或切換模式可能展開區塊。儲存與列印仍含完整內容。
 
-Performance 的 Automatic code folding analysis 在行號邊提示候選。以縮排為主，C/C++、Java、C#、JavaScript、TypeScript 和 JSON 也分析括號並略過一般字串及 C 類註解。複雜常值可能誤判。關閉分析仍能手動摺疊。
+Performance 的 Automatic code folding analysis 在行號邊提示候選。以縮排為主，C/C++、Java、C#、JavaScript、TypeScript、JSX、TSX、JSON 和 JSONC 也分析括號並略過一般字串及 C 類註解。複雜常值可能誤判。關閉分析仍能手動摺疊。
 
 ## 重播重複編輯
 

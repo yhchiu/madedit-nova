@@ -27,4 +27,4 @@ Ctrl+Shift+F 開 Find/Replace in Files。選擇來源，輸入查詢，先用 Fi
 - 用 Navigate Back 與 Navigate Forward 走訪已確認的位置。Toggle Bookmark 切換目前行書籤，Next Bookmark、Previous Bookmark 逐一巡覽，Clear Bookmarks 清除目前文件的書籤。預設沒有綁定 F2。
 - Goto Symbol in Project... 查專案符號。在識別字上按 F12 找定義、Shift+F12 找引用。多個候選時用面板核對。可用 Cancel Symbol Indexing 中止索引。關閉背景索引仍可手動查詢，關閉面板後暫時索引會釋放。
 
-符號分析支援 C/C++、Python、JavaScript 與 TypeScript，後兩者可互查。結果依 ASCII 識別字及詞法規則產生。匯入、動態型別、插值或複雜表達式可能有遺漏，必要時用跨檔文字搜尋交叉檢查。
+符號分析支援 C/C++、Python、JavaScript、TypeScript、JSX 與 TSX，後四者可互查。結果依 ASCII 識別字及詞法規則產生。匯入、動態型別、插值或複雜表達式可能有遺漏，必要時用跨檔文字搜尋交叉檢查。

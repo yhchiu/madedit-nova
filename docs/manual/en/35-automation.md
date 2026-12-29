@@ -21,7 +21,7 @@ The first field starts as value. Repeat its number after a separator to edit bot
 
 Place the caret on an indented block header or select several lines and press Ctrl+Alt+[ (Edit → Folding → Fold Block). A blue rule marks hidden lines below the first. Up and Down skip them. Ctrl+Alt+] expands the block and Unfold All reveals everything. Navigation, editing, wrapping or mode changes can expand folds. Saving and printing include all content.
 
-Automatic code folding analysis under Performance marks candidate headers in the margin. It uses indentation and, in C/C++, Java, C#, JavaScript, TypeScript and JSON, bracket pairs outside ordinary strings and C-style comments. Complex literals can confuse the hints. Manual folding works with analysis disabled.
+Automatic code folding analysis under Performance marks candidate headers in the margin. It uses indentation and, in C/C++, Java, C#, JavaScript, TypeScript, JSX, TSX, JSON and JSONC, bracket pairs outside ordinary strings and C-style comments. Complex literals can confuse the hints. Manual folding works with analysis disabled.
 
 ## Repeat an edit
 

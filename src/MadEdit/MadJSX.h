@@ -51,19 +51,14 @@ public:
         unsigned stack = Stack(), bits = flags & 15;
         const int c = at();
         const bool markup = (stack && stack < 32) || (stack >= 1024 && stack < 32768);
-        if (mode != Code)
-        {
-            auto token = Script(at, paint);
-            if (bits & Tag) escaped = mode == String || mode == Single;
-            return token;
-        }
+        if (mode == AttributeSingle || mode == AttributeDouble) return AttributeText(at);
+        if (mode != Code) return Script(at, paint);
         if (space(c)) return Word(at, paint);
         if (bits & Tag)
         {
             if (c == '"' || c == '\'')
             {
-                mode = c == '"' ? String : Single;
-                escaped = true;
+                mode = c == '"' ? AttributeDouble : AttributeSingle;
                 return {1, aeString};
             }
             // The first angle pair after a component name can be a
@@ -103,6 +98,26 @@ public:
             Save(stack, Tag | Closing | Name);
             return {2, aeDelimiter};
         }
+        if (!markup && at.matches("<<"))
+        {
+            Save(stack, 0);
+            return {2, aeDelimiter};
+        }
+        if (!markup && c == '/' && !(bits & Value) && at(1) != '/' && at(1) != '*')
+        {
+            bool inClass = false;
+            for (size_t i = 1; i < limit && at(i) >= 0; ++i)
+            {
+                if (at(i) == '\\') ++i;
+                else if (at(i) == '[') inClass = true;
+                else if (at(i) == ']') inClass = false;
+                else if (at(i) == '/' && !inClass)
+                {
+                    Save(stack, Value);
+                    return {i + 1, aeString};
+                }
+            }
+        }
         if (c == '<' && (markup || !(bits & Value) || column == 0) && Opens(at))
         {
             if (!markup && stack < 1024) stack = (stack << 5) | 1;
@@ -129,6 +144,7 @@ public:
         if (token.style != aeComment)
         {
             const bool prefix = (token.length == 6 && at.matches("return")) ||
+                                (token.length == 7 && at.matches("default")) ||
                                 (token.length == 5 && at.matches("yield"));
             const bool value = identifier(c) || token.style == aeString || c == ')' || c == ']';
             Save(stack, value && !prefix ? Value : 0);
