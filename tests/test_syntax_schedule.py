@@ -66,14 +66,14 @@ class Timeline(unittest.TestCase):
         with self.assertRaises(ValueError):
             schedule.worker_windows(history, valid, 200)
 
-    def test_old_text_spikes(self):
-        # Reproduce the old schedule without treating individual launches as independent pairs.
-        outside = {36,43,50,57,64,71,78,85,92}
+    def test_synthetic_periodic_spikes(self):
+        # Inject a spike every seventh launch across alternating AB and BA pairs.
+        outside = range(3, 97, 7)
         values = [(11 if i in outside else 10) for i in range(1,97)]
         pairs = [values[n:n+2][::1 if n%4==0 else -1] for n in range(0,96,2)]
         result = schedule.endpoint(pairs,(.03,.5),[(False,False)]*48,True)
         self.assertLess(result['text_phase_p'], .0001)
-        self.assertEqual(max(result['text_phase_hits']),9)
+        self.assertEqual(max(result['text_phase_hits']), len(outside))
 
 
 if __name__ == '__main__':

@@ -41,6 +41,20 @@ class Milestones(unittest.TestCase):
         row = next(r for r in csv.reader(stream.getvalue().splitlines()) if r[0] == 'first_start_ms')
         self.assertEqual(list(map(float, row[1:])), [1, 0, 2, 1, 5, 2, -1, 4, 1, 5])
 
+    def test_require_distinct_matching_snapshots(self):
+        with TemporaryDirectory() as folder, patch.object(bench, 'identity', side_effect=lambda p: p.name):
+            paths = [Path(folder) / (stage + '.json') for stage in ('01', '14', '19', '25')]
+            for path in paths:
+                path.write_text(json.dumps(dict(self.report, version=path.stem)))
+            self.assertEqual(len(milestone.load_reports(paths)), 4)
+            for wrong in ([paths[0]] * 4, paths[::-1]):
+                with self.assertRaises(ValueError):
+                    milestone.load_reports(wrong)
+            for wrong in (self.report, dict(self.report, version='19')):
+                paths[3].write_text(json.dumps(wrong))
+                with self.assertRaises(ValueError):
+                    milestone.load_reports(paths)
+
     def test_reject_mismatched_workload_or_invalid_measurements(self):
         for changed in (dict(corpus='other'), dict(kind='calibration'), dict(languages={})):
             with self.assertRaises(ValueError):

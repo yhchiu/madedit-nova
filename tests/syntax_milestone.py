@@ -99,6 +99,18 @@ def observe(package):
     return report
 
 
+def load_reports(paths):
+    reports = []
+    for stage, path in zip(('01', '14', '19', '25'), paths):
+        report = json.loads(path.read_text())
+        if path.stem != stage or report.get('version') != bench.identity(path.parent / stage):
+            raise ValueError('expected matching report and snapshot for ' + stage)
+        if any(r['version'] == report['version'] for r in reports):
+            raise ValueError('duplicate milestone snapshot')
+        reports.append(report)
+    return reports
+
+
 def compare(reports, stream):
     samples = cases()
     for report in reports:
@@ -126,4 +138,4 @@ if __name__ == '__main__':
         with args.output.open('x') as out:
             json.dump(observe(args.package), out, sort_keys=True, allow_nan=False)
     else:
-        compare([json.loads(path.read_text()) for path in args.reports], sys.stdout)
+        compare(load_reports(args.reports), sys.stdout)
