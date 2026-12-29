@@ -37,12 +37,32 @@ def fixtures(stage):
             'hardware': ('chip.sv', 'always_ff @(posedge clk) q <= d;', 'type'),
             'tabular': ('report.tsv', 'a\t\t"entry"\t42', 'disk'),
         })
+    if stage >= 25:
+        nested = 'const node = ' + '<Row>' * 24 + '{item}' + '</Row>' * 24 + ';'
+        component = '<script lang="ts">\nlet value: number = 1;\n</script>\n' \
+                    '<style>.box { color: red; }</style>\n'
+        workloads.update({
+            'wide_hcl': ('wide.tf', 'locals { nums = [' + '12, ' * 512 + '0] }', 'type'),
+            'wide_proto': ('wide.proto', 'message A { ' + 'string name = 1; ' * 128 + '}', 'type'),
+            'wide_sv': ('wide.sv', 'assign q = ' + 'a & ' * 512 + 'b;', 'type'),
+            'raw_rust': ('raw.rs', 'let text = r##"a\nb"##; /* nested /* comment */ */', 'type'),
+            'raw_go': ('raw.go', 'var text = ' + chr(96) + 'a\nb' + chr(96), 'type'),
+            'deep_js': ('nested.js', nested, 'type'),
+            'deep_jsx': ('nested.jsx', nested, 'type'),
+            'deep_tsx': ('nested.tsx', nested, 'type'),
+            'vue_sections': ('sections.vue', component + '<template>{{value}}</template>', 'type'),
+            'svelte_sections': ('sections.svelte', component + '<p>{value}</p>', 'type'),
+            'prose': ('text.md', '# Title\n\nThis paragraph contains **bold** words and [links](page).', 'type'),
+            'short_blocks': ('short.md', '~~~ts\nconst x: number = 0;\n~~~\n\n', 'type'),
+        })
     cases = {}
     for key, (filename, line, action) in workloads.items():
         row = (line + '\n').encode()
         cases[key] = filename, row * (1048576 // len(row) + 1), action
     if stage >= 19:
         cases['open_csv'] = 'open.csv', b'"field' + (b',,' * 128 + b'line\n') * 4096, 'type'
+    if stage >= 25:
+        cases['one_block'] = 'big.md', b'~~~js\n' + b'const value = 1;\n' * 65536 + b'~~~\n', 'type'
     return cases
 
 

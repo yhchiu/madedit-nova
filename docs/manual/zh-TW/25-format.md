@@ -18,6 +18,22 @@ Tools → Convert Chinese Char 可對檔案或剪貼簿分別做簡轉繁、繁�
 
 ## 語法與色彩
 
-開檔依副檔名、首行、檔名辨識，找不到時用一般文字。View → Syntax Type 可手動切換，例如 Markdown、JSON、YAML、Python 或 C/C++。TypeScript 適用於 .ts、.d.ts、.mts 和 .cts。未另指定時沿用 JavaScript 的配色、情境快捷鍵和片段。.ts 也保留 JavaScript 的編輯偏好。JSX（.jsx）與 TSX（.tsx）分別搭配 JavaScript 和 TypeScript 規則標示標籤和表達式。兩者未另設定時都保留 JavaScript 的偏好。語法也影響括號、註解與片段。
+用 View → Syntax Type 切換目前檔案的配色、括號配對、註解和片段。開檔依副檔名、首行、檔名辨識，找不到時用一般文字。各步驟優先採用個人對應。tsconfig.json 與 jsconfig.json 優先於內建 .json 規則，使用 JSONC。個人 .json 對應仍優先。
+
+- TypeScript 適用於 .ts（含 .d.ts）、.mts 和 .cts。JSX 與 TSX 分別在 JavaScript 與 TypeScript 上增加標籤和表達式。一般 .js 與 .ts 維持指令碼模式。
+- PowerShell 適用於 .ps1、.psm1 和 .psd1。另支援 Rust（.rs）、Go、Kotlin（.kt 和 .kts）、Swift、Dart、R、Zig 和 .zon。Shell 涵蓋 .bash、.zsh、.ksh 及 .bashrc 等啟動檔。Gemfile 與 Rakefile 採用 Ruby。
+- TOML、INI 和 JSONC 各有專用規則。.cfg 可視需要手動切換至 INI。JSON Lines（.jsonl 和 .ndjson）和 .geojson 沿用 JSON。Makefile 涵蓋 Makefile、GNUmakefile、.mak 及 .mk。CMake 涵蓋 CMakeLists.txt 和 .cmake。
+- Dockerfile 也適用於 Containerfile、Dockerfile.dev、Dockerfile.prod、Dockerfile.test 及 Containerfile.dev。Dotenv 辨識 .env 和尾綴 .local、.production、.development、.test、.example、.staging。.env.json 用 JSON。Git Ignore 適用於 .gitignore 和 .dockerignore。上色時不展開變數，也不判斷忽略規則。
+- SCSS、Sass、Less、GraphQL（.graphql 和 .gql）、Terraform（.hcl、.tf 和 .tfvars）、Protocol Buffers（.proto）、SystemVerilog（.sv 和 .svh）各有專用規則。.v 沿用 Verilog。Log 標示日誌等級。CSV 和 TSV 可辨識跨行引號欄位，不交替欄色。
+
+## 既有設定與限制
+
+未另指定配色、情境快捷鍵或片段時，TypeScript、JSX 和 TSX 沿用 JavaScript，INI 沿用 Windows Registry File，JSONC 沿用 JSON，Makefile 和 CMake 沿用 UNIX Configuration。原本套用這些舊規則的檔案也保留編輯偏好，包括 .ts、.jsx、.tsx、.ini、上述兩個 JSON 專案檔名、Makefile、.mak 和 CMakeLists.txt。儲存前可核對行尾清理與縮排選項。
+
+語法上色以詞彙辨識為主。Rust 原始字串最多 255 個井號，註解最多巢狀 255 層。複雜泛型可能誤判為標籤。JSX 和 TSX 最多追蹤四組交替的標籤與表達式，每組最多 31 層標籤或 15 層大括號。Vue 和 Svelte 支援基本模板表達式，以及 JavaScript、TypeScript、CSS、SCSS、Sass 和 Less 的指令碼或樣式區段。未知區段語言以一般文字顯示。
+
+Markdown 圍欄後可標 js、javascript、ts、typescript、c、cpp、c++、py 或 python。未知或省略語言時沿用圍欄色。前面最多三個空格，結尾用同種標記且至少等長。圍欄向前查看最多 4096 字元。行內程式碼、粗體和連結限短單行。若用兩個空格換行，請保留行尾空格。
+
+要精確比對，請在個人的 firstline.list 或 filename.list 第一行寫入 # madedit-list-v2。前者用 @bash 指定解譯器，後者用 =Dockerfile.dev 指定完整檔名，後接空白和 .syn 檔名。未標版本的清單沿用子字串與檔名主體比對。
 
 Tools → Syntax Highlighting Settings... 選語法和項目，調前景、背景、粗體、斜體、底線。Other Color 可選其他顏色。Load 載入配色，Save 用新名稱儲存，Delete 刪除自訂配色。帶星號方案受保護。按 OK 套用。syntax 目錄的 .syn 定義語法，.sch 保存配色，extension.list、firstline.list、filename.list 提供辨識規則。更改前先備份，重啟後以樣本確認。

@@ -31,6 +31,12 @@ class Registry(unittest.TestCase):
         for name in ('Makefile.am', 'Makefile.in'):
             self.assertEqual(definitions, sorted(re.findall(
                 r'syntax_[\w-]+\.syn', (SYNTAX / name).read_text())), name)
+            root = SYNTAX.parent
+            files = (root / name).read_text().split()
+            for pattern in ('tests/*syntax*', 'src/MadEdit/Mad*.h'):
+                for path in root.glob(pattern):
+                    if path.is_file():
+                        self.assertIn(path.relative_to(root).as_posix(), files, name)
 
 
 if __name__ == '__main__':

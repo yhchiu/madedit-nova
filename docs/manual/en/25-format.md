@@ -18,6 +18,22 @@ Under View → Word Wrap, No Wrap (Ctrl+Q), Wrap By Window (Ctrl+W) and Wrap By 
 
 ## Syntax and color schemes
 
-Detection tries extension, first line and filename, with plain text as fallback. Use View → Syntax Type to switch manually, for example to Markdown, JSON, YAML, Python or C/C++. TypeScript covers .ts, .d.ts, .mts and .cts. It inherits JavaScript colors, context shortcuts and snippets until you set its own. Files ending in .ts also retain JavaScript editing preferences. JSX (.jsx) and TSX (.tsx) highlight tags and expressions using JavaScript and TypeScript rules respectively. Both keep existing JavaScript preferences unless overridden. Syntax also affects matching braces, comments and snippets.
+Choose View → Syntax Type to change highlighting, brace matching, comments and snippets for the current file. On opening a file the editor tries the extension, first line and filename, then falls back to Plain Text. Personal mappings take priority within each step. The names tsconfig.json and jsconfig.json select JSONC ahead of the bundled .json rule. A personal .json rule still takes priority.
+
+- TypeScript covers .ts (including .d.ts), .mts and .cts. JSX and TSX add tags and expressions to JavaScript and TypeScript respectively. Plain .js and .ts stay in script mode.
+- PowerShell covers .ps1, .psm1 and .psd1. Other languages include Rust (.rs), Go, Kotlin (.kt and .kts), Swift, Dart, R, Zig and .zon. Shell scripts include .bash, .zsh, .ksh and startup files such as .bashrc. Gemfile and Rakefile use Ruby.
+- TOML, INI and JSONC have separate rules. Choose INI manually for a .cfg file when appropriate. JSON Lines (.jsonl and .ndjson) and .geojson share JSON. Makefile covers Makefile, GNUmakefile, .mak and .mk. CMake covers CMakeLists.txt and .cmake.
+- Dockerfile also covers Containerfile, Dockerfile.dev, Dockerfile.prod, Dockerfile.test and Containerfile.dev. Dotenv recognizes .env and the suffixes .local, .production, .development, .test, .example and .staging. The file .env.json uses JSON. Git Ignore covers .gitignore and .dockerignore. Highlighting does not expand variables or evaluate ignore rules.
+- SCSS, Sass, Less, GraphQL (.graphql and .gql), Terraform (.hcl, .tf and .tfvars), Protocol Buffers (.proto) and SystemVerilog (.sv and .svh) have separate rules. The .v extension keeps Verilog. Log highlights levels. CSV and TSV recognize quoted fields across lines without alternating column colors.
+
+## Existing settings and limits
+
+Until you set your own colors, context shortcuts or snippets, TypeScript, JSX and TSX use JavaScript settings. INI inherits Windows Registry File, JSONC inherits JSON, and Makefile and CMake inherit UNIX Configuration. Editing preferences carry over for files that used these older rules, including .ts, .jsx, .tsx, .ini, the two JSON project names, Makefile, .mak and CMakeLists.txt. Check trim and indentation options before saving.
+
+Highlighting uses lexical rules. Rust supports raw strings with up to 255 hash marks and comments nested up to 255 levels. Complex generics can look like tags. JSX and TSX track up to four alternating tag and expression contexts, with 31 tag levels or 15 nested braces per context. Vue and Svelte support basic template expressions and script or style sections in JavaScript, TypeScript, CSS, SCSS, Sass or Less. Unknown section languages use plain text.
+
+Markdown recognizes js, javascript, ts, typescript, c, cpp, c++, py and python after a fence. Unknown or missing labels keep the fence color. Use at most three leading spaces and close with the same marker at least as many times. Fence lookahead stops at 4096 characters. Inline code, bold and links are limited to short single lines. Keep trailing spaces if you use two spaces for a line break.
+
+To use exact matches, put # madedit-list-v2 on the first line of your personal firstline.list or filename.list. Use @bash for an interpreter in the first list or =Dockerfile.dev for a complete filename in the second. Follow the key with whitespace and the .syn filename. Unversioned lists keep substring and filename stem matching.
 
 In Tools → Syntax Highlighting Settings... select a syntax and an element. Adjust foreground, background, bold, italic and underline. Use Other Color for a custom color. Load retrieves a scheme, Save stores a named scheme and Delete removes a custom one. Starred schemes are protected. Confirm with OK. In the syntax folder, .syn files define syntax, .sch files store schemes and extension.list, firstline.list and filename.list supply detection rules. Back up before customizing, restart and verify with a sample.

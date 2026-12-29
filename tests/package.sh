@@ -144,7 +144,10 @@ for page in "$resources"/help/{en,zh-TW}/index.html; do
     grep -Fq 'data/madedit-nova/madedit-nova.cfg' "$page"
 done
 cmp "$root/LICENSE" "$resources/LICENSE"
-for file in help/{en,zh-TW}/index.html help/manual.css syntax/{extension.list,syntax_cpp.syn} \
+for file in "$root"/syntax/*.{syn,sch,list}; do
+    cmp "$file" "$resources/syntax/${file##*/}"
+done
+for file in help/{en,zh-TW}/index.html help/manual.css \
             locale/{it_IT,ja_JP,zh_CN,zh_TW}/LC_MESSAGES/madedit-nova.mo; do
     [[ -s $resources/$file ]] || { echo "Missing $file" >&2; exit 1; }
 done

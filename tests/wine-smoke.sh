@@ -45,6 +45,12 @@ trap 'exit 1' HUP INT TERM
 
 cp MadEditNova.exe "$work/"
 package="$PWD"
+if [ -f cmake_install.cmake ]; then
+    cmake --install . --prefix "$work/installed" >/dev/null
+else
+    mkdir "$work/installed"
+    cp -R MadEditNova.exe syntax "$work/installed/"
+fi
 if [ -f process-tests.exe ]; then cp process-tests.exe "$work/"; fi
 cd "$work"
 printf 'abc\r\n' > first.txt
@@ -74,13 +80,19 @@ installed="$local_data/madedit-nova/madedit-nova.cfg"
 test ! -e "$installed"
 mkdir -p installed "$local_data/Programs/MadEdit/syntax"
 echo personal > "$local_data/Programs/MadEdit/syntax/custom.att"
-cp MadEditNova.exe installed/
 printf '[MadEdit]\r\nDarkTheme=0\r\nMinimap=0\r\nLegacyTest=1\r\n' > "$local_data/Programs/MadEdit/MadEdit.cfg"
-printf 'test\r\n' > other.txt
-"$2" ./installed/MadEditNova.exe other.txt >>wine.log 2>&1 &
+printf 'test\r\n' > other.ps1
+"$2" ./installed/MadEditNova.exe other.ps1 >>wine.log 2>&1 &
 other_pid=$!
-other=$(timeout 15 xdotool search --sync --onlyvisible --limit 1 --name 'MadEdit Nova - .*other[.]txt')
+other=$(timeout 15 xdotool search --sync --onlyvisible --limit 1 --name 'MadEdit Nova - .*other[.]ps1')
 test "$main" != "$other"
+# Check the installed PowerShell association, then select AngelScript from
+# View > Syntax Type. The comment prefix distinguishes the two definitions.
+xdotool windowfocus --sync "$other" key --delay 160 ctrl+Home ctrl+a ctrl+m ctrl+s
+grep -q '^#' other.ps1
+xdotool key --delay 160 alt+v Home Down Right Home Down Return
+xdotool key --delay 160 ctrl+Home ctrl+a ctrl+m ctrl+s
+grep -q '^//' other.ps1
 xdotool windowfocus --sync "$other" key --delay 120 alt+F4
 timeout 10 tail --pid="$other_pid" -f /dev/null
 wait "$other_pid"

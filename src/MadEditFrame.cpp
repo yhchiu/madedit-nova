@@ -2286,7 +2286,21 @@ void MadEditFrame::CreateGUIControls(void)
         size_t cnt=MadSyntax::GetSyntaxCount();
         for(size_t i=0;i<cnt;i++)
         {
-            g_Menu_View_Syntax->Append(menuSyntax1+int(i), MadSyntax::GetSyntaxTitle(i));
+            const auto title = MadSyntax::GetSyntaxTitle(i);
+            wxString label = title;
+            label.Replace("&", "&&");
+            label.Replace("\t", " ");
+            if (i <= size_t(menuSyntax199 - menuSyntax1))
+                g_Menu_View_Syntax->Append(menuSyntax1 + int(i), label);
+            else
+            {
+                // Personal definitions may exceed the original range.
+                // Never dispatch them as the next group of commands.
+                auto *item = g_Menu_View_Syntax->Append(wxID_ANY, label);
+                Bind(wxEVT_MENU, [title](wxCommandEvent &) {
+                    if (g_ActiveMadEdit) g_ActiveMadEdit->SetSyntax(title);
+                }, item->GetId());
+            }
         }
     }
 
@@ -6066,6 +6080,7 @@ void MadEditFrame::OnViewSyntax(wxCommandEvent& event)
     if(g_ActiveMadEdit==NULL) return;
 
     int idx=event.GetId()-menuSyntax1;
+    if (idx < 0 || size_t(idx) >= MadSyntax::GetSyntaxCount()) return;
     wxString title=MadSyntax::GetSyntaxTitle(idx);
     g_ActiveMadEdit->SetSyntax(title);
 }

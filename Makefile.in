@@ -499,6 +499,11 @@ EXTRA_DIST = VERSION scripts/version.py tests/version.py LICENSE makefiles/manua
 	tests/debian10-runtime.sh tests/debian10-smoke.sh tests/windows7-runtime.sh \
 	tests/windows7-imports.txt tests/process.cpp tests/performance-policy.cpp \
 	tests/performance.cpp tests/performance.py \
+	tests/syntax-cases.tsv tests/syntax-performance.cpp \
+	tests/syntax_milestone.py tests/syntax_performance.py \
+	tests/syntax_policy.py tests/syntax_resources.py \
+	tests/syntax_schedule.py tests/syntax_stress.py \
+	tests/test_syntax_performance.py tests/test_syntax_schedule.py \
 	m4/ChangeLog  $(pixmaps_DATA) $(app_DATA) $(TESTS) \
 	CMakeLists.txt cmake/mingw64.cmake scripts/build.sh \
 	scripts/package.py scripts/madedit-nova.nsi tests/package.sh \

@@ -23,6 +23,9 @@
 
 #include <wx/file.h>
 #include <wx/textfile.h>
+#include <algorithm>
+#include <array>
+#include <chrono>
 #include <map>
 #include <wx/choice.h>
 #include <wx/modalhook.h>
@@ -177,6 +180,20 @@ public:
             edit.SetSyntax(title);
             checkEdits(edit, "const x = <Panel\n prop={fn({x: 1})}>\n<>{value}</>\n</Panel>;\nconst a = 1;",
                        {"<Panel", "{fn", "}>", "</Panel>"});
+            // Typing before a tag can turn the first angle into a comparison.
+            // The following complete element must restore the original state.
+            wxString tags = "{x}";
+            for (int i = 0; i < 24; ++i) tags = "<A>" + tags + "</A>";
+            tags += "\n";
+            edit.SetText(tags + tags + tags);
+            auto &lines = edit.m_Lines->m_LineList;
+            const auto after = std::next(lines.begin(), 2)->m_State;
+            edit.SetCaretPosition(0);
+            edit.ProcessCommand('x');
+            CHECK(std::next(lines.begin(), 2)->m_State == after);
+            verifyReopen(edit);
+            edit.Undo();
+            verifyReopen(edit);
         }
         for (auto title : {"Vue", "Svelte"})
         {
@@ -187,6 +204,9 @@ public:
         edit.SetSyntax("Markdown");
         checkEdits(edit, "~~~ts\nconst val: string = '~~~';\n~~~\n# next\n",
                    {"~~~ts", "ts", "~~~\n", "val"});
+        wxString block = "~~~js\n";
+        for (int i = 0; i < 4096; ++i) block += "let a = 1;\n";
+        checkEdits(edit, block + "~~~\n", {"~~~js", "~~~\n"});
         edit.SetSyntax("Rust");
         CHECK(edit.GetSyntax()->m_Lexer && !edit.GetSyntax()->m_Embedded);
         checkEdits(edit, L"let s = r##\"繁中\r\n\"# no\r\n\"##;\r\nfn end() {}", {"r##", "##;", "\"##"});
@@ -537,9 +557,92 @@ public:
 
     // Each row specifies a file name, title, source and optional ordered
     // style checks. Numeric styles refer to the existing keyword groups.
+    // Additional interactions outside the frozen four-snapshot runner.
+    static void measureSwitchingAndInput()
+    {
+        using Clock = std::chrono::steady_clock;
+        struct Input { const char *extension, *title, *row; };
+        const auto *element = "const x = <Panel value={count}/>;\n";
+        const auto *component = "<script>let count = 1;</script>\n<style>p { color: red; }</style>\n";
+        const Input inputs[] = {
+            {"tf", "Terraform", "variable \"name\" { type = string }\n"},
+            {"proto", "Protocol Buffers", "message X { int32 id = 1; }\n"},
+            {"sv", "SystemVerilog", "always_ff @(posedge clk) q <= d;\n"},
+            {"js", "JavaScript", element}, {"jsx", "JSX", element}, {"tsx", "TSX", element},
+            {"vue", "Vue", component}, {"svelte", "Svelte", component}
+        };
+        for (const auto &input : inputs)
+        {
+            wxString text;
+            while (text.size() < 128 * 1024) text += input.row;
+            open(input.extension, input.title, text, {});
+            auto &edit = *g_ActiveMadEdit;
+            edit.SetCaretPosition(0);
+            edit.Update();
+            auto measure = [&](const char *name, auto action, auto verify) {
+                std::array<double, 100> ms;
+                for (size_t i = 0; i < ms.size(); ++i)
+                {
+                    auto start = Clock::now();
+                    action(i);
+                    edit.Update();
+                    ms[i] = std::chrono::duration<double, std::milli>(Clock::now() - start).count();
+                    verify(i);
+                }
+                std::sort(ms.begin(), ms.end());
+                printf("%s,%s,%.6f,%.6f\n", input.extension, name, (ms[49]+ms[50])/2, ms[94]);
+            };
+            measure("switch", [&](size_t) {
+                edit.SetSyntax("Plain Text");
+                edit.SetSyntax(input.title);
+            }, [&](size_t) { CHECK(edit.GetSyntaxTitle() == input.title); });
+            const auto size = edit.GetFileSize();
+            if (input.row == element || input.row == component)
+            {
+                const wxString insert = input.row == component ? component : element;
+                CHECK(edit.PutTextToClipboard(insert));
+                measure("paste", [&](size_t) { edit.PasteFromClipboard(); }, [&](size_t) {
+                    CHECK(edit.GetFileSize() == size + wxFileOffset(insert.size()));
+                    edit.Undo();
+                    edit.Update();
+                    CHECK(edit.GetFileSize() == size && !edit.IsModified());
+                });
+            }
+            if (input.row == element)
+            {
+                measure("angles", [&](size_t i) { edit.ProcessCommand(i % 2 ? '>' : '<'); },
+                        [&](size_t i) { CHECK(edit.GetFileSize() == size + wxFileOffset(i+1)); });
+                while (edit.IsModified()) { CHECK(edit.CanUndo()); edit.Undo(); }
+                CHECK(edit.GetFileSize() == size);
+            }
+            CHECK(g_MainFrame->ExecuteCommand("menuCloseAll"));
+        }
+    }
+
     static void fixtures()
     {
         streamingEdits();
+        auto *menu = g_MainFrame->GetMenuBar()->FindItem(menuSyntax)->GetSubMenu();
+        CHECK(menu && menu->GetMenuItemCount() == MadSyntax::GetSyntaxCount());
+        if (wxGetenv("MADEDIT_EXTRA_SYNTAX")) CHECK(menu->GetMenuItemCount() > 200);
+        g_MainFrame->OpenFile("", false);
+        std::set<int> ids;
+        for (size_t i = 0; i < menu->GetMenuItemCount(); ++i)
+        {
+            const auto *item = menu->FindItemByPosition(i);
+            CHECK(item->GetItemLabelText() == MadSyntax::GetSyntaxTitle(i));
+            const auto id = item->GetId();
+            CHECK(ids.insert(id).second);
+            if (i < 199) CHECK(id == menuSyntax1 + int(i));
+            else CHECK(id < menuSyntax1 || id > menuSyntax199);
+            if (i == 198 || i == 199 || i + 1 == menu->GetMenuItemCount())
+            {
+                wxCommandEvent event(wxEVT_MENU, id);
+                CHECK(g_MainFrame->ProcessWindowEvent(event));
+                CHECK(g_ActiveMadEdit->GetSyntaxTitle() == MadSyntax::GetSyntaxTitle(i));
+            }
+        }
+        CHECK(g_MainFrame->ExecuteCommand("menuCloseAll"));
         for (bool clipped : {false, true})
         {
             MadSessionTab tab;
@@ -6186,6 +6289,12 @@ public:
             auto developer = g_MainFrame->Performance();
             developer.Select(MadPerformanceMode::Developer);
             g_MainFrame->ApplyPerformance(developer);
+            if (wxGetenv("MADEDIT_SYNTAX_EXTRA"))
+            {
+                MadSyntaxTest::measureSwitchingAndInput();
+                CallAfter([] { g_MainFrame->Close(); });
+                return wxApp::OnRun();
+            }
             if (wxGetenv("MADEDIT_SYNTAX_CASES"))
             {
                 MadSyntaxTest::fixtures();

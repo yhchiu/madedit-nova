@@ -21,6 +21,10 @@ if command -v git >/dev/null; then
 fi
 tests=$(cd "$(dirname "$0")" && pwd)
 cd "$work/app"
+if [ "${1:-}" = syntax-extra ]; then
+    MADEDIT_SYNTAX_EXTRA=1 xvfb-run -a ./madedit-integration
+    exit 0
+fi
 if [ "${1:-}" = syntax ]; then
     export MADEDIT_SYNTAX_CASES=1
     mkdir build-files
@@ -37,13 +41,19 @@ print("personal.ini\tINI\t" + Path("examples/personal.ini").read_text().replace(
     printf '%s\n' 'swift syntax_python.syn' 'dart syntax_python.syn' 'inl syntax_python.syn' 'ini syntax_python.syn' 'json syntax_json.syn' 'jshtml syntax_js_html.syn' > "$XDG_DATA_HOME/madedit-nova/syntax/extension.list"
     echo 'Gemfile syntax_python.syn' > "$XDG_DATA_HOME/madedit-nova/syntax/filename.list"
     printf '%s\n' 'bin/bash syntax_python.syn' '@echo syntax_batch.syn' > "$XDG_DATA_HOME/madedit-nova/syntax/firstline.list"
+    python3 - "$XDG_DATA_HOME/madedit-nova/syntax" <<'PYTHON'
+from pathlib import Path
+import sys
+for i in range(145):
+    (Path(sys.argv[1]) / f"syntax_extra{i}.syn").write_text(f"Title=ZZ & Example {i:03d}\n")
+PYTHON
     mkdir overrides
     cd overrides
     export XDG_CONFIG_HOME="$work/override-config"
     printf 'api.inl\tPython\tpass\nuser.ini\tPython\tpass\nweb.jshtml\tJavaScript in HTML\t<main><!-- async function f() {} -->\t6:main\t1:async\n' > syntax-cases.tsv
     printf 'tsconfig.json\tJSON\t{}\nGemfile\tPython\tpass\ncustom\tPython\t#!/bin/bash\n' >> syntax-cases.tsv
     printf 'app.swift\tPython\tpass\napp.dart\tPython\tpass\nlegacy\tDOS Batch\t@echo off\n' >> syntax-cases.tsv
-    xvfb-run -a ../madedit-integration
+    MADEDIT_EXTRA_SYNTAX=1 xvfb-run -a ../madedit-integration
     cd ..
     mkdir portable
     cp syntax-cases.tsv portable/
