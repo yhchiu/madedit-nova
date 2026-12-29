@@ -111,3 +111,5 @@ base.conf	UNIX Configuration	key=value
 Makefile.local	UNIX Configuration	# tag	c:tag
 Makefile.json	JSON	{}
 ignore.gitignoretest	Plain Text	word
+app.swift	Swift	@State var item: String? = nil\nlet f = { value in value } // end	a:@State	1:var	2:String	d:?	1:nil	1:let	1:in	c:end
+app.dart	Dart	Future<void> main() async { await f(x ?? "x"); }\nfinal s = """one\ntwo""";	2:Future	1:void	1:async	1:await	d:??	s:x	s:two

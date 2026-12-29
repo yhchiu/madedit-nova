@@ -57,6 +57,8 @@ syntax_DATA =	extension.list \
 	syntax_gitignore.syn \
 	syntax_cmake.syn \
 	syntax_makefile.syn \
+	syntax_swift.syn \
+	syntax_dart.syn \
 	syntax_xml.syn
 
 EXTRA_DIST = $(syntax_DATA)

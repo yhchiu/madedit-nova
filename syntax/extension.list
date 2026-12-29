@@ -163,3 +163,5 @@ toml	syntax_toml.syn
 jsonc	syntax_jsonc.syn
 cmake	syntax_cmake.syn
 mk	syntax_makefile.syn
+swift	syntax_swift.syn
+dart	syntax_dart.syn

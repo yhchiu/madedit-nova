@@ -38,7 +38,7 @@
 
 | 工作單 | 直接前置 | 狀態 |
 | --- | --- | --- |
-| [15 Swift 與 Dart](issues/15-swift-dart.md) | 14 | 待辦 |
+| [15 Swift 與 Dart](issues/15-swift-dart.md) | 14 | 已實作，安裝版整合測試通過，待組審 |
 | [16 R 與 Zig](issues/16-r-zig.md) | 14 | 待辦 |
 | [17 SCSS、Sass、Less 與 GraphQL](issues/17-styles-graphql.md) | 14 | 待辦 |
 | [18 Terraform、Protocol Buffers 與 SystemVerilog](issues/18-infra-hardware.md) | 14 | 待辦 |
