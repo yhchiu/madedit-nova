@@ -173,3 +173,9 @@ sass	syntax_sass.syn
 less	syntax_less.syn
 graphql	syntax_graphql.syn
 gql	syntax_graphql.syn
+hcl	syntax_terraform.syn
+tf	syntax_terraform.syn
+tfvars	syntax_terraform.syn
+proto	syntax_proto.syn
+sv	syntax_systemverilog.syn
+svh	syntax_systemverilog.syn

@@ -123,3 +123,11 @@ style.less	Less	@fg: #aaa; .mixin() { color: @fg; } /* text */	a:@fg	a:#aaa	a:.m
 style.css	CSS	$gap: 1px;	d:$
 query.graphql	GraphQL	query Q($id: ID!) { user(id:$id) { name } } # note	1:query	a:$id	2:ID	a:$id	c:note
 schema.gql	GraphQL	type User { name: String } fragment F on User { label(arg:"name") }	1:type	2:String	1:fragment	1:on	s:name
+main.tf	Terraform	resource "demo" "a" { count = var.n } # note	1:resource	s:demo	1:var	c:note
+values.tfvars	Terraform	enabled = true	1:true
+config.hcl	Terraform	variable "n" { type = number }	1:variable	2:number
+data.proto	Protocol Buffers	syntax = "proto3"; message Event { repeated string names = 1; }	1:syntax	s:proto3	1:message	1:repeated	2:string	n:1
+top.sv	SystemVerilog	interface bus; logic a; always_ff @(posedge clk) a <= 1'b0; endinterface	1:interface	1:logic	1:always_ff	1:posedge	1:endinterface
+defs.svh	SystemVerilog	`define WIDTH 8\nlogic clk;	h:define	1:logic
+legacy.v	Verilog	module top;
+legacy.vhd	VHDL	entity top

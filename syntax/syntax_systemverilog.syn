@@ -1,0 +1,23 @@
+Title=SystemVerilog
+CaseSensitive=Yes
+LineComment=//
+BlockComment=/* */
+EscapeChar=\
+StringChar="
+SpecialWordPrefix=$
+BracePair=( ) [ ] { }
+IndentChar={
+UnindentChar=}
+AutoCompletePair=() [] {} ""
+DirectiveLeading=`
+DirectiveColor=DarkGreen
+DelimiterColor=SaddleBrown
+NumberColor=Blue
+StringColor=Maroon
+CommentColor=Teal
+SpecialWordColor=DarkViolet
+
+[1.Keywords]
+Color=Navy
+Style=Bold
+Keyword=module endmodule interface endinterface modport logic always always_ff always_comb always_latch initial final assign wire reg bit byte int shortint longint integer real string void struct union typedef enum signed unsigned input output inout ref parameter localparam generate endgenerate begin end if else for foreach while case casez casex endcase default function endfunction task endtask package endpackage import class endclass virtual extends return new constraint rand randomize fork join posedge negedge or assert property endproperty sequence endsequence clocking endclocking covergroup endgroup unique priority automatic static

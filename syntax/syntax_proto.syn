@@ -1,0 +1,25 @@
+Title=Protocol Buffers
+CaseSensitive=Yes
+LineComment=//
+BlockComment=/* */
+EscapeChar=\
+StringChar="'
+BracePair=( ) [ ] { }
+IndentChar={
+UnindentChar=}
+AutoCompletePair=() [] {} "" ''
+DelimiterColor=SaddleBrown
+NumberColor=Blue
+StringColor=Maroon
+CommentColor=Teal
+SpecialWordColor=DarkViolet
+
+[1.Keywords]
+Color=Navy
+Style=Bold
+Keyword=syntax edition import weak public package option optional required repeated oneof map reserved message extensions extend group enum service rpc returns stream to max true false
+
+[2.Types]
+Color=DarkCyan
+Style=Bold
+Keyword=double float int32 int64 uint32 uint64 sint32 sint64 fixed32 fixed64 sfixed32 sfixed64 bool string bytes

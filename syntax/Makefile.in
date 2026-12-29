@@ -272,6 +272,9 @@ syntax_DATA = extension.list \
 	syntax_sass.syn \
 	syntax_less.syn \
 	syntax_graphql.syn \
+	syntax_terraform.syn \
+	syntax_proto.syn \
+	syntax_systemverilog.syn \
 	syntax_xml.syn
 
 EXTRA_DIST = $(syntax_DATA)
