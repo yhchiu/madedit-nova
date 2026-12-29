@@ -1,7 +1,7 @@
 Title=Git Ignore
 CaseSensitive=Yes
 LineComment=#
-EscapeChar=\
+DirectiveLeadingAtBOL=Yes
 LineCommentAtBOL=Yes
 DirectiveLeading=!
 DirectiveColor=DarkGreen

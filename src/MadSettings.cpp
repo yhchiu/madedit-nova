@@ -1,4 +1,4 @@
-#include "MadScriptSyntax.h"
+#include "MadSyntaxFamily.h"
 #include "MadSettings.h"
 #include "MadUtils.h"
 #include "MadEditFrame.h"
@@ -128,9 +128,10 @@ MadSettings::Layers MadSettings::Get(MadEditFrame &frame, MadEdit &editor) const
     result.user = user;
     auto lang = languages.find(SyntaxKey(editor.GetSyntaxTitle()));
     if (lang != languages.end()) result.language = lang->second;
-    if (MadInheritsJavaScript(editor.GetSyntaxTitle()))
+    const auto previous = MadPreviousSyntax(editor.GetSyntaxTitle());
+    if (!previous.empty())
     {
-        auto base = languages.find("JavaScript");
+        auto base = languages.find(SyntaxKey(previous));
         if (base != languages.end()) result.inheritedLanguage = base->second;
     }
     const auto doc = documents.find(editor.Document().Id());
@@ -270,7 +271,7 @@ bool MadSettings::Commit(MadEditFrame &frame, MadEdit &editor, const Layers &lay
         auto &other = *frame.EditorAt(i);
         if (&other == &editor || before.user != layers.user ||
             (before.language != layers.language && (other.GetSyntaxTitle() == syntax ||
-                (syntax == "JavaScript" && MadInheritsJavaScript(other.GetSyntaxTitle())))) ||
+                syntax == MadPreviousSyntax(other.GetSyntaxTitle()))) ||
             (projectChanged && !frame.Workspace().Relative(other.GetFileName()).empty()))
             Update(frame, other, true);
     }

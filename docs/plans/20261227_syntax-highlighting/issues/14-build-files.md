@@ -14,4 +14,8 @@
 
 ## 驗證紀錄
 
-安裝版實開本專案 CMakeLists.txt 與 mingw64.cmake。安裝、可攜版的合成樣本驗證切換、另存與 Tab。Makefile 標記常見目標、指令、變數前綴，未解析命令內容。`.mak` 與 `.mk` 共用。01 至 14 為 39 至 52 份定義，22 個共同樣本切換規則，首屏差值中位數 −0.237 ms，16 MiB C++ −54.285 ms，三個檔首檢查均只重算一行。詳見進度表。\n\n另以相同綁核方式執行 `python3 -B tests/syntax_stress.py build/syntax-local/14 build/syntax-local/14-stress.json`。12 個略大於 1 MiB 的樣本不回填 01。CMake、Makefile 首屏各 103.023、121.171 ms，捲動 P95 各 13.518、7.296 ms。長管線、長型別分別為 22.124、24.035 ms。最慢互動 P95 為 C++ 檔首跨行註解復原 101.469 ms。
+安裝版實開本專案 CMakeLists.txt 與 mingw64.cmake。安裝、可攜版的合成樣本驗證切換、另存與 Tab。Makefile 標記常見目標、指令、變數前綴，未解析命令內容。`.mak` 與 `.mk` 共用。01 至 14 為 39 至 52 份定義，22 個共同樣本切換規則，首屏差值中位數 −0.237 ms，16 MiB C++ −54.285 ms，三個檔首檢查均只重算一行。詳見進度表。
+
+另以相同綁核方式執行 `python3 -B tests/syntax_stress.py build/syntax-local/14 build/syntax-local/14-stress.json`。12 個略大於 1 MiB 的樣本不回填 01。CMake、Makefile 首屏各 103.023、121.171 ms，捲動 P95 各 13.518、7.296 ms。長管線、長型別分別為 22.124、24.035 ms。最慢互動 P95 為 C++ 檔首跨行註解復原 101.469 ms。
+
+14 量測快照為 `6fdb6f9`。審查後修正舊語法設定繼承、Makefile 主檔名回退、JSONC 摺疊及 Git Ignore 行首處理。依一次量測時程，修正後的版本納入 19。

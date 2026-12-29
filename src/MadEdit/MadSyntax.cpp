@@ -5,7 +5,7 @@
 // Licence:     GPL
 ///////////////////////////////////////////////////////////////////////////////
 
-#include "../MadScriptSyntax.h"
+#include "../MadSyntaxFamily.h"
 #include "MadSyntax.h"
 #include "MadEdit.h"
 #include "MadEncoding.h"
@@ -2359,8 +2359,9 @@ void MadSyntax::LoadAttributes(const wxString &file)
     if(attfile.IsEmpty())
     {
         attfile=GetAttributeFileByTitle(m_Title);
-        if (MadInheritsJavaScript(m_Title) && !wxFileExists(attfile))
-            attfile = GetAttributeFileByTitle("JavaScript");
+        const auto previous = MadPreviousSyntax(m_Title);
+        if (!previous.empty() && !wxFileExists(attfile))
+            attfile = GetAttributeFileByTitle(previous);
     }
     if(wxFileExists(attfile))
     {

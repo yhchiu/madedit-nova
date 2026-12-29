@@ -199,7 +199,7 @@ void MadFolding::Notify()
     result->source.assign(snapshot.bytes.begin(), snapshot.bytes.end());
     result->bomBytes = size_t(editor->LineStart(0));
     bool braces = syntax == "C/C++" || syntax == "JavaScript" || syntax == "Java" ||
-                  syntax == "JSON" || syntax == "C#" || syntax == "TypeScript";
+                  syntax == "JSON" || syntax == "JSONC" || syntax == "C#" || syntax == "TypeScript";
     const auto status = tasks.Submit(request, 8 * 1024 * 1024,
         [result, old = cache, width = columns, braces, name = encoding.utf8_string(),
          count = editor->GetLineCount()](const MadTask &task) {

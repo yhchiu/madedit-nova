@@ -1,4 +1,4 @@
-#include "MadScriptSyntax.h"
+#include "MadSyntaxFamily.h"
 #include "MadCompletion.h"
 #include "MadEditFrame.h"
 #include "MadEdit/MadEdit.h"

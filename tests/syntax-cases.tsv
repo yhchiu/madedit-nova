@@ -100,7 +100,7 @@ Dockerfilex.dev	Plain Text	sample
 .env	Dotenv	export COLOR="blue#1" # tag	1:export	s:blue#1	c:tag
 .env.production	Dotenv	MODE='test#2'	s:test#2
 .envlocal	Plain Text	a
-.gitignore	Git Ignore	# note\n!keep\n\#literal\nfolder/*.tmp	c:note	h:keep	t:literal	d:/
+.gitignore	Git Ignore	# note\n!keep\n\#literal\nfolder/*.tmp\n# comment\\nnormal\n  !not	c:note	h:keep	t:literal	d:/	t:normal	t:not
 .dockerignore	Git Ignore	!src	h:src
 flags.cmake	CMake	set(OUT ${path}) # tag	1:set	d:(	a:$	c:tag
 Makefile	Makefile	all: main.o\n\techo $(OUT) \\n\t  more\n# comment	2:all	d::	w:\t	a:$	c:comment
@@ -108,3 +108,6 @@ GNUmakefile	Makefile	include defs.mk	1:include
 defs.mk	Makefile	ifeq (a,b)\nendif	1:ifeq	1:endif
 win.mak	Makefile	clean:	2:clean
 base.conf	UNIX Configuration	key=value
+Makefile.local	UNIX Configuration	# tag	c:tag
+Makefile.json	JSON	{}
+ignore.gitignoretest	Plain Text	word

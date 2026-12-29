@@ -31,5 +31,6 @@
 =.env.staging	syntax_dotenv.syn
 =.gitignore	syntax_gitignore.syn
 =.dockerignore	syntax_gitignore.syn
+makefile	syntax_conf.syn
 =Makefile	syntax_makefile.syn
 =GNUmakefile	syntax_makefile.syn

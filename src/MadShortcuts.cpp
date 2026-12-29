@@ -1,4 +1,4 @@
-#include "MadScriptSyntax.h"
+#include "MadSyntaxFamily.h"
 #include "MadShortcuts.h"
 #include "MadUtils.h"
 #include "MadEditFrame.h"
@@ -175,8 +175,9 @@ std::optional<wxString> MadShortcuts::Lookup(MadEdit &editor, MadEditShortCut fi
         return {};
     };
     auto result = match();
-    if (result || !MadInheritsJavaScript(active.syntax)) return result;
-    active.syntax = "JavaScript";
+    if (result) return result;
+    active.syntax = MadPreviousSyntax(active.syntax);
+    if (active.syntax.empty()) return {};
     return match();
 }
 

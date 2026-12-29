@@ -99,6 +99,41 @@ public:
         CHECK(syntax->GetAttributes(aeText)->bgcolor == paper);
     }
 
+    static void verifyReopen(MadEdit &edit)
+    {
+        wxString text;
+        edit.GetText(text);
+        const auto path = wxGetCwd() + "/compare-buffer";
+        wxFile file(path, wxFile::write);
+        CHECK(file.Write(text, wxConvUTF8) && file.Close());
+        MadEdit reopened(g_MainFrame);
+        CHECK(reopened.LoadFromFile(path, "UTF-8"));
+        reopened.SetSyntax(edit.GetSyntaxTitle());
+        auto snapshot = [](MadEdit &view) {
+            std::vector<wxColour> colors;
+            auto *syntax = view.GetSyntax();
+            auto &lines = view.m_Lines->m_LineList;
+            for (auto line = lines.begin(); line != lines.end(); ++line)
+            {
+                syntax->InitNextWord2(line, 0);
+                int width;
+                while (int count = syntax->NextWord(width))
+                    colors.insert(colors.end(), count, syntax->nw_Color);
+            }
+            return colors;
+        };
+        CHECK(snapshot(edit) == snapshot(reopened));
+        auto &lines = edit.m_Lines->m_LineList;
+        auto &reference = reopened.m_Lines->m_LineList;
+        CHECK(lines.size() == reference.size());
+        auto line = lines.begin();
+        for (const auto &expected : reference)
+        {
+            CHECK(line->m_State == expected.m_State);
+            ++line;
+        }
+    }
+
     static void scriptPreferences()
     {
         auto &frame = *g_MainFrame;
@@ -113,6 +148,26 @@ public:
         const auto stroke = StringToShortCut("Ctrl-9");
         frame.OpenFile("", false);
         auto &edit = *g_ActiveMadEdit;
+        config.Write("/MadEdit/TrimTrailingSpacesOnSave", 2L);
+        for (auto base : {"UNIX Configuration", "Windows Registry File", "JSON"})
+        {
+            config.Write(wxString("/EditingLanguages/") + base + "/TrimTrailingSpacesOnSave", 0L);
+            config.Write(wxString("/EditingLanguages/") + base + "/InsertSpacesInsteadOfTab", 0L);
+        }
+        config.Write("/MadEdit/InsertSpacesInsteadOfTab", 1L);
+        frame.Settings().Load(config);
+        for (auto title : {"Makefile", "CMake", "INI", "JSONC"})
+        {
+            edit.SetSyntax(title);
+            auto layers = frame.Settings().Get(frame, edit);
+            CHECK(layers.Resolve()[MadSettings::TrimOnSave].Value() == 0);
+            CHECK(layers.Resolve()[MadSettings::Spaces].Value() == 0);
+            layers.language[MadSettings::TrimOnSave] = 1;
+            CHECK(frame.Settings().Commit(frame, edit, layers));
+            CHECK(frame.Settings().Get(frame, edit).Resolve()[MadSettings::TrimOnSave].Value() == 1);
+        }
+        config.Write("/MadEdit/TrimTrailingSpacesOnSave", 0L);
+        frame.Settings().Load(config);
         edit.SetSyntax("JavaScript");
         const wxColour old(20, 40, 60);
         edit.GetSyntax()->GetAttributes(aeString)->color = old;
@@ -254,6 +309,16 @@ public:
                 }
             };
             verify(edit);
+            if (name == "jsconfig.json")
+            {
+                edit.SetCaretPosition(0);
+                edit.ProcessCommand(ecDelete);
+                CHECK(edit.IsModified());
+                verifyReopen(edit);
+                edit.Undo();
+                verifyReopen(edit);
+                verify(edit);
+            }
             edit.SetCaretPosition(0);
             edit.ProcessCommand('x');
             wxString changed;
@@ -5219,7 +5284,7 @@ static void testAutoFolding()
     CHECK(!analysis.Pending() && !analysis.Cached());
     edit.SetEditMode(emTextMode);
     wait();
-    for (const auto *title : {"JavaScript", "TypeScript"})
+    for (const auto *title : {"JavaScript", "TypeScript", "JSONC"})
     {
         edit.SetSyntax(title);
         wait();
