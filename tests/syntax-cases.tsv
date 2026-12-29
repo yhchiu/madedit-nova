@@ -172,3 +172,8 @@ aliases.md	Markdown	```c++\nint x = 42;\n```\n~~~python\ndef f(): # hi\n    retu
 unlabelled.md	Markdown	```\nlet a\n```\n~~~other\nconst y\n~~~\n    ~~~ts\nstring	c:let	c:const	t:string
 inline.md	Markdown	- **bold** and `code` [ref](doc)\n1. __strong__\n``a`b``	h:-	a:bold	s:code	d:ref	d:doc	h:1.	a:strong	s:a`b
 recovery.md	Markdown	```py\ns = """text\nok\n```\n# After\n~~~typescript\nconst q: string = "ok";	s:text	s:ok	c:```	h:After	j:const	y:string	s:"ok"
+regex.vue	Vue	<script>const re = /[/*]/; let q = a / b;</script>\n<style>p { color: red }</style>	j:const	s:/[/*]/	j:let	d:/	a:</script	p:color
+regex.svelte	Svelte	<script lang="ts">const re: string = /[/*]/.source;</script>\n<style>p { color: red }</style>	y:string	s:/[/*]/	a:</script	p:color
+url.vue	Vue	<style lang="scss">p { background:url(https://assets.example/a) }</style>\n<script>const x = 1;</script>	s:https://assets.example/a	a:</style	j:const
+url.svelte	Svelte	<style lang="less">p { background:URL(//assets.example/a) }</style>\n<script>const x = 1;</script>	s://assets.example/a	a:</style	j:const
+url.sass.vue	Vue	<style lang="sass">\n  background: url(https://assets.example/a) // note </style>\n  color: red\n</style><script>let a = 2;</script>	s:https://assets.example/a	c:note	c:</style>	p:color	a:</style	j:let

@@ -103,19 +103,12 @@ public:
             Save(stack, 0);
             return {2, aeDelimiter};
         }
-        if (!markup && c == '/' && !(bits & Value) && at(1) != '/' && at(1) != '*')
+        if (!markup && c == '/' && !(bits & Value))
         {
-            bool inClass = false;
-            for (size_t i = 1; i < limit && at(i) >= 0; ++i)
+            if (const auto length = RegexLength(at))
             {
-                if (at(i) == '\\') ++i;
-                else if (at(i) == '[') inClass = true;
-                else if (at(i) == ']') inClass = false;
-                else if (at(i) == '/' && !inClass)
-                {
-                    Save(stack, Value);
-                    return {i + 1, aeString};
-                }
+                Save(stack, Value);
+                return {length, aeString};
             }
         }
         if (c == '<' && (markup || !(bits & Value) || column == 0) && Opens(at))
@@ -142,13 +135,7 @@ public:
         if (stack && c == '{' && (stack & 15) != 15) ++stack;
         auto token = Script(at, paint);
         if (token.style != aeComment)
-        {
-            const bool prefix = (token.length == 6 && at.matches("return")) ||
-                                (token.length == 7 && at.matches("default")) ||
-                                (token.length == 5 && at.matches("yield"));
-            const bool value = identifier(c) || token.style == aeString || c == ')' || c == ']';
-            Save(stack, value && !prefix ? Value : 0);
-        }
+            Save(stack, EndsValue(at, token) ? Value : 0);
         return token;
     }
 };

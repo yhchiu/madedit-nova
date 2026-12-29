@@ -198,6 +198,9 @@ public:
         for (auto title : {"Vue", "Svelte"})
         {
             edit.SetSyntax(title);
+            for (wxString language : {"js", "ts"})
+                checkEdits(edit, "<script lang='" + language + "'>const re = /[/*]/;</script>\n"
+                           "<style>p { color: red }</style>", {"[/*]", "/[", "]/"});
             checkEdits(edit, "<script lang='ts'>\nconst x = '</script>';\n</script>\n<style>\np {}\n</style>",
                        {"<script", "'ts", "</script>\n", "<style", "</style>"});
         }

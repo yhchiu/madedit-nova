@@ -7,6 +7,8 @@ class MadComponent final : public MadEmbedded
     const bool vue;
     enum Region { Text, HtmlTag, ScriptTag, StyleTag, TemplateTag, InScript, InStyle, UnknownTemplate };
     enum { RegionMask = 15, LanguageValue = 16, HtmlComment = 32 };
+    // The low bits of extra may hold a pending language during an expression.
+    static constexpr wxByte value = 128;
 
     static bool Name(int c)
     {
@@ -37,6 +39,26 @@ class MadComponent final : public MadEmbedded
     }
     Token Style(Input &at, bool paint)
     {
+        if (mode == Url)
+        {
+            size_t n = 0;
+            while (n < limit && at(n) >= 0)
+            {
+                const int c = at(n++);
+                if (c == ')') { mode = Code; break; }
+                if (c == '\\' && at(n) >= 0) ++n;
+            }
+            return {n, aeString};
+        }
+        // In preprocessors // is a comment outside unquoted url(...).
+        if (child != CSS && mode == Code && (at() | 32) == 'u' && (at(1) | 32) == 'r' &&
+            (at(2) | 32) == 'l' && at(3) == '(')
+        {
+            size_t n = 4;
+            while (n < limit && space(at(n))) ++n;
+            if (at(n) != '"' && at(n) != '\'') mode = Url;
+            return Word<true>(at, paint);
+        }
         if (mode != Code || at.matches("/*") || (child != CSS && at.matches("//")) ||
             at() == '"' || at() == '\'') return Script(at, paint);
         if (at() < 128 && palette->m_SpecialWordPrefix.Find(wxChar(at())) != wxNOT_FOUND)
@@ -46,6 +68,22 @@ class MadComponent final : public MadEmbedded
             return {n, aeSpecialWord};
         }
         return Word<true>(at, paint);
+    }
+    Token Expression(Input &at, bool paint)
+    {
+        if (mode == Code && at() == '/' && !(extra & value))
+            if (const auto length = RegexLength(at))
+            {
+                extra |= value;
+                return {length, aeString};
+            }
+        auto token = Script(at, paint);
+        if (token.style != aeComment && token.style != aeSpace)
+        {
+            if (EndsValue(at, token)) extra |= value;
+            else extra &= ~value;
+        }
+        return token;
     }
     Token Inside(Input &at, bool paint)
     {
@@ -57,6 +95,7 @@ class MadComponent final : public MadEmbedded
             if (name == expected && (at(n + 2) == '>' || space(at(n + 2)) || at(n + 2) < 0))
             {
                 flags = HtmlTag;
+                extra = 0;
                 child = Outer;
                 palette = &syntax;
                 return {n + 2, aeSpecialWord};
@@ -68,7 +107,7 @@ class MadComponent final : public MadEmbedded
             while (n < limit && at(n) >= 0 && at(n) != '<') ++n;
             return {n, aeText};
         }
-        return flags == InStyle ? Style(at, paint) : Script(at, paint);
+        return flags == InStyle ? Style(at, paint) : Expression(at, paint);
     }
 
     Token Tag(Input &at)
@@ -149,12 +188,13 @@ public:
                 if (at() == '{' && depth < 255) ++depth;
                 if (at() == '}' && (depth > 1 || !vue || at(1) == '}') && !--depth)
                 {
+                    extra &= ~value;
                     child = Outer;
                     palette = &syntax;
                     return {vue ? 2u : 1u, aeDelimiter};
                 }
             }
-            return Script(at, paint);
+            return Expression(at, paint);
         }
         if (mode == AttributeSingle || mode == AttributeDouble) return AttributeText(at);
         if (flags == InScript || flags == InStyle || flags == UnknownTemplate) return Inside(at, paint);

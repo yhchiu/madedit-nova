@@ -101,6 +101,28 @@ protected:
     }
     static bool space(int c) { return c == ' ' || c == '\t'; }
     virtual Token Read(Input &at, bool paint) = 0;
+    // Call only where a JS expression can start. A slash inside a
+    // character class cannot start a comment or terminate the literal.
+    static size_t RegexLength(Input &at)
+    {
+        if (at(1) == '/' || at(1) == '*') return 0;
+        bool inClass = false;
+        for (size_t i = 1; i < limit && at(i) >= 0; ++i)
+        {
+            if (at(i) == '\\') ++i;
+            else if (at(i) == '[') inClass = true;
+            else if (at(i) == ']') inClass = false;
+            else if (at(i) == '/' && !inClass) return i + 1;
+        }
+        return 0;
+    }
+    static bool EndsValue(Input &at, const Token &token)
+    {
+        if ((token.length == 6 && at.matches("return")) ||
+            (token.length == 7 && at.matches("default")) ||
+            (token.length == 5 && at.matches("yield"))) return false;
+        return identifier(at()) || token.style == aeString || at() == ')' || at() == ']';
+    }
     Token AttributeText(Input &at)
     {
         const int quote = mode == AttributeDouble ? '"' : '\'';
@@ -113,7 +135,7 @@ protected:
     template<bool Style = false> Token Word(Input &at, bool paint);
 
     // Modes from Backtick onwards persist even across empty lines.
-    enum Mode { Code, String, Single, Comment, Backtick, Block, AttributeSingle, AttributeDouble,
+    enum Mode { Code, String, Single, Comment, Url, Backtick, Block, AttributeSingle, AttributeDouble,
                 TripleSingle, TripleDouble };
     MadSyntax &syntax;
     Child child = Outer;
