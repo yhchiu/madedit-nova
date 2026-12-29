@@ -4860,3 +4860,12 @@ msgstr "放棄變更(&D)"
 #: src/MadUtils.cpp
 msgid "Continue &editing"
 msgstr "繼續編輯(&E)"
+
+msgid "Syntax highlighting"
+msgstr "語法上色"
+
+msgid "Basic"
+msgstr "基本"
+
+msgid "Full"
+msgstr "完整"

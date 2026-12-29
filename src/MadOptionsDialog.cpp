@@ -112,6 +112,7 @@ const std::vector<MadOptionsDialog::Topic> &MadOptionsDialog::Topics()
 #ifdef __WXMSW__
         add("menuFileAssociation", wxTRANSLATE("&File Type Associations..."));
 #endif
+        add("SyntaxHighlighting", wxTRANSLATE("Syntax highlighting"), "basic full lexer embedded");
         add("PerformanceMode", wxTRANSLATE("Performance &mode"), "lightweight standard developer custom");
         for (size_t i = 0; i < std::size(featureLabels); ++i)
             add(wxString(MadPerformance::Key(MadFeature(i))).AfterLast('/'), featureLabels[i]);
@@ -278,7 +279,7 @@ void MadOptionsDialog::OpenTopic(const wxString &key)
 class MadPerformancePage final : public wxScrolledWindow
 {
     MadPerformance draft;
-    wxChoice *mode;
+    wxChoice *mode, *highlighting;
     std::array<wxCheckBox *, size_t(MadFeature::Count)> options{};
 
     std::map<MadFeature, wxCheckBox *> mirrors;
@@ -287,6 +288,7 @@ class MadPerformancePage final : public wxScrolledWindow
     {
         if (external) external->Enable(draft.Enabled(MadFeature::ExternalCommands));
         mode->SetSelection(int(draft.Selection()));
+        highlighting->SetSelection(int(draft.Highlighting()));
         for (size_t i = 0; i < options.size(); ++i)
             options[i]->SetValue(draft.Selected(MadFeature(i)));
         for (const auto &entry : mirrors) entry.second->SetValue(draft.Selected(entry.first));
@@ -316,7 +318,8 @@ public:
             {
                 for (size_t i = 0; i < options.size(); ++i)
                 {
-                    if (next.Selected(MadFeature(i)) == draft.Selected(MadFeature(i))) continue;
+                    if (next.Highlighting() == draft.Highlighting() &&
+                        next.Selected(MadFeature(i)) == draft.Selected(MadFeature(i))) continue;
                     if (!MadDialog::Confirm(this, _("Replace your custom performance settings with this preset?") +
                                            "\n\n" + mode->GetStringSelection()))
                     {
@@ -331,6 +334,20 @@ public:
         });
         row->Add(mode, 1, wxALIGN_CENTER_VERTICAL);
         layout->Add(row, 0, wxEXPAND | wxALL, gap);
+
+        auto *syntax = new wxBoxSizer(wxHORIZONTAL);
+        syntax->Add(new wxStaticText(this, wxID_ANY, _("Syntax highlighting")),
+                    0, wxALIGN_CENTER_VERTICAL | wxRIGHT, gap);
+        highlighting = new wxChoice(this, wxID_ANY);
+        highlighting->SetName("SyntaxHighlighting");
+        highlighting->Append(_("Basic"));
+        highlighting->Append(_("Full"));
+        highlighting->Bind(wxEVT_CHOICE, [this](wxCommandEvent &) {
+            draft.SetHighlighting(MadHighlightLevel(highlighting->GetSelection()));
+            ShowSelection();
+        });
+        syntax->Add(highlighting, 1, wxALIGN_CENTER_VERTICAL);
+        layout->Add(syntax, 0, wxEXPAND | wxALL, gap);
 
         for (bool available : {true, false})
         {
@@ -1473,6 +1490,7 @@ MadOptionsDialog::Snapshot MadOptionsDialog::CaptureOptions() const
     m_Appearance->AppendSelections(values);
     const auto performance = PerformanceOptions();
     values.push_back(int(performance.Selection()));
+    values.push_back(int(performance.Highlighting()));
     for (size_t i = 0; i < size_t(MadFeature::Count); ++i)
         values.push_back(performance.Selected(MadFeature(i)));
     return result;

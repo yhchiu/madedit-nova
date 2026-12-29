@@ -6,6 +6,7 @@
 ///////////////////////////////////////////////////////////////////////////////
 
 #include "../MadSyntaxFamily.h"
+#include "../MadPerformance.h"
 #include "MadSyntax.h"
 #include "MadLexer.h"
 #include "MadEmbeddedRules.h"
@@ -1019,16 +1020,24 @@ void MadSyntax::ParseSyntax(const wxString &filename)
 
 // Call only after choosing text mode. Detection, palette previews, binary
 // files and embedded child definitions must not instantiate scanners.
-void MadSyntax::ActivateScanner()
+bool MadSyntax::ActivateScanner(MadHighlightLevel level)
 {
-    if (m_ScannerName.empty()) return;
-    m_Lexer = MadLexer::Create(m_ScannerName, *this);
-    if (!m_Lexer) m_Embedded = MadEmbedded::Create(m_ScannerName, *this);
-    m_ScannerName.clear();
+    if (level == m_Highlighting) return false;
+    m_Highlighting = level;
+    if (m_ScannerName.empty()) return false;
+    m_Lexer.reset();
+    m_Embedded.reset();
+    if (level == MadHighlightLevel::Full)
+    {
+        m_Lexer = MadLexer::Create(m_ScannerName, *this);
+        if (!m_Lexer) m_Embedded = MadEmbedded::Create(m_ScannerName, *this);
+    }
+    return true;
 }
 
 void MadSyntax::Reset()
 {
+    m_Highlighting = MadHighlightLevel::Basic;
     m_ScannerName.clear();
     m_Title = MadPlainTextTitle;
     m_CaseSensitive = false;

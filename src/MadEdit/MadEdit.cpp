@@ -3096,10 +3096,26 @@ void MadEdit::RecountLineWidth(bool bForceRecount)
     }
 }
 
-void MadEdit::ReformatAll()
+MadHighlightLevel MadEdit::Highlighting() const
 {
-    m_Syntax->ActivateScanner();
-    Unfold(true);
+    return g_MainFrame ? g_MainFrame->Performance().Highlighting() : MadHighlightLevel::Full;
+}
+
+void MadEdit::RefreshHighlighting()
+{
+    if (!IsTextFile() || m_EditMode == emHexMode || !m_Syntax->ActivateScanner(Highlighting())) return;
+    ReformatAll(true);
+    m_RepaintAll = true;
+    Refresh(false);
+}
+
+void MadEdit::ReformatAll(bool highlightingOnly)
+{
+    if (!highlightingOnly)
+    {
+        m_Syntax->ActivateScanner(Highlighting());
+        Unfold(true);
+    }
     m_Lines->m_MaxLineWidth = 0;
 
     MadLineIterator first = m_Lines->m_LineList.begin();
@@ -3120,7 +3136,7 @@ void MadEdit::ReformatAll()
 
     m_UpdateValidPos=0;
 
-    if(!InPrinting())
+    if(!InPrinting() && !highlightingOnly)
     {
         AppearCaret();
         UpdateScrollBarPos();

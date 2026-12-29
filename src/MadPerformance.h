@@ -36,6 +36,8 @@ enum class MadFeature
     PeriodicRecovery, ColourMinimap, GitStatus, IncrementalDiff, PythonPlugins, ExternalCommands, Count
 };
 
+enum class MadHighlightLevel { Basic, Full };
+
 enum class MadPerformanceMode { Light, Standard, Developer, Custom };
 
 class MadPerformance
@@ -44,6 +46,8 @@ class MadPerformance
     using Feature = MadFeature;
     std::array<MadSetting<bool>, size_t(Feature::Count)> flags;
     Mode mode = Mode::Light;
+    MadHighlightLevel highlighting = MadHighlightLevel::Basic;
+    static constexpr auto highlightKey = "/MadEdit/SyntaxHighlighting";
     long limit = 10000000;
 
     static bool Preset(Mode selection, Feature feature)
@@ -75,6 +79,12 @@ public:
                feature == Feature::ColourMinimap || feature == Feature::ExternalCommands ||
                feature == Feature::GitStatus || feature == Feature::IncrementalDiff;
     }
+    MadHighlightLevel Highlighting() const { return highlighting; }
+    void SetHighlighting(MadHighlightLevel level)
+    {
+        highlighting = level;
+        mode = Mode::Custom;
+    }
     Mode Selection() const { return mode; }
     bool Selected(Feature feature) const { return flags[size_t(feature)].UserValue(); }
     bool Enabled(Feature feature) const
@@ -100,6 +110,7 @@ public:
     {
         mode = selection;
         if (mode == Mode::Custom) return;
+        highlighting = mode == Mode::Light ? MadHighlightLevel::Basic : MadHighlightLevel::Full;
         for (size_t i = 0; i < flags.size(); ++i)
             flags[i].Set(MadSettingScope::User, Preset(mode, Feature(i)));
     }
@@ -118,10 +129,21 @@ public:
                bytes <= TextLimit(engineLimit);
     }
 
+    // Run before recording any other defaults, while a new profile can
+    // still be distinguished from an upgrade without a highlighting key.
+    static void InitializeHighlighting(wxConfigBase &config)
+    {
+        if (!config.HasEntry(highlightKey))
+            config.Write(highlightKey, long(config.HasGroup("/MadEdit") ?
+                         MadHighlightLevel::Full : MadHighlightLevel::Basic));
+    }
     static MadPerformance Load(wxConfigBase &config)
     {
         MadPerformance result;
+        InitializeHighlighting(config);
         result.LoadLimits(config);
+        const long level = config.ReadLong(highlightKey, long(MadHighlightLevel::Full));
+        result.highlighting = level == 0 ? MadHighlightLevel::Basic : MadHighlightLevel::Full;
         long stored = config.ReadLong("/MadEdit/PerformanceMode", long(Mode::Light));
         if (stored >= 0 && stored <= long(Mode::Custom)) result.mode = Mode(stored);
         for (size_t i = 0; i < result.flags.size(); ++i)
@@ -132,11 +154,15 @@ public:
                 result.flags[i].Set(MadSettingScope::User, value == 1);
             if (result.Selected(feature) != Preset(result.mode, feature)) result.mode = Mode::Custom;
         }
+        if (result.mode != Mode::Custom &&
+            (result.mode == Mode::Light) != (result.highlighting == MadHighlightLevel::Basic))
+            result.mode = Mode::Custom;
         return result;
     }
     void Save(wxConfigBase &config) const
     {
         config.Write("/MadEdit/PerformanceMode", long(mode));
+        config.Write(highlightKey, long(highlighting));
         for (size_t i = 0; i < flags.size(); ++i)
             config.Write(Key(Feature(i)), Selected(Feature(i)));
     }

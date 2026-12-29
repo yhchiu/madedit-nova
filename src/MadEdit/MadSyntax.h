@@ -94,6 +94,8 @@ class MadEdit;
 class MadEncoding;
 class wxFileConfig;
 
+enum class MadHighlightLevel;
+
 class MadSyntax
 {
 private: // syntax files manager
@@ -264,7 +266,8 @@ private: // for NextWord()
     enum class Cursor : wxByte { Scan, End, Stream, Embedded };
     Cursor nw_Cursor;
     wxString m_ScannerName;
-    void ActivateScanner();
+    MadHighlightLevel m_Highlighting{};
+    bool ActivateScanner(MadHighlightLevel level);
     std::unique_ptr<MadLexer> m_Lexer;
     std::unique_ptr<MadEmbedded> m_Embedded;
     bool UpdateEmbedded(MadSyntax *changed);

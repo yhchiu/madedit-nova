@@ -10,6 +10,7 @@ int main()
 {
     using F = MadFeature;
     using M = MadPerformanceMode;
+    using H = MadHighlightLevel;
     using S = MadSettingScope;
     wxInitializer init;
     CHECK(init.IsOk());
@@ -19,7 +20,14 @@ int main()
     config.SetRecordDefaults(true);
     config.SetPath("/Elsewhere");
     auto p = MadPerformance::Load(config);
-    CHECK(p.Selection() == M::Light && p.Source(F::GitStatus) == S::Default);
+    CHECK(p.Highlighting() == H::Basic && p.Source(F::GitStatus) == S::Default);
+    p.SetHighlighting(H::Full);
+    CHECK(p.Selection() == M::Custom);
+    p.Select(M::Custom);
+    p.Save(config);
+    CHECK(MadPerformance::Load(config).Highlighting() == H::Full);
+    p.Select(M::Light);
+    CHECK(p.Selection() == M::Light && p.Source(F::GitStatus) == S::User);
     for (int i = 0; i < int(F::Count); ++i)
     {
         CHECK(!p.Selected(F(i)) && !p.Enabled(F(i)));
@@ -33,6 +41,7 @@ int main()
     for (auto mode : {M::Light, M::Standard, M::Developer, M::Custom})
     {
         p.Select(mode);
+        CHECK(p.Highlighting() == (mode == M::Light ? H::Basic : H::Full));
         CHECK(p.Enabled(F::BackgroundIndex) == (mode != M::Light));
         CHECK(p.Enabled(F::WatchWorkspace) == (mode != M::Light));
         CHECK(p.Enabled(F::GitStatus) == (mode == M::Developer || mode == M::Custom));
@@ -51,6 +60,15 @@ int main()
     wxFileConfig old(legacy);
     old.DisableAutoSave();
     p = MadPerformance::Load(old);
+    CHECK(p.Highlighting() == H::Full);
+    wxStringInputStream light("[MadEdit]\nPerformanceMode=0\n");
+    wxFileConfig upgrade(light);
+    upgrade.DisableAutoSave();
+    auto migrated = MadPerformance::Load(upgrade);
+    CHECK(migrated.Highlighting() == H::Full && migrated.Selection() == M::Custom);
+    migrated.Select(M::Light);
+    migrated.Save(upgrade);
+    CHECK(MadPerformance::Load(upgrade).Highlighting() == H::Basic);
     CHECK(p.Selection() == M::Custom && p.Enabled(F::WatchWorkspace));
     CHECK(!p.Enabled(F::GitStatus) && p.Enabled(F::IncrementalDiff) && !p.Enabled(F::BackgroundIndex));
     p.Override(F::GitStatus, S::Project, true);

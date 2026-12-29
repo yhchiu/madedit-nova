@@ -310,6 +310,47 @@ public:
         verifyReopen(edit);
     }
 
+    static void highlightingLevels()
+    {
+        using H = MadHighlightLevel;
+        auto &frame = *g_MainFrame;
+        const auto previous = frame.Performance();
+        auto basic = previous;
+        basic.SetHighlighting(H::Basic);
+        frame.ApplyPerformance(basic);
+        open("tsx", "TSX", "const el = <A>{x}</A>;\n/* a\nb */\n", {});
+        auto &edit = *g_ActiveMadEdit;
+        auto *syntax = edit.GetSyntax();
+        CHECK(!syntax->m_Embedded && !syntax->m_Lexer);
+        auto line = edit.m_Lines->m_LineList.begin();
+        syntax->InitNextWord2(line, 0);
+        int width;
+        CHECK(syntax->NextWord(width) == 5 && syntax->nw_Color == syntax->m_CustomKeyword[0].m_Attr.color);
+        edit.SetCaretPosition(6);
+        edit.ProcessCommand('x');
+        for (auto title : {"TSX", "JSX", "Rust", "Go", "Markdown", "Vue", "Svelte"})
+        {
+            edit.SetSyntax(title);
+            syntax = edit.GetSyntax();
+            CHECK(!syntax->m_Embedded && !syntax->m_Lexer);
+            frame.ApplyPerformance(previous);
+            CHECK(syntax->m_Embedded || syntax->m_Lexer);
+            CHECK(edit.GetCaretPosition() == 7 && edit.IsModified() && edit.CanUndo());
+            verifyReopen(edit);
+            frame.ApplyPerformance(basic);
+            CHECK(!syntax->m_Embedded && !syntax->m_Lexer);
+            verifyReopen(edit);
+        }
+        edit.Undo();
+        CHECK(!edit.IsModified() && edit.GetCaretPosition() == 6);
+        edit.SetEditMode(emHexMode);
+        frame.ApplyPerformance(previous);
+        CHECK(!syntax->m_Embedded);
+        edit.SetEditMode(emTextMode);
+        CHECK(syntax->m_Embedded);
+        CHECK(frame.ExecuteCommand("menuCloseAll"));
+    }
+
     static void incrementalPaint()
     {
         wxString tags = "{x}";
@@ -4492,6 +4533,8 @@ static void testPerformanceOptions()
             CHECK(page && page->HasFlag(wxTAB_TRAVERSAL));
             auto *mode = wxDynamicCast(page->FindWindow("PerformanceMode"), wxChoice);
             CHECK(mode && mode->GetCount() == 4 && mode->AcceptsFocusFromKeyboard());
+            auto *level = wxDynamicCast(page->FindWindow("SyntaxHighlighting"), wxChoice);
+            CHECK(level && level->AcceptsFocusFromKeyboard());
             auto box = [&](F feature) {
                 const auto name = wxString(MadPerformance::Key(feature)).AfterLast('/');
                 auto *check = wxDynamicCast(page->FindWindow(name), wxCheckBox);
@@ -4520,11 +4563,17 @@ static void testPerformanceOptions()
             }
             CHECK(mode->GetSelection() == int(Mode::Light));
             for (int i = 0; i < int(F::Count); ++i) CHECK(!box(F(i))->GetValue());
+            CHECK(level->GetSelection() == int(MadHighlightLevel::Basic));
             select(Mode::Developer);
+            CHECK(level->GetSelection() == int(MadHighlightLevel::Full));
             CHECK(box(F::GitStatus)->GetValue() && !box(F::PythonPlugins)->GetValue());
             select(Mode::Standard);
             CHECK(box(F::WatchWorkspace)->GetValue() && box(F::BackgroundIndex)->GetValue());
             CHECK(!box(F::GitStatus)->GetValue());
+            level->SetSelection(int(MadHighlightLevel::Basic));
+            wxCommandEvent change(wxEVT_CHOICE, level->GetId());
+            level->ProcessWindowEvent(change);
+            CHECK(mode->GetSelection() == int(Mode::Custom));
             auto *python = box(F::PythonPlugins);
             python->SetValue(true);
             wxCommandEvent checked(wxEVT_CHECKBOX, python->GetId());
@@ -4541,6 +4590,7 @@ static void testPerformanceOptions()
     CHECK(frame->ExecuteCommand("menuOptions") && !frame->Watching());
     CHECK(MadPerformance::Load(*frame->m_Config).Selection() == Mode::Light);
     CHECK(frame->ExecuteCommand("menuOptions") && frame->Watching());
+    CHECK(frame->Performance().Highlighting() == MadHighlightLevel::Basic);
     CHECK(frame->Performance().Selected(F::PythonPlugins) && !frame->Performance().Enabled(F::PythonPlugins));
     CHECK(frame->ExecuteCommand("menuGitStatus"));
     CHECK(MadPerformance::Load(*frame->m_Config).Enabled(F::GitStatus));
@@ -6464,6 +6514,7 @@ public:
         try
         {
             CHECK(g_MainFrame->Performance().Selection() == MadPerformanceMode::Light);
+            CHECK(g_MainFrame->Performance().Highlighting() == MadHighlightLevel::Basic);
             CHECK(!g_MainFrame->Watching() && !g_MainFrame->Changes()->Active());
             CHECK(!g_MainFrame->SymbolIndex().Pending());
             auto developer = g_MainFrame->Performance();
@@ -6480,6 +6531,7 @@ public:
                 MadSyntaxTest::fixtures();
                 if (wxFileExists("binary.plist"))
                 {
+                    MadSyntaxTest::highlightingLevels();
                     MadSyntaxTest::incrementalPaint();
                     MadSyntaxTest::embedded();
                     MadSyntaxTest::inheritedEditing();

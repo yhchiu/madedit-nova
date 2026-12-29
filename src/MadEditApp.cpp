@@ -133,6 +133,7 @@ bool MadEditApp::OnInit()
     auto *cfg = new wxFileConfig(wxEmptyString, wxEmptyString, paths.ConfigFile(), paths.SystemConfigFile(),
                                  wxCONFIG_USE_RELATIVE_PATH | wxCONFIG_USE_NO_ESCAPE_CHARACTERS);
     cfg->SetExpandEnvVars(false);
+    MadPerformance::InitializeHighlighting(*cfg);
     cfg->SetRecordDefaults(true);
     wxFileConfig::Set(cfg);
 

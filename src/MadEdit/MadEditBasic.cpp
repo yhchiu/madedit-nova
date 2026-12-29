@@ -610,6 +610,7 @@ void MadEdit::HexModeToTextMode(MadEditMode mode)
             SetTextFont(m_TextFont->GetFaceName(), m_TextFont->GetPointSize(), true);
             UpdateAppearance();
 
+            RefreshHighlighting();
             if(m_DoRecountLineWidth)
             {
                 RecountLineWidth(true);
@@ -3129,7 +3130,7 @@ void MadEdit::RestoreDraft(MadSessionTab &tab, bool allowOriginal)
             m_ModificationTime = time_t(m_Disk.modified);
         }
     }
-    if (tab.mode != emHexMode || doc.bytes.empty()) m_Syntax->ActivateScanner();
+    if (tab.mode != emHexMode || doc.bytes.empty()) m_Syntax->ActivateScanner(Highlighting());
     m_Document.reset = true;
     auto first = m_Lines->m_LineList.begin();
     if (!doc.bytes.empty())

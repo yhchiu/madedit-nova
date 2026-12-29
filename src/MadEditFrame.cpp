@@ -3382,8 +3382,12 @@ void MadEditFrame::ApplyPerformance(MadPerformance options)
                                m_Performance.TextLimit(MadSymbols::MaxBytes);
     const bool refresh = indexing != m_Performance.Enabled(MadFeature::BackgroundIndex) || limitsChanged;
     if (!options.Enabled(MadFeature::ExternalCommands) || limitsChanged) m_External.Reset();
+    const bool highlightChanged = options.Highlighting() != m_Performance.Highlighting();
     m_Performance = options;
     m_Performance.Save(*m_Config);
+    if (highlightChanged)
+        for (size_t i = 0; i < m_Notebook->GetPageCount(); ++i)
+            m_Notebook->EditorAt(i)->RefreshHighlighting();
     m_Recovery.Configure();
     m_Display->RefreshMinimap();
     if (!options.Enabled(MadFeature::WatchWorkspace))

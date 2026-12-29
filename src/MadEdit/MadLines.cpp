@@ -2950,7 +2950,7 @@ bool MadLines::LoadFromFile(const wxString &filename, const wxString &encoding)
         wxFont *font=m_MadEdit->m_TextFont;
         m_Syntax->InitNextWord1(m_MadEdit->m_Lines, m_MadEdit->m_WordBuffer, m_MadEdit->m_WidthBuffer, font->GetFaceName(), font->GetPointSize(), font->GetFamily());
         m_MadEdit->m_Syntax = m_Syntax;
-        m_Syntax->ActivateScanner();
+        m_Syntax->ActivateScanner(m_MadEdit->Highlighting());
 
         m_MadEdit->m_LoadingFile = false;
 
@@ -3049,7 +3049,7 @@ bool MadLines::LoadFromFile(const wxString &filename, const wxString &encoding)
 
     bool ok=false;
     auto formatText = [&] {
-        m_Syntax->ActivateScanner();
+        m_Syntax->ActivateScanner(m_MadEdit->Highlighting());
         Reformat(iter, iter);
     };
     bool isbinary=false;

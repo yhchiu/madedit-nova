@@ -505,7 +505,7 @@ protected:
     void UpdateHexPosByXPos(int row, int xpos);
 
     void RecountLineWidth(bool bForceRecount);
-    void ReformatAll();
+    void ReformatAll(bool highlightingOnly = false);
 
     void UpdateAppearance();
     void UpdateScrollBarPos();
@@ -649,6 +649,8 @@ public:
     void ProcessCommand(MadEditCommand command);
 
 public: // basic functions
+    MadHighlightLevel Highlighting() const;
+    void RefreshHighlighting();
     void SetSyntax(const wxString &title);
     MadSyntax* GetSyntax() { return m_Syntax; }
     wxString GetSyntaxTitle() { return m_Syntax->m_Title; }
