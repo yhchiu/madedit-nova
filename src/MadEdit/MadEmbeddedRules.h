@@ -1,6 +1,7 @@
 #pragma once
 
 #include "MadEmbedded.h"
+#include "MadJSX.h"
 
 inline MadEmbedded::Token MadEmbedded::Word(Input &at, bool paint)
 {
@@ -102,6 +103,7 @@ public:
 
 inline std::unique_ptr<MadEmbedded> MadEmbedded::Create(const wxString &name, MadSyntax &syntax)
 {
+    if (name == "jsx" || name == "tsx") return std::make_unique<MadJSX>(syntax);
     if (name == "script") return std::make_unique<MadScriptBlock>(syntax);
     return {};
 }

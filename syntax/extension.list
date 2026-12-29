@@ -63,11 +63,11 @@ diff	syntax_diff.syn
 patch	syntax_diff.syn
 
 js	syntax_javascript.syn
-jsx	syntax_javascript.syn
+jsx	syntax_jsx.syn
 mjs	syntax_javascript.syn
 cjs	syntax_javascript.syn
 ts	syntax_typescript.syn
-tsx	syntax_javascript.syn
+tsx	syntax_tsx.syn
 json	syntax_json.syn
 
 md	syntax_markdown.syn

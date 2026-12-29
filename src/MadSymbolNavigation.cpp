@@ -11,7 +11,8 @@ MadSymbols::Language SyntaxLanguage(MadEdit *editor)
     const auto title = editor->GetSyntaxTitle();
     if (title == "C/C++") return MadSymbols::Language::Cxx;
     if (title == "Python") return MadSymbols::Language::Python;
-    if (title == "JavaScript" || title == "TypeScript") return MadSymbols::Language::JavaScript;
+    if (title == "JavaScript" || title == "TypeScript" || title == "JSX" || title == "TSX")
+        return MadSymbols::Language::JavaScript;
     return MadSymbols::Language::Unsupported;
 }
 

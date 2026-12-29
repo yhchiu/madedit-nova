@@ -170,7 +170,13 @@ public:
         for (auto title : {"Plain Text", "C/C++", "JavaScript", "Python"})
         {
             edit.SetSyntax(title);
-            CHECK(!edit.GetSyntax()->m_Lexer);
+            CHECK(!edit.GetSyntax()->m_Lexer && !edit.GetSyntax()->m_Embedded);
+        }
+        for (auto title : {"JSX", "TSX"})
+        {
+            edit.SetSyntax(title);
+            checkEdits(edit, "const x = <Panel\n prop={fn({x: 1})}>\n<>{value}</>\n</Panel>;\nconst a = 1;",
+                       {"<Panel", "{fn", "}>", "</Panel>"});
         }
         edit.SetSyntax("Rust");
         CHECK(edit.GetSyntax()->m_Lexer && !edit.GetSyntax()->m_Embedded);
@@ -509,6 +515,14 @@ public:
         CHECK(frame.Shortcuts().Lookup(edit, stroke, 0) == "menuColumnMode");
         edit.SetSyntax("TypeScript");
         CHECK(edit.GetSyntax()->GetAttributes(aeString)->color == *wxRED);
+        for (auto title : {"JSX", "TSX"})
+        {
+            edit.SetSyntax(title);
+            frame.Settings().Update(frame, edit, true);
+            CHECK(edit.GetTabColumns() == 3 && edit.GetSyntax()->GetAttributes(aeString)->color == old);
+            CHECK(edit.Completions(true, from).at("alias") == "legacy");
+            CHECK(frame.Shortcuts().Lookup(edit, stroke, 0) == "menuColumnMode");
+        }
         CHECK(frame.ExecuteCommand("menuCloseAll"));
     }
 
@@ -3172,19 +3186,22 @@ static void testScriptNavigation()
     writeSample(root + "/lib.py", "def compute(v):\n    return v\n");
     writeSample(root + "/call.py", "compute(1) # compute()\n");
     writeSample(root + "/lib.ts", "export function compute(v: number) { return v; }\n");
+    writeSample(root + "/view.tsx", "export function showPanel() { return <Panel/>; }\n");
+    writeSample(root + "/call.jsx", "showPanel();\n");
     writeSample(root + "/call.js", "compute(1); // compute()\n");
     frame->OpenFolder(root);
     waitIndex();
-    for (bool python : {true, false})
+    for (const auto &pair : std::map<wxString, wxString>{
+             {"call.py", "lib.py"}, {"call.js", "lib.ts"}, {"call.jsx", "view.tsx"}})
     {
-        const auto caller = root + (python ? "/call.py" : "/call.js");
-        const auto target = root + (python ? "/lib.py" : "/lib.ts");
+        const auto caller = root + "/" + pair.first;
+        const auto target = root + "/" + pair.second;
         frame->OpenFile(caller, true);
         auto *origin = g_ActiveMadEdit;
         origin->SetCaretPosition(2);
         MadGotoSource lookup(*frame, MadGotoSource::Mode::Definition);
         auto items = lookup.Query({}).items;
-        CHECK(items.size() == 1 && items.front().subtitle.Contains(python ? "lib.py" : "lib.ts"));
+        CHECK(items.size() == 1 && items.front().subtitle.Contains(pair.second));
         lookup.Confirm(items[0].id);
         auto *dest = g_ActiveMadEdit;
         CHECK(dest != origin && dest->GetFileName() == target);
@@ -5601,7 +5618,7 @@ static void testAutoFolding()
     CHECK(!analysis.Pending() && !analysis.Cached());
     edit.SetEditMode(emTextMode);
     wait();
-    for (const auto *title : {"JavaScript", "TypeScript", "JSONC"})
+    for (const auto *title : {"JavaScript", "TypeScript", "JSX", "TSX", "JSONC"})
     {
         edit.SetSyntax(title);
         wait();

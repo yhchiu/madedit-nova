@@ -5,7 +5,7 @@
 // customizations without creating or migrating preference keys.
 inline wxString MadPreviousSyntax(const wxString &title)
 {
-    if (title == "TypeScript") return "JavaScript";
+    if (title == "TypeScript" || title == "JSX" || title == "TSX") return "JavaScript";
     if (title == "Makefile" || title == "CMake") return "UNIX Configuration";
     if (title == "INI") return "Windows Registry File";
     if (title == "JSONC") return "JSON";

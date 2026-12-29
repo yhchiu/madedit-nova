@@ -70,7 +70,7 @@ types.ts	TypeScript	type Map<T> = { readonly [K in keyof T]: T[K] }; x satisfies
 api.d.ts	TypeScript	declare interface Foo<T> { name: string; }	1:declare	1:interface	5:string
 api.mts	TypeScript	type X<T> = T extends infer R ? R : never	1:infer	5:never
 api.cts	TypeScript	export const n: number = 42	1:export	5:number	n:42
-view.tsx	JavaScript	const x = 1;	1:const
+view.tsx	TSX	const x = 1;	1:const
 object.ts	TypeScript	let input: object	5:object
 run.ps1	PowerShell	FuNcTiOn Test { $Name | gEt-ItEm | Write-Output "#ok" } # tag	1:FuNcTiOn	a:$Name	2:gEt-ItEm	2:Write-Output	s:#ok	c:tag
 module.psm1	PowerShell	<# note\nend #>\nparam($arg)	c:note	c:end	1:param	a:$arg
@@ -146,3 +146,12 @@ tick.go	Go	var s = `one\n繁中\`; func done() {}\nvar t = "unfinished\nfunc f()
 blocks.mix	Script Test	const <script>const x = "</script>"; /* open\ncontinued */ let y = 2;</script> const	t:const	h:<script>	j:const	s:</script>	c:open	c:continued	j:let	h:</script>	t:const
 unknown.mix	Script Test	<unknown>const</unknown><script>\nconst	t:const	j:const
 empty.mix	Script Test	<empty>
+panel.jsx	JSX	const x = <Box title="繁中" onClick={() => run()}>{items.map(i => <Item key={i}/>)}</Box>; let z;	1:const	a:Box	h:title	s:繁中	h:onClick	d:=>	a:Item	h:key	a:Box	1:let
+panel.tsx	TSX	interface Props<T> { value: T }\nconst a: string = "a<b>"; const el = <><Card value={x < y ? 1 : 2}/><b>hi</b></>;	1:interface	t:Props	d:<	5:string	s:a<b>	a:Card	h:value	d:<	n:1	a:b	t:hi	a:b
+compare.tsx	TSX	const f = <T,>(x: T) => x; if (a<b && c>d) return <App/>;	1:const	d:<	t:T	1:if	d:<	1:return	a:App
+generic.tsx	TSX	const id = <T extends string>(v: T) => v; const x = factory<Item>(1);	t:T	1:extends	5:string	1:const	t:Item
+partial.jsx	JSX	const view = <Pane\n label="open\nvalue" foo={true}	a:Pane	h:label	s:open	s:value	h:foo	1:true
+plain.js	JavaScript	const v = <NewTag/>;	t:NewTag
+plain.ts	TypeScript	const v = <NewTag/>;	t:NewTag
+args.tsx	TSX	const v = <List<string> items={values}/>; let x;	a:List	5:string	h:items	1:let
+text.jsx	JSX	const v = <p>(text)</p>; let x;	a:p	t:(text)	a:p	1:let

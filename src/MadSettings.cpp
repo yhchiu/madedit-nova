@@ -28,6 +28,7 @@ wxString PreviousLanguage(MadEdit &edit)
         (title == "CMake" && name != "cmakelists.txt") ||
         (title == "JSONC" && name != "tsconfig.json" && name != "jsconfig.json") ||
         (title == "INI" && ext != "ini") ||
+        (title == "JSX" && ext != "jsx") || (title == "TSX" && ext != "tsx") ||
         (title == "TypeScript" && ext != "ts" && ext != "tsx"))
         return {};
     return base;
