@@ -72,3 +72,8 @@ api.mts	TypeScript	type X<T> = T extends infer R ? R : never	1:infer	5:never
 api.cts	TypeScript	export const n: number = 42	1:export	5:number	n:42
 view.tsx	JavaScript	const x = 1;	1:const
 object.ts	TypeScript	let input: object	5:object
+run.ps1	PowerShell	FuNcTiOn Test { $Name | gEt-ItEm | Write-Output "#ok" } # tag	1:FuNcTiOn	a:$Name	2:gEt-ItEm	2:Write-Output	s:#ok	c:tag
+module.psm1	PowerShell	<# note\nend #>\nparam($arg)	c:note	c:end	1:param	a:$arg
+data.psd1	PowerShell	@{ Key = '#value' }	s:#value
+batch.cmd	DOS Batch	echo ok
+batch.bat	DOS Batch	echo ok

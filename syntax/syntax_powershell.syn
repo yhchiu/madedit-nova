@@ -1,0 +1,27 @@
+Title=PowerShell
+CaseSensitive=No
+Delimiter=~`!@#$%^&*()+=|\{}[]:;"',.<>/?
+LineComment=#
+BlockComment=<# #>
+EscapeChar=`
+StringChar="'
+SpecialWordPrefix=$
+BracePair=( ) [ ] { }
+IndentChar={
+UnindentChar=}
+AutoCompletePair=() [] {} "" ''
+DelimiterColor=SaddleBrown
+NumberColor=Blue
+StringColor=Maroon
+CommentColor=Teal
+SpecialWordColor=DarkViolet
+
+[1.Keywords]
+Color=Navy
+Style=Bold
+Keyword=begin break catch class continue data default define do dynamicparam else elseif end enum exit filter finally for foreach from function if in param process return switch throw trap try until using var while workflow -and -or -not -eq -ne -lt -gt -like -match
+
+[2.Types]
+Color=DarkCyan
+Style=Bold
+Keyword=Get-ChildItem Get-Content Get-Command Get-Help Get-Item Get-Location Get-Process Get-Service Set-Content Set-Location Start-Process Stop-Process New-Item Copy-Item Remove-Item Test-Path Join-Path Invoke-Command Import-Module Export-ModuleMember Where-Object Select-Object ForEach-Object Sort-Object Write-Host Write-Output Write-Error Write-Warning Out-File

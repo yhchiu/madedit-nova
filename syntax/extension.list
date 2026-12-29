@@ -152,3 +152,6 @@ geojson	syntax_json.syn
 webmanifest	syntax_json.syn
 mts	syntax_typescript.syn
 cts	syntax_typescript.syn
+ps1	syntax_powershell.syn
+psm1	syntax_powershell.syn
+psd1	syntax_powershell.syn
