@@ -1,0 +1,25 @@
+Title=Zig
+CaseSensitive=Yes
+LineComment=//
+EscapeChar=\
+StringChar="'
+SpecialWordPrefix=@
+BracePair=( ) [ ] { }
+IndentChar={
+UnindentChar=}
+AutoCompletePair=() [] {} "" ''
+DelimiterColor=SaddleBrown
+NumberColor=Blue
+StringColor=Maroon
+CommentColor=Teal
+SpecialWordColor=DarkViolet
+
+[1.Keywords]
+Color=Navy
+Style=Bold
+Keyword=addrspace align allowzero and anyframe anytype asm async await break callconv catch comptime const continue defer else enum errdefer error export extern false fn for if inline linksection noalias noinline nosuspend null opaque or orelse packed pub resume return struct suspend switch test threadlocal true try undefined union unreachable usingnamespace var volatile while
+
+[2.Types]
+Color=DarkCyan
+Style=Bold
+Keyword=bool void noreturn anyerror anyopaque type comptime_int comptime_float u8 u16 u32 u64 u128 usize i8 i16 i32 i64 i128 isize f16 f32 f64 f128

@@ -165,3 +165,6 @@ cmake	syntax_cmake.syn
 mk	syntax_makefile.syn
 swift	syntax_swift.syn
 dart	syntax_dart.syn
+r	syntax_r.syn
+zig	syntax_zig.syn
+zon	syntax_zig.syn

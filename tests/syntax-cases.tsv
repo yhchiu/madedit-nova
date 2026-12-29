@@ -113,3 +113,7 @@ Makefile.json	JSON	{}
 ignore.gitignoretest	Plain Text	word
 app.swift	Swift	@State var item: String? = nil\nlet f = { value in value } // end	a:@State	1:var	2:String	d:?	1:nil	1:let	1:in	c:end
 app.dart	Dart	Future<void> main() async { await f(x ?? "x"); }\nfinal s = """one\ntwo""";	2:Future	1:void	1:async	1:await	d:??	s:x	s:two
+plot.R	R	x <- c(1, 2) |> sum() # note	d:<-	2:c	n:1	d:|>	2:sum	c:note
+stats.r	R	f = function(a) "繁中"	1:function	s:繁中
+main.zig	Zig	pub fn f() !u32 { try run(); return @sizeOf(u32); } // end	1:pub	1:fn	2:u32	1:try	1:return	a:@sizeOf	c:end
+build.zon	Zig	.{ .name = "demo", .active = true }	s:demo	1:true
