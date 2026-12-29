@@ -18,7 +18,7 @@
 | [02 補齊可直接共用的副檔名與檔名](issues/02-aliases.md) | 01 | 已實作，安裝版整合測試通過，已審查 `1727192` |
 | [03 更新 JavaScript、HTML 與 CSS](issues/03-web-keywords.md) | 02 | 已實作，安裝版整合測試通過，待組審 |
 | [04 更新 Python 與 PHP](issues/04-script-keywords.md) | 02 | 已實作，安裝版整合測試通過，待組審 |
-| [05 更新 C/C++、Java 與 C#](issues/05-compiled-keywords.md) | 02 | 待辦 |
+| [05 更新 C/C++、Java 與 C#](issues/05-compiled-keywords.md) | 02 | 已實作，安裝版整合測試通過，待組審 |
 | [06 首行、隱藏檔與複合檔名辨識](issues/06-detection.md) | 03、04、05 | 待辦 |
 
 ## 二　優先補齊
