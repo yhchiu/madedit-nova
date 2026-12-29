@@ -160,9 +160,10 @@ void MadEdit::SetSyntax(const wxString &title)
 
 void MadEdit::ApplySyntaxAttributes(MadSyntax *syn, bool matchTitle)
 {
-    if(!matchTitle || syn->m_Title==m_Syntax->m_Title)
+    const bool outer = !matchTitle || syn->m_Title == m_Syntax->m_Title;
+    if (outer || m_Syntax->UpdateEmbedded(syn))
     {
-        m_Syntax->AssignAttributes(syn);
+        if (outer) m_Syntax->AssignAttributes(syn);
         if(m_EditMode==emHexMode && m_HexDigitBitmap)
         {
             delete m_HexDigitBitmap;

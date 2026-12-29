@@ -89,6 +89,7 @@ struct MadState
 
 
 class MadLexer;
+class MadEmbedded;
 class MadEdit;
 class MadEncoding;
 class wxFileConfig;
@@ -260,10 +261,12 @@ private: // for NextWord()
     size_t nw_KeyLength;
     MadUCQueue nw_ucqueue;
 
-    enum class Cursor : wxByte { Scan, End, Stream };
+    enum class Cursor : wxByte { Scan, End, Stream, Embedded };
     Cursor nw_Cursor;
     std::unique_ptr<MadLexer> m_Lexer;
-    int NextStreamWord(int &wordwidth);
+    std::unique_ptr<MadEmbedded> m_Embedded;
+    bool UpdateEmbedded(MadSyntax *changed);
+    template<class Scanner> int NextStreamWord(Scanner &scanner, int &wordwidth);
     wxColor nw_Color, nw_BgColor, nw_CurrentBgColor;
     wxFont *nw_Font;
 

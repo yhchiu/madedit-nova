@@ -1,0 +1,114 @@
+#pragma once
+
+#include "MadLexer.h"
+#include <array>
+
+// Only embedded formats own this object. The formatter and the painter
+// each start at a physical line boundary and use the same streaming API.
+class MadEmbedded
+{
+public:
+    using Token = MadLexer::Token;
+    enum Child : wxByte { Outer, JavaScript, Count };
+    virtual ~MadEmbedded() = default;
+    static std::unique_ptr<MadEmbedded> Create(const wxString &name, MadSyntax &syntax);
+    std::array<std::unique_ptr<MadSyntax>, Count> definitions;
+    Token pending{0, aeText};
+    MadSyntax *palette = nullptr;
+
+    MadSyntax &Definition() const { return definitions[child] ? *definitions[child] : syntax; }
+    MadAttributeElement Background() const
+    {
+        if (mode == Block || mode == Comment) return aeComment;
+        return mode == Code ? aeText : aeString;
+    }
+
+    // The six bytes have a distinct interpretation in embedded formats.
+    // RangeId selects the streaming renderer. The other five bytes are
+    // the lexical context that must agree before incremental work stops.
+    void Start(const MadLineState &line)
+    {
+        mode = line.StringId;
+        child = static_cast<Child>(line.LineComment);
+        depth = line.CommentId;
+        flags = line.Directive;
+        extra = line.CommentOff;
+        pending.length = column = 0;
+        escaped = false;
+        continuation = aeNone;
+    }
+
+    MadLineState Finish() const
+    {
+        MadLineState state;
+        state.RangeId = 1;
+        state.LineComment = child;
+        state.CommentId = depth;
+        state.Directive = flags;
+        state.CommentOff = extra;
+        if (mode == Block || mode == Backtick || escaped)
+            state.StringId = mode;
+        return state;
+    }
+
+    Token Next(MadLines &lines, MadUCQueue &input, bool paint)
+    {
+        Input at{lines, input};
+        palette = &Definition();
+        auto token = Read(at, paint);
+        wxASSERT(token.length && token.length <= input.size());
+        column += token.length;
+        return token;
+    }
+
+protected:
+    explicit MadEmbedded(MadSyntax &outer) : syntax(outer) {}
+    void Load(Child id, const wxString &title)
+    {
+        if (!MadSyntax::GetSyntaxFileByTitle(title).empty())
+            definitions[id].reset(MadSyntax::GetSyntaxByTitle(title));
+    }
+
+    struct Input
+    {
+        MadLines &lines;
+        MadUCQueue &queue;
+
+        int operator()(size_t index = 0)
+        {
+            while (index >= queue.size())
+            {
+                if (!queue.empty() && (queue.back().first == '\n' || queue.back().first == '\r')) return -1;
+                if (!(lines.*lines.NextUChar)(queue)) return -1;
+            }
+            const int c = queue[index].first;
+            return c == '\n' || c == '\r' ? -1 : c;
+        }
+
+        bool matches(const char *s, size_t offset = 0)
+        {
+            for (; *s; ++s)
+                if ((*this)(offset++) != *s) return false;
+            return true;
+        }
+    };
+
+    static constexpr size_t limit = 256;
+    static bool identifier(int c)
+    {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+               (c >= '0' && c <= '9') || c == '_' || c == '$' || c >= 128;
+    }
+    static bool space(int c) { return c == ' ' || c == '\t'; }
+    virtual Token Read(Input &at, bool paint) = 0;
+    Token Script(Input &at, bool paint);
+    Token Word(Input &at, bool paint);
+
+    enum Mode { Code, String, Single, Backtick, Block, Comment };
+    MadSyntax &syntax;
+    Child child = Outer;
+    wxByte mode = Code, depth = 0, flags = 0, extra = 0;
+    bool escaped = false;
+    size_t column = 0;
+    MadAttributeElement continuation = aeNone;
+};

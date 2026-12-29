@@ -8,6 +8,8 @@
 #include "../MadSyntaxFamily.h"
 #include "MadSyntax.h"
 #include "MadLexer.h"
+#include "MadEmbeddedRules.h"
+#include <type_traits>
 #include "MadEdit.h"
 #include "MadEncoding.h"
 
@@ -780,6 +782,7 @@ void MadSyntax::ParseSyntax(const wxString &filename)
         else if(entry == "lexer")
         {
             m_Lexer = MadLexer::Create(value, *this);
+            if (!m_Lexer) m_Embedded = MadEmbedded::Create(value, *this);
         }
         else if(entry == "signednumbers")
         {
@@ -1006,8 +1009,12 @@ void MadSyntax::ParseSyntax(const wxString &filename)
     }
 
     // User-defined ranges retain their original interpretation of RangeId.
-    if (!m_CustomRange.empty()) m_Lexer.reset();
-    if(m_Lexer || !m_LineComment.empty() || !m_BlockCommentOn.empty() || !m_StringChar.IsEmpty()
+    if (!m_CustomRange.empty())
+    {
+        m_Lexer.reset();
+        m_Embedded.reset();
+    }
+    if(m_Lexer || m_Embedded || !m_LineComment.empty() || !m_BlockCommentOn.empty() || !m_StringChar.IsEmpty()
         || !m_DirectiveLeading.IsEmpty() || !m_CustomRange.empty() || !m_LeftBrace.empty())
     {
         m_CheckState = true;
@@ -1067,6 +1074,7 @@ void MadSyntax::Reset()
     m_CustomKeyword.clear();
 
     m_Lexer.reset();
+    m_Embedded.reset();
     m_CheckState = false;
 
     nw_MaxKeywordLen=0;
@@ -1330,13 +1338,25 @@ void MadSyntax::InitNextWord2(MadLineIterator &lit, size_t row)
         nw_SynRange = 0;
         if((nw_State.rangeid = state.RangeId) != 0)
         {
-            if (m_CustomRange.empty() && m_Lexer)
+            if (m_CustomRange.empty())
             {
-                m_Lexer->Start(state);
-                const auto &bg = DisplayAttributes(m_Lexer->Background())->bgcolor;
-                if (bg.IsOk()) nw_CurrentBgColor = bg;
-                if (nw_Cursor != Cursor::End && (nw_MadLines->*nw_MadLines->NextUChar)(nw_ucqueue))
-                    nw_Cursor = Cursor::Stream;
+                if (m_Lexer)
+                {
+                    m_Lexer->Start(state);
+                    const auto &bg = DisplayAttributes(m_Lexer->Background())->bgcolor;
+                    if (bg.IsOk()) nw_CurrentBgColor = bg;
+                    if (nw_Cursor != Cursor::End && (nw_MadLines->*nw_MadLines->NextUChar)(nw_ucqueue))
+                        nw_Cursor = Cursor::Stream;
+                }
+                else if (m_Embedded)
+                {
+                    m_Embedded->Start(state);
+                    const auto &colors = m_Embedded->Definition();
+                    const auto &bg = colors.DisplayAttributes(m_Embedded->Background())->bgcolor;
+                    nw_CurrentBgColor = bg.IsOk() ? bg : colors.DisplayAttributes(aeText)->bgcolor;
+                    if (nw_Cursor != Cursor::End && (nw_MadLines->*nw_MadLines->NextUChar)(nw_ucqueue))
+                        nw_Cursor = Cursor::Embedded;
+                }
                 return;
             }
             nw_SynRange = GetSyntaxRange(nw_State.rangeid);
@@ -1517,15 +1537,49 @@ int MadSyntax::FindStringNoCase(MadUCQueue & ucqueue, size_t first,
     return 0;
 }
 
-int MadSyntax::NextStreamWord(int &wordwidth)
+bool MadSyntax::UpdateEmbedded(MadSyntax *changed)
 {
-    auto &token = m_Lexer->pending;
-    if (!token.length) token = m_Lexer->Next(*nw_MadLines, nw_ucqueue, true);
-    const auto &bg = DisplayAttributes(token.keyword ? aeText : token.style)->bgcolor;
-    nw_CurrentBgColor = bg.IsOk() ? bg : DisplayAttributes(aeText)->bgcolor;
+    if (m_Embedded)
+        for (auto &child : m_Embedded->definitions)
+            if (child && child->m_Title == changed->m_Title)
+            {
+                child->AssignAttributes(changed);
+                return true;
+            }
+    return false;
+}
+
+template<class Scanner>
+int MadSyntax::NextStreamWord(Scanner &scanner, int &wordwidth)
+{
+    constexpr bool embedded = std::is_same_v<Scanner, MadEmbedded>;
+    auto &token = scanner.pending;
+    if (!token.length) token = scanner.Next(*nw_MadLines, nw_ucqueue, true);
+    auto *colors = this;
+    if constexpr (embedded) colors = scanner.palette;
+    const auto &bg = colors->DisplayAttributes(token.keyword ? aeText : token.style)->bgcolor;
+    nw_CurrentBgColor = bg.IsOk() ? bg : colors->DisplayAttributes(aeText)->bgcolor;
     const bool spaces = IsSpace(nw_ucqueue.front().first);
-    if (spaces) SetAttributes(aeSpace);
-    else SetAttributes(token.style, token.keyword);
+    if constexpr (embedded)
+    {
+        // Keyword pointers and automatic colours belong to this palette.
+        if (colors != this)
+        {
+            colors->nw_CurrentBgColor = nw_CurrentBgColor;
+            colors->nw_FontName = nw_FontName;
+            colors->nw_FontSize = nw_FontSize;
+            colors->nw_FontFamily = nw_FontFamily;
+            colors->nw_Font = nw_Font;
+        }
+    }
+    if (spaces) colors->SetAttributes(aeSpace);
+    else colors->SetAttributes(token.style, token.keyword);
+    if constexpr (embedded)
+    {
+        nw_Font = colors->nw_Font;
+        nw_Color = colors->nw_Color;
+        nw_BgColor = colors->nw_BgColor;
+    }
     const int start = nw_LineWidth;
     int count = 0;
     do
@@ -1553,10 +1607,11 @@ int MadSyntax::NextStreamWord(int &wordwidth)
     }
     if (!token.length)
     {
-        const auto &next = DisplayAttributes(m_Lexer->Background())->bgcolor;
-        nw_CurrentBgColor = next.IsOk() ? next : DisplayAttributes(aeText)->bgcolor;
+        if constexpr (embedded) colors = &scanner.Definition();
+        const auto &next = colors->DisplayAttributes(scanner.Background())->bgcolor;
+        nw_CurrentBgColor = next.IsOk() ? next : colors->DisplayAttributes(aeText)->bgcolor;
     }
-    if (nw_Cursor == Cursor::Stream && nw_ucqueue.empty())
+    if (nw_Cursor != Cursor::End && nw_ucqueue.empty())
         (nw_MadLines->*nw_MadLines->NextUChar)(nw_ucqueue);
     if (nw_Cursor == Cursor::End || nw_ucqueue.empty() ||
         nw_ucqueue.front().first == '\r' || nw_ucqueue.front().first == '\n')
@@ -1578,7 +1633,8 @@ int MadSyntax::NextWord(int &wordwidth)
         if(nw_Cursor != Cursor::Scan)
         {
             if (nw_ucqueue.empty()) return 0;
-            if (nw_Cursor == Cursor::Stream) return NextStreamWord(wordwidth);
+            if (nw_Cursor == Cursor::Stream) return NextStreamWord(*m_Lexer, wordwidth);
+            if (nw_Cursor == Cursor::Embedded) return NextStreamWord(*m_Embedded, wordwidth);
         }
 
         MadStringIterator sit, sitend;
@@ -2336,6 +2392,9 @@ int MadSyntax::NextWord(int &wordwidth)
 // for Printing
 void MadSyntax::BeginPrint(bool printSyntax)
 {
+    if (m_Embedded)
+        for (auto &child : m_Embedded->definitions)
+            if (child) child->BeginPrint(printSyntax);
     m_Printing = true;
     m_PrintSyntax=printSyntax;
 
@@ -2378,6 +2437,9 @@ void MadSyntax::BeginPrint(bool printSyntax)
 
 void MadSyntax::EndPrint()
 {
+    if (m_Embedded)
+        for (auto &child : m_Embedded->definitions)
+            if (child) child->EndPrint();
     m_Printing = false;
     if(m_PrintSyntax) return;
 

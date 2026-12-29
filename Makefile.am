@@ -96,6 +96,8 @@ madedit_nova_SOURCES =	src/MadAboutDialog.cpp \
 	src/MadEdit/MadLines.cpp \
 	src/MadEdit/MadLines.h \
 	src/MadEdit/MadSyntax.cpp \
+	src/MadEdit/MadEmbedded.h \
+	src/MadEdit/MadEmbeddedRules.h \
 	src/MadEdit/MadLexer.h \
 	src/MadEdit/MadSyntax.h \
 	src/MadEdit/MadSyntaxDetection.h \

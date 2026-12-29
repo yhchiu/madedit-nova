@@ -9,6 +9,8 @@
 #include "MadEncoding.h"
 #include "MadSyntax.h"
 #include "MadLexer.h"
+#include "MadEmbedded.h"
+#include <type_traits>
 #include "MadEdit.h"
 #include <wx/filename.h>
 #include "MadSyntaxDetection.h"
@@ -1624,9 +1626,10 @@ int MadLines::FindStringNoCase(MadUCQueue &ucqueue, MadStringIterator begin,
 }
 
 
-template<bool Stream>
-MadLineState MadLines::ReformatLine(MadLineIterator iter)
+template<class Scanner>
+MadLineState MadLines::ReformatLine(MadLineIterator iter, Scanner *scanner)
 {
+    constexpr bool Stream = !std::is_void_v<Scanner>;
     ReformatCount = 1;
 
     iter->m_BracePairIndices.clear();
@@ -1726,7 +1729,7 @@ MadLineState MadLines::ReformatLine(MadLineIterator iter)
 
             bool BeginOfLine=true;
             size_t remaining = 0;
-            if constexpr (Stream) m_Syntax->m_Lexer->Start(state);
+            if constexpr (Stream) scanner->Start(state);
 
             do
             {
@@ -1794,7 +1797,7 @@ MadLineState MadLines::ReformatLine(MadLineIterator iter)
                 if constexpr (Stream)
                 {
                     if (!remaining)
-                        remaining = m_Syntax->m_Lexer->Next(*this, ucqueue, false).length;
+                        remaining = scanner->Next(*this, ucqueue, false).length;
                     --remaining;
                 }
 
@@ -2324,7 +2327,7 @@ MadLineState MadLines::ReformatLine(MadLineIterator iter)
             while(!ucqueue.empty() || (this->*NextUChar)(ucqueue));
 
             wxASSERT(ucqueue.empty());
-            if constexpr (Stream) state = m_Syntax->m_Lexer->Finish();
+            if constexpr (Stream) state = scanner->Finish();
 
             if(rowidx.m_Width > m_MaxLineWidth)
                 m_MaxLineWidth = rowidx.m_Width;
@@ -2411,11 +2414,13 @@ MadLineState MadLines::ReformatLine(MadLineIterator iter)
 size_t MadLines::Reformat(MadLineIterator first, MadLineIterator last)
 {
     // Select once per edit. The ordinary loop has no lexer dispatch.
-    return m_Syntax->m_Lexer ? ReformatBatch<true>(first, last) : ReformatBatch<false>(first, last);
+    if (m_Syntax->m_Lexer) return ReformatBatch(first, last, m_Syntax->m_Lexer.get());
+    if (m_Syntax->m_Embedded) return ReformatBatch(first, last, m_Syntax->m_Embedded.get());
+    return ReformatBatch<void>(first, last, nullptr);
 }
 
-template<bool Stream>
-size_t MadLines::ReformatBatch(MadLineIterator first, MadLineIterator last)
+template<class Scanner>
+size_t MadLines::ReformatBatch(MadLineIterator first, MadLineIterator last, Scanner *scanner)
 {
     MadLineState state;
     MadLineIterator next = first, end = m_LineList.end();
@@ -2457,7 +2462,7 @@ size_t MadLines::ReformatBatch(MadLineIterator first, MadLineIterator last)
             bIsNotEnd = false;
 
         // reformat this line
-        state = ReformatLine<Stream>(first);
+        state = ReformatLine(first, scanner);
         count += ReformatCount;
 
         if(bIsNotEnd)

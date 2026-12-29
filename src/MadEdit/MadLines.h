@@ -359,8 +359,8 @@ private:
 
     size_t ReformatCount;
     // reformat single line, return the state of line-end
-    template<bool Stream> MadLineState ReformatLine(MadLineIterator iter);
-    template<bool Stream> size_t ReformatBatch(MadLineIterator first, MadLineIterator last);
+    template<class Scanner> MadLineState ReformatLine(MadLineIterator iter, Scanner *scanner);
+    template<class Scanner> size_t ReformatBatch(MadLineIterator first, MadLineIterator last, Scanner *scanner);
     // reformat lines in [first,last]
     size_t Reformat(MadLineIterator first, MadLineIterator last);
     // Recount all lines' width

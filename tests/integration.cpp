@@ -3,6 +3,7 @@
 #include "MadEditFrame.h"
 #include "MadDisplay.h"
 #include "MadEdit/MadEdit.h"
+#include "MadEdit/MadEmbedded.h"
 #include "MadQuickPanel.h"
 #include "MadSession.h"
 #include "MadOptionsDialog.h"
@@ -32,8 +33,11 @@
 #include <stdexcept>
 
 extern MadEdit *g_ActiveMadEdit;
+extern void ApplySyntaxAttributes(MadSyntax *syn);
 
 #define CHECK(expr) do { if (!(expr)) throw std::runtime_error(#expr); } while (0)
+
+static void waitForUI(const std::function<bool()> &ready);
 
 class MadSyntaxTest
 {
@@ -169,6 +173,7 @@ public:
             CHECK(!edit.GetSyntax()->m_Lexer);
         }
         edit.SetSyntax("Rust");
+        CHECK(edit.GetSyntax()->m_Lexer && !edit.GetSyntax()->m_Embedded);
         checkEdits(edit, L"let s = r##\"繁中\r\n\"# no\r\n\"##;\r\nfn end() {}", {"r##", "##;", "\"##"});
         checkEdits(edit, "/* a /* inner */\nb */ fn end() {}", {"/* inner", "*/\n", "*/ fn"});
         checkEdits(edit, "let x = \"ab\\\"cd\";\nfn end() {}", {"\\", "\";"});
@@ -235,12 +240,131 @@ public:
         edit.SetSyntax("C/C++");
         verifyReopen(edit);
         edit.SetSyntax("Go");
+        CHECK(edit.GetSyntax()->m_Lexer && !edit.GetSyntax()->m_Embedded);
         checkEdits(edit, "var s = `one\nsecond\\`\nfunc f() {}", {"`one", "`\n", "\\"});
         const auto path = wxGetCwd() + "/reloaded.cpp";
         wxFile file(path, wxFile::write);
         CHECK(file.Write("void f() {}") && file.Close() && edit.LoadFromFile(path, "UTF-8"));
         CHECK(edit.GetSyntaxTitle() == "C/C++");
         verifyReopen(edit);
+    }
+
+    static void embedded()
+    {
+        auto &frame = *g_MainFrame;
+        const auto path = wxGetCwd() + "/many.mix";
+        const wxString segment = "<script>const a = 42; /* open\ncontinued */</script> end\n";
+        wxString source;
+        for (int i = 0; i < 350; ++i) source += segment;
+        wxFile file(path, wxFile::write);
+        CHECK(file.Write(source, wxConvUTF8) && file.Close());
+        frame.OpenFile(path, true);
+        auto &edit = *g_ActiveMadEdit;
+        auto *syntax = edit.GetSyntax();
+        CHECK(edit.GetSyntaxTitle() == "Script Test");
+        auto &lines = edit.m_Lines->m_LineList;
+        auto *js = syntax->m_Embedded->definitions[MadEmbedded::JavaScript].get();
+        CHECK(js && !js->m_Lexer && !js->m_Embedded);
+        auto check = [&](int row, const wxColour &color) {
+            auto it = std::next(lines.begin(), row);
+            syntax->InitNextWord2(it, 0);
+            int width;
+            CHECK(syntax->NextWord(width) == 9 && syntax->nw_Color == color);
+        };
+        const auto comment = js->GetAttributes(aeComment)->color;
+        CHECK(frame.ExecuteCommand("menuSplitView"));
+        edit.SetCaretPosition(edit.GetFileSize());
+        check(699, comment);
+        edit.SetCaretPosition(0);
+        check(1, comment);
+        auto old = frame.Performance();
+        frame.ToggleFeature(MadFeature::ColourMinimap);
+        CHECK(frame.ExecuteCommand("menuMinimap"));
+        waitForUI([&] { return frame.Display().HasColour(1, comment); });
+        auto preview = std::unique_ptr<MadSyntax>(MadSyntax::GetSyntaxByTitle("JavaScript"));
+        auto &paper = preview->GetAttributes(aeText)->bgcolor;
+        paper = wxColour(243, 218, 201);
+        preview->GetAttributes(aeComment)->color = *wxRED;
+        preview->GetAttributes(aeSpace)->color = *wxBLUE;
+        ApplySyntaxAttributes(preview.get());
+        check(1, *wxRED);
+        waitForUI([&] { return frame.Display().HasColour(1, *wxRED); });
+
+        // Exercise the actual passive pane painter with a different scroll
+        // offset, and check for the child paper on its continuation line.
+        auto &other = edit.m_Views.at(1 - edit.m_ActiveView).state;
+        other.top = 699;
+        wxBitmap bitmap(600, edit.m_RowHeight);
+        wxMemoryDC dc(bitmap);
+        auto outer = syntax->DisplayAttributes(aeText)->bgcolor;
+        dc.SetBackground(wxBrush(outer));
+        dc.Clear();
+        dc.SetFont(*edit.m_TextFont);
+        edit.PaintTextLines(&dc, wxRect(0, 0, 600, edit.m_RowHeight), other.top, 1, outer, &other);
+        dc.SelectObject(wxNullBitmap);
+        auto image = bitmap.ConvertToImage();
+        int filled = 0;
+        for (int x = 0; x < image.GetWidth(); ++x)
+            for (int y = 0; y < image.GetHeight(); ++y)
+                if (image.GetRed(x, y) == paper.Red() && image.GetGreen(x, y) == paper.Green() &&
+                    image.GetBlue(x, y) == paper.Blue()) ++filled;
+        CHECK(filled > 20);
+        auto first = lines.begin();
+        syntax->InitNextWord2(first, 0);
+        int width;
+        CHECK(syntax->NextWord(width) == 8);
+        for (int i = 0; i < 8; ++i)
+        {
+            CHECK(syntax->NextWord(width) && syntax->nw_BgColor == paper);
+            if (syntax->nw_Word[0] == ' ') CHECK(syntax->nw_Color == *wxBLUE);
+        }
+        auto saved = std::unique_ptr<MadSyntax>(MadSyntax::GetSyntaxByTitle("JavaScript"));
+        ApplySyntaxAttributes(saved.get());
+        check(1, comment);
+        waitForUI([&] { return frame.Display().HasColour(1, comment); });
+        CHECK(frame.ExecuteCommand("menuMinimap"));
+        frame.ApplyPerformance(old);
+        CHECK(frame.ExecuteCommand("menuSingleView"));
+        syntax->BeginPrint(false);
+        check(1, *wxBLACK);
+        syntax->EndPrint();
+        syntax->BeginPrint(true);
+        check(1, comment);
+        syntax->EndPrint();
+        CHECK(edit.PutTextToClipboard("<script>/* new\n*/</script>\n"));
+        edit.PasteFromClipboard();
+        CHECK(edit.IsModified());
+        verifyReopen(edit);
+        edit.Undo();
+        CHECK(!edit.IsModified() && js == syntax->m_Embedded->definitions[MadEmbedded::JavaScript].get());
+        check(1, comment);
+        CHECK(frame.ExecuteCommand("menuCloseAll"));
+
+        MadEdit local(g_MainFrame);
+        local.SetSyntax("Script Test");
+        checkEdits(local, segment + "const\n<script>let y = 0;</script>", {"<script>", "</script>", "*/"});
+        for (wxString newline : {"\n", "\r\n"})
+            for (wxString quote : {"\"", "'"})
+            {
+                const wxString input = "<script>let x = " + quote + "a\\" + newline +
+                                       "</script>" + quote + "; const y = 1;</script>";
+                checkEdits(local, input, {"\\"});
+                auto after = std::next(local.m_Lines->m_LineList.begin());
+                auto *syn = local.GetSyntax();
+                syn->InitNextWord2(after, 0);
+                CHECK(syn->NextWord(width) == 10 && syn->nw_Color == saved->GetAttributes(aeString)->color);
+                CHECK(syn->NextWord(width) && syn->NextWord(width) &&
+                      syn->NextWord(width) == 5 && syn->nw_Font->GetWeight() == wxFONTWEIGHT_BOLD);
+            }
+        local.SetText("<script>/*first\n\n*/</script>");
+        local.ApplySyntaxAttributes(preview.get(), true);
+        auto blank = std::next(local.m_Lines->m_LineList.begin());
+        local.GetSyntax()->InitNextWord2(blank, 0);
+        CHECK(local.GetSyntax()->nw_CurrentBgColor == paper);
+        local.SetSyntax("Plain Text");
+        CHECK(!local.GetSyntax()->m_Lexer && !local.GetSyntax()->m_Embedded);
+        local.SetText(source);
+        verifyReopen(local);
     }
 
     static void inheritedEditing()
@@ -427,7 +551,12 @@ public:
                     CHECK(!token.empty() && pos != wxString::npos);
                     const char type = fields[j][0];
                     const MadAttributes *attr = nullptr;
-                    if (type >= '1' && type <= '9')
+                    if (type == 'j')
+                    {
+                        static std::unique_ptr<MadSyntax> js(MadSyntax::GetSyntaxByTitle("JavaScript"));
+                        attr = &js->m_CustomKeyword[0].m_Attr;
+                    }
+                    else if (type >= '1' && type <= '9')
                         attr = &syntax->m_CustomKeyword.at(type - '1').m_Attr;
                     else
                     {
@@ -5976,6 +6105,7 @@ public:
                 MadSyntaxTest::fixtures();
                 if (wxFileExists("binary.plist"))
                 {
+                    MadSyntaxTest::embedded();
                     MadSyntaxTest::inheritedEditing();
                     MadSyntaxTest::scriptPreferences();
                 }
