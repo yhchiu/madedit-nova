@@ -1,0 +1,20 @@
+Title=INI
+CaseSensitive=No
+LineComment=; #
+StringChar="'
+BracePair=[ ] { }
+AutoCompletePair=[] {} "" ''
+KeySeparator==
+SignedNumbers=Yes
+CustomRange=1 [ ] F0F0F0
+LineCommentAtBOL=Yes
+DelimiterColor=SaddleBrown
+NumberColor=Blue
+StringColor=Maroon
+CommentColor=Teal
+SpecialWordColor=DarkViolet
+
+[1.Keywords]
+Color=Navy
+Style=Bold
+Keyword=true false yes no on off

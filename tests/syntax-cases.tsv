@@ -83,3 +83,9 @@ main.go	Go	func f(c chan int) { defer g(); go h() }\nvar s = `one\ntwo` // tag	1
 app.kt	Kotlin	@Serializable data class User(val name: String?)\nsuspend fun User.label() = when (name) { null -> "n/a" }	a:@Serializable	1:data	1:class	2:String	1:suspend	1:fun	1:when	1:null	s:n/a
 build.gradle.kts	Kotlin	val desc = """one\ntwo $value"""\n// note	1:val	s:one	s:two	s:$value	c:note
 build.gradle	Plain Text	sample
+Cargo.toml	TOML	[package]\nname = "a#b" # note\n[[items]]\nflag = true	d:[	a:name	s:a#b	c:note	1:true
+pyproject.toml	TOML	[tool.app]\nkey.name = 42	a:key.name	n:42
+app.ini	INI	[ui]\n; note\nname = "a;b#c"\nshow = yes	d:[	c:note	a:name	s:a;b#c	1:yes
+keep.reg	Windows Registry File	[sample]
+keep.inf	Windows Registry File	[sample]
+keep.cfg	UNIX Configuration	name=value

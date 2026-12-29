@@ -1,0 +1,23 @@
+Title=TOML
+CaseSensitive=Yes
+LineComment=#
+EscapeChar=\
+StringChar="'
+BracePair=[ ] { }
+AutoCompletePair=[] {} "" ''
+KeySeparator==
+SignedNumbers=Yes
+CustomRange=1 [ ] F0F0F0
+StringInRange=0 1
+LineCommentInRange=0 1
+DelimiterColor=SaddleBrown
+NumberColor=Blue
+StringColor=Maroon
+CommentColor=Teal
+SpecialWordColor=DarkViolet
+
+[1.Keywords]
+InRange=0 1
+Color=Navy
+Style=Bold
+Keyword=true false

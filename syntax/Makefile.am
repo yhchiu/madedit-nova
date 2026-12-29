@@ -49,6 +49,8 @@ syntax_DATA =	extension.list \
 	syntax_rust.syn \
 	syntax_go.syn \
 	syntax_kotlin.syn \
+	syntax_toml.syn \
+	syntax_ini.syn \
 	syntax_xml.syn
 
 EXTRA_DIST = $(syntax_DATA)
