@@ -14,4 +14,4 @@
 
 ## 驗證紀錄
 
-Shell、Python、Ruby、C/C++、C#、SQL、Markdown、XML、JSON 九組別名原樣本均為純文字。新增 24 個副檔名及兩個檔名，不增加語法定義。`syntax-resources`、`wxgtk-syntax` 驗證對應、大小寫、個人優先、空檔、JSON 多行、切換、復原與另存重開。`.plist` 保留首行 XML 判定。隱藏啟動檔交 06。
+Shell、Python、Ruby、C/C++、C#、SQL、Markdown、XML、JSON 九組別名原樣本均為純文字。新增 24 個副檔名，不增加語法定義。`syntax-resources`、`wxgtk-syntax` 驗證對應、大小寫、個人優先、空檔、JSON 多行、切換、復原與另存重開。`.plist` 保留首行 XML 判定。獨立審查發現檔名表也會命中 Gemfile.lock。Gemfile、Rakefile 與隱藏啟動檔交 06 做完整檔名比對。補測二進位 plist、編輯及切換中間狀態與重開後樣式。

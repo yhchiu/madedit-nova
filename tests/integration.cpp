@@ -104,6 +104,12 @@ public:
     {
         wxTextFile rows;
         CHECK(rows.Open("syntax-cases.tsv", wxConvUTF8));
+        if (wxFileExists("binary.plist"))
+        {
+            g_MainFrame->OpenFile(wxGetCwd() + "/binary.plist", true);
+            CHECK(g_ActiveMadEdit && g_ActiveMadEdit->GetSyntaxTitle() != "XML");
+            CHECK(g_MainFrame->ExecuteCommand("menuCloseAll"));
+        }
         CHECK(wxMkdir("samples") && wxMkdir("saved"));
         for (size_t i = 0; i < rows.GetLineCount(); ++i)
         {
@@ -123,12 +129,12 @@ public:
             if (edit.GetSyntaxTitle() != title)
                 throw std::runtime_error((name + " expected " + title + ", got " + edit.GetSyntaxTitle()).ToStdString());
 
-            auto verify = [&] {
-                auto *syntax = edit.GetSyntax();
+            auto verify = [&](MadEdit &view) {
+                auto *syntax = view.GetSyntax();
                 wxString actual;
                 std::vector<wxColour> colors;
                 std::vector<bool> bold;
-                auto &lines = edit.m_Lines->m_LineList;
+                auto &lines = view.m_Lines->m_LineList;
                 for (auto line = lines.begin(); line != lines.end(); ++line)
                 {
                     if (line != lines.begin()) {
@@ -174,20 +180,26 @@ public:
                                 " at " + wxString::Format("%zu", k)).ToStdString());
                 }
             };
-            verify();
+            verify(edit);
             edit.SetCaretPosition(0);
             edit.ProcessCommand('x');
+            wxString changed;
+            edit.GetText(changed);
+            CHECK(edit.IsModified() && changed == "x" + text);
             edit.Undo();
-            verify();
-            edit.SetSyntax(title == MadPlainTextTitle ? "C/C++" : MadPlainTextTitle);
+            verify(edit);
+            const wxString alternate = title == MadPlainTextTitle ? "C/C++" : MadPlainTextTitle;
+            edit.SetSyntax(alternate);
+            CHECK(edit.GetSyntaxTitle() == alternate);
             edit.SetSyntax(title);
             CHECK(edit.GetSyntaxTitle() == title);
-            verify();
+            verify(edit);
             const auto saved = wxGetCwd() + "/saved/" + name;
             CHECK(edit.SaveToFile(saved));
             CHECK(g_MainFrame->ExecuteCommand("menuCloseAll"));
             g_MainFrame->OpenFile(saved, true);
             CHECK(g_ActiveMadEdit->GetSyntaxTitle() == title);
+            verify(*g_ActiveMadEdit);
             wxString copy;
             g_ActiveMadEdit->GetText(copy);
             CHECK(copy == text && g_MainFrame->ExecuteCommand("menuCloseAll"));

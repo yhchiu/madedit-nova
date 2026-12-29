@@ -24,6 +24,7 @@ cd "$work/app"
 if [ "${1:-}" = syntax ]; then
     export MADEDIT_SYNTAX_CASES=1
     cp "$tests/syntax-cases.tsv" .
+    python3 -c 'import plistlib; open("binary.plist", "wb").write(plistlib.dumps({"a": 1}, fmt=plistlib.FMT_BINARY))'
     xvfb-run -a ./madedit-integration
     mkdir -p "$XDG_DATA_HOME/madedit-nova/syntax"
     printf '%s\n' 'inl syntax_python.syn' 'ini syntax_python.syn' > "$XDG_DATA_HOME/madedit-nova/syntax/extension.list"
