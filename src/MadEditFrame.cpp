@@ -1436,6 +1436,7 @@ CommandData CommandTable[]=
     { 0, 2, menuHighlightInherit, wxT("menuHighlightInherit"), _("Use language or global setting"), wxT(""), wxITEM_CHECK, -1, 0, _("Follow highlighting settings for this tab")},
     { 0, 2, menuHighlightBasic, wxT("menuHighlightBasic"), _("Basic"), wxT(""), wxITEM_CHECK, -1, 0, _("Use basic highlighting for this tab")},
     { 0, 2, menuHighlightFull, wxT("menuHighlightFull"), _("Full"), wxT(""), wxITEM_CHECK, -1, 0, _("Use full highlighting for this tab")},
+    { 0, 2, menuHighlightOff, wxT("menuHighlightOff"), _("Off"), wxT(""), wxITEM_CHECK, -1, 0, _("Turn off syntax highlighting for this tab")},
     { 0,            1, 0,                     0,                            0,                         0,                   wxITEM_SEPARATOR, -1,                 0,                         0},
     { 0,            1, menuFontName,          wxT("menuFontName"),          _("Font Name: "),          0,                   wxITEM_NORMAL,    fontname_xpm_idx,   &g_Menu_View_FontName,     0},
     { 0,            2, menuFont0,             wxT("menuFont0"),             _("[@]"),                  0,                   wxITEM_NORMAL,    -1,                 &g_Menu_View_Font0,        0},
@@ -2024,14 +2025,14 @@ MadEditFrame::MadEditFrame( wxWindow *parent, wxWindowID id, const wxString &tit
         if (event.GetId() == menuDocumentHighlighting) return;
         auto level = enabled ? g_ActiveMadEdit->DocumentHighlighting() : std::nullopt;
         event.Check(enabled && event.GetId() == (level ? menuHighlightBasic + int(*level) : menuHighlightInherit));
-    }, menuDocumentHighlighting, menuHighlightFull);
+    }, menuDocumentHighlighting, menuHighlightOff);
     Bind(wxEVT_MENU, [this](wxCommandEvent &event) {
         if (!g_ActiveMadEdit || g_ActiveMadEdit->GetEditMode() == emHexMode) return;
         std::optional<MadHighlightLevel> level;
         if (event.GetId() != menuHighlightInherit) level = MadHighlightLevel(event.GetId() - menuHighlightBasic);
         g_ActiveMadEdit->SetDocumentHighlighting(level);
         m_Display->RefreshMinimap();
-    }, menuHighlightInherit, menuHighlightFull);
+    }, menuHighlightInherit, menuHighlightOff);
     Bind(wxEVT_MENU, [this](wxCommandEvent &) { m_Shortcuts.Show(); }, menuContextShortcuts);
     Bind(wxEVT_ACTIVATE, [this](wxActivateEvent &event) {
         if (!event.GetActive()) m_Shortcuts.Cancel();

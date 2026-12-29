@@ -152,6 +152,7 @@
 | 此分頁的語法上色 → 沿用語言或全域設定 | — | — | menuHighlightInherit |
 | 此分頁的語法上色 → 基本 | — | — | menuHighlightBasic |
 | 此分頁的語法上色 → 完整 | — | — | menuHighlightFull |
+| 此分頁的語法上色 → 關閉 | — | — | menuHighlightOff |
 | 字型大小: → 1 | — | — | menuFontSize1 |
 | 字型大小: → 2 | — | — | menuFontSize2 |
 | 字型大小: → 3 | — | — | menuFontSize3 |

@@ -46,7 +46,7 @@ inline wxString MadSyntaxKey(wxString name)
     return name;
 }
 
-enum class MadHighlightLevel { Basic, Full };
+enum class MadHighlightLevel { Basic, Full, Off };
 
 enum class MadPerformanceMode { Light, Standard, Developer, Custom };
 
@@ -187,11 +187,12 @@ public:
         InitializeHighlighting(config);
         result.LoadLimits(config);
         const long level = config.ReadLong(highlightKey, long(MadHighlightLevel::Full));
-        result.highlighting = level == 0 ? MadHighlightLevel::Basic : MadHighlightLevel::Full;
+        result.highlighting = level >= 0 && level <= long(MadHighlightLevel::Off)
+            ? MadHighlightLevel(level) : MadHighlightLevel::Full;
         for (const auto &key : Languages(config))
         {
             long value;
-            if (config.Read(LanguagePath(key), &value) && value >= 0 && value <= long(MadHighlightLevel::Full))
+            if (config.Read(LanguagePath(key), &value) && value >= 0 && value <= long(MadHighlightLevel::Off))
                 result.languages.emplace(key, MadHighlightLevel(value));
         }
         long stored = config.ReadLong("/MadEdit/PerformanceMode", long(Mode::Light));
@@ -205,7 +206,7 @@ public:
             if (result.Selected(feature) != Preset(result.mode, feature)) result.mode = Mode::Custom;
         }
         if (result.mode != Mode::Custom &&
-            (result.mode == Mode::Light) != (result.highlighting == MadHighlightLevel::Basic))
+            result.highlighting != (result.mode == Mode::Light ? MadHighlightLevel::Basic : MadHighlightLevel::Full))
             result.mode = Mode::Custom;
         return result;
     }

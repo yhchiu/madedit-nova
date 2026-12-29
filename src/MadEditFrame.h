@@ -664,7 +664,8 @@ enum { // menu id
     menuDocumentHighlighting,
     menuHighlightInherit,
     menuHighlightBasic,
-    menuHighlightFull
+    menuHighlightFull,
+    menuHighlightOff
 };
 
 wxString FindUserManual(const wxString &language, const wxArrayString &roots);

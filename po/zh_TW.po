@@ -4890,3 +4890,6 @@ msgstr "此分頁使用基本上色"
 
 msgid "Use full highlighting for this tab"
 msgstr "此分頁使用完整上色"
+
+msgid "Turn off syntax highlighting for this tab"
+msgstr "關閉此分頁的語法上色"

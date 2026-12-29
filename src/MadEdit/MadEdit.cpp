@@ -603,6 +603,7 @@ MadEdit::MadEdit(wxWindow* parent, wxWindowID id, const wxPoint& pos, const wxSi
     m_Config->Read(wxT("DefaultEncoding"), &defaultenc);
 
     m_Syntax = MadSyntax::GetSyntaxByTitle(MadPlainTextTitle);
+    m_Syntax->ActivateScanner(Highlighting());
     m_Encoding = new MadEncoding(defaultenc);
     m_Lines = new MadLines(this);
 

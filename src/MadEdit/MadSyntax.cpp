@@ -1015,7 +1015,7 @@ void MadSyntax::ParseSyntax(const wxString &filename)
     {
         m_CheckState = true;
     }
-
+    m_DefinitionState = m_CheckState;
 }
 
 // Call only after choosing text mode. Detection, palette previews, binary
@@ -1023,8 +1023,12 @@ void MadSyntax::ParseSyntax(const wxString &filename)
 bool MadSyntax::ActivateScanner(MadHighlightLevel level)
 {
     if (level == m_Highlighting) return false;
+    const bool wasPlain = m_DefaultCursor == Cursor::Plain;
+    const bool plain = level == MadHighlightLevel::Off;
+    m_DefaultCursor = plain ? Cursor::Plain : Cursor::Scan;
+    m_CheckState = !plain && m_DefinitionState;
     m_Highlighting = level;
-    if (m_ScannerName.empty()) return false;
+    if (m_ScannerName.empty()) return wasPlain != plain;
     m_Lexer.reset();
     m_Embedded.reset();
     if (level == MadHighlightLevel::Full)
@@ -1037,6 +1041,8 @@ bool MadSyntax::ActivateScanner(MadHighlightLevel level)
 
 void MadSyntax::Reset()
 {
+    m_DefaultCursor = Cursor::Scan;
+    m_DefinitionState = false;
     m_Highlighting = MadHighlightLevel::Basic;
     m_ScannerName.clear();
     m_Title = MadPlainTextTitle;
@@ -1345,7 +1351,7 @@ void MadSyntax::InitNextWord2(MadLineIterator &lit, size_t row)
     nw_RestCount = 0;
     nw_MaxLength = lit->m_RowIndices[row+1].m_Start - nw_RowIndexIter->m_Start;
 
-    nw_Cursor = nw_RowIndexIter->m_Width ? Cursor::Scan : Cursor::End;
+    nw_Cursor = nw_RowIndexIter->m_Width ? m_DefaultCursor : Cursor::End;
     if (!nw_ucqueue.empty()) nw_ucqueue.clear();
     if(m_CheckState)
     {
@@ -1637,6 +1643,53 @@ int MadSyntax::NextStreamWord(Scanner &scanner, int &wordwidth)
     return count;
 }
 
+// Decode bounded runs with the existing tab stops, soft wraps and whitespace
+// markers. Plain runs have no token, keyword or embedded-language lookups.
+int MadSyntax::NextPlainWord(int &wordwidth)
+{
+    int count = 0;
+    bool spaces = false;
+    const int start = nw_LineWidth;
+    const int limit = std::min(256L, nw_MadEdit->m_MaxLineLength);
+    while (count < limit)
+    {
+        if (nw_ucqueue.empty() && !(nw_MadLines->*nw_MadLines->NextUChar)(nw_ucqueue))
+        {
+            nw_Cursor = Cursor::End;
+            break;
+        }
+        const auto ch = nw_ucqueue.front().first;
+        if (ch == '\r' || ch == '\n')
+        {
+            nw_ucqueue.clear();
+            nw_Cursor = Cursor::End;
+            break;
+        }
+        if (!count) spaces = IsSpace(ch);
+        else if (spaces != IsSpace(ch)) break;
+        nw_ucqueue.pop_front();
+        nw_Word[count] = ch;
+        int width = nw_MadEdit->GetUCharWidth(ch);
+        if (ch == '\t')
+        {
+            const int tab = nw_MadEdit->m_TabColumns * nw_MadEdit->GetUCharWidth(' ');
+            width = std::min(tab - nw_LineWidth % tab, nw_RowIndexIter->m_Width - nw_LineWidth);
+        }
+        nw_Widths[count++] = width;
+        nw_LineWidth += width;
+        if (nw_LineWidth >= nw_RowIndexIter->m_Width) break;
+    }
+    nw_Word[count] = 0;
+    wordwidth = nw_LineWidth - start;
+    if (nw_LineWidth >= nw_RowIndexIter->m_Width)
+    {
+        nw_LineWidth = 0;
+        if (!(++nw_RowIndexIter)->m_Width) nw_Cursor = Cursor::End;
+    }
+    SetAttributes(spaces ? aeSpace : aeText);
+    return count;
+}
+
 // return wordlength
 int MadSyntax::NextWord(int &wordwidth)
 {
@@ -1647,6 +1700,7 @@ int MadSyntax::NextWord(int &wordwidth)
     {
         if(nw_Cursor != Cursor::Scan)
         {
+            if (nw_Cursor == Cursor::Plain) return NextPlainWord(wordwidth);
             if (nw_ucqueue.empty()) return 0;
             if (nw_Cursor == Cursor::Stream) return NextStreamWord(*m_Lexer, wordwidth);
             if (nw_Cursor == Cursor::Embedded) return NextStreamWord(*m_Embedded, wordwidth);

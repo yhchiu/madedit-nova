@@ -1626,10 +1626,14 @@ int MadLines::FindStringNoCase(MadUCQueue &ucqueue, MadStringIterator begin,
 }
 
 
+// Keep brace navigation available without running the syntax state machine.
+namespace { struct BracesOnly {}; }
+
 template<class Scanner>
 MadLineState MadLines::ReformatLine(MadLineIterator iter, Scanner *scanner)
 {
-    constexpr bool Stream = !std::is_void_v<Scanner>;
+    constexpr bool plain = std::is_same_v<Scanner, BracesOnly>;
+    constexpr bool Stream = !plain && !std::is_void_v<Scanner>;
     ReformatCount = 1;
 
     iter->m_BracePairIndices.clear();
@@ -1704,7 +1708,7 @@ MadLineState MadLines::ReformatLine(MadLineIterator iter, Scanner *scanner)
     if(!Stream && state.RangeId)
         srange = m_Syntax->GetSyntaxRange(state.RangeId);
 
-    int CheckState = m_Syntax->m_CheckState;
+    int CheckState = plain ? !m_Syntax->m_LeftBrace.empty() : m_Syntax->m_CheckState;
 
     if(m_Syntax->m_CaseSensitive)
         FindString=&MadLines::FindStringCase;
@@ -1916,7 +1920,7 @@ MadLineState MadLines::ReformatLine(MadLineIterator iter, Scanner *scanner)
                                 }
                             }
 
-                            if constexpr (Stream) goto _NOCHECK_;
+                            if constexpr (Stream || plain) goto _NOCHECK_;
                             if(state.LineComment==0)
                             {
                                 // check EscapeChar
@@ -2416,6 +2420,8 @@ size_t MadLines::Reformat(MadLineIterator first, MadLineIterator last)
     // Select once per edit. The ordinary loop has no lexer dispatch.
     if (m_Syntax->m_Lexer) return ReformatBatch(first, last, m_Syntax->m_Lexer.get());
     if (m_Syntax->m_Embedded) return ReformatBatch(first, last, m_Syntax->m_Embedded.get());
+    if (m_Syntax->m_DefaultCursor == MadSyntax::Cursor::Plain)
+        return ReformatBatch<BracesOnly>(first, last, nullptr);
     return ReformatBatch<void>(first, last, nullptr);
 }
 

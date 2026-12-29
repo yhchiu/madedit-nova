@@ -414,6 +414,89 @@ public:
         CHECK(frame.ExecuteCommand("menuCloseAll"));
     }
 
+    static void highlightingOff()
+    {
+        using H = MadHighlightLevel;
+        auto &frame = *g_MainFrame;
+        auto previous = frame.Performance();
+        auto options = previous;
+        options.SetHighlighting(H::Off);
+        options.Set(MadFeature::ColourMinimap, true);
+        frame.ApplyPerformance(options);
+        const wxString source = L"const x = {foo: 12};\r\n// \t測試\r\n";
+        open("tsx", "TSX", source + wxString('a', 1024) + "\n", {});
+        auto &edit = *g_ActiveMadEdit;
+        auto *syntax = edit.GetSyntax();
+        CHECK(edit.Highlighting() == H::Off && !syntax->m_Embedded);
+        CHECK(edit.HasLineComment() && edit.HasBracePair());
+        const auto ink = syntax->DisplayAttributes(aeText)->color;
+        CHECK(frame.ExecuteCommand("menuMinimap"));
+        waitForUI([&] { return frame.Display().HasColour(1, ink); });
+        edit.SetAutoIndent(true);
+        edit.SetTabColumns(4);
+        edit.SetMaxColumns(20);
+        edit.SetWordWrapMode(wwmWrapByColumn);
+        auto checkPlain = [&] {
+            auto &lines = edit.m_Lines->m_LineList;
+            wxString decoded;
+            for (auto line = lines.begin(); line != lines.end(); ++line)
+            {
+                CHECK(line->m_State == MadLineState());
+                syntax->InitNextWord2(line, 0);
+                int width, row = 0, pixels = 0;
+                while (int n = syntax->NextWord(width))
+                {
+                    CHECK(width > 0 && n <= 256);
+                    pixels += width;
+                    for (int i = 0; i < n; ++i)
+                    {
+                        if (!syntax->IsSpace(syntax->nw_Word[i])) CHECK(syntax->nw_Color == ink);
+                        decoded += wxUniChar(syntax->nw_Word[i]);
+                    }
+                    if (syntax->nw_LineWidth == 0)
+                    {
+                        CHECK(pixels == line->m_RowIndices[row++].m_Width);
+                        pixels = 0;
+                    }
+                }
+                if (line->m_Size) CHECK(row == int(line->RowCount()));
+            }
+            CHECK(decoded == L"const x = {foo: 12};// \t測試" + wxString('a', 1024));
+        };
+        checkPlain();
+        edit.SetCaretPosition(10);
+        CHECK(edit.m_RightBrace_rowid == 0);
+        edit.CommentUncomment(true);
+        wxString text;
+        edit.GetText(text);
+        CHECK(text.StartsWith("//"));
+        edit.Undo();
+        CHECK(frame.ExecuteCommand("menuHighlightFull") && syntax->m_Embedded);
+        CHECK(frame.ExecuteCommand("menuHighlightOff") && !syntax->m_Embedded);
+        CHECK(edit.GetAutoIndent() && edit.GetTabColumns() == 4);
+        checkPlain();
+        CHECK(frame.ExecuteCommand("menuMinimap"));
+        CHECK(frame.ExecuteCommand("menuCloseAll"));
+        open("cpp", "C/C++", "int i = 2;\n/* hi */\n", {});
+        auto &cpp = *g_ActiveMadEdit;
+        auto *definition = cpp.GetSyntax();
+        CHECK(definition->m_DefaultCursor == MadSyntax::Cursor::Plain);
+        auto &cppLines = cpp.m_Lines->m_LineList;
+        for (auto line = cppLines.begin(); line != cppLines.end(); ++line)
+        {
+            definition->InitNextWord2(line, 0);
+            int width;
+            while (definition->NextWord(width))
+                if (!definition->IsSpace(definition->nw_Word[0]))
+                    CHECK(definition->nw_Color == definition->DisplayAttributes(aeText)->color);
+        }
+        verifyReopen(cpp);
+        frame.ApplyPerformance(previous);
+        CHECK(cpp.GetSyntax()->m_CheckState && !cpp.IsModified());
+        verifyReopen(cpp);
+        CHECK(frame.ExecuteCommand("menuCloseAll"));
+    }
+
     static void incrementalPaint()
     {
         wxString tags = "{x}";
@@ -1318,7 +1401,7 @@ static void testMenuGroups()
 
     auto *view = topMenu("View");
     checkItems(view, {menuEncoding, menuSyntax, menuFullScreen, menuTextMode, menuColumnMode, menuHexMode});
-    checkItems(group(view, menuDocumentHighlighting), {menuHighlightInherit, menuHighlightBasic, menuHighlightFull});
+    checkItems(group(view, menuDocumentHighlighting), {menuHighlightInherit, menuHighlightBasic, menuHighlightFull, menuHighlightOff});
     checkItems(group(view, menuWordWrap), {menuNoWrap, menuWrapByWindow, menuWrapByColumn});
     checkItems(group(view, menuLineMarkers), {menuDisplayLineNumber, menuShowEndOfLine, menuShowTabChar,
                                              menuShowSpaceChar, menuMarkActiveLine, menuMarkBracePair});
@@ -6608,6 +6691,7 @@ public:
                 {
                     MadSyntaxTest::highlightingLevels();
                     MadSyntaxTest::highlightingOverrides();
+                    MadSyntaxTest::highlightingOff();
                     MadSyntaxTest::incrementalPaint();
                     MadSyntaxTest::embedded();
                     MadSyntaxTest::inheritedEditing();

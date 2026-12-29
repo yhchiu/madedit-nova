@@ -55,10 +55,14 @@ int main()
         p.Save(config);
         CHECK(MadPerformance::Load(config).Selection() == mode);
     }
+    p.SetHighlighting(H::Off);
+    p.SetLanguageLevel("TSX", H::Off);
     p.SetLanguageLevel("C/C++", H::Basic);
     p.SetLanguageLevel("C%2FC++", H::Full);
     p.Save(config);
     auto overrides = MadPerformance::Load(config);
+    CHECK(overrides.Highlighting() == H::Off && overrides.Selection() == M::Custom);
+    CHECK(overrides.LanguageLevel("TSX") == H::Off);
     CHECK(overrides.LanguageLevel("C/C++") == H::Basic);
     CHECK(overrides.LanguageLevel("C%2FC++") == H::Full);
     CHECK(!overrides.LanguageLevel("Rust"));

@@ -263,7 +263,10 @@ private: // for NextWord()
     size_t nw_KeyLength;
     MadUCQueue nw_ucqueue;
 
-    enum class Cursor : wxByte { Scan, End, Stream, Embedded };
+    enum class Cursor : wxByte { Scan, End, Stream, Embedded, Plain };
+    Cursor m_DefaultCursor = Cursor::Scan;
+    bool m_DefinitionState = false;
+    int NextPlainWord(int &wordwidth);
     Cursor nw_Cursor;
     wxString m_ScannerName;
     MadHighlightLevel m_Highlighting{};

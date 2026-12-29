@@ -345,6 +345,7 @@ public:
         highlighting->SetName("SyntaxHighlighting");
         highlighting->Append(_("Basic"));
         highlighting->Append(_("Full"));
+        highlighting->Append(_("Off"));
         highlighting->Bind(wxEVT_CHOICE, [this](wxCommandEvent &) {
             draft.SetHighlighting(MadHighlightLevel(highlighting->GetSelection()));
             ShowSelection();
