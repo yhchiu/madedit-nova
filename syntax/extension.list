@@ -160,3 +160,4 @@ go	syntax_go.syn
 kt	syntax_kotlin.syn
 kts	syntax_kotlin.syn
 toml	syntax_toml.syn
+jsonc	syntax_jsonc.syn

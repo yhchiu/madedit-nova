@@ -1,0 +1,20 @@
+Title=JSONC
+LineComment=//
+BlockComment=/* */
+CommentColor=Teal
+CaseSensitive=Yes
+Delimiter={}[]:,"
+StringChar="
+EscapeChar=\
+SignedNumbers=Yes
+BracePair={ } [ ]
+AutoCompletePair={} [] ""
+IndentChar={ [
+UnindentChar=} ]
+NumberColor=Blue
+StringColor=Red
+
+[1.Literals]
+Color=Navy
+Style=Bold
+Keyword=true false null

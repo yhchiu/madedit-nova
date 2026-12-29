@@ -15,3 +15,5 @@ makefile	syntax_conf.syn
 =.zshenv	syntax_sh.syn
 =.profile	syntax_sh.syn
 =.kshrc	syntax_sh.syn
+=tsconfig.json	syntax_jsonc.syn
+=jsconfig.json	syntax_jsonc.syn

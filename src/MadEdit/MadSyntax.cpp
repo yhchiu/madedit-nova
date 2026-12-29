@@ -60,6 +60,7 @@ struct DetectionRules
     StringMap names, exact, patterns, interpreters;
 };
 static DetectionRules personalRules, installedRules;
+static bool personalJson = false;
 
 
 static void LoadListFile(const wxString &listfile, StringMap &map, bool noCase,
@@ -216,7 +217,9 @@ void MadSyntax::LoadSyntaxFiles()
 
 
         LoadListFile(g_SynPaths[i]+wxT("extension.list"), g_ExtSynfileMap, true);
-        auto &rules = g_SynPaths[i] == s_AttributeFilePath ? personalRules : installedRules;
+        const bool personal = g_SynPaths[i] == s_AttributeFilePath;
+        if (personal) personalJson = g_ExtSynfileMap.find("JSON") != g_ExtSynfileMap.end();
+        auto &rules = personal ? personalRules : installedRules;
         LoadListFile(g_SynPaths[i]+"firstline.list", rules.patterns, false, &rules.interpreters);
         LoadListFile(g_SynPaths[i]+"filename.list", rules.names, true, &rules.exact);
     }
@@ -414,6 +417,15 @@ MadSyntax* MadSyntax::GetSyntaxByFileName(const wxString &filename)
 MadSyntax *MadDetectSyntax(const wxFileName &file, unsigned char *prefix, int size, bool truncated)
 {
     const auto ext = file.GetExt();
+    // Only the two project configuration names override a shipped
+    // extension. Never displace a personal mapping, even to plain JSON.
+    if (ext.CmpNoCase("json") == 0 &&
+        (file.GetName().CmpNoCase("tsconfig") == 0 || file.GetName().CmpNoCase("jsconfig") == 0))
+    {
+        MadSyntax::GetSyntaxCount(); // ensure the lists have been loaded
+        if (!personalJson)
+            if (auto *syntax = MadSyntax::GetSyntaxByFileName(file.GetFullName())) return syntax;
+    }
     if (auto *syntax = MadSyntax::GetSyntaxByExt(ext)) return syntax;
     if (size > 0)
         if (auto *syntax = MatchFirstLine(prefix, size, truncated)) return syntax;

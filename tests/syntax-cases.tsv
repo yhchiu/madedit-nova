@@ -61,7 +61,7 @@ similar2	Plain Text	#!/usr/bin/env python30
 ordinary	Plain Text	example /usr/bin/python
 .env.json	JSON	{"name":1}
 settings.json	JSON	{}
-tsconfig.json	JSON	{}
+tsconfig.json	JSONC	{} // note	c:note
 Dockerfile.dev	Plain Text	FROM scratch
 .env.local	Plain Text	A=B
 =Gemfile.lock	Plain Text	<empty>
@@ -89,3 +89,8 @@ app.ini	INI	[ui]\n; note\nname = "a;b#c"\nshow = yes	d:[	c:note	a:name	s:a;b#c	1
 keep.reg	Windows Registry File	[sample]
 keep.inf	Windows Registry File	[sample]
 keep.cfg	UNIX Configuration	name=value
+jsconfig.json	JSONC	/* a\nb */ {"n":-1.25e+3}	c:a	c:b	n:-1.25e+3
+values.jsonc	JSONC	{"p":"a//b\"c", "ok":true} // tail	s://b	1:true	c:tail
+package.json	JSON	{"ok":true} // text	1:true	t:text
+tsconfig.dev.json	JSON	{}
+case.JSONC	JSONC	/* comment */ null	c:comment	1:null

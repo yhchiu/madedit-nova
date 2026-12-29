@@ -51,6 +51,7 @@ syntax_DATA =	extension.list \
 	syntax_kotlin.syn \
 	syntax_toml.syn \
 	syntax_ini.syn \
+	syntax_jsonc.syn \
 	syntax_xml.syn
 
 EXTRA_DIST = $(syntax_DATA)
