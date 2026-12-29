@@ -2,7 +2,9 @@
 
 #include "MadEmbedded.h"
 #include "MadJSX.h"
+#include "MadComponent.h"
 
+template<bool Style>
 inline MadEmbedded::Token MadEmbedded::Word(Input &at, bool paint)
 {
     const int c = at();
@@ -12,12 +14,13 @@ inline MadEmbedded::Token MadEmbedded::Word(Input &at, bool paint)
         while (n < limit && space(at(n))) ++n;
         return {n, aeSpace};
     }
-    if (!identifier(c)) return {1, aeDelimiter};
+    auto part = [](int ch) { return identifier(ch) || (Style && ch == '-'); };
+    if (!part(c)) return {1, aeDelimiter};
     size_t n = 1;
-    while (n < limit && identifier(at(n))) ++n;
+    while (n < limit && part(at(n))) ++n;
     const bool tail = continuation != aeNone;
     const auto style = tail ? continuation : c >= '0' && c <= '9' ? aeNumber : aeText;
-    continuation = identifier(at(n)) ? style : aeNone;
+    continuation = part(at(n)) ? style : aeNone;
     if (paint && !tail && n < limit && style == aeText)
     {
         wxString word;
@@ -104,6 +107,7 @@ public:
 inline std::unique_ptr<MadEmbedded> MadEmbedded::Create(const wxString &name, MadSyntax &syntax)
 {
     if (name == "jsx" || name == "tsx") return std::make_unique<MadJSX>(syntax);
+    if (name == "vue" || name == "svelte") return std::make_unique<MadComponent>(syntax, name == "vue");
     if (name == "script") return std::make_unique<MadScriptBlock>(syntax);
     return {};
 }

@@ -1,0 +1,16 @@
+Title=Svelte
+CaseSensitive=Yes
+BlockComment=<!-- -->
+EscapeChar=\
+StringChar="'
+BracePair=( ) [ ] { }
+IndentChar={
+UnindentChar=}
+AutoCompletePair=() [] {} "" ''
+Lexer=svelte
+DirectiveColor=DarkGreen
+DelimiterColor=SaddleBrown
+NumberColor=Blue
+StringColor=Red
+CommentColor=Teal
+SpecialWordColor=Navy

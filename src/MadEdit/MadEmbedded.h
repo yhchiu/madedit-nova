@@ -9,7 +9,7 @@ class MadEmbedded
 {
 public:
     using Token = MadLexer::Token;
-    enum Child : wxByte { Outer, JavaScript, Count };
+    enum Child : wxByte { Outer, JavaScript, TypeScript, CSS, SCSS, Sass, Less, Count };
     virtual ~MadEmbedded() = default;
     static std::unique_ptr<MadEmbedded> Create(const wxString &name, MadSyntax &syntax);
     std::array<std::unique_ptr<MadSyntax>, Count> definitions;
@@ -110,7 +110,7 @@ protected:
         return {n, aeString};
     }
     Token Script(Input &at, bool paint);
-    Token Word(Input &at, bool paint);
+    template<bool Style = false> Token Word(Input &at, bool paint);
 
     // Modes from Backtick onwards persist even across empty lines.
     enum Mode { Code, String, Single, Comment, Backtick, Block, AttributeSingle, AttributeDouble };

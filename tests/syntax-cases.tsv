@@ -161,3 +161,9 @@ shift.jsx	JSX	const x = 1<<bits;\nconst y = /<span>[\/]/.test(s); let n = x / 2;
 blank.tsx	TSX	const v = <A label="a\n\nb" key='a\n\nb'/>; const next = 1;	h:label	s:a	s:b	h:key	s:a	s:b	1:const
 slash.tsx	TSX	const v = <A path="dir\" key='dir\' />; const after = 2;	s:dir\	h:key	s:dir\	1:const
 shift.tsx	TSX	const x = 1<<bits;\nconst y = /<span>[\/]/.test(s); let n = x / 2;\nexport default <App ok={true}/>;	d:<<	1:const	s:<span>	1:let	d:/	n:2	1:default	a:App	h:ok	1:true
+app.vue	Vue	<template><Pane title="中">{{ true ? "ok" : 1 }}</Pane></template>\n<script setup lang="ts">\nconst x: string = "</script>"; /* note */\n</script><style>p {background-color: red}</style>	a:template	a:Pane	h:title	s:中	j:true	s:ok	n:1	a:script	h:setup	h:lang	s:ts	j:const	y:string	s:</script>	c:note	p:background-color
+multi.svelte	Svelte	<style lang='scss'>$fg: #abc; /* </style> */ color: red;</style>\n<!-- <script> -->\n<script>let s = "</script>"; const y=3;</script><p>{true ? s : "a"}</p>	a:$fg	a:#abc	c:</style>	p:color	c:<script>	j:let	s:</script>	j:const	n:3	a:p	j:true	s:a
+unknown.vue	Vue	<script lang="other">const x = 42;</script><style lang="x">color: red</style><b>ok</b>	t:const	t:42	t:color	a:b	t:ok
+bad.svelte	Svelte	<script\n lang=ts>/* hi\n*/ const n: number=1;	c:hi	j:const	y:number	n:1
+other.vue	Vue	<style lang="less">@fg: red; .mix {content:"</style>"; display:flex}</style><style lang="sass">$a: red\n.row\n  color: $a</style>	a:@fg	a:.mix	s:</style>	p:display	a:$a	p:color	a:$a
+expr.svelte	Svelte	<button on:click={() => { if (true) go(); }}>{value}</button><script>const y = 0;</script>	a:button	h:on:click	j:if	j:true	a:button	j:const

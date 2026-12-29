@@ -73,6 +73,8 @@ syntax_DATA =	extension.list \
 	syntax_tsv.syn \
 	syntax_jsx.syn \
 	syntax_tsx.syn \
+	syntax_vue.syn \
+	syntax_svelte.syn \
 	syntax_xml.syn
 
 EXTRA_DIST = $(syntax_DATA)

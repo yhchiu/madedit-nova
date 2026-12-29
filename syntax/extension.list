@@ -182,3 +182,5 @@ svh	syntax_systemverilog.syn
 log	syntax_log.syn
 csv	syntax_csv.syn
 tsv	syntax_tsv.syn
+vue	syntax_vue.syn
+svelte	syntax_svelte.syn

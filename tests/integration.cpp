@@ -178,6 +178,12 @@ public:
             checkEdits(edit, "const x = <Panel\n prop={fn({x: 1})}>\n<>{value}</>\n</Panel>;\nconst a = 1;",
                        {"<Panel", "{fn", "}>", "</Panel>"});
         }
+        for (auto title : {"Vue", "Svelte"})
+        {
+            edit.SetSyntax(title);
+            checkEdits(edit, "<script lang='ts'>\nconst x = '</script>';\n</script>\n<style>\np {}\n</style>",
+                       {"<script", "'ts", "</script>\n", "<style", "</style>"});
+        }
         edit.SetSyntax("Rust");
         CHECK(edit.GetSyntax()->m_Lexer && !edit.GetSyntax()->m_Embedded);
         checkEdits(edit, L"let s = r##\"繁中\r\n\"# no\r\n\"##;\r\nfn end() {}", {"r##", "##;", "\"##"});
@@ -615,6 +621,13 @@ public:
                     {
                         static std::unique_ptr<MadSyntax> js(MadSyntax::GetSyntaxByTitle("JavaScript"));
                         attr = &js->m_CustomKeyword[0].m_Attr;
+                    }
+                    else if (type == 'y' || type == 'p')
+                    {
+                        auto id = type == 'y' ? MadEmbedded::TypeScript : MadEmbedded::CSS;
+                        auto *child = syntax->m_Embedded->definitions[id].get();
+                        CHECK(child);
+                        attr = &child->m_CustomKeyword.at(type == 'y' ? 4 : 1).m_Attr;
                     }
                     else if (type >= '1' && type <= '9')
                         attr = &syntax->m_CustomKeyword.at(type - '1').m_Attr;
