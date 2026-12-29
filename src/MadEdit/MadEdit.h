@@ -351,6 +351,7 @@ private:
 
     bool            m_FixedWidthMode;
 
+    void RepaintEditedRows(MadLineIterator first, size_t count, size_t oldRows, size_t oldLines);
     bool            m_RepaintAll;
     int             m_LastTheme = 0;
     bool            m_RepaintSelection;

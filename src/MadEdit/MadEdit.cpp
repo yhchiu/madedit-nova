@@ -4801,17 +4801,7 @@ void MadEdit::InsertString(const ucs4_t *ucs, size_t count, bool bColumnEditing,
                 m_CaretPos.pos = undo->m_CaretPosAfter;
                 UpdateCaretByPos(m_CaretPos, m_ActiveRowUChars, m_ActiveRowWidths, m_CaretRowUCharPos);
 
-                if(m_EditMode == emHexMode || oldrows != m_Lines->m_RowCount
-                    || oldlines != m_Lines->m_LineCount || count > 1)
-                {
-                    m_RepaintAll = true;
-                }
-                else
-                {
-                    m_RepaintSelection = true;
-                    m_SelFirstRow = m_CaretPos.rowid - m_CaretPos.subrowid;
-                    m_SelLastRow = m_SelFirstRow + int(lit->RowCount() - 1);
-                }
+                RepaintEditedRows(lit, count, oldrows, oldlines);
 
                 AppearCaret();
                 UpdateScrollBarPos();
@@ -8112,17 +8102,7 @@ void MadEdit::ProcessCommand(MadEditCommand command)
 
                                         m_LastCaretXPos = m_CaretPos.xpos;
 
-                                        if(oldrows != m_Lines->m_RowCount
-                                            || oldlines != m_Lines->m_LineCount || count > 1)
-                                        {
-                                            m_RepaintAll = true;
-                                        }
-                                        else
-                                        {
-                                            m_RepaintSelection = true;
-                                            m_SelFirstRow = m_CaretPos.rowid - m_CaretPos.subrowid;
-                                            m_SelLastRow = m_SelFirstRow + int(lit->RowCount() - 1);
-                                        }
+                                        RepaintEditedRows(lit, count, oldrows, oldlines);
                                         Refresh(false);
 
                                         DoSelectionChanged();
@@ -8363,17 +8343,7 @@ void MadEdit::ProcessCommand(MadEditCommand command)
 
                                         m_LastCaretXPos = m_CaretPos.xpos;
 
-                                        if(oldrows != m_Lines->m_RowCount
-                                            || oldlines != m_Lines->m_LineCount || count > 1)
-                                        {
-                                            m_RepaintAll = true;
-                                        }
-                                        else
-                                        {
-                                            m_RepaintSelection = true;
-                                            m_SelFirstRow = m_CaretPos.rowid - m_CaretPos.subrowid;
-                                            m_SelLastRow = m_SelFirstRow + int(lit->RowCount() - 1);
-                                        }
+                                        RepaintEditedRows(lit, count, oldrows, oldlines);
                                         Refresh(false);
 
                                         DoSelectionChanged();

@@ -1644,6 +1644,31 @@ size_t MadEdit::ReformatBatch(MadLineIterator &first, MadLineIterator last)
     return m_Lines->Reformat(first, last);
 }
 
+// Reformat counts physical lines, including the last line whose incoming
+// state changed. Only walk a bounded number of rows before falling back.
+void MadEdit::RepaintEditedRows(MadLineIterator first, size_t count, size_t oldRows, size_t oldLines)
+{
+    if (m_RepaintAll) return;
+    if (oldRows != m_Lines->m_RowCount || oldLines != m_Lines->m_LineCount ||
+        m_EditMode != emTextMode || m_Selection || first != m_CaretPos.iter ||
+        !count || m_VisibleRowCount <= 0 || count >= size_t(m_VisibleRowCount) ||
+        HasFolds() || IsSplit())
+    {
+        m_RepaintAll = true;
+        return;
+    }
+
+    const int start = m_CaretPos.rowid - m_CaretPos.subrowid;
+    int end = start;
+    for (; count && first != m_Lines->m_LineList.end(); --count, ++first)
+        end += first->RowCount();
+
+    // Several edits can be queued before the next paint event.
+    m_SelFirstRow = m_RepaintSelection ? std::min(m_SelFirstRow, start) : start;
+    m_SelLastRow = m_RepaintSelection ? std::max(m_SelLastRow, end - 1) : end - 1;
+    m_RepaintSelection = true;
+}
+
 void MadEdit::Undo()
 {
     m_Fields.clear();
@@ -1725,17 +1750,10 @@ void MadEdit::Undo()
         m_CaretPos.pos = undo->m_CaretPosBefore;
         UpdateCaretByPos(m_CaretPos, m_ActiveRowUChars, m_ActiveRowWidths, m_CaretRowUCharPos);
 
-        if(m_EditMode != emTextMode || m_Selection || oldrows != m_Lines->m_RowCount
-            || oldlines != m_Lines->m_LineCount || count > 1 || lid < m_CaretPos.lineid)
-        {
+        if (undo->before || undo->m_Undos.size() != 1)
             m_RepaintAll = true;
-        }
         else
-        {
-            m_RepaintSelection = true;
-            m_SelFirstRow = m_CaretPos.rowid - m_CaretPos.subrowid;
-            m_SelLastRow = m_SelFirstRow + int(litfirst->RowCount() - 1);
-        }
+            RepaintEditedRows(litfirst, count, oldrows, oldlines);
 
         AppearCaret();
         UpdateScrollBarPos();
@@ -1872,17 +1890,10 @@ void MadEdit::Redo()
         m_CaretPos.pos = redo->m_CaretPosAfter;
         UpdateCaretByPos(m_CaretPos, m_ActiveRowUChars, m_ActiveRowWidths, m_CaretRowUCharPos);
 
-        if(m_EditMode != emTextMode || m_Selection || oldrows != m_Lines->m_RowCount
-            || oldlines != m_Lines->m_LineCount || count > 1 || lid < m_CaretPos.lineid)
-        {
+        if (redo->before || redo->m_Undos.size() != 1)
             m_RepaintAll = true;
-        }
         else
-        {
-            m_RepaintSelection = true;
-            m_SelFirstRow = m_CaretPos.rowid - m_CaretPos.subrowid;
-            m_SelLastRow = m_SelFirstRow + int(litfirst->RowCount() - 1);
-        }
+            RepaintEditedRows(litfirst, count, oldrows, oldlines);
 
         AppearCaret();
         UpdateScrollBarPos();

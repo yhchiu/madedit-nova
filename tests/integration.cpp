@@ -310,6 +310,65 @@ public:
         verifyReopen(edit);
     }
 
+    static void incrementalPaint()
+    {
+        wxString tags = "{x}";
+        for (int i = 0; i < 24; ++i) tags = "<A>" + tags + "</A>";
+        tags += "\n";
+        open("tsx", "TSX", tags + tags + tags + tags + tags, {});
+        auto &edit = *g_ActiveMadEdit;
+        edit.SetWordWrapMode(wwmNoWrap);
+        edit.SetCaretPosition(0);
+        edit.RefreshFoldHints();
+        waitForUI([&] { edit.Update(); return !edit.m_RepaintAll; });
+        struct PaintRange {
+            MadEdit &edit;
+            int first = -1, last = -1;
+            void observe(wxPaintEvent &event)
+            {
+                if (edit.m_RepaintSelection && !edit.m_RepaintAll)
+                {
+                    first = first < 0 ? edit.m_SelFirstRow : std::min(first, edit.m_SelFirstRow);
+                    last = std::max(last, edit.m_SelLastRow);
+                }
+                event.Skip();
+            }
+        } range{edit};
+        edit.Bind(wxEVT_PAINT, &PaintRange::observe, &range);
+        auto compare = [&] {
+            waitForUI([&] { edit.Update(); return !edit.m_RepaintSelection && !edit.m_RepaintAll; });
+            CHECK(range.first == 0 && range.last == 1);
+            range.first = range.last = -1;
+            auto partial = edit.m_ClientBitmap->ConvertToImage();
+            edit.RefreshFoldHints();
+            waitForUI([&] { edit.Update(); return !edit.m_RepaintAll; });
+            auto full = edit.m_ClientBitmap->ConvertToImage();
+            CHECK(full.GetSize() == partial.GetSize());
+            // Compare only the visible pixels. Repeated GTK border strokes
+            // may round a colour channel by one at the viewport corners.
+            for (int y = 0; y < edit.m_ClientHeight; ++y)
+            {
+                const int row = 3 * y * full.GetWidth();
+                for (int i = row; i < row + 3 * edit.m_ClientWidth; ++i)
+                    CHECK(std::abs(full.GetData()[i] - partial.GetData()[i]) <= 1);
+            }
+        };
+        edit.ProcessCommand('x');
+        compare();
+        edit.Undo();
+        compare();
+        edit.Redo();
+        compare();
+        edit.ProcessCommand(ecBackSpace);
+        compare();
+        edit.ProcessCommand('x');
+        edit.ProcessCommand('y');
+        compare();
+        edit.Unbind(wxEVT_PAINT, &PaintRange::observe, &range);
+        while (edit.IsModified()) { CHECK(edit.CanUndo()); edit.Undo(); }
+        CHECK(g_MainFrame->ExecuteCommand("menuCloseAll"));
+    }
+
     static void embedded()
     {
         auto &frame = *g_MainFrame;
@@ -6404,6 +6463,7 @@ public:
                 MadSyntaxTest::fixtures();
                 if (wxFileExists("binary.plist"))
                 {
+                    MadSyntaxTest::incrementalPaint();
                     MadSyntaxTest::embedded();
                     MadSyntaxTest::inheritedEditing();
                     MadSyntaxTest::inheritedPalettes(false);
