@@ -1,0 +1,26 @@
+Title=Rust
+CaseSensitive=Yes
+LineComment=//
+BlockComment=/* */
+EscapeChar=\
+StringChar="
+SpecialWordPrefix='
+BracePair=( ) [ ] { }
+IndentChar={
+UnindentChar=}
+AutoCompletePair=() [] {} ""
+DelimiterColor=SaddleBrown
+NumberColor=Blue
+StringColor=Maroon
+CommentColor=Teal
+SpecialWordColor=DarkViolet
+
+[1.Keywords]
+Color=Navy
+Style=Bold
+Keyword=as async await break const continue crate dyn else enum extern false fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait true type unsafe use where while yield macro_rules
+
+[2.Types]
+Color=DarkCyan
+Style=Bold
+Keyword=bool char str String Vec Box Option Result Ok Err Some None u8 u16 u32 u64 u128 usize i8 i16 i32 i64 i128 isize f32 f64

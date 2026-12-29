@@ -253,6 +253,8 @@ syntax_DATA = extension.list \
 	syntax_yaml.syn \
 	syntax_typescript.syn \
 	syntax_powershell.syn \
+	syntax_rust.syn \
+	syntax_go.syn \
 	syntax_xml.syn
 
 EXTRA_DIST = $(syntax_DATA)

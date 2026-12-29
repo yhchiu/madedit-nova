@@ -155,3 +155,5 @@ cts	syntax_typescript.syn
 ps1	syntax_powershell.syn
 psm1	syntax_powershell.syn
 psd1	syntax_powershell.syn
+rs	syntax_rust.syn
+go	syntax_go.syn
