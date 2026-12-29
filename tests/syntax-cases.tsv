@@ -135,3 +135,7 @@ trace.log	Log	12:34:56 [INFO] 正常\nwarn ERROR Fatal errormsg	n:12	1:INFO	2:wa
 data.csv	CSV	,,"a,b","a""b",繁中,\n"one\ntwo",end	d:,,	s:a,b	s:a""b	t:繁中	s:one	s:two	d:,	t:end
 bad.csv	CSV	"missing\nstill open	s:missing	s:still
 data.tsv	TSV	first\t\t"quoted,field"\t末	w:\t	w:\t	s:quoted,field	w:\t	t:末
+quoted.csv	CSV	"alpha",beta	s:alpha	d:,	t:beta
+quoted.tsv	TSV	"alpha"\tbeta	s:alpha	w:\t	t:beta
+note.proto	Protocol Buffers	// line\n/* block */ message Test {}	c:line	c:block	1:message
+note.sv	SystemVerilog	// line\n/* block */ logic clk;	c:line	c:block	1:logic

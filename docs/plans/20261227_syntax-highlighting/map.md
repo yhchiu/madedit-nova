@@ -38,11 +38,11 @@
 
 | 工作單 | 直接前置 | 狀態 |
 | --- | --- | --- |
-| [15 Swift 與 Dart](issues/15-swift-dart.md) | 14 | 已實作，安裝版整合測試通過，待組審 |
-| [16 R 與 Zig](issues/16-r-zig.md) | 14 | 已實作，安裝版整合測試通過，待組審 |
-| [17 SCSS、Sass、Less 與 GraphQL](issues/17-styles-graphql.md) | 14 | 已實作，安裝版整合測試通過，待組審 |
-| [18 Terraform、Protocol Buffers 與 SystemVerilog](issues/18-infra-hardware.md) | 14 | 已實作，安裝版整合測試通過，待組審 |
-| [19 Log、CSV 與 TSV](issues/19-log-delimited.md) | 15、16、17、18 | 已實作，安裝版整合測試通過，待組審 |
+| [15 Swift 與 Dart](issues/15-swift-dart.md) | 14 | 已實作，安裝版整合測試通過，已審查 `6dd1b8c` |
+| [16 R 與 Zig](issues/16-r-zig.md) | 14 | 已實作，安裝版整合測試通過，已審查 `6dd1b8c` |
+| [17 SCSS、Sass、Less 與 GraphQL](issues/17-styles-graphql.md) | 14 | 已實作，安裝版整合測試通過，已審查 `6dd1b8c` |
+| [18 Terraform、Protocol Buffers 與 SystemVerilog](issues/18-infra-hardware.md) | 14 | 已實作，安裝版整合測試通過，已審查 `6dd1b8c` |
+| [19 Log、CSV 與 TSV](issues/19-log-delimited.md) | 15、16、17、18 | 已實作，安裝版整合測試通過，已審查 `6dd1b8c` |
 
 ## 四　混合語言
 
@@ -67,3 +67,5 @@
 
 - 14 相對 01，624 項主要指標中 97 項增加達參考門檻。首次啟動 +23.817 ms，再啟 −0.077 ms，啟動讀取 +18 次，RSS +8 KiB。純文字捲動 P95 +1.118 ms。最大捲動差為 SCSS +9.350 ms，兩側仍為 Plain Text。樣本間方向不一，單輪不足以區分環境波動和產品影響。19、25 再比較，保留完整報表。
 - 19 相對 01、14 各有 110、119 項達參考門檻。首啟相對 01 +5.704 ms，相對 14 −18.113 ms。啟動讀取比 01 多 33 次，隨定義增加。純文字捲動 P95 回落至 7.880 ms。JSON 分割視圖檔尾輸入 P95 比 01 增加 12.673 ms，檔尾復原增加 7.092 ms。這些讀值在 25 再核對。
+
+19 審查後補測 Swift、Dart 個人覆寫與兩種註解，修正 CSV、TSV 引號邊界的整字搜尋。19 的量測版為 `6dd1b8c`。長行 CSV 捲動 P95 相對 14 從 27.989 降至 25.349 ms，掃描由 754 增至 1,392 字元、配置由 14,024 增至 16,504 次。25 再看修正後數值。

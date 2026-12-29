@@ -1,5 +1,5 @@
 Title=CSV
-Delimiter=,
+Delimiter=,"
 StringChar="
 SpaceColor=DarkCyan
 DelimiterColor=DarkCyan

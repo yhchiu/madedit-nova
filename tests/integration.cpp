@@ -365,6 +365,11 @@ public:
             g_MainFrame->OpenFile(saved, true);
             CHECK(g_ActiveMadEdit->GetSyntaxTitle() == title);
             verify(*g_ActiveMadEdit);
+            if (name.StartsWith("quoted."))
+            {
+                g_ActiveMadEdit->SetCaretPosition(0);
+                CHECK(g_ActiveMadEdit->FindTextNext("alpha", false, true, true) == SR_YES);
+            }
             wxString copy;
             g_ActiveMadEdit->GetText(copy);
             CHECK(copy == text && g_MainFrame->ExecuteCommand("menuCloseAll"));

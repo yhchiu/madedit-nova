@@ -1,5 +1,5 @@
 Title=TSV
-Delimiter=
+Delimiter="
 StringChar="
 SpaceColor=DarkCyan
 DelimiterColor=DarkCyan
