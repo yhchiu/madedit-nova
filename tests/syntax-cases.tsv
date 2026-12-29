@@ -62,8 +62,8 @@ ordinary	Plain Text	example /usr/bin/python
 .env.json	JSON	{"name":1}
 settings.json	JSON	{}
 tsconfig.json	JSONC	{} // note	c:note
-Dockerfile.dev	Plain Text	FROM scratch
-.env.local	Plain Text	A=B
+Dockerfile.dev	Dockerfile	FROM scratch	1:FROM
+.env.local	Dotenv	A=B
 =Gemfile.lock	Plain Text	<empty>
 invalid-python	Plain Text	#!/usr/bin/env python3.-1
 types.ts	TypeScript	type Map<T> = { readonly [K in keyof T]: T[K] }; x satisfies Map<string>;	1:type	1:readonly	1:keyof	1:satisfies	5:string
@@ -94,3 +94,11 @@ values.jsonc	JSONC	{"p":"a//b\"c", "ok":true} // tail	s://b	1:true	c:tail
 package.json	JSON	{"ok":true} // text	1:true	t:text
 tsconfig.dev.json	JSON	{}
 case.JSONC	JSONC	/* comment */ null	c:comment	1:null
+Dockerfile	Dockerfile	FROM scratch AS stage\nRUN echo "#ok" \\n  && echo next\n# note	1:FROM	1:AS	1:RUN	s:#ok	c:note
+Containerfile	Dockerfile	copy . /src	1:copy
+Dockerfilex.dev	Plain Text	sample
+.env	Dotenv	export COLOR="blue#1" # tag	1:export	s:blue#1	c:tag
+.env.production	Dotenv	MODE='test#2'	s:test#2
+.envlocal	Plain Text	a
+.gitignore	Git Ignore	# note\n!keep\n\#literal\nfolder/*.tmp	c:note	h:keep	t:literal	d:/
+.dockerignore	Git Ignore	!src	h:src

@@ -1,0 +1,12 @@
+Title=Git Ignore
+CaseSensitive=Yes
+LineComment=#
+EscapeChar=\
+LineCommentAtBOL=Yes
+DirectiveLeading=!
+DirectiveColor=DarkGreen
+DelimiterColor=SaddleBrown
+NumberColor=Blue
+StringColor=Maroon
+CommentColor=Teal
+SpecialWordColor=DarkViolet

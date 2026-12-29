@@ -31,7 +31,7 @@
 | [10 Kotlin 與 Kotlin Script](issues/10-kotlin.md) | 06 | 已實作，安裝版整合測試通過，待組審 |
 | [11 TOML 與 INI](issues/11-toml-ini.md) | 06 | 已實作，安裝版整合測試通過，待組審 |
 | [12 JSONC 與特定 JSON 檔名](issues/12-jsonc.md) | 06 | 已實作，安裝版整合測試通過，待組審 |
-| [13 Dockerfile、Dotenv 與 Git Ignore](issues/13-dev-files.md) | 06 | 待辦 |
+| [13 Dockerfile、Dotenv 與 Git Ignore](issues/13-dev-files.md) | 06 | 已實作，安裝版整合測試通過，待組審 |
 | [14 CMake 與 Makefile](issues/14-build-files.md) | 07、08、09、10、11、12、13 | 待辦 |
 
 ## 三　其他常用格式

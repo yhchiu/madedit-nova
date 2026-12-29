@@ -1,0 +1,16 @@
+Title=Dotenv
+CaseSensitive=Yes
+LineComment=#
+EscapeChar=\
+StringChar="'
+SpecialWordPrefix=$
+DelimiterColor=SaddleBrown
+NumberColor=Blue
+StringColor=Maroon
+CommentColor=Teal
+SpecialWordColor=DarkViolet
+
+[1.Keywords]
+Color=Navy
+Style=Bold
+Keyword=export true false
