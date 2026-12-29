@@ -3410,10 +3410,11 @@ void MadEdit::SetSelection(wxFileOffset beginpos, wxFileOffset endpos, bool bCar
     else
     {
         m_Selection = true;
+        // A search can select a match before the preceding edit is painted.
+        const int first = m_SelectionBegin->rowid, last = m_SelectionEnd->rowid;
+        m_SelFirstRow = m_RepaintSelection ? std::min(m_SelFirstRow, first) : first;
+        m_SelLastRow = m_RepaintSelection ? std::max(m_SelLastRow, last) : last;
         m_RepaintSelection = true;
-
-        m_SelFirstRow = m_SelectionBegin->rowid;
-        m_SelLastRow = m_SelectionEnd->rowid;
 
         if(m_EditMode == emColumnMode)
         {

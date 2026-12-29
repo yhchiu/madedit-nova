@@ -335,9 +335,9 @@ public:
             }
         } range{edit};
         edit.Bind(wxEVT_PAINT, &PaintRange::observe, &range);
-        auto compare = [&] {
+        auto compare = [&](int expectedLast = 1) {
             waitForUI([&] { edit.Update(); return !edit.m_RepaintSelection && !edit.m_RepaintAll; });
-            CHECK(range.first == 0 && range.last == 1);
+            CHECK(range.first == 0 && range.last == expectedLast);
             range.first = range.last = -1;
             auto partial = edit.m_ClientBitmap->ConvertToImage();
             edit.RefreshFoldHints();
@@ -364,8 +364,25 @@ public:
         edit.ProcessCommand('x');
         edit.ProcessCommand('y');
         compare();
-        edit.Unbind(wxEVT_PAINT, &PaintRange::observe, &range);
+        edit.RepaintEditedRows(edit.m_CaretPos.iter, 2, edit.m_Lines->m_RowCount, edit.m_Lines->m_LineCount);
+        edit.SetSelection(edit.LineStart(2), edit.LineStart(2) + 2);
+        compare(2);
+        edit.SetCaretPosition(0);
         while (edit.IsModified()) { CHECK(edit.CanUndo()); edit.Undo(); }
+
+        // A single overwrite may contain several replacements across lines.
+        CHECK(edit.ReplaceTextAll("x", "xx", false, true, false, nullptr, nullptr,
+                                  0, edit.LineStart(2)) == 2);
+        for (int step = 0; step < 3; ++step)
+        {
+            waitForUI([&] { edit.Update(); return !edit.m_RepaintAll; });
+            range.first = -1;
+            if (step == 1) edit.Redo();
+            else edit.Undo();
+            waitForUI([&] { edit.Update(); return !edit.m_RepaintAll && !edit.m_RepaintSelection; });
+            CHECK(range.first == -1);
+        }
+        edit.Unbind(wxEVT_PAINT, &PaintRange::observe, &range);
         CHECK(g_MainFrame->ExecuteCommand("menuCloseAll"));
     }
 

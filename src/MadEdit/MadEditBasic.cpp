@@ -1750,7 +1750,7 @@ void MadEdit::Undo()
         m_CaretPos.pos = undo->m_CaretPosBefore;
         UpdateCaretByPos(m_CaretPos, m_ActiveRowUChars, m_ActiveRowWidths, m_CaretRowUCharPos);
 
-        if (undo->before || undo->m_Undos.size() != 1)
+        if (undo->before || undo->m_Undos.size() != 1 || undo->m_Undos.front()->m_Type == udtOverwrite)
             m_RepaintAll = true;
         else
             RepaintEditedRows(litfirst, count, oldrows, oldlines);
@@ -1890,7 +1890,7 @@ void MadEdit::Redo()
         m_CaretPos.pos = redo->m_CaretPosAfter;
         UpdateCaretByPos(m_CaretPos, m_ActiveRowUChars, m_ActiveRowWidths, m_CaretRowUCharPos);
 
-        if (redo->before || redo->m_Undos.size() != 1)
+        if (redo->before || redo->m_Undos.size() != 1 || redo->m_Undos.front()->m_Type == udtOverwrite)
             m_RepaintAll = true;
         else
             RepaintEditedRows(litfirst, count, oldrows, oldlines);
