@@ -3140,29 +3140,43 @@ void MadEdit::ReformatAll(bool highlightingOnly)
     m_ValidPos_rowid=0;
     m_ValidPos_pos=0;
 
+    // Reformat may also apply a pending change to the available wrap width.
+    // Recompute rows from byte offsets before looking up braces. Virtual
+    // columns beyond EOL have no byte offsets and must be restored separately.
+    const int extra = highlightingOnly ? m_CaretPos.extraspaces : 0;
+    const int oldX = m_CaretPos.xpos;
+    m_UpdateValidPos=-1;
+    UpdateCaretByPos(m_CaretPos, m_ActiveRowUChars, m_ActiveRowWidths, m_CaretRowUCharPos);
+    m_UpdateValidPos=0;
+
     if (highlightingOnly)
     {
-        // Reformat can rebuild fragments of long lines. Rebind iterators
-        // without losing virtual columns or moving the viewport.
-        auto rebind = [this](MadCaretPos &caret) {
-            wxFileOffset offset;
-            GetLineByLine(caret.iter, offset, caret.lineid);
-        };
-        rebind(m_CaretPos);
-        if (m_Selection)
+        const int space = GetUCharWidth(' ');
+        m_CaretPos.extraspaces = extra;
+        m_CaretPos.xpos += extra * space;
+        if (oldX != m_CaretPos.xpos) m_LastCaretXPos = m_CaretPos.xpos;
+        if (m_Selection && m_EditMode == emColumnMode)
         {
-            rebind(m_SelectionPos1);
-            rebind(m_SelectionPos2);
+            MadUCQueue chars;
+            vector<int> widths;
+            int index;
+            for (auto *pos : {&m_SelectionPos1, &m_SelectionPos2})
+            {
+                const int virtualSpaces = pos->extraspaces;
+                UpdateCaretByPos(*pos, chars, widths, index);
+                pos->extraspaces = virtualSpaces;
+                pos->xpos += virtualSpaces * space;
+            }
+            m_SelFirstRow = m_SelectionBegin->rowid;
+            m_SelLastRow = m_SelectionEnd->rowid;
+            m_SelLeftXPos = std::min(m_SelectionPos1.xpos, m_SelectionPos2.xpos);
+            m_SelRightXPos = std::max(m_SelectionPos1.xpos, m_SelectionPos2.xpos);
         }
+        else if (m_Selection) UpdateSelectionPos();
+        UpdateScrollBarPos();
         FindBracePairUnderCaretPos();
         return;
     }
-
-    m_UpdateValidPos=-1;
-
-    UpdateCaretByPos(m_CaretPos, m_ActiveRowUChars, m_ActiveRowWidths, m_CaretRowUCharPos);
-
-    m_UpdateValidPos=0;
 
     if(!InPrinting())
     {

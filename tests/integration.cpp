@@ -497,6 +497,38 @@ public:
         CHECK(frame.ExecuteCommand("menuCloseAll"));
     }
 
+    static void highlightingWrapChange()
+    {
+        auto &frame = *g_MainFrame;
+        open("cpp", "C/C++", "test", {});
+        auto &edit = *g_ActiveMadEdit;
+        edit.m_StorePropertiesToGlobalConfig = false;
+        edit.SetFixedWidthMode(true);
+        edit.SetDisplayLineNumber(true);
+        edit.SetWordWrapMode(wwmWrapByWindow);
+        const int width = edit.GetUCharWidth('x');
+        const int columns = edit.GetMaxWordWrapWidth() / width;
+        edit.SetText(wxString('x', columns) + "{}");
+        edit.SetCaretPosition(columns);
+        CHECK(edit.m_CaretPos.subrowid == 1 && edit.m_CaretPos.iter->RowCount() == 2);
+        edit.SetDisplayLineNumber(false);
+        CHECK(frame.ExecuteCommand("menuHighlightOff"));
+        CHECK(edit.m_CaretPos.iter->RowCount() == 1 && edit.m_CaretPos.subrowid == 0);
+        CHECK(edit.m_CaretPos.rowid == 0 && edit.m_CaretPos.xpos == columns * width);
+        CHECK(edit.m_LeftBrace_rowid == 0 && edit.m_RightBrace_rowid == 0);
+        edit.ProcessCommand(ecRight);
+        CHECK(edit.GetCaretPosition() == columns + 1 && edit.m_CaretPos.xpos == (columns + 1) * width);
+
+        edit.SetCaretPosition(columns + 2, columns, columns + 2);
+        edit.SetDisplayLineNumber(true);
+        CHECK(frame.ExecuteCommand("menuHighlightInherit"));
+        CHECK(edit.m_CaretPos.subrowid == 1 && edit.m_CaretPos.rowid == 1);
+        CHECK(edit.m_Selection && edit.m_SelectionBegin->rowid == 1 && edit.m_SelectionEnd->rowid == 1);
+        CHECK(edit.m_SelectionBegin->xpos == 0 && edit.m_SelectionEnd->xpos == 2 * width);
+        while (edit.IsModified()) { CHECK(edit.CanUndo()); edit.Undo(); }
+        CHECK(frame.ExecuteCommand("menuCloseAll"));
+    }
+
     static void incrementalPaint()
     {
         wxString tags = "{x}";
@@ -6692,6 +6724,7 @@ public:
                     MadSyntaxTest::highlightingLevels();
                     MadSyntaxTest::highlightingOverrides();
                     MadSyntaxTest::highlightingOff();
+                    MadSyntaxTest::highlightingWrapChange();
                     MadSyntaxTest::incrementalPaint();
                     MadSyntaxTest::embedded();
                     MadSyntaxTest::inheritedEditing();
