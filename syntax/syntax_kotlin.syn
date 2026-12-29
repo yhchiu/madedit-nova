@@ -1,0 +1,26 @@
+Title=Kotlin
+CaseSensitive=Yes
+LineComment=//
+BlockComment=/* */
+EscapeChar=\
+StringChar="'
+SpecialWordPrefix=@
+BracePair=( ) [ ] { }
+IndentChar={
+UnindentChar=}
+AutoCompletePair=() [] {} "" ''
+DelimiterColor=SaddleBrown
+NumberColor=Blue
+StringColor=Maroon
+CommentColor=Teal
+SpecialWordColor=DarkViolet
+
+[1.Keywords]
+Color=Navy
+Style=Bold
+Keyword=as break class continue do else false for fun if in interface is null object package return super this throw true try typealias typeof val var when while by catch constructor delegate dynamic field file finally get import init param property receiver set setparam where actual abstract annotation companion const crossinline data enum expect external final infix inline inner internal lateinit noinline open operator out override private protected public reified sealed suspend tailrec vararg
+
+[2.Types]
+Color=DarkCyan
+Style=Bold
+Keyword=Any Boolean Byte Char Double Float Int Long Nothing Short String Unit Array List Map Set MutableList MutableMap

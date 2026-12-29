@@ -80,3 +80,6 @@ batch.bat	DOS Batch	echo ok
 main.rs	Rust	fn get<'a, T>(x: &'a T) -> &'a T { x }\nlet c = 'x';\nprintln!("Hi"); // text	1:fn	a:'a	a:'a	1:let	a:'x	s:Hi	c:text
 char.rs	Rust	let c = '\nfn next() {}	1:let	1:fn
 main.go	Go	func f(c chan int) { defer g(); go h() }\nvar s = `one\ntwo` // tag	1:func	1:chan	2:int	1:defer	1:go	s:one	s:two	c:tag
+app.kt	Kotlin	@Serializable data class User(val name: String?)\nsuspend fun User.label() = when (name) { null -> "n/a" }	a:@Serializable	1:data	1:class	2:String	1:suspend	1:fun	1:when	1:null	s:n/a
+build.gradle.kts	Kotlin	val desc = """one\ntwo $value"""\n// note	1:val	s:one	s:two	s:$value	c:note
+build.gradle	Plain Text	sample

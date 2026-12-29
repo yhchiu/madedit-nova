@@ -157,3 +157,5 @@ psm1	syntax_powershell.syn
 psd1	syntax_powershell.syn
 rs	syntax_rust.syn
 go	syntax_go.syn
+kt	syntax_kotlin.syn
+kts	syntax_kotlin.syn
