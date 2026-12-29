@@ -268,6 +268,10 @@ syntax_DATA = extension.list \
 	syntax_dart.syn \
 	syntax_r.syn \
 	syntax_zig.syn \
+	syntax_scss.syn \
+	syntax_sass.syn \
+	syntax_less.syn \
+	syntax_graphql.syn \
 	syntax_xml.syn
 
 EXTRA_DIST = $(syntax_DATA)

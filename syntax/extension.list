@@ -168,3 +168,8 @@ dart	syntax_dart.syn
 r	syntax_r.syn
 zig	syntax_zig.syn
 zon	syntax_zig.syn
+scss	syntax_scss.syn
+sass	syntax_sass.syn
+less	syntax_less.syn
+graphql	syntax_graphql.syn
+gql	syntax_graphql.syn

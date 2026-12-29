@@ -117,3 +117,9 @@ plot.R	R	x <- c(1, 2) |> sum() # note	d:<-	2:c	n:1	d:|>	2:sum	c:note
 stats.r	R	f = function(a) "繁中"	1:function	s:繁中
 main.zig	Zig	pub fn f() !u32 { try run(); return @sizeOf(u32); } // end	1:pub	1:fn	2:u32	1:try	1:return	a:@sizeOf	c:end
 build.zon	Zig	.{ .name = "demo", .active = true }	s:demo	1:true
+style.scss	SCSS	$gap: 2px; @mixin panel { .child { gap:$gap; color:#abc; } } // ok	a:$gap	a:@mixin	2:gap	a:$gap	a:#abc	c:ok
+style.sass	Sass	$pad: 1px\n.row\n  +space($pad)\n  display: flex	a:$pad	a:+space	a:$pad	2:display	2:flex
+style.less	Less	@fg: #aaa; .mixin() { color: @fg; } /* text */	a:@fg	a:#aaa	a:.mixin	2:color	a:@fg	c:text
+style.css	CSS	$gap: 1px;	d:$
+query.graphql	GraphQL	query Q($id: ID!) { user(id:$id) { name } } # note	1:query	a:$id	2:ID	a:$id	c:note
+schema.gql	GraphQL	type User { name: String } fragment F on User { label(arg:"name") }	1:type	2:String	1:fragment	1:on	s:name
