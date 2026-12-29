@@ -13,6 +13,11 @@
 #include <wx/modalhook.h>
 
 extern MadEdit *g_ActiveMadEdit;
+#ifdef MADEDIT_SYNTAX_BENCH
+#include <fstream>
+#include <sys/resource.h>
+void SyntaxWorkloads();
+#endif
 
 namespace
 {
@@ -318,10 +323,51 @@ void Workloads()
 class PerformanceApp final : public MadEditApp
 {
     Clock::time_point start;
+#ifdef MADEDIT_SYNTAX_BENCH
+    bool traceStartup = false;
+    rusage initialUsage{};
+    long long initialReadBytes = 0;
+
+    static long long ReadBytes()
+    {
+        std::ifstream io("/proc/self/io");
+        std::string field;
+        long long bytes;
+        while (io >> field >> bytes)
+            if (field == "read_bytes:") return bytes;
+        return -1;
+    }
+
+    void StartupDiagnostics(double initMs)
+    {
+        rusage usage{};
+        Check(getrusage(RUSAGE_THREAD, &usage) == 0);
+        const auto bytes = ReadBytes();
+        Check(bytes >= initialReadBytes);
+        auto cpuMs = [](const rusage &u) {
+            return (u.ru_utime.tv_sec + u.ru_stime.tv_sec) * 1000.0 +
+                   (u.ru_utime.tv_usec + u.ru_stime.tv_usec) / 1000.0;
+        };
+        printf("benchmark_id %s\ndefinitions %zu\n", MADEDIT_BENCHMARK_ID, MadSyntax::GetSyntaxCount());
+        printf("init_ms %.4f\nui_cpu_ms %.4f\nread_bytes %lld\n", initMs,
+               cpuMs(usage) - cpuMs(initialUsage), bytes - initialReadBytes);
+        printf("major_faults %ld\nvoluntary %ld\ninvoluntary %ld\n",
+               usage.ru_majflt - initialUsage.ru_majflt, usage.ru_nvcsw - initialUsage.ru_nvcsw,
+               usage.ru_nivcsw - initialUsage.ru_nivcsw);
+    }
+#endif
 public:
     bool OnInit() override
     {
         if (!wxGetenv("MADEDIT_BENCHMARK")) return false;
+#ifdef MADEDIT_SYNTAX_BENCH
+        traceStartup = wxString(wxGetenv("MADEDIT_BENCHMARK")) == "syntax-start";
+        if (traceStartup)
+        {
+            initialReadBytes = ReadBytes();
+            if (initialReadBytes < 0 || getrusage(RUSAGE_THREAD, &initialUsage) != 0) return false;
+        }
+#endif
         start = Clock::now();
         return MadEditApp::OnInit();
     }
@@ -329,10 +375,21 @@ public:
     {
         try
         {
+#ifdef MADEDIT_SYNTAX_BENCH
+            const double initMs = traceStartup ? Elapsed(start) : 0;
+#endif
             Yield(true);
-            printf("startup_ms %.4f\n", Elapsed(start));
+            const double startupMs = Elapsed(start);
+#ifdef MADEDIT_SYNTAX_BENCH
+            if (traceStartup) StartupDiagnostics(initMs);
+#endif
+            printf("startup_ms %.4f\n", startupMs);
             const wxString workload = wxGetenv("MADEDIT_BENCHMARK");
             if (workload == "full") Workloads();
+#ifdef MADEDIT_SYNTAX_BENCH
+            else if (workload == "syntax") SyntaxWorkloads();
+            else if (traceStartup) Check(workload == "syntax-start");
+#endif
             else if (workload == "build") BuildCost();
             else if (workload == "external") ExternalCost();
             else if (workload == "watch") FeatureCost(MadFeature::WatchWorkspace);

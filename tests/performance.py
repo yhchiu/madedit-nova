@@ -24,6 +24,28 @@ def regressions(base, current):
     return failures
 
 
+def environment(tmp, workload):
+    root = Path(tmp)
+    # The app creates madedit-nova/ below the runtime directory. Keep
+    # it separate from the executable of the same name.
+    (root / 'run').mkdir(mode=0o700)
+    # GTK needs its data, but the application must never see an installed
+    # madedit-nova/syntax alongside the snapshot, even under a duplicate title.
+    share = root / 'system/share'
+    share.mkdir(parents=True)
+    for name in ('glib-2.0', 'icons', 'mime', 'themes'):
+        source = Path('/usr/share') / name
+        if source.is_dir():
+            (share / name).symlink_to(source)
+    env = {key: value for key, value in os.environ.items() if not key.startswith('GIT_')}
+    env.update(HOME=tmp, XDG_CONFIG_HOME=tmp + '/config', XDG_DATA_HOME=tmp + '/data',
+               XDG_STATE_HOME=tmp + '/state', XDG_CACHE_HOME=tmp + '/cache', XDG_RUNTIME_DIR=tmp + '/run',
+               XDG_CONFIG_DIRS=tmp + '/system/config', XDG_DATA_DIRS=str(share), GIT_CONFIG_NOSYSTEM='1',
+               GDK_BACKEND='x11', NO_AT_BRIDGE='1', LC_ALL='C.UTF-8',
+               MADEDIT_BENCHMARK=workload)
+    return env
+
+
 def sample(binary, workload='startup'):
     with TemporaryDirectory(prefix='md-perf-') as tmp:
         root = Path(tmp)
@@ -37,12 +59,7 @@ def sample(binary, workload='startup'):
                 for i in range(4001):
                     line = 'var%d = value_%d + beta * gamma ' % (i % 100, i % 100)
                     stream.write(line.ljust(63) + '\n')
-        env = {key: value for key, value in os.environ.items() if not key.startswith('GIT_')}
-        env.update(HOME=tmp, XDG_CONFIG_HOME=tmp + '/config', XDG_DATA_HOME=tmp + '/data',
-                   XDG_STATE_HOME=tmp + '/state', XDG_CACHE_HOME=tmp + '/cache', XDG_RUNTIME_DIR=tmp,
-                   XDG_CONFIG_DIRS=tmp + '/system/config', XDG_DATA_DIRS='/usr/share', GIT_CONFIG_NOSYSTEM='1',
-                   GDK_BACKEND='x11', NO_AT_BRIDGE='1', LC_ALL='C.UTF-8',
-                   MADEDIT_BENCHMARK=workload)
+        env = environment(tmp, workload)
         if workload == 'external':
             (root / 'selection.txt').write_bytes((b'x' * 63 + b'\n') * 2048)
         elif workload not in ('startup', 'full'):

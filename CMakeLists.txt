@@ -281,6 +281,25 @@ if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
         target_include_directories(madedit-performance PRIVATE src)
         target_compile_definitions(madedit-performance PRIVATE MADEDIT_INTEGRATION_TEST)
         target_link_libraries(madedit-performance PRIVATE madedit_core)
+        add_test(NAME syntax-performance-policy COMMAND "${HOST_PYTHON}"
+                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_syntax_performance.py")
+        add_test(NAME syntax-performance-schedule COMMAND "${HOST_PYTHON}"
+                 "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_syntax_schedule.py")
+        if(MADEDIT_DEBIAN10)
+            # GNU ld wrappers are specific to our x86-64 libstdc++ test toolchain.
+            # Do not instrument madedit_core or the shipped executable.
+            target_sources(madedit-performance PRIVATE tests/syntax-performance.cpp)
+            set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
+                         tests/performance.cpp tests/syntax-performance.cpp)
+            file(SHA256 "${CMAKE_CURRENT_SOURCE_DIR}/tests/performance.cpp" driver_hash)
+            file(SHA256 "${CMAKE_CURRENT_SOURCE_DIR}/tests/syntax-performance.cpp" workload_hash)
+            target_compile_definitions(madedit-performance PRIVATE MADEDIT_SYNTAX_BENCH
+                MADEDIT_BENCHMARK_ID="madedit-bench:${driver_hash}:${workload_hash}")
+            foreach(symbol _Znwm _Znam _ZN8MadLines8ReformatESt14_List_iteratorI7MadLineES2_
+                           _ZN9MadSyntax8NextWordERi)
+                target_link_options(madedit-performance PRIVATE "LINKER:--wrap=${symbol}")
+            endforeach()
+        endif()
         add_executable(madedit-integration tests/integration.cpp src/MadEditApp.cpp)
         target_include_directories(madedit-integration PRIVATE src)
         target_compile_definitions(madedit-integration PRIVATE MADEDIT_INTEGRATION_TEST)
