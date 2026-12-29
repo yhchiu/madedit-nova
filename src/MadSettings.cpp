@@ -15,6 +15,24 @@ using Scope = MadSettingScope;
 using Values = MadSettings::Values;
 const wxString languageRoot = "/EditingLanguages/";
 
+// Restrict inherited editing behavior (especially trim-on-save) to
+// filenames which used the old language before the definition split.
+wxString PreviousLanguage(MadEdit &edit)
+{
+    const auto title = edit.GetSyntaxTitle();
+    const auto base = MadPreviousSyntax(title);
+    if (base.empty() || edit.GetFileName().empty()) return base;
+    wxFileName file(edit.GetFileName());
+    const auto name = file.GetFullName().Lower(), ext = file.GetExt().Lower();
+    if ((title == "Makefile" && name != "makefile" && ext != "mak") ||
+        (title == "CMake" && name != "cmakelists.txt") ||
+        (title == "JSONC" && name != "tsconfig.json" && name != "jsconfig.json") ||
+        (title == "INI" && ext != "ini") ||
+        (title == "TypeScript" && ext != "ts" && ext != "tsx"))
+        return {};
+    return base;
+}
+
 Values ReadValues(wxConfigBase &config, const wxString &prefix)
 {
     Values values;
@@ -128,7 +146,7 @@ MadSettings::Layers MadSettings::Get(MadEditFrame &frame, MadEdit &editor) const
     result.user = user;
     auto lang = languages.find(SyntaxKey(editor.GetSyntaxTitle()));
     if (lang != languages.end()) result.language = lang->second;
-    const auto previous = MadPreviousSyntax(editor.GetSyntaxTitle());
+    const auto previous = PreviousLanguage(editor);
     if (!previous.empty())
     {
         auto base = languages.find(SyntaxKey(previous));
@@ -271,7 +289,7 @@ bool MadSettings::Commit(MadEditFrame &frame, MadEdit &editor, const Layers &lay
         auto &other = *frame.EditorAt(i);
         if (&other == &editor || before.user != layers.user ||
             (before.language != layers.language && (other.GetSyntaxTitle() == syntax ||
-                syntax == MadPreviousSyntax(other.GetSyntaxTitle()))) ||
+                syntax == PreviousLanguage(other))) ||
             (projectChanged && !frame.Workspace().Relative(other.GetFileName()).empty()))
             Update(frame, other, true);
     }

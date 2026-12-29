@@ -134,6 +134,33 @@ public:
         }
     }
 
+    static void inheritedEditing()
+    {
+        auto &frame = *g_MainFrame;
+        auto &config = *frame.m_Config;
+        config.Write("/MadEdit/TrimTrailingSpacesOnSave", 0L);
+        config.Write("/MadEdit/InsertSpacesInsteadOfTab", 0L);
+        for (auto base : {"UNIX Configuration", "JSON"})
+        {
+            config.Write(wxString("/EditingLanguages/") + base + "/TrimTrailingSpacesOnSave", 2L);
+            config.Write(wxString("/EditingLanguages/") + base + "/InsertSpacesInsteadOfTab", 1L);
+        }
+        frame.Settings().Load(config);
+        for (const auto &entry : std::map<wxString, bool>{
+                 {"Makefile", true}, {"win.mak", true}, {"CMakeLists.txt", true},
+                 {"GNUmakefile", false}, {"defs.mk", false}, {"flags.cmake", false},
+                 {"tsconfig.json", true}, {"values.jsonc", false}})
+        {
+            const auto path = wxGetCwd() + "/samples/" + entry.first;
+            frame.OpenFile(path, true);
+            CHECK(g_ActiveMadEdit && g_ActiveMadEdit->GetFileName() == path);
+            auto values = frame.Settings().Get(frame, *g_ActiveMadEdit).Resolve();
+            CHECK(values[MadSettings::TrimOnSave].Value() == (entry.second ? 2 : 0));
+            CHECK(values[MadSettings::Spaces].Value() == int(entry.second));
+            CHECK(frame.ExecuteCommand("menuCloseAll"));
+        }
+    }
+
     static void scriptPreferences()
     {
         auto &frame = *g_MainFrame;
@@ -5832,7 +5859,11 @@ public:
             if (wxGetenv("MADEDIT_SYNTAX_CASES"))
             {
                 MadSyntaxTest::fixtures();
-                if (wxFileExists("binary.plist")) MadSyntaxTest::scriptPreferences();
+                if (wxFileExists("binary.plist"))
+                {
+                    MadSyntaxTest::inheritedEditing();
+                    MadSyntaxTest::scriptPreferences();
+                }
                 CallAfter([] { g_MainFrame->Close(); });
                 return wxApp::OnRun();
             }

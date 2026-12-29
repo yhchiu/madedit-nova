@@ -2359,16 +2359,17 @@ void MadSyntax::LoadAttributes(const wxString &file)
     if(attfile.IsEmpty())
     {
         attfile=GetAttributeFileByTitle(m_Title);
-        const auto previous = MadPreviousSyntax(m_Title);
-        if (!previous.empty() && !wxFileExists(attfile))
+        if (!wxFileExists(attfile))
+        {
+            const auto previous = MadPreviousSyntax(m_Title);
+            if (previous.empty()) return;
             attfile = GetAttributeFileByTitle(previous);
+            if (!wxFileExists(attfile)) return;
+        }
     }
-    if(wxFileExists(attfile))
-    {
-        MadSyntax *att=new MadSyntax(attfile);
-        AssignAttributes(att);
-        delete att;
-    }
+    else if (!wxFileExists(attfile)) return;
+    MadSyntax att(attfile, false);
+    AssignAttributes(&att);
 }
 
 wxString GetColorName(wxColour &c)

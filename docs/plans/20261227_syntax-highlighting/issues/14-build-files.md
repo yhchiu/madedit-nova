@@ -19,3 +19,5 @@
 另以相同綁核方式執行 `python3 -B tests/syntax_stress.py build/syntax-local/14 build/syntax-local/14-stress.json`。12 個略大於 1 MiB 的樣本不回填 01。CMake、Makefile 首屏各 103.023、121.171 ms，捲動 P95 各 13.518、7.296 ms。長管線、長型別分別為 22.124、24.035 ms。最慢互動 P95 為 C++ 檔首跨行註解復原 101.469 ms。
 
 14 量測快照為 `6fdb6f9`。審查後修正舊語法設定繼承、Makefile 主檔名回退、JSONC 摺疊及 Git Ignore 行首處理。依一次量測時程，修正後的版本納入 19。
+
+複審後，只有原本使用既有語法的對應檔案會繼承其編輯偏好。以實檔驗證 Makefile、.mak、CMakeLists.txt、tsconfig.json 與原為純文字的 .mk、GNUmakefile、.cmake、.jsonc 在相反的縮排和清理設定下均符合預期。
