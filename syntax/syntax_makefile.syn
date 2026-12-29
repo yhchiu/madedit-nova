@@ -1,0 +1,23 @@
+Title=Makefile
+CaseSensitive=Yes
+LineComment=#
+EscapeChar=\
+StringChar="'
+SpecialWordPrefix=$
+BracePair=( ) { }
+AutoCompletePair=() {} "" ''
+DelimiterColor=SaddleBrown
+NumberColor=Blue
+StringColor=Maroon
+CommentColor=Teal
+SpecialWordColor=DarkViolet
+
+[1.Keywords]
+Color=Navy
+Style=Bold
+Keyword=include -include sinclude define endef export unexport override ifdef ifndef ifeq ifneq else endif private vpath undefine
+
+[2.Types]
+Color=DarkCyan
+Style=Bold
+Keyword=all clean install test check shell call foreach filter patsubst subst wildcard addprefix addsuffix sort strip error warning info

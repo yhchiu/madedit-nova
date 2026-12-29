@@ -51,7 +51,7 @@ colors.html	HTML	<table summary="note">	7:summary
 .bash_profile	UNIX Shell Script	export a=b
 Gemfile	Ruby	"gem"	s:gem
 Rakefile	Ruby	<empty>
-CMakeLists.txt	UNIX Configuration	<empty>
+CMakeLists.txt	CMake	<empty>
 script	Python	\n \n#!/usr/bin/env python3\npass	1:pass
 python-tool	Python	#!/usr/bin/python3.11 -u\npass
 shell	UNIX Shell Script	#!/usr/bin/env bash
@@ -102,3 +102,9 @@ Dockerfilex.dev	Plain Text	sample
 .envlocal	Plain Text	a
 .gitignore	Git Ignore	# note\n!keep\n\#literal\nfolder/*.tmp	c:note	h:keep	t:literal	d:/
 .dockerignore	Git Ignore	!src	h:src
+flags.cmake	CMake	set(OUT ${path}) # tag	1:set	d:(	a:$	c:tag
+Makefile	Makefile	all: main.o\n\techo $(OUT) \\n\t  more\n# comment	2:all	d::	w:\t	a:$	c:comment
+GNUmakefile	Makefile	include defs.mk	1:include
+defs.mk	Makefile	ifeq (a,b)\nendif	1:ifeq	1:endif
+win.mak	Makefile	clean:	2:clean
+base.conf	UNIX Configuration	key=value

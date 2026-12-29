@@ -55,6 +55,8 @@ syntax_DATA =	extension.list \
 	syntax_dockerfile.syn \
 	syntax_dotenv.syn \
 	syntax_gitignore.syn \
+	syntax_cmake.syn \
+	syntax_makefile.syn \
 	syntax_xml.syn
 
 EXTRA_DIST = $(syntax_DATA)

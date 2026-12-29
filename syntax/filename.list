@@ -1,8 +1,7 @@
 # madedit-list-v2
 # Plain names match stems. Prefix a full filename with = for an exact match.
 
-makefile	syntax_conf.syn
-=CMakeLists.txt	syntax_conf.syn
+=CMakeLists.txt	syntax_cmake.syn
 =Gemfile	syntax_ruby.syn
 =Rakefile	syntax_ruby.syn
 =.bashrc	syntax_sh.syn
@@ -32,3 +31,5 @@ makefile	syntax_conf.syn
 =.env.staging	syntax_dotenv.syn
 =.gitignore	syntax_gitignore.syn
 =.dockerignore	syntax_gitignore.syn
+=Makefile	syntax_makefile.syn
+=GNUmakefile	syntax_makefile.syn

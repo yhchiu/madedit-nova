@@ -23,6 +23,8 @@ tests=$(cd "$(dirname "$0")" && pwd)
 cd "$work/app"
 if [ "${1:-}" = syntax ]; then
     export MADEDIT_SYNTAX_CASES=1
+    mkdir build-files
+    cp "$tests/../CMakeLists.txt" "$tests/../cmake/mingw64.cmake" build-files/
     cp "$tests/syntax-cases.tsv" .
     python3 -c 'from pathlib import Path
 print("personal.ini\tINI\t" + Path("examples/personal.ini").read_text().replace("\n", "\\n"))' >> syntax-cases.tsv
@@ -38,6 +40,12 @@ print("personal.ini\tINI\t" + Path("examples/personal.ini").read_text().replace(
     printf 'api.inl\tPython\tpass\nuser.ini\tPython\tpass\nweb.jshtml\tJavaScript in HTML\t<main><!-- async function f() {} -->\t6:main\t1:async\n' > syntax-cases.tsv
     printf 'tsconfig.json\tJSON\t{}\nGemfile\tPython\tpass\ncustom\tPython\t#!/bin/bash\n' >> syntax-cases.tsv
     printf 'legacy\tDOS Batch\t@echo off\n' >> syntax-cases.tsv
+    xvfb-run -a ../madedit-integration
+    cd ..
+    mkdir portable
+    cp syntax-cases.tsv portable/
+    touch madedit-nova.portable
+    cd portable
     xvfb-run -a ../madedit-integration
     exit 0
 fi

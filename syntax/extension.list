@@ -2,7 +2,7 @@
 
 cfg	syntax_conf.syn
 conf	syntax_conf.syn
-mak	syntax_conf.syn
+mak	syntax_makefile.syn
 list	syntax_conf.syn
 po	syntax_conf.syn
 pot	syntax_conf.syn
@@ -161,3 +161,5 @@ kt	syntax_kotlin.syn
 kts	syntax_kotlin.syn
 toml	syntax_toml.syn
 jsonc	syntax_jsonc.syn
+cmake	syntax_cmake.syn
+mk	syntax_makefile.syn

@@ -1,0 +1,26 @@
+Title=CMake
+CaseSensitive=No
+LineComment=#
+BlockComment=#[[ ]]
+EscapeChar=\
+StringChar="
+SpecialWordPrefix=$
+BracePair=( ) { }
+IndentChar=(
+UnindentChar=)
+AutoCompletePair=() {} ""
+DelimiterColor=SaddleBrown
+NumberColor=Blue
+StringColor=Maroon
+CommentColor=Teal
+SpecialWordColor=DarkViolet
+
+[1.Keywords]
+Color=Navy
+Style=Bold
+Keyword=cmake_minimum_required project enable_language set unset option message include include_directories link_directories add_executable add_library add_custom_command add_custom_target add_dependencies add_subdirectory add_test target_sources target_include_directories target_link_libraries target_compile_definitions target_compile_features target_compile_options target_link_options install configure_file file list string math if elseif else endif foreach endforeach while endwhile function endfunction macro endmacro find_package find_file find_path find_library find_program execute_process set_property get_property set_target_properties set_source_files_properties return break continue
+
+[2.Types]
+Color=DarkCyan
+Style=Bold
+Keyword=ON OFF TRUE FALSE YES NO CACHE FORCE PUBLIC PRIVATE INTERFACE IMPORTED GLOBAL REQUIRED COMPONENTS NOT AND OR EXISTS DEFINED EQUAL STREQUAL

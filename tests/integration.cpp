@@ -126,7 +126,7 @@ public:
         draft.layers.language[MadSettings::TrimOnSave].reset();
         draft.layers.language[MadSettings::TabColumns] = 3;
         CHECK(draft.layers.Resolve()[MadSettings::TrimOnSave].Value() == 2);
-        CHECK(!draft.Warnings().empty());
+        CHECK(!draft.Warnings().empty() && draft.Warnings().Last().Contains("untouched"));
         CHECK(frame.Settings().Save(frame, draft));
         CHECK(config.ReadLong("/EditingLanguages/TypeScript/TabColumns", 0L) == 3);
         CHECK(!config.HasEntry("/EditingLanguages/TypeScript/TrimTrailingSpacesOnSave"));
@@ -165,6 +165,14 @@ public:
             g_MainFrame->OpenFile("", false);
             g_ActiveMadEdit->RestoreDraft(tab, false);
             CHECK(g_ActiveMadEdit->GetSyntaxTitle() == (clipped ? "Plain Text" : "Python"));
+            CHECK(g_MainFrame->ExecuteCommand("menuCloseAll"));
+        }
+        for (auto file : {"CMakeLists.txt", "mingw64.cmake"})
+        {
+            const auto path = wxGetCwd() + "/build-files/" + file;
+            if (!wxFileExists(path)) continue;
+            g_MainFrame->OpenFile(path, true);
+            CHECK(g_ActiveMadEdit->GetFileName() == path && g_ActiveMadEdit->GetSyntaxTitle() == "CMake");
             CHECK(g_MainFrame->ExecuteCommand("menuCloseAll"));
         }
         wxTextFile rows;
