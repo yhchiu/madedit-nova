@@ -375,7 +375,7 @@ static MadSyntax *MatchFirstLine(wxByte *data, int size, bool truncated)
             if (interpreter.StartsWith("python3.") || interpreter.StartsWith("python2."))
             {
                 const auto minor = interpreter.Mid(8);
-                if (!minor.empty() && minor.IsNumber())
+                if (!minor.empty() && minor.find_first_not_of("0123456789") == wxString::npos)
                 {
                     it = rules->interpreters.find(interpreter.Left(7));
                     if (it != rules->interpreters.end()) return LoadMappedSyntax(it->second);

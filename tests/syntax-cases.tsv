@@ -65,3 +65,4 @@ tsconfig.json	JSON	{}
 Dockerfile.dev	Plain Text	FROM scratch
 .env.local	Plain Text	A=B
 =Gemfile.lock	Plain Text	<empty>
+invalid-python	Plain Text	#!/usr/bin/env python3.-1
