@@ -2985,8 +2985,13 @@ bool MadEdit::LoadFromFile(const wxString &filename, const wxString &encoding)
         return false;
     }
 
-    if(m_Lines->LoadFromFile(filename, encoding)==false)
+    const auto previous = m_DocumentHighlighting;
+    if (filename != m_Lines->m_Name) m_DocumentHighlighting.reset();
+    if (!m_Lines->LoadFromFile(filename, encoding))
+    {
+        m_DocumentHighlighting = previous;
         return false;
+    }
 
     m_Document.reset = true;
     m_UndoBuffer->Clear();

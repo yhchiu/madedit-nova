@@ -149,6 +149,9 @@ Enable this option under Tools to redirect just these keys. Turn it off to resto
 
 | Action | Windows | Linux | Command ID |
 | --- | --- | --- | --- |
+| Syntax highlighting for this tab → Use language or global setting | — | — | menuHighlightInherit |
+| Syntax highlighting for this tab → Basic | — | — | menuHighlightBasic |
+| Syntax highlighting for this tab → Full | — | — | menuHighlightFull |
 | Font Size: → 1 | — | — | menuFontSize1 |
 | Font Size: → 2 | — | — | menuFontSize2 |
 | Font Size: → 3 | — | — | menuFontSize3 |

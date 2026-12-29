@@ -3098,7 +3098,16 @@ void MadEdit::RecountLineWidth(bool bForceRecount)
 
 MadHighlightLevel MadEdit::Highlighting() const
 {
-    return g_MainFrame ? g_MainFrame->Performance().Highlighting() : MadHighlightLevel::Full;
+    if (m_DocumentHighlighting) return *m_DocumentHighlighting;
+    if (!g_MainFrame) return MadHighlightLevel::Full;
+    const auto &options = g_MainFrame->Performance();
+    return options.LanguageLevel(m_Syntax->m_Title).value_or(options.Highlighting());
+}
+
+void MadEdit::SetDocumentHighlighting(std::optional<MadHighlightLevel> level)
+{
+    m_DocumentHighlighting = level;
+    RefreshHighlighting();
 }
 
 void MadEdit::RefreshHighlighting()

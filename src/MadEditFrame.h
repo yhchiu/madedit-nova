@@ -660,7 +660,11 @@ enum { // menu id
     menuIndentWidth,
     menuInheritIndentation,
     menuIndentOptions,
-    menuDisplayOptions
+    menuDisplayOptions,
+    menuDocumentHighlighting,
+    menuHighlightInherit,
+    menuHighlightBasic,
+    menuHighlightFull
 };
 
 wxString FindUserManual(const wxString &language, const wxArrayString &roots);

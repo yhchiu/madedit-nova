@@ -49,7 +49,7 @@ public:
     static Values ReadUser(wxConfigBase &config);
     Draft Begin(MadEditFrame &frame, MadEdit *editor) const;
     bool Save(MadEditFrame &frame, const Draft &draft);
-    static wxString SyntaxKey(wxString name);
+    static wxString SyntaxKey(const wxString &name) { return MadSyntaxKey(name); }
     static bool Parse(const wxString &text, size_t field, long &value);
     void Load(wxConfigBase &config);
     void Update(MadEditFrame &frame, MadEdit &editor, bool force = false);

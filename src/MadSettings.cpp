@@ -59,15 +59,6 @@ void WriteValues(wxConfigBase &config, const wxString &prefix, const Values &bef
 }
 }
 
-wxString MadSettings::SyntaxKey(wxString name)
-{
-    // A syntax title such as C/C++ must remain a single config group.
-    name.Replace("%", "%25");
-    name.Replace("/", "%2F");
-    name.Replace("\\", "%5C");
-    return name;
-}
-
 const MadSettings::Definition &MadSettings::Describe(size_t field)
 {
     static constexpr Definition fields[] = {

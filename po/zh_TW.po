@@ -4869,3 +4869,24 @@ msgstr "基本"
 
 msgid "Full"
 msgstr "完整"
+
+msgid "Use global setting"
+msgstr "沿用全域設定"
+
+msgid "Highlighting by language"
+msgstr "依語言設定上色"
+
+msgid "Syntax highlighting for this tab"
+msgstr "此分頁的語法上色"
+
+msgid "Use language or global setting"
+msgstr "沿用語言或全域設定"
+
+msgid "Follow highlighting settings for this tab"
+msgstr "讓此分頁沿用語言或全域的上色設定"
+
+msgid "Use basic highlighting for this tab"
+msgstr "此分頁使用基本上色"
+
+msgid "Use full highlighting for this tab"
+msgstr "此分頁使用完整上色"

@@ -21,6 +21,7 @@
 
 #include <wx/confbase.h>
 #include <string>
+#include <optional>
 
 #include "MadLines.h"
 #include "MadEditCommand.h"
@@ -296,6 +297,7 @@ private:
 
     MadLines        *m_Lines;
     MadSyntax       *m_Syntax;
+    std::optional<MadHighlightLevel> m_DocumentHighlighting;
     MadEncoding     *m_Encoding;
 
     MadUndoBuffer   *m_UndoBuffer;
@@ -650,6 +652,8 @@ public:
 
 public: // basic functions
     MadHighlightLevel Highlighting() const;
+    auto DocumentHighlighting() const { return m_DocumentHighlighting; }
+    void SetDocumentHighlighting(std::optional<MadHighlightLevel> level);
     void RefreshHighlighting();
     void SetSyntax(const wxString &title);
     MadSyntax* GetSyntax() { return m_Syntax; }

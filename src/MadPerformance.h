@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <array>
 #include <optional>
+#include <map>
 
 enum class MadSettingScope { Default, User, Language, Project, Document };
 
@@ -36,6 +37,15 @@ enum class MadFeature
     PeriodicRecovery, ColourMinimap, GitStatus, IncrementalDiff, PythonPlugins, ExternalCommands, Count
 };
 
+inline wxString MadSyntaxKey(wxString name)
+{
+    // A syntax title such as C/C++ must remain a single config group.
+    name.Replace("%", "%25");
+    name.Replace("/", "%2F");
+    name.Replace("\\", "%5C");
+    return name;
+}
+
 enum class MadHighlightLevel { Basic, Full };
 
 enum class MadPerformanceMode { Light, Standard, Developer, Custom };
@@ -48,6 +58,25 @@ class MadPerformance
     Mode mode = Mode::Light;
     MadHighlightLevel highlighting = MadHighlightLevel::Basic;
     static constexpr auto highlightKey = "/MadEdit/SyntaxHighlighting";
+    static constexpr auto languageRoot = "/HighlightingLanguages";
+    std::map<wxString, MadHighlightLevel> languages;
+    static wxArrayString Languages(wxConfigBase &config)
+    {
+        wxArrayString names;
+        if (!config.HasGroup(languageRoot)) return names;
+        const auto saved = config.GetPath();
+        config.SetPath(languageRoot);
+        wxString key;
+        long cookie;
+        for (bool more = config.GetFirstGroup(key, cookie); more; more = config.GetNextGroup(key, cookie))
+            names.Add(key);
+        config.SetPath(saved);
+        return names;
+    }
+    static wxString LanguagePath(const wxString &key)
+    {
+        return wxString(languageRoot) + "/" + key + "/Level";
+    }
     long limit = 10000000;
 
     static bool Preset(Mode selection, Feature feature)
@@ -80,6 +109,21 @@ public:
                feature == Feature::GitStatus || feature == Feature::IncrementalDiff;
     }
     MadHighlightLevel Highlighting() const { return highlighting; }
+    const auto &LanguageLevels() const { return languages; }
+    std::optional<MadHighlightLevel> LanguageLevel(const wxString &title) const
+    {
+        if (languages.empty()) return {};
+        auto it = languages.find(MadSyntaxKey(title));
+        if (it == languages.end()) return {};
+        return it->second;
+    }
+    void SetLanguageLevel(const wxString &title, std::optional<MadHighlightLevel> level)
+    {
+        if (title.empty()) return;
+        const auto key = MadSyntaxKey(title);
+        if (level) languages[key] = *level;
+        else languages.erase(key);
+    }
     void SetHighlighting(MadHighlightLevel level)
     {
         highlighting = level;
@@ -144,6 +188,12 @@ public:
         result.LoadLimits(config);
         const long level = config.ReadLong(highlightKey, long(MadHighlightLevel::Full));
         result.highlighting = level == 0 ? MadHighlightLevel::Basic : MadHighlightLevel::Full;
+        for (const auto &key : Languages(config))
+        {
+            long value;
+            if (config.Read(LanguagePath(key), &value) && value >= 0 && value <= long(MadHighlightLevel::Full))
+                result.languages.emplace(key, MadHighlightLevel(value));
+        }
         long stored = config.ReadLong("/MadEdit/PerformanceMode", long(Mode::Light));
         if (stored >= 0 && stored <= long(Mode::Custom)) result.mode = Mode(stored);
         for (size_t i = 0; i < result.flags.size(); ++i)
@@ -163,6 +213,10 @@ public:
     {
         config.Write("/MadEdit/PerformanceMode", long(mode));
         config.Write(highlightKey, long(highlighting));
+        for (const auto &key : Languages(config))
+            if (!languages.count(key)) config.DeleteEntry(LanguagePath(key));
+        for (const auto &item : languages)
+            config.Write(LanguagePath(item.first), long(item.second));
         for (size_t i = 0; i < flags.size(); ++i)
             config.Write(Key(Feature(i)), Selected(Feature(i)));
     }

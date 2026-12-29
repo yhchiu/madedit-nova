@@ -194,6 +194,7 @@ wxMenu *g_Menu_View_ViewGroups = NULL;
 wxMenu *g_Menu_View_Encoding = NULL;
 wxMenu *g_Menu_View_AllEncodings = NULL;
 wxMenu *g_Menu_View_Syntax = NULL;
+static wxMenu *g_Menu_View_Highlighting = nullptr;
 wxMenu *g_Menu_View_FontName = NULL;
 wxMenu *g_Menu_View_Font0 = NULL;
 wxMenu *g_Menu_View_Font1 = NULL;
@@ -1431,6 +1432,10 @@ CommandData CommandTable[]=
     { 0,            1, menuEncoding,          wxT("menuEncoding"),          _("Encoding: "),           0,                   wxITEM_NORMAL,    -1,                 &g_Menu_View_Encoding,     0},
     { 0,            2, menuAllEncodings,      wxT("menuAllEncodings"),      _("All Encodings"),        0,                   wxITEM_NORMAL,    -1,                 &g_Menu_View_AllEncodings, 0},
     { 0,            1, menuSyntax,            wxT("menuSyntax"),            _("Syntax Type: "),        0,                   wxITEM_NORMAL,    -1,                 &g_Menu_View_Syntax,       0},
+    { 0, 1, menuDocumentHighlighting, wxT("menuDocumentHighlighting"), _("Syntax highlighting for this tab"), 0, wxITEM_NORMAL, -1, &g_Menu_View_Highlighting, 0},
+    { 0, 2, menuHighlightInherit, wxT("menuHighlightInherit"), _("Use language or global setting"), wxT(""), wxITEM_CHECK, -1, 0, _("Follow highlighting settings for this tab")},
+    { 0, 2, menuHighlightBasic, wxT("menuHighlightBasic"), _("Basic"), wxT(""), wxITEM_CHECK, -1, 0, _("Use basic highlighting for this tab")},
+    { 0, 2, menuHighlightFull, wxT("menuHighlightFull"), _("Full"), wxT(""), wxITEM_CHECK, -1, 0, _("Use full highlighting for this tab")},
     { 0,            1, 0,                     0,                            0,                         0,                   wxITEM_SEPARATOR, -1,                 0,                         0},
     { 0,            1, menuFontName,          wxT("menuFontName"),          _("Font Name: "),          0,                   wxITEM_NORMAL,    fontname_xpm_idx,   &g_Menu_View_FontName,     0},
     { 0,            2, menuFont0,             wxT("menuFont0"),             _("[@]"),                  0,                   wxITEM_NORMAL,    -1,                 &g_Menu_View_Font0,        0},
@@ -2013,6 +2018,20 @@ MadEditFrame::MadEditFrame( wxWindow *parent, wxWindowID id, const wxString &tit
         event.SetString(event.GetId() == menuIndentOptions ? "AutoIndent" : "LocalViewChanges");
         OnToolsOptions(event);
     }, menuIndentOptions, menuDisplayOptions);
+    Bind(wxEVT_UPDATE_UI, [](wxUpdateUIEvent &event) {
+        const bool enabled = g_ActiveMadEdit && g_ActiveMadEdit->GetEditMode() != emHexMode;
+        event.Enable(enabled);
+        if (event.GetId() == menuDocumentHighlighting) return;
+        auto level = enabled ? g_ActiveMadEdit->DocumentHighlighting() : std::nullopt;
+        event.Check(enabled && event.GetId() == (level ? menuHighlightBasic + int(*level) : menuHighlightInherit));
+    }, menuDocumentHighlighting, menuHighlightFull);
+    Bind(wxEVT_MENU, [this](wxCommandEvent &event) {
+        if (!g_ActiveMadEdit || g_ActiveMadEdit->GetEditMode() == emHexMode) return;
+        std::optional<MadHighlightLevel> level;
+        if (event.GetId() != menuHighlightInherit) level = MadHighlightLevel(event.GetId() - menuHighlightBasic);
+        g_ActiveMadEdit->SetDocumentHighlighting(level);
+        m_Display->RefreshMinimap();
+    }, menuHighlightInherit, menuHighlightFull);
     Bind(wxEVT_MENU, [this](wxCommandEvent &) { m_Shortcuts.Show(); }, menuContextShortcuts);
     Bind(wxEVT_ACTIVATE, [this](wxActivateEvent &event) {
         if (!event.GetActive()) m_Shortcuts.Cancel();
@@ -3382,7 +3401,8 @@ void MadEditFrame::ApplyPerformance(MadPerformance options)
                                m_Performance.TextLimit(MadSymbols::MaxBytes);
     const bool refresh = indexing != m_Performance.Enabled(MadFeature::BackgroundIndex) || limitsChanged;
     if (!options.Enabled(MadFeature::ExternalCommands) || limitsChanged) m_External.Reset();
-    const bool highlightChanged = options.Highlighting() != m_Performance.Highlighting();
+    const bool highlightChanged = options.Highlighting() != m_Performance.Highlighting() ||
+                                  options.LanguageLevels() != m_Performance.LanguageLevels();
     m_Performance = options;
     m_Performance.Save(*m_Config);
     if (highlightChanged)

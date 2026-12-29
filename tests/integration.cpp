@@ -382,6 +382,38 @@ public:
         CHECK(frame.ExecuteCommand("menuCloseAll"));
     }
 
+    static void highlightingOverrides()
+    {
+        using H = MadHighlightLevel;
+        auto &frame = *g_MainFrame;
+        auto previous = frame.Performance();
+        auto options = previous;
+        options.SetLanguageLevel("TSX", H::Basic);
+        frame.ApplyPerformance(options);
+        open("tsx", "TSX", "const a = <A/>;\n", {});
+        auto &tsx = *g_ActiveMadEdit;
+        CHECK(!tsx.GetSyntax()->m_Embedded && tsx.Highlighting() == H::Basic);
+        CHECK(frame.ExecuteCommand("menuHighlightFull") && tsx.GetSyntax()->m_Embedded);
+        open("rs", "Rust", "fn main() {}\n", {});
+        auto &rust = *g_ActiveMadEdit;
+        CHECK(!rust.DocumentHighlighting() && rust.GetSyntax()->m_Lexer);
+        CHECK(frame.ExecuteCommand("menuHighlightBasic") && !rust.GetSyntax()->m_Lexer);
+        options.SetHighlighting(H::Basic);
+        frame.ApplyPerformance(options);
+        CHECK(tsx.GetSyntax()->m_Embedded && !rust.GetSyntax()->m_Lexer);
+        rust.SetSyntax("TSX");
+        CHECK(frame.ExecuteCommand("menuHighlightInherit") && !rust.DocumentHighlighting());
+        CHECK(rust.Highlighting() == H::Basic && tsx.Highlighting() == H::Full);
+        frame.ApplyPerformance(previous);
+        CHECK(rust.GetSyntax()->m_Embedded && tsx.GetSyntax()->m_Embedded);
+        CHECK(!rust.IsModified() && !tsx.IsModified());
+        CHECK(frame.ExecuteCommand("menuHighlightBasic"));
+        CHECK(frame.ExecuteCommand("menuCloseAll"));
+        open("rs", "Rust", "fn main() {}\n", {});
+        CHECK(!g_ActiveMadEdit->DocumentHighlighting() && g_ActiveMadEdit->GetSyntax()->m_Lexer);
+        CHECK(frame.ExecuteCommand("menuCloseAll"));
+    }
+
     static void incrementalPaint()
     {
         wxString tags = "{x}";
@@ -1286,6 +1318,7 @@ static void testMenuGroups()
 
     auto *view = topMenu("View");
     checkItems(view, {menuEncoding, menuSyntax, menuFullScreen, menuTextMode, menuColumnMode, menuHexMode});
+    checkItems(group(view, menuDocumentHighlighting), {menuHighlightInherit, menuHighlightBasic, menuHighlightFull});
     checkItems(group(view, menuWordWrap), {menuNoWrap, menuWrapByWindow, menuWrapByColumn});
     checkItems(group(view, menuLineMarkers), {menuDisplayLineNumber, menuShowEndOfLine, menuShowTabChar,
                                              menuShowSpaceChar, menuMarkActiveLine, menuMarkBracePair});
@@ -4566,6 +4599,17 @@ static void testPerformanceOptions()
             CHECK(mode && mode->GetCount() == 4 && mode->AcceptsFocusFromKeyboard());
             auto *level = wxDynamicCast(page->FindWindow("SyntaxHighlighting"), wxChoice);
             CHECK(level && level->AcceptsFocusFromKeyboard());
+            auto *language = wxDynamicCast(page->FindWindow("HighlightingLanguage"), wxChoice);
+            auto *overrideLevel = wxDynamicCast(page->FindWindow("LanguageHighlighting"), wxChoice);
+            CHECK(language && overrideLevel && language->SetStringSelection("TSX"));
+            wxCommandEvent browse(wxEVT_CHOICE, language->GetId());
+            language->ProcessWindowEvent(browse);
+            CHECK(!options->HasUnsavedChanges());
+            CHECK(overrideLevel->GetSelection() == (step == 2 ? int(MadHighlightLevel::Full) + 1 : 0));
+            overrideLevel->SetSelection(step == 2 ? 0 : int(MadHighlightLevel::Full) + 1);
+            wxCommandEvent update(wxEVT_CHOICE, overrideLevel->GetId());
+            overrideLevel->ProcessWindowEvent(update);
+            CHECK(options->HasUnsavedChanges());
             auto box = [&](F feature) {
                 const auto name = wxString(MadPerformance::Key(feature)).AfterLast('/');
                 auto *check = wxDynamicCast(page->FindWindow(name), wxCheckBox);
@@ -6563,6 +6607,7 @@ public:
                 if (wxFileExists("binary.plist"))
                 {
                     MadSyntaxTest::highlightingLevels();
+                    MadSyntaxTest::highlightingOverrides();
                     MadSyntaxTest::incrementalPaint();
                     MadSyntaxTest::embedded();
                     MadSyntaxTest::inheritedEditing();

@@ -55,6 +55,17 @@ int main()
         p.Save(config);
         CHECK(MadPerformance::Load(config).Selection() == mode);
     }
+    p.SetLanguageLevel("C/C++", H::Basic);
+    p.SetLanguageLevel("C%2FC++", H::Full);
+    p.Save(config);
+    auto overrides = MadPerformance::Load(config);
+    CHECK(overrides.LanguageLevel("C/C++") == H::Basic);
+    CHECK(overrides.LanguageLevel("C%2FC++") == H::Full);
+    CHECK(!overrides.LanguageLevel("Rust"));
+    overrides.SetLanguageLevel("C/C++", std::nullopt);
+    overrides.Save(config);
+    CHECK(!MadPerformance::Load(config).LanguageLevel("C/C++"));
+    CHECK(MadPerformance::Load(config).LanguageLevel("C%2FC++") == H::Full);
     CHECK(config.GetPath() == "/Elsewhere");
     wxStringInputStream legacy("[MadEdit]\nWatchWorkspace=1\nGitStatus=0\nIncrementalDiff=1\n");
     wxFileConfig old(legacy);

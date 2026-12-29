@@ -112,6 +112,7 @@ const std::vector<MadOptionsDialog::Topic> &MadOptionsDialog::Topics()
 #ifdef __WXMSW__
         add("menuFileAssociation", wxTRANSLATE("&File Type Associations..."));
 #endif
+        add("LanguageHighlighting", wxTRANSLATE("Highlighting by language"), "syntax highlighting override");
         add("SyntaxHighlighting", wxTRANSLATE("Syntax highlighting"), "basic full lexer embedded");
         add("PerformanceMode", wxTRANSLATE("Performance &mode"), "lightweight standard developer custom");
         for (size_t i = 0; i < std::size(featureLabels); ++i)
@@ -279,7 +280,7 @@ void MadOptionsDialog::OpenTopic(const wxString &key)
 class MadPerformancePage final : public wxScrolledWindow
 {
     MadPerformance draft;
-    wxChoice *mode, *highlighting;
+    wxChoice *mode, *highlighting, *language, *languageLevel;
     std::array<wxCheckBox *, size_t(MadFeature::Count)> options{};
 
     std::map<MadFeature, wxCheckBox *> mirrors;
@@ -289,6 +290,8 @@ class MadPerformancePage final : public wxScrolledWindow
         if (external) external->Enable(draft.Enabled(MadFeature::ExternalCommands));
         mode->SetSelection(int(draft.Selection()));
         highlighting->SetSelection(int(draft.Highlighting()));
+        const auto level = draft.LanguageLevel(language->GetStringSelection());
+        languageLevel->SetSelection(level ? int(*level) + 1 : 0);
         for (size_t i = 0; i < options.size(); ++i)
             options[i]->SetValue(draft.Selected(MadFeature(i)));
         for (const auto &entry : mirrors) entry.second->SetValue(draft.Selected(entry.first));
@@ -349,6 +352,28 @@ public:
         syntax->Add(highlighting, 1, wxALIGN_CENTER_VERTICAL);
         layout->Add(syntax, 0, wxEXPAND | wxALL, gap);
 
+        layout->Add(new wxStaticText(this, wxID_ANY, _("Highlighting by language")),
+                    0, wxLEFT | wxRIGHT | wxTOP, gap);
+        auto *overrides = new wxBoxSizer(wxHORIZONTAL);
+        language = new wxChoice(this, wxID_ANY);
+        language->SetName("HighlightingLanguage");
+        for (size_t i = 0; i < MadSyntax::GetSyntaxCount(); ++i)
+            language->Append(MadSyntax::GetSyntaxTitle(i));
+        language->Bind(wxEVT_CHOICE, [this](wxCommandEvent &) { ShowSelection(); });
+        languageLevel = new wxChoice(this, wxID_ANY);
+        languageLevel->SetName("LanguageHighlighting");
+        languageLevel->Append(_("Use global setting"));
+        languageLevel->Append(highlighting->GetStrings());
+        languageLevel->Bind(wxEVT_CHOICE, [this](wxCommandEvent &) {
+            const int index = languageLevel->GetSelection();
+            std::optional<MadHighlightLevel> level;
+            if (index > 0) level = MadHighlightLevel(index - 1);
+            draft.SetLanguageLevel(language->GetStringSelection(), level);
+        });
+        overrides->Add(language, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, gap);
+        overrides->Add(languageLevel, 1, wxALIGN_CENTER_VERTICAL);
+        layout->Add(overrides, 0, wxEXPAND | wxALL, gap);
+
         for (bool available : {true, false})
         {
             auto *label = new wxStaticText(this, wxID_ANY, available ?
@@ -386,6 +411,8 @@ public:
     void Load(const MadPerformance &options)
     {
         draft = options;
+        if (!g_ActiveMadEdit || !language->SetStringSelection(g_ActiveMadEdit->GetSyntaxTitle()))
+            language->SetSelection(0);
         ShowSelection();
     }
     MadPerformance Value() const { return draft; }
@@ -1491,6 +1518,11 @@ MadOptionsDialog::Snapshot MadOptionsDialog::CaptureOptions() const
     const auto performance = PerformanceOptions();
     values.push_back(int(performance.Selection()));
     values.push_back(int(performance.Highlighting()));
+    for (const auto &entry : performance.LanguageLevels())
+    {
+        result.text.push_back(entry.first);
+        values.push_back(int(entry.second));
+    }
     for (size_t i = 0; i < size_t(MadFeature::Count); ++i)
         values.push_back(performance.Selected(MadFeature(i)));
     return result;
