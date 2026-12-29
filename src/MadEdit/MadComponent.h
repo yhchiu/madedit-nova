@@ -41,9 +41,15 @@ class MadComponent final : public MadEmbedded
     {
         if (mode == Url)
         {
+            if (at() == '"' || at() == '\'')
+            {
+                mode = Code;
+                return Script(at, paint);
+            }
             size_t n = 0;
             while (n < limit && at(n) >= 0)
             {
+                if (n && (at.matches("</", n) || at(n) == '"' || at(n) == '\'')) break;
                 const int c = at(n++);
                 if (c == ')') { mode = Code; break; }
                 if (c == '\\' && at(n) >= 0) ++n;
@@ -71,11 +77,23 @@ class MadComponent final : public MadEmbedded
     }
     Token Expression(Input &at, bool paint)
     {
+        if (mode == Code && (extra & value))
+        {
+            // A postfix operator leaves a value on the left of a division.
+            if (at.matches("++") || at.matches("--")) return {2, aeDelimiter};
+            if (child == TypeScript && at() == '!' && at(1) != '=') return {1, aeDelimiter};
+        }
         if (mode == Code && at() == '/' && !(extra & value))
             if (const auto length = RegexLength(at))
             {
-                extra |= value;
-                return {length, aeString};
+                // A tentative regex must not borrow its closing slash
+                // from the component's script end tag.
+                size_t n;
+                if (at(length - 2) != '<' || NameAt(at, length, n) != "script")
+                {
+                    extra |= value;
+                    return {length, aeString};
+                }
             }
         auto token = Script(at, paint);
         if (token.style != aeComment && token.style != aeSpace)
@@ -87,6 +105,7 @@ class MadComponent final : public MadEmbedded
     }
     Token Inside(Input &at, bool paint)
     {
+        if (mode == Url && at.matches("</")) mode = Code;
         if (mode == Code && at.matches("</"))
         {
             size_t n;

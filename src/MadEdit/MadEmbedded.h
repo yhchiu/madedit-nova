@@ -118,9 +118,12 @@ protected:
     }
     static bool EndsValue(Input &at, const Token &token)
     {
-        if ((token.length == 6 && at.matches("return")) ||
+        if ((token.length == 6 && (at.matches("return") || at.matches("typeof") || at.matches("delete"))) ||
             (token.length == 7 && at.matches("default")) ||
-            (token.length == 5 && at.matches("yield"))) return false;
+            (token.length == 5 && (at.matches("yield") || at.matches("await") || at.matches("throw"))) ||
+            (token.length == 4 && (at.matches("void") || at.matches("case") || at.matches("else"))) ||
+            (token.length == 2 && (at.matches("in") || at.matches("of"))) ||
+            (token.length == 10 && at.matches("instanceof"))) return false;
         return identifier(at()) || token.style == aeString || at() == ')' || at() == ']';
     }
     Token AttributeText(Input &at)
@@ -135,7 +138,7 @@ protected:
     template<bool Style = false> Token Word(Input &at, bool paint);
 
     // Modes from Backtick onwards persist even across empty lines.
-    enum Mode { Code, String, Single, Comment, Url, Backtick, Block, AttributeSingle, AttributeDouble,
+    enum Mode { Code, String, Single, Comment, Backtick, Block, Url, AttributeSingle, AttributeDouble,
                 TripleSingle, TripleDouble };
     MadSyntax &syntax;
     Child child = Outer;

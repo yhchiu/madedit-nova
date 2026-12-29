@@ -116,7 +116,11 @@ class MadMarkdown final : public MadEmbedded
             // Leave it for the next token and never search past a new label.
             while (n < limit && at(n) == '[') ++n;
             if (n > 1) return {n - 1, aeText};
-            while (n < limit && at(n) >= 0 && at(n) != ']' && at(n) != '[') ++n;
+            while (n < limit && at(n) >= 0 && at(n) != ']' && at(n) != '[')
+            {
+                if (at(n) == '\\' && n + 1 < limit && at(n + 1) >= 0) ++n;
+                ++n;
+            }
             if (at.matches("](", n))
             {
                 n += 2;

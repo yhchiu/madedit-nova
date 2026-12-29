@@ -201,6 +201,10 @@ public:
             for (wxString language : {"js", "ts"})
                 checkEdits(edit, "<script lang='" + language + "'>const re = /[/*]/;</script>\n"
                            "<style>p { color: red }</style>", {"[/*]", "/[", "]/"});
+            for (wxString language : {"scss", "less"})
+                checkEdits(edit, "<style lang='" + language + "'>p {background:url(\n"
+                           " https://assets.example/a)}</style>\n<script>const x = 1;</script>",
+                           {"\n", "url(", ")}</style>"});
             checkEdits(edit, "<script lang='ts'>\nconst x = '</script>';\n</script>\n<style>\np {}\n</style>",
                        {"<script", "'ts", "</script>\n", "<style", "</style>"});
         }

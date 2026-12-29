@@ -178,3 +178,10 @@ regex.svelte	Svelte	<script lang="ts">const re: string = /[/*]/.source;</script>
 url.vue	Vue	<style lang="scss">p { background:url(https://assets.example/a) }</style>\n<script>const x = 1;</script>	s:https://assets.example/a	a:</style	j:const
 url.svelte	Svelte	<style lang="less">p { background:URL(//assets.example/a) }</style>\n<script>const x = 1;</script>	s://assets.example/a	a:</style	j:const
 url.sass.vue	Vue	<style lang="sass">\n  background: url(https://assets.example/a) // note </style>\n  color: red\n</style><script>let a = 2;</script>	s:https://assets.example/a	c:note	c:</style>	p:color	a:</style	j:let
+postfix.vue	Vue	<script>let i=1; const q=i++ / 2;</script>\n<style>p { color:red }</style>	j:let	d:++	d:/	a:</script	p:color
+postfix.svelte	Svelte	<script lang="ts">const q=n! / 2;</script>\n<style>p { color:red }</style>	j:const	d:!	d:/	a:</script	p:color
+typeof.vue	Vue	<script>const ok = typeof /[/*]/;</script>\n<style>p { color:red }</style>	j:const	s:/[/*]/	a:</script	p:color
+typeof.svelte	Svelte	<script lang="ts">const ok = typeof /[/*]/;</script>\n<style>p { color:red }</style>	j:const	s:/[/*]/	a:</script	p:color
+multiline.vue	Vue	<style lang="scss">p { background:url(\n  https://assets.example/a) }</style>\n<script>const x = 1;</script>	s:https://assets.example/a	a:</style	j:const
+multiline.svelte	Svelte	<style lang="less">p { background:url(\n  //assets.example/a) }</style>\n<script>const x = 1;</script>	s://assets.example/a	a:</style	j:const
+escaped.md	Markdown	[a\[b](doc) [a\]b](doc) [next](doc)	d:[a\[b](doc)	d:[a\]b](doc)	d:[next](doc)
