@@ -24,16 +24,27 @@ case "$target" in
         [[ $(dpkg-deb -f "$base.deb" Architecture) == amd64 ]]
         [[ $(dpkg-deb -f "$base.deb" Package) == madedit-nova ]]
         dpkg-deb -x "$base.deb" deb
+        rpm_release=$(awk '/^%define release / { print $3 }' "$root/madedit-nova-static.spec")
+        if [[ $version != "$(cat "$root/VERSION")" ]]; then rpm_release=1; fi
+        [[ $(rpm -qp --qf '%{NAME}' "$base.rpm") == madedit-nova ]]
+        [[ $(rpm -qp --qf '%{VERSION}-%{RELEASE}' "$base.rpm") == "$version-$rpm_release" ]]
+        [[ $(rpm -qp --qf '%{ARCH}' "$base.rpm") == x86_64 ]]
+        rpm -qp --requires "$base.rpm" | grep -Fxq 'glibc >= 2.28'
+        rpm -qp --requires "$base.rpm" | grep -Fxq 'libgtk-3.so.0()(64bit)'
+        mkdir rpm
+        (cd rpm && rpm2cpio "$base.rpm" | cpio -idm --quiet)
         [[ deb/usr/bin/madedit-nova -ef deb/usr/lib/madedit-nova/madedit-nova ]]
-        [[ -x deb/usr/bin/madedit-nova && -x MadEditNova/madedit-nova ]]
+        [[ rpm/usr/bin/madedit-nova -ef rpm/usr/lib/madedit-nova/madedit-nova ]]
+        [[ -x deb/usr/bin/madedit-nova && -x rpm/usr/bin/madedit-nova && -x MadEditNova/madedit-nova ]]
         grep -Fxq 'Name=MadEdit Nova' "$root/madedit-nova.desktop"
         grep -Fxq 'Exec=madedit-nova %f' "$root/madedit-nova.desktop"
         grep -Fxq 'Icon=madedit-nova' "$root/madedit-nova.desktop"
         cmp "$root/madedit-nova.desktop" deb/usr/share/applications/madedit-nova.desktop
         cmp "$root/madedit-nova.xpm" deb/usr/share/pixmaps/madedit-nova.xpm
         cmp "$root/images/256x256/madedit-nova.png" deb/usr/share/icons/hicolor/256x256/apps/madedit-nova.png
-        [[ ! -e deb/usr/lib/madedit-nova/$marker ]]
+        [[ ! -e deb/usr/lib/madedit-nova/$marker && ! -e rpm/usr/lib/madedit-nova/$marker ]]
         diff -r -x "$marker" MadEditNova deb/usr/lib/madedit-nova
+        diff -r deb rpm
         strings -eL MadEditNova/madedit-nova | grep -Fx "MadEdit Nova v$version"
         resources=MadEditNova
         ;;

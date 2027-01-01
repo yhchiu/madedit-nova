@@ -16,7 +16,7 @@ python3 tests/release.py
 
 [手冊檢查](manual.md)使用 Python 3.8 以上。建置腳本測試在 Linux 上以模擬工具執行。發行測試需要 PyYAML，會在本機模擬發布流程，不會連線到 GitHub。
 
-版號檢查會比對 `VERSION`、`configure`、兩份 RPM 規格檔和 Debian 最新一筆紀錄。`tests/version.py` 需要 CMake，會在暫存副本測試升版、錯誤的標籤和過期的建置。有 `dpkg-deb` 時也會驗證測試套件的輸出位置。
+版號檢查會比對 `VERSION`、`configure`、兩份 RPM 規格檔和 Debian 最新一筆紀錄。`tests/version.py` 需要 CMake，會在暫存副本測試升版、錯誤的標籤和過期的建置。有 `dpkg-deb` 與 `rpmbuild` 時也會驗證測試套件的輸出位置。
 
 ## 編譯後檢查
 

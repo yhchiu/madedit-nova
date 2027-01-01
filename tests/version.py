@@ -71,7 +71,8 @@ class VersionTest(unittest.TestCase):
             self.assertIn(error, result.stderr)
             self.assertFalse(list((self.root / "dist").rglob("MadEditNova-*")))
 
-    @unittest.skipUnless(shutil.which("dpkg-deb"), "requires dpkg-deb")
+    @unittest.skipUnless(shutil.which("dpkg-deb") and shutil.which("rpmbuild"),
+                         "requires dpkg-deb and rpmbuild")
     def test_isolated_test_packages(self):
         build = self.root / "build/linux-debian10-x86_64"
         build.mkdir(parents=True)
@@ -92,6 +93,10 @@ class VersionTest(unittest.TestCase):
         deb = self.root / "dist/test-release/MadEditNova-0.0.0-linux-x86_64.deb"
         actual = subprocess.check_output(["dpkg-deb", "-f", deb, "Version"], text=True)
         self.assertEqual(actual.strip(), "0.0.0-1")
+        rpm = self.root / "dist/test-release/MadEditNova-0.0.0-linux-x86_64.rpm"
+        tagged = subprocess.check_output(
+            ["rpm", "-qp", "--qf", "%{NAME} %{VERSION}-%{RELEASE} %{ARCH}", rpm], text=True)
+        self.assertEqual(tagged, "madedit-nova 0.0.0-1 x86_64")
 
     def test_source_and_tag(self):
         self.assertEqual(self.version("get"), self.original)

@@ -10,31 +10,99 @@ import subprocess
 import tarfile
 import tempfile
 
-from version import build_version, debian_version, read_version, sync
+from version import build_version, debian_version, read_version, rpm_release, sync
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGETS = ("linux-x86_64", "windows-x86_64", "macos-arm64", "macos-x86_64")
 PORTABLE_MARKER = "madedit-nova.portable"
 
 
+def linux_tree(payload, tree):
+    for folder in ("usr/bin", "usr/lib", "usr/share/applications", "usr/share/pixmaps"):
+        (tree / folder).mkdir(parents=True)
+    icons = tree / "usr/share/icons/hicolor/256x256/apps"
+    icons.mkdir(parents=True)
+    shutil.copytree(payload, tree / "usr/lib/madedit-nova")
+    (tree / "usr/bin/madedit-nova").symlink_to("../lib/madedit-nova/madedit-nova")
+    shutil.copyfile(ROOT / "madedit-nova.desktop", tree / "usr/share/applications/madedit-nova.desktop")
+    shutil.copyfile(ROOT / "madedit-nova.xpm", tree / "usr/share/pixmaps/madedit-nova.xpm")
+    shutil.copyfile(ROOT / "images/256x256/madedit-nova.png", icons / "madedit-nova.png")
+
+
+def linux_rpm(tree, output, version, release):
+    top = tree.parent / "rpmbuild"
+    for folder in ("BUILD", "RPMS", "SOURCES", "SPECS", "SRPMS"):
+        (top / folder).mkdir(parents=True)
+    spec = top / "SPECS/madedit-nova.spec"
+    spec.write_text(f"""Name: madedit-nova
+Version: {version}
+Release: {release}
+Summary: Text and hex editor with syntax highlighting
+License: GPL-2.0-only
+URL: https://github.com/yhchiu/madedit-nova
+BuildArch: x86_64
+AutoReqProv: no
+Requires: glibc >= 2.28
+Requires: libgtk-3.so.0()(64bit)
+Requires: libgdk-3.so.0()(64bit)
+Requires: libSM.so.6()(64bit)
+Requires: libX11.so.6()(64bit)
+Requires: libxkbcommon.so.0()(64bit)
+Requires: libglib-2.0.so.0()(64bit)
+Requires: libpango-1.0.so.0()(64bit)
+Requires: libpangocairo-1.0.so.0()(64bit)
+Requires: libpangoft2-1.0.so.0()(64bit)
+Requires: libatk-1.0.so.0()(64bit)
+Requires: libcairo.so.2()(64bit)
+Requires: libgdk_pixbuf-2.0.so.0()(64bit)
+Requires: libpng16.so.16()(64bit)
+Requires: libfontconfig.so.1()(64bit)
+Requires: libz.so.1()(64bit)
+
+%description
+MadEdit Nova is a cross-platform text and hex editor built with wxWidgets.
+It supports multiple encodings, column editing, project navigation and Git.
+
+%install
+mkdir -p %{{buildroot}}
+cp -a {tree}/. %{{buildroot}}/
+
+%files
+%defattr(-,root,root,-)
+/usr/bin/madedit-nova
+/usr/lib/madedit-nova
+/usr/share/applications/madedit-nova.desktop
+/usr/share/pixmaps/madedit-nova.xpm
+/usr/share/icons/hicolor/256x256/apps/madedit-nova.png
+""", encoding="utf-8")
+    subprocess.run(["rpmbuild", "-bb", "--define", f"_topdir {top}",
+                    "--define", "_build_id_links none",
+                    "--define", "debug_package %{nil}",
+                    # Keep the already stripped CMake install identical to the DEB.
+                    "--define", "__os_install_post %{nil}",
+                    # Older RPM tools unpack xz more widely than the zstd default.
+                    "--define", "_binary_payload w9.xzdio",
+                    str(spec)], check=True)
+    built = next((top / "RPMS").rglob("madedit-nova-*.rpm"))
+    built.replace(f"{output}.rpm")
+
+
 def linux(payload, output, version):
     upstream, revision = debian_version((ROOT / "debian/changelog").read_text(encoding="utf-8"))
+    release = rpm_release((ROOT / "madedit-nova-static.spec").read_text(encoding="utf-8"))
     if version != upstream:
         revision = "1"
+        release = "1"
     with tarfile.open(f"{output}-portable.tar.gz", "w:gz") as archive:
         archive.add(payload, arcname="MadEditNova")
         archive.addfile(tarfile.TarInfo(f"MadEditNova/{PORTABLE_MARKER}"))
 
+    tree = payload.parent / "linux-root"
+    linux_tree(payload, tree)
+
     deb = payload.parent / "deb"
-    for folder in ("DEBIAN", "usr/bin", "usr/lib", "usr/share/applications", "usr/share/pixmaps"):
-        (deb / folder).mkdir(parents=True)
-    icons = deb / "usr/share/icons/hicolor/256x256/apps"
-    icons.mkdir(parents=True)
-    shutil.copyfile(ROOT / "images/256x256/madedit-nova.png", icons / "madedit-nova.png")
-    payload.rename(deb / "usr/lib/madedit-nova")
-    (deb / "usr/bin/madedit-nova").symlink_to("../lib/madedit-nova/madedit-nova")
-    shutil.copyfile(ROOT / "madedit-nova.desktop", deb / "usr/share/applications/madedit-nova.desktop")
-    shutil.copyfile(ROOT / "madedit-nova.xpm", deb / "usr/share/pixmaps/madedit-nova.xpm")
+    shutil.copytree(tree, deb, symlinks=True)
+    (deb / "DEBIAN").mkdir()
     (deb / "DEBIAN/control").write_text(f"""Package: madedit-nova
 Version: {version}-{revision}
 Architecture: amd64
@@ -50,6 +118,7 @@ Description: Text and hex editor with syntax highlighting
     # Buster's dpkg cannot decompress packages using the newer zstd default.
     subprocess.run(["dpkg-deb", "-Zxz", "--root-owner-group", "--build", deb,
                     f"{output}.deb"], check=True)
+    linux_rpm(tree, output, version, release)
 
 
 def windows(payload, output, version):

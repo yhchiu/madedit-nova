@@ -4,7 +4,7 @@
 
 先準備[建置所需工具](build.md)，並在專案根目錄執行下列指令。程式「關於」視窗、macOS 應用程式套件與下載檔名都使用 [VERSION](../../VERSION) 的版號。要變更版號或試做測試版，請見[發布版本](releases.md)。
 
-[封裝腳本](../../scripts/package.py)每次會用 CMake 安裝到全新的暫存目錄，避免把個人設定打包。正式建置的兩種格式都會輸出到 `dist/release/`。[封裝測試](../../tests/package.sh)會比對安裝版與可攜版，檢查 GPLv2 全文、手冊、翻譯和語法定義。
+[封裝腳本](../../scripts/package.py)每次會用 CMake 安裝到全新的暫存目錄，避免把個人設定打包。正式建置的安裝檔與可攜版都會輸出到 `dist/release/`。[封裝測試](../../tests/package.sh)會比對安裝版與可攜版，檢查 GPLv2 全文、手冊、翻譯和語法定義。
 
 封裝前會檢查版本資料、CMake 快取、建置模式和實際安裝的程式。若檢查失敗，先執行 `python3 scripts/version.py check`，再以相同環境重新建置和封裝。
 
@@ -12,7 +12,7 @@
 
 ## Linux x86-64
 
-在 Debian 安裝 `dpkg-dev`，讓測試可以用 `dpkg-parsechangelog` 核對 DEB 內的完整版本。下載檔名使用軟體版號，例如 `0.2.10`，套件的 `Version` 欄位另含 Debian 修訂號，例如 `0.2.10-1`。
+在 Debian 安裝 `dpkg-dev` 與 `rpm`，讓測試可以核對 DEB 與 RPM 的完整版本。下載檔名使用軟體版號，例如 `0.2.10`。DEB 的 `Version` 欄位另含 Debian 修訂號，例如 `0.2.10-1`。RPM 的 `Release` 取自 [madedit-nova-static.spec](../../madedit-nova-static.spec)。
 
 ```sh
 ./scripts/build.sh linux
@@ -20,7 +20,7 @@ python3 scripts/package.py linux-x86_64
 ./tests/package.sh linux-x86_64 "$(python3 scripts/version.py get --build)"
 ```
 
-`.deb` 會加入桌面啟動器及 `/usr/bin/madedit-nova`。可攜版 `.tar.gz` 內含 `MadEditNova/madedit-nova`。
+`.deb` 與 `.rpm` 會加入桌面啟動器及 `/usr/bin/madedit-nova`。`.deb` 適用於 Debian 和 Ubuntu，`.rpm` 適用於 Fedora、RHEL 與相容發行版。可攜版 `.tar.gz` 內含 `MadEditNova/madedit-nova`。
 
 ## 在 Linux 製作 Windows x64 版
 

@@ -16,7 +16,7 @@ python3 tests/release.py
 
 The [manual checks](manual.md) use Python 3.8 or later. The build script test runs on Linux with stub tools. The release test requires PyYAML and simulates publication locally without contacting GitHub.
 
-The version check compares `VERSION`, `configure`, both RPM specs and the newest Debian entry. With CMake installed, `tests/version.py` tests version changes, incorrect tags and stale builds in temporary copies. It also checks test package isolation when `dpkg-deb` is available.
+The version check compares `VERSION`, `configure`, both RPM specs and the newest Debian entry. With CMake installed, `tests/version.py` tests version changes, incorrect tags and stale builds in temporary copies. It also checks test package isolation when `dpkg-deb` and `rpmbuild` are available.
 
 ## Checks after compilation
 

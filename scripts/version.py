@@ -53,6 +53,13 @@ def debian_version(changelog):
     return match.groups()
 
 
+def rpm_release(spec):
+    match = re.search(r"^%define release ([1-9][0-9]*)$", spec, re.M)
+    if not match:
+        raise ValueError("Expected %define release N in the RPM spec")
+    return match.group(1)
+
+
 def updated_files(version):
     """Prepare all changes before writing. Never rewrite historical changelog entries."""
     files = {"VERSION": version + "\n"}
