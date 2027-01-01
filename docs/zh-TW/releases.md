@@ -8,15 +8,15 @@
 
 [VERSION](../../VERSION) 是軟體版號的唯一來源。下載原始碼包後，即使沒有 Git 也可以查詢。版號採用 `主版號.次版號.修訂號` 三段數字，每段為 0 到 65535，不補前導零。Windows 檔案和產品版本會再補一段 `.0`，安裝程式顯示原本的三段版號。
 
-在專案根目錄執行[版號工具](../../scripts/version.py)。下表的升版範例各自從 `0.2.9` 開始，每次只需選一種。
+在專案根目錄執行[版號工具](../../scripts/version.py)。下表的升版範例各自從 `1.0.0` 開始，每次只需選一種。
 
 | 操作 | 指令 | 結果 |
 | --- | --- | --- |
-| 查詢 | `python3 scripts/version.py get` | `0.2.9` |
-| 指定版本 | `python3 scripts/version.py set 0.2.10` | `0.2.10` |
-| 修正錯誤 | `python3 scripts/version.py bump patch` | `0.2.10` |
-| 新增相容功能 | `python3 scripts/version.py bump minor` | `0.3.0` |
-| 不相容變更 | `python3 scripts/version.py bump major` | `1.0.0` |
+| 查詢 | `python3 scripts/version.py get` | `1.0.0` |
+| 指定版本 | `python3 scripts/version.py set 1.0.1` | `1.0.1` |
+| 修正錯誤 | `python3 scripts/version.py bump patch` | `1.0.1` |
+| 新增相容功能 | `python3 scripts/version.py bump minor` | `1.1.0` |
+| 不相容變更 | `python3 scripts/version.py bump major` | `2.0.0` |
 
 `set` 和 `bump` 會同步更新 `VERSION`、隨附的 `configure` 版本欄位及兩份 RPM 規格檔的 `Version`，並保留各自的 `Release`。若 Debian 最新一筆的軟體版號不同，工具會在 [debian/changelog](../../debian/changelog) 開頭新增修訂號為 `1` 的 `UNRELEASED` 紀錄。請審閱變更說明，保留歷史紀錄。
 

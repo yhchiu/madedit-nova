@@ -1,7 +1,7 @@
 %define release 1
 %define prefix /usr
 %define name madedit-nova
-%define version 0.2.9
+%define version 1.0.0
 
 
 Summary: Text and hex editor with project navigation

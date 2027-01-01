@@ -8,15 +8,15 @@ The [desktop release workflow](../../.github/workflows/release.yml) builds and t
 
 [VERSION](../../VERSION) is the source of the application version, even in a source archive without Git. Use `MAJOR.MINOR.PATCH` with three integers from 0 through 65535 and no leading zeros. Windows file and product versions append `.0`. The installer displays the three-part version.
 
-Run the [version tool](../../scripts/version.py) from the source root. Each example starts at `0.2.9`. Choose one command when changing the version.
+Run the [version tool](../../scripts/version.py) from the source root. Each example starts at `1.0.0`. Choose one command when changing the version.
 
 | Operation | Command | Result |
 | --- | --- | --- |
-| Read the version | `python3 scripts/version.py get` | `0.2.9` |
-| Set an exact version | `python3 scripts/version.py set 0.2.10` | `0.2.10` |
-| Fix a bug | `python3 scripts/version.py bump patch` | `0.2.10` |
-| Add a compatible feature | `python3 scripts/version.py bump minor` | `0.3.0` |
-| Introduce a breaking change | `python3 scripts/version.py bump major` | `1.0.0` |
+| Read the version | `python3 scripts/version.py get` | `1.0.0` |
+| Set an exact version | `python3 scripts/version.py set 1.0.1` | `1.0.1` |
+| Fix a bug | `python3 scripts/version.py bump patch` | `1.0.1` |
+| Add a compatible feature | `python3 scripts/version.py bump minor` | `1.1.0` |
+| Introduce a breaking change | `python3 scripts/version.py bump major` | `2.0.0` |
 
 Both `set` and `bump` update `VERSION`, the version fields in the distributed `configure` script and the `Version` in both RPM specs. Each RPM keeps its own `Release`. If the latest Debian entry has a different upstream version, the tool prepends an `UNRELEASED` entry at revision `1` to [debian/changelog](../../debian/changelog). Review the new entry and keep the history intact.
 
