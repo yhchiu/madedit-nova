@@ -337,12 +337,13 @@ void MadChanges::Compare()
     }
     auto data = std::make_shared<Comparison>();
     data->source = source;
-    data->input = {edit->GetFileName().utf8_string(), edit->GetEncodingName().Upper().utf8_string(), limit};
+    data->input = {edit->GetFileName().utf8_string(), edit->GetEncodingName().Upper().utf8_string(),
+                   size_t(limit)};
     // Poll the baseline without copying the open document again when only
     // the filesystem or Git index may have changed.
     if (comparison && !comparison->Current(edit)) ClearDiff();
     auto known = comparison;
-    if (!known && edit->ReadSnapshot(limit, data->snapshot) != MadReadResult::Success) return;
+    if (!known && edit->ReadSnapshot(size_t(limit), data->snapshot) != MadReadResult::Success) return;
     auto state = tasks.Submit(diffRequest, 36 * 1024 * 1024,
         [data, known](const MadTask &task) {
             const auto stop = [&] { return task.Cancelled(); };

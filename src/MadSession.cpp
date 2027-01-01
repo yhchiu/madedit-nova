@@ -363,6 +363,11 @@ MadSessionResult MadRecoveryStore::Open(MadSession &drafts)
         remaining -= tab.document.bytes.size();
         loaded.tabs.push_back(std::move(tab));
     }
+    // Directory iteration order is unspecified, so restore drafts by slot id.
+    std::sort(loaded.tabs.begin(), loaded.tabs.end(),
+              [](const MadSessionTab &a, const MadSessionTab &b) {
+                  return a.document.id < b.document.id;
+              });
     drafts = std::move(loaded);
     return Result::Ok;
 }
