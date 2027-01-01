@@ -154,6 +154,20 @@ int main()
     CHECK(recovery.Open(drafts) == Result::Ok && drafts.tabs.size() == 1);
     CHECK(drafts.tabs.front().document.bytes == named.document.bytes);
     CHECK(!wxFileExists(root + "/recovery/draft-4.new"));
+    // Restore order must follow slot ids, not the directory listing.
+    {
+        MadSession extra = single;
+        extra.active = extra.tabs.front().document.id = 2;
+        extra.tabs.front().document.bytes = {1, 2, 3};
+        MadRecoveryStore::Pending write;
+        recovery.failure = Result::Ok;
+        CHECK(recovery.Stage(extra, write, 5, active) == Result::Ok);
+        CHECK(recovery.Commit(write) == Result::Ok);
+        CHECK(recovery.Open(drafts) == Result::Ok && drafts.tabs.size() == 2);
+        CHECK(drafts.tabs[0].document.id == 2 && drafts.tabs[1].document.id == 11);
+        CHECK(recovery.Remove(2) == Result::Ok);
+        CHECK(recovery.Open(drafts) == Result::Ok && drafts.tabs.size() == 1);
+    }
     const auto path = root + "/recovery/draft-11.bin";
     {
         wxFile incompatible(path, wxFile::read_write);

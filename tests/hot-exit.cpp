@@ -180,8 +180,17 @@ class SessionApp : public MadEditApp
         {
             CHECK(choices.warnings == 1 && frame->OpenedFileCount() == 2);
             CHECK(frame->Recovery().Count() == 2 && !frame->Recovery().Pending());
-            if (content() == "new") frame->SetPageFocus(1);
-            CHECK(content() == edited && g_ActiveMadEdit->GetFileName().empty());
+            bool found = false;
+            for (int i = 0; i < frame->OpenedFileCount(); ++i)
+            {
+                frame->SetPageFocus(i);
+                if (content() == edited)
+                {
+                    found = true;
+                    break;
+                }
+            }
+            CHECK(found && g_ActiveMadEdit->GetFileName().empty());
             choices.answer = wxID_NO;
             frame->CloseFile(frame->EditorAt(0) == g_ActiveMadEdit ? 0 : 1);
             CHECK(frame->Recovery().Count() == 1 && readBytes(original) == "edit");
