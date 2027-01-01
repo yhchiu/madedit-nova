@@ -2,7 +2,7 @@
 
 [文件目錄](../README.md) · [English](../en/releases.md)
 
-[桌面版發行工作流程](../../.github/workflows/release.yml)會為 Linux x86-64、Windows x64、macOS Apple Silicon 和 macOS Intel 建置並測試[兩種封裝格式](packaging.md)。請先啟用 GitHub Actions，並允許發布工作寫入版本庫內容。
+[桌面版發行工作流程](../../.github/workflows/release.yml)會為 Linux x86-64、Windows x64、macOS Apple Silicon 和 macOS Intel 建置並測試[安裝檔與可攜版](packaging.md)。請先啟用 GitHub Actions，並允許發布工作寫入版本庫內容。
 
 ## 管理版號
 
@@ -20,7 +20,7 @@
 
 `set` 和 `bump` 會同步更新 `VERSION`、隨附的 `configure` 版本欄位及兩份 RPM 規格檔的 `Version`，並保留各自的 `Release`。若 Debian 最新一筆的軟體版號不同，工具會在 [debian/changelog](../../debian/changelog) 開頭新增修訂號為 `1` 的 `UNRELEASED` 紀錄。請審閱變更說明，保留歷史紀錄。
 
-只修正封裝時，維持軟體版號，按需要增加對應 RPM 的 `Release` 或新增 Debian 修訂紀錄。正式 DEB 使用最新紀錄的完整版本。執行 `python3 scripts/version.py check` 驗證一致性，再重新建置和[測試套件](packaging.md)。
+只修正封裝時，維持軟體版號，按需要增加對應 RPM 的 `Release` 或新增 Debian 修訂紀錄。正式 DEB 使用最新紀錄的完整版本。正式 RPM 使用 `madedit-nova-static.spec` 的 `Release`。執行 `python3 scripts/version.py check` 驗證一致性，再重新建置和[測試套件](packaging.md)。
 
 ## 試跑流程
 
@@ -36,7 +36,7 @@
 )
 ```
 
-測試套件會寫入 `dist/test-release/`。測試版號與軟體版號不同時，測試 DEB 使用修訂號 `1`。測試和正式建置共用編譯目錄，離開子 Shell 後請重新執行一般建置，再製作正式套件。
+測試套件會寫入 `dist/test-release/`。測試版號與軟體版號不同時，測試 DEB 與 RPM 使用修訂號 `1`。測試和正式建置共用編譯目錄，離開子 Shell 後請重新執行一般建置，再製作正式套件。
 
 在 GitHub 選擇 **Actions → MadEdit Nova desktop release → Run workflow**。手動執行固定使用測試版號 `0.0.0`，產出檔保留七天，即使選擇標籤也不會發布。也可依[測試指南](testing.md)在本機模擬發布。
 
@@ -50,7 +50,7 @@ git tag -a "v$version" -m "MadEdit Nova $version" &&
 git push origin "v$version"
 ```
 
-只有新推送的 `vMAJOR.MINOR.PATCH` 標籤會觸發發布。工作流程會在取出原始碼後執行 `python3 scripts/version.py check --tag "$GITHUB_REF_NAME"`。標籤必須和該提交的 `VERSION` 完全相符。四個目標都通過測試後，流程會確認標籤仍指向建置時的提交，再把八個套件和 `SHA256SUMS` 一起發布到 [GitHub Releases](https://github.com/yhchiu/madedit-nova/releases)。
+只有新推送的 `vMAJOR.MINOR.PATCH` 標籤會觸發發布。工作流程會在取出原始碼後執行 `python3 scripts/version.py check --tag "$GITHUB_REF_NAME"`。標籤必須和該提交的 `VERSION` 完全相符。四個目標都通過測試後，流程會確認標籤仍指向建置時的提交，再把九個套件和 `SHA256SUMS` 一起發布到 [GitHub Releases](https://github.com/yhchiu/madedit-nova/releases)。
 
 ## 驗證下載檔
 

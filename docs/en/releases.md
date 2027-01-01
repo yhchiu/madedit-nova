@@ -2,7 +2,7 @@
 
 [Documentation](../README.md) · [繁體中文](../zh-TW/releases.md)
 
-The [desktop release workflow](../../.github/workflows/release.yml) builds and tests [both package formats](packaging.md) on Linux x86-64, Windows x64, macOS Apple Silicon and macOS Intel. Enable GitHub Actions and allow the publish job to write repository contents.
+The [desktop release workflow](../../.github/workflows/release.yml) builds and tests the [installers and portable archives](packaging.md) on Linux x86-64, Windows x64, macOS Apple Silicon and macOS Intel. Enable GitHub Actions and allow the publish job to write repository contents.
 
 ## Manage the version
 
@@ -20,7 +20,7 @@ Run the [version tool](../../scripts/version.py) from the source root. Each exam
 
 Both `set` and `bump` update `VERSION`, the version fields in the distributed `configure` script and the `Version` in both RPM specs. Each RPM keeps its own `Release`. If the latest Debian entry has a different upstream version, the tool prepends an `UNRELEASED` entry at revision `1` to [debian/changelog](../../debian/changelog). Review the new entry and keep the history intact.
 
-For packaging fixes alone, keep the upstream version and increment the affected RPM `Release` or add a Debian revision. Release DEBs use the full version from the newest entry. Run `python3 scripts/version.py check` to verify consistency, then rebuild and [test the packages](packaging.md).
+For packaging fixes alone, keep the upstream version and increment the affected RPM `Release` or add a Debian revision. Release DEBs use the full version from the newest entry. Release RPMs use the `Release` from `madedit-nova-static.spec`. Run `python3 scripts/version.py check` to verify consistency, then rebuild and [test the packages](packaging.md).
 
 ## Test without publishing
 
@@ -36,7 +36,7 @@ To try a different version, set the environment in a subshell. This Linux exampl
 )
 ```
 
-Test packages go to `dist/test-release/`. A test DEB with a different upstream version uses revision `1`. Test and release builds share the compiler output directory. After leaving the subshell, run a normal build again before creating release packages.
+Test packages go to `dist/test-release/`. A test DEB or RPM with a different upstream version uses revision `1`. Test and release builds share the compiler output directory. After leaving the subshell, run a normal build again before creating release packages.
 
 On GitHub choose **Actions → MadEdit Nova desktop release → Run workflow**. Manual runs use test version `0.0.0` and keep artifacts for seven days. They never publish, even when you select a tag. The [testing guide](testing.md) also covers local release simulations.
 
@@ -50,7 +50,7 @@ git tag -a "v$version" -m "MadEdit Nova $version" &&
 git push origin "v$version"
 ```
 
-Only newly pushed `vMAJOR.MINOR.PATCH` tags trigger publication. After checkout the workflow runs `python3 scripts/version.py check --tag "$GITHUB_REF_NAME"`. The tag must match the committed `VERSION` exactly. Once all four builds pass, the workflow checks that the tag still points to the built commit and publishes eight packages with `SHA256SUMS` on [GitHub Releases](https://github.com/yhchiu/madedit-nova/releases).
+Only newly pushed `vMAJOR.MINOR.PATCH` tags trigger publication. After checkout the workflow runs `python3 scripts/version.py check --tag "$GITHUB_REF_NAME"`. The tag must match the committed `VERSION` exactly. Once all four builds pass, the workflow checks that the tag still points to the built commit and publishes nine packages with `SHA256SUMS` on [GitHub Releases](https://github.com/yhchiu/madedit-nova/releases).
 
 ## Verify a download
 

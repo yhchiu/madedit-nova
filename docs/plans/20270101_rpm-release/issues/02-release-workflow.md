@@ -4,7 +4,9 @@
 
 ## 驗收
 
-- [ ] Linux 工作安裝 RPM 建置與查詢工具
-- [ ] 發布清單包含 `MadEditNova-<版本>-linux-x86_64.rpm`，缺檔時不發布
-- [ ] `tests/release.py` 改為核對九個套件
-- [ ] 更新 README 與中英文發行說明，列出 RPM 下載檔
+- [x] Linux 工作安裝 RPM 建置與查詢工具
+- [x] 發布清單包含 `MadEditNova-<版本>-linux-x86_64.rpm`，缺檔時不發布
+- [x] `tests/release.py` 改為核對九個套件
+- [x] 更新 README 與中英文發行說明，列出 RPM 下載檔
+
+`tests/release.py` 與 `tests/manual.py` 已通過。

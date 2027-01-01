@@ -69,16 +69,16 @@ esac
         packages = {}
         for entry in JOBS["build"]["strategy"]["matrix"]["include"]:
             target = entry["target"]
-            installer, portable = {
-                "linux": (".deb", "-portable.tar.gz"),
+            suffixes = {
+                "linux": (".deb", ".rpm", "-portable.tar.gz"),
                 "windows": ("-setup.exe", "-portable.zip"),
                 "macos": (".pkg", "-portable.zip"),
             }[target.split("-")[0]]
-            for suffix in (installer, portable):
+            for suffix in suffixes:
                 name = "MadEditNova-0.2.10-" + target + suffix
                 packages[name] = hashlib.sha256(name.encode()).hexdigest()
                 (self.work / name).write_text(name)
-        self.assertEqual(len(packages), 8)
+        self.assertEqual(len(packages), 9)
         for readme in ("README.md", "README.zh-TW.md"):
             text = (ROOT / readme).read_text(encoding="utf-8")
             for name in packages:

@@ -45,7 +45,7 @@ jobs:
             extra=(g++-mingw-w64-x86-64-posix libboost-dev nsis wine64 fonts-wine
                    libxcursor1 libxrandr2 libxinerama1 libxi6 libxrender1)
           else
-            extra=(dpkg-dev pkg-config procps libgtk-3-0t64 libsm6 fonts-noto-cjk python3-yaml)
+            extra=(dpkg-dev rpm cpio pkg-config procps libgtk-3-0t64 libsm6 fonts-noto-cjk python3-yaml)
           fi
           apt-get update
           apt-get install -y --no-install-recommends \
@@ -93,7 +93,7 @@ jobs:
             macos-*) python3 tests/manual.py ;;
           esac
 
-      - name: Package and verify both formats
+      - name: Package and verify release formats
         run: |
           python3 scripts/package.py "$TARGET"
           ./tests/package.sh "$TARGET" "$MADEDIT_VERSION"
@@ -129,7 +129,7 @@ jobs:
         run: |
           base="MadEditNova-${GITHUB_REF_NAME#v}"
           files=(
-            "$base"-linux-x86_64{.deb,-portable.tar.gz}
+            "$base"-linux-x86_64{.deb,.rpm,-portable.tar.gz}
             "$base"-windows-x86_64{-setup.exe,-portable.zip}
             "$base"-macos-{arm64,x86_64}{.pkg,-portable.zip}
           )
@@ -145,7 +145,7 @@ jobs:
           | Platform | Installer | Portable |
           | --- | --- | --- |
           | Windows x64 | setup.exe | ZIP |
-          | Linux x64 with GTK 3 | DEB for Debian and Ubuntu | tar.gz |
+          | Linux x64 with GTK 3 | DEB for Debian and Ubuntu, RPM for Fedora and RHEL | tar.gz |
           | macOS Apple Silicon | arm64 PKG | arm64 ZIP |
           | macOS Intel | x86_64 PKG | x86_64 ZIP |
 

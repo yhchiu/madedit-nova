@@ -26,11 +26,11 @@ Under **Assets**, look for `MadEditNova-<version>-` followed by the suffix for y
 | Platform | Installer | Portable archive |
 | --- | --- | --- |
 | Windows x64 | `windows-x86_64-setup.exe` | `windows-x86_64-portable.zip` |
-| Linux x86-64 with GTK 3 | `linux-x86_64.deb` | `linux-x86_64-portable.tar.gz` |
+| Linux x86-64 with GTK 3 | `linux-x86_64.deb` or `linux-x86_64.rpm` | `linux-x86_64-portable.tar.gz` |
 | macOS Apple Silicon | `macos-arm64.pkg` | `macos-arm64-portable.zip` |
 | macOS Intel | `macos-x86_64.pkg` | `macos-x86_64-portable.zip` |
 
-Run the installer for your system. The `.deb` is for Debian and Ubuntu. The Windows installer is unsigned. The macOS packages have no Developer ID signature or notarization.
+Run the installer for your system. The `.deb` is for Debian and Ubuntu. The `.rpm` is for Fedora, RHEL and compatible distributions. The Windows installer is unsigned. The macOS packages have no Developer ID signature or notarization.
 
 For a portable copy, extract the entire archive to a writable folder. Launch `MadEditNova.exe` on Windows, `./madedit-nova` on Linux or `MadEdit Nova.app` on macOS. Portable settings and drafts live in `data/madedit-nova/` beside the executable or app. Keep the `data` folder when moving or upgrading your copy.
 

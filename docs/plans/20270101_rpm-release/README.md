@@ -15,3 +15,5 @@
 2. `ci: publish the Linux RPM from the desktop release workflow`
 
 完成各單測試後再提交，然後才開始下一單。
+
+01 與 02 的本機檢查已通過。推送到 GitHub 後，發行流程才會在遠端生效。
