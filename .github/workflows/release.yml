@@ -98,13 +98,32 @@ jobs:
           python3 scripts/package.py "$TARGET"
           ./tests/package.sh "$TARGET" "$MADEDIT_VERSION"
 
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - id: upload
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: desktop-${{ matrix.target }}
           path: ${{ env.PACKAGE_DIR }}/*
           if-no-files-found: error
           compression-level: 0
           retention-days: 7
+
+      # upload-artifact treats a DNS failure such as ENOTFOUND as final.
+      # macOS can keep that failed lookup for about 75 seconds.
+      - name: Wait before retrying the package upload
+        if: steps.upload.outcome == 'failure'
+        run: sleep 90
+
+      - name: Retry the package upload
+        if: steps.upload.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-${{ matrix.target }}
+          path: ${{ env.PACKAGE_DIR }}/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+          overwrite: true
 
   publish:
     needs: build
@@ -113,7 +132,21 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      - id: download
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: desktop-*
+          merge-multiple: true
+          path: packages
+
+      - name: Wait before retrying the package download
+        if: steps.download.outcome == 'failure'
+        run: sleep 90
+
+      - name: Retry the package download
+        if: steps.download.outcome == 'failure'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: desktop-*
           merge-multiple: true
