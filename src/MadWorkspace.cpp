@@ -106,7 +106,8 @@ MadTaskStatus ScanRoot(const MadTask &task, const fs::path &root, const wxString
                 const auto size = it->file_size(ec);
                 if (task.Cancelled()) return MadTaskStatus::Cancelled;
                 const auto time = it->last_write_time(ec);
-                batch.stamps.emplace(relative, MadWorkspace::Stamp{size, time.time_since_epoch().count()});
+                // macOS file times use a 128-bit count, which cannot be narrowed in a brace initializer.
+                batch.stamps.emplace(relative, MadWorkspace::Stamp{size, int64_t(time.time_since_epoch().count())});
             }
             {
                 wxMutexLocker lock(batch.mutex);
