@@ -106,6 +106,33 @@ esac
         self.assertCountEqual((self.work / "SHA256SUMS").read_text().splitlines(),
                               [f"{digest}  {name}" for name, digest in packages.items()])
 
+    def test_retry_artifact_transfer_after_a_failed_attempt(self):
+        uploads = [step for step in JOBS["build"]["steps"] if "upload-artifact" in step.get("uses", "")]
+        self.assertEqual(len(uploads), 2)
+        self.assertEqual(uploads[0]["id"], "upload")
+        self.assertEqual(uploads[0]["continue-on-error"], "true")
+        self.assertNotIn("overwrite", uploads[0]["with"])
+        self.assertEqual(uploads[1]["if"], "steps.upload.outcome == 'failure'")
+        self.assertEqual(uploads[1]["with"]["overwrite"], "true")
+        for key in ("name", "path", "if-no-files-found", "compression-level", "retention-days"):
+            self.assertEqual(uploads[1]["with"][key], uploads[0]["with"][key])
+        wait = next(step for step in JOBS["build"]["steps"]
+                    if step.get("name") == "Wait before retrying the package upload")
+        self.assertEqual(wait["if"], "steps.upload.outcome == 'failure'")
+        self.assertEqual(wait["run"], "sleep 90")
+
+        downloads = [step for step in JOBS["publish"]["steps"] if "download-artifact" in step.get("uses", "")]
+        self.assertEqual(len(downloads), 2)
+        self.assertEqual(downloads[0]["id"], "download")
+        self.assertEqual(downloads[0]["continue-on-error"], "true")
+        self.assertEqual(downloads[1]["if"], "steps.download.outcome == 'failure'")
+        for key in ("pattern", "merge-multiple", "path"):
+            self.assertEqual(downloads[1]["with"][key], downloads[0]["with"][key])
+        wait = next(step for step in JOBS["publish"]["steps"]
+                    if step.get("name") == "Wait before retrying the package download")
+        self.assertEqual(wait["if"], "steps.download.outcome == 'failure'")
+        self.assertEqual(wait["run"], "sleep 90")
+
 
 if __name__ == "__main__":
     unittest.main()
